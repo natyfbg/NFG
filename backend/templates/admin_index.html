@@ -60,6 +60,11 @@
        href="{{ url_for('admin_feedback') }}">
       Feedback
     </a>
+
+    <a class="list-group-item list-group-item-action {% if ep == 'admin_speed' %}active{% endif %}"
+       href="{{ url_for('admin_speed') }}">
+      Speed
+    </a>
   </div>
 </div>
 {% endblock %}
@@ -105,6 +110,9 @@
   </a>
   <a class="btn btn-outline-secondary" href="{{ url_for('admin_feedback') }}">
     Feedback
+  </a>
+  <a class="btn btn-outline-secondary" href="{{ url_for('admin_speed') }}">
+    Speed
   </a>
   <a class="btn btn-outline-secondary" href="{{ url_for('admin_workout_quality') }}">
     Workout Quality

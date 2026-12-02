@@ -211,6 +211,19 @@ as committer, so GitHub shows them as Verified.
   (`website`) is thrown away silently. Emailed to `FEEDBACK_EMAIL` (else `CONTACT_EMAIL`,
   else `ALERT_EMAIL`) with Reply-To = the sender, at most 40 a day, in a thread
   (`FEEDBACK_INLINE` for tests). `mailer.send(..., reply_to=)`.
+- **Speed lives in `perf.py`:** a pymongo command listener (registered before the Mongo
+  client is made) adds up database time and calls per request on `g`; every response gets
+  `Server-Timing: db;dur=…;desc="N queries", app;dur=…` (Chrome DevTools → Network →
+  Timing), the request log line ends `db=…ms/Nq`, requests over 800 ms log `SLOW …`, and
+  **Admin → Speed** (`/admin/speed`) shows typical / slowest / database time and queries per
+  route from the last 600 requests that worker answered (memory only, per Gunicorn worker).
+  Tap speed is in `base.html`: a speculation rule fetches a plain link (no `?`, not admin /
+  account / sign-in, not on the logger) on hover or press in Chrome/Android; a gold
+  `.nfg-loadbar` shows if the next page takes over 120 ms (`window.nfgProgress.start()` for
+  script navigations; it skips anything that called `preventDefault`); touch screens dim
+  what was tapped; `sw.js` uses navigation preload. A GET link with a query string must stay
+  side-effect free *or* keep its `?` (prefetch skips those); add `data-no-prefetch` to any
+  plain link whose GET changes something.
 - **Two ways to be admin:** the backup `/login` identity (`ADMIN_USERNAME` +
   `ADMIN_PASSWORD_HASH`, `role="admin"`, no account or data behind it) and members whose
   email is in `ADMIN_EMAILS` (Render env; `User.admin`, decided on every request in
@@ -594,6 +607,13 @@ as committer, so GitHub shows them as Verified.
   sender) and listed in Admin → Feedback (average rating, 1-5 bars, New / All, Handled).
   Email: Cloudflare Email Routing (free) forwards addresses like feedback@qiltsim.com to
   Nate's Gmail; it only receives, so sending stays on Resend.
+- 2026-12-01 — **Speed, first pass** (Nate: pages feel slow, "make it snappier"): measure
+  first (`perf.py`, Admin → Speed, Server-Timing; locally pages build in 2–40 ms, so the
+  suspect is database round trips Render → Atlas, to confirm from production numbers and the
+  Atlas region), then make taps feel instant without a rewrite: fetch-on-hover/press,
+  loading bar, press states, shorter page slides (150–190 ms), navigation preload. Kept
+  server-rendered Flask for the site; the App Store app comes next as React Native (Expo) on
+  a JSON API, not a React rewrite of the website.
 - 2026-11-08 — Muscle Mixer ships first as a filter (rank exercises by selected
   muscles); "Build Workout" comes after composed workouts exist.
 

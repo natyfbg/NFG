@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% import "_components.html" as ui %}
+{% block title %}Admin – Speed{% endblock %}
+{% block back_url %}{{ url_for('admin_index') }}{% endblock %}
+
+{% block page %}
+<div class="nfg-discover nfg-admin-speed">
+
+  <a class="nfg-back" href="{{ url_for('admin_index') }}">{{ ui.icon('chevron-left') }} Admin</a>
+
+  <header class="nfg-page-head">
+    <div class="app-page-kicker">Admin · Health</div>
+    <h1 class="nfg-page-title">Speed</h1>
+    {% if s.count %}
+      <p class="nfg-prog-summary">
+        The last <b>{{ s.count }}</b> pages this server process answered{% if s.minutes %} (over the last {{ s.minutes }} minute{{ 's' if s.minutes != 1 }}){% elif s.minutes is not none %} (in the last minute){% endif %}:
+        half took under <b>{{ s.median | round | int }} ms</b>{% if s.db_share is not none %}, and
+        <b>{{ (s.db_share * 100) | round | int }}%</b> of all that time was spent waiting on the database{% endif %}.
+      </p>
+    {% else %}
+      <p class="nfg-prog-summary">No pages timed yet on this server process. Click around the site, then come back.</p>
+    {% endif %}
+    <p class="nfg-prog-note">Each of the server's worker processes keeps its own last {{ ring }} pages, so refreshing can show a different sample. Pages over {{ slow_ms }} ms are also written to the Render log as "SLOW".</p>
+  </header>
+
+  {% if s.routes %}
+    <div class="nfg-speed-wrap">
+      <table class="nfg-speed">
+        <thead>
+          <tr><th>Page</th><th>Visits</th><th>Typical</th><th>Slowest</th><th>Database</th><th>Queries</th></tr>
+        </thead>
+        <tbody>
+          {% for r in s.routes %}
+            <tr class="{{ 'is-slow' if r.median >= slow_ms else '' }}">
+              <td><code>{{ r.route }}</code>{% if r.errors %} <span class="nfg-speed-err">{{ r.errors }} error{{ 's' if r.errors != 1 }}</span>{% endif %}</td>
+              <td data-label="Visits">{{ r.count }}</td>
+              <td data-label="Typical"><b>{{ r.median | round | int }}</b> ms</td>
+              <td data-label="Slowest">{{ r.slowest | round | int }} ms</td>
+              <td data-label="Database">{{ r.db_median | round | int }} ms</td>
+              <td data-label="Queries">{{ r.queries | round | int }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="nfg-prog-note">Typical = the median: half the visits were faster. Database = time spent waiting for MongoDB on a typical visit. If Database is most of Typical, the fix is on the database side (region, caching, fewer queries), not the page.</p>
+  {% endif %}
+</div>
+{% endblock %}

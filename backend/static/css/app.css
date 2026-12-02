@@ -1226,18 +1226,51 @@ body{
 .bottom-nav{ view-transition-name: nfg-bottomnav; }
 .mobile-swipe-rail{ view-transition-name: nfg-swiperail; }
 
+/* Kept short (2026-12-01): the new page is already there, the animation only says where
+   it came from. Longer slides read as slowness. */
 ::view-transition-old(root),
-::view-transition-new(root){ animation-duration: 200ms; }
+::view-transition-new(root){ animation-duration: 150ms; }
 
-html[data-nav-dir="next"]::view-transition-old(root){ animation: nfgOutLeft 200ms cubic-bezier(.4,0,1,1) both; }
-html[data-nav-dir="next"]::view-transition-new(root){ animation: nfgInRight 260ms cubic-bezier(0,0,.2,1) both; }
-html[data-nav-dir="prev"]::view-transition-old(root){ animation: nfgOutRight 200ms cubic-bezier(.4,0,1,1) both; }
-html[data-nav-dir="prev"]::view-transition-new(root){ animation: nfgInLeft 260ms cubic-bezier(0,0,.2,1) both; }
+html[data-nav-dir="next"]::view-transition-old(root){ animation: nfgOutLeft 140ms cubic-bezier(.4,0,1,1) both; }
+html[data-nav-dir="next"]::view-transition-new(root){ animation: nfgInRight 190ms cubic-bezier(0,0,.2,1) both; }
+html[data-nav-dir="prev"]::view-transition-old(root){ animation: nfgOutRight 140ms cubic-bezier(.4,0,1,1) both; }
+html[data-nav-dir="prev"]::view-transition-new(root){ animation: nfgInLeft 190ms cubic-bezier(0,0,.2,1) both; }
 
-@keyframes nfgOutLeft{ to { transform: translateX(-22%); opacity: 0; } }
-@keyframes nfgOutRight{ to { transform: translateX(22%); opacity: 0; } }
-@keyframes nfgInRight{ from { transform: translateX(22%); opacity: 0; } }
-@keyframes nfgInLeft{ from { transform: translateX(-22%); opacity: 0; } }
+@keyframes nfgOutLeft{ to { transform: translateX(-14%); opacity: 0; } }
+@keyframes nfgOutRight{ to { transform: translateX(14%); opacity: 0; } }
+@keyframes nfgInRight{ from { transform: translateX(14%); opacity: 0; } }
+@keyframes nfgInLeft{ from { transform: translateX(-14%); opacity: 0; } }
+
+/* Loading bar: shown by base.html when the next page takes more than ~0.1 s. */
+.nfg-loadbar{
+  position: fixed;
+  top: env(safe-area-inset-top, 0px);
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 2000;
+  background: linear-gradient(90deg, var(--gold-b), var(--gold-active));
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+.nfg-loadbar.is-on{
+  opacity: 1;
+  animation: nfgLoadbar 6s cubic-bezier(.2,.7,.3,1) forwards;
+}
+@keyframes nfgLoadbar{
+  0%   { transform: scaleX(0); }
+  8%   { transform: scaleX(.35); }
+  35%  { transform: scaleX(.65); }
+  100% { transform: scaleX(.92); }
+}
+
+/* Press states on touch screens: whatever was tapped dims at once, before the next page
+   (or anything else) answers. :where() keeps it weaker than components' own :active. */
+@media (hover: none){
+  :where(a[href], button:not(:disabled), summary, label[for], .js-workout-card):active{ opacity: .72; }
+}
 
 @media (prefers-reduced-motion: reduce){
   #page-shell{ animation: none; }
@@ -1245,6 +1278,7 @@ html[data-nav-dir="prev"]::view-transition-new(root){ animation: nfgInLeft 260ms
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*){ animation: none !important; }
+  .nfg-loadbar.is-on{ animation: none; transform: scaleX(.5); }
 }
 
 /* ===== Program flow ===== */
@@ -5583,3 +5617,23 @@ body.nfg-offline button{ font-family: inherit; cursor: pointer; }
 .nfg-fb-act{ margin: 0; }
 .nfg-fb-act .nfg-act{ height: 36px; padding: 0 .9rem; font-size: .84rem; }
 .nfg-fb-more{ margin-top: 1rem; }
+
+/* Admin → Speed (perf.py) */
+.nfg-speed-wrap{ overflow-x: auto; margin-top: 1rem; border: 1px solid var(--app-border); border-radius: var(--radius-md); background: var(--app-surface-strong); }
+.nfg-speed{ width: 100%; border-collapse: collapse; font-size: .86rem; font-variant-numeric: tabular-nums; }
+.nfg-speed th, .nfg-speed td{ padding: .55rem .7rem; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--app-border); }
+.nfg-speed th:first-child, .nfg-speed td:first-child{ text-align: left; }
+.nfg-speed th{ font-size: .72rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--app-text-muted); }
+.nfg-speed tr:last-child td{ border-bottom: 0; }
+.nfg-speed code{ font-size: .8rem; color: var(--app-text); }
+.nfg-speed tr.is-slow td:nth-child(3){ color: var(--warn-text); }
+/* Phones: each page is a small card, the route on top and its five numbers under it. */
+@media (max-width: 640px){
+  .nfg-speed thead{ display: none; }
+  .nfg-speed tr{ display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .15rem .4rem; padding: .6rem .75rem; border-bottom: 1px solid var(--app-border); }
+  .nfg-speed tr:last-child{ border-bottom: 0; }
+  .nfg-speed td{ padding: 0; border: 0; text-align: left; white-space: normal; }
+  .nfg-speed td:first-child{ grid-column: 1 / -1; margin-bottom: .2rem; overflow-wrap: anywhere; }
+  .nfg-speed td[data-label]::before{ content: attr(data-label); display: block; font-size: .64rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--app-text-muted); }
+}
+.nfg-speed-err{ margin-left: .3rem; padding: .05rem .4rem; border-radius: 999px; background: var(--app-danger-soft); font-size: .7rem; font-weight: 800; }
