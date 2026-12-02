@@ -35,6 +35,7 @@ import app as nfg  # noqa: E402
 # programs) are left alone so they match what the app seeds at startup.
 _USER_STATE_COLLECTIONS = (
     "users",
+    "api_tokens",
     "workouts",
     "program_weeks",
     "program_items",
