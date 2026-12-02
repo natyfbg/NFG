@@ -21,6 +21,7 @@ from __future__ import annotations
 import os
 from typing import Callable
 
+import assets
 from flask import Response, jsonify, render_template, url_for
 
 ENABLED = os.getenv("PWA_ENABLED", "1").strip() != "0"
@@ -86,6 +87,8 @@ def register(app, *, app_name: str, asset_version: Callable[[], str]) -> None:
             shell=[
                 url_for("pwa_offline"),
                 url_for("static", filename="css/app.css", v=version),
+                assets.bootstrap_css(),
+                assets.bootstrap_js(),
                 brand("icon-192.png"),
                 brand("logo-128.png"),
             ],

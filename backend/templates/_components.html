@@ -77,9 +77,10 @@
 
 {# Session / Mixer row: number, thumb, name, meta, sets x reps; optional muscle hits. #}
 {% macro session_row(w, n, groups_meta={}, saved=False, note="") %}
+  {# The first three rows are on screen when the page opens: no lazy loading for them. #}
   <a class="nfg-srow" href="{{ url_for('workout_detail', slug=w.slug) }}">
     <span class="nfg-srow-n">{{ n }}</span>
-    <span class="nfg-ex-thumb"><img src="{{ exercise_image(w) }}" alt="" loading="lazy"></span>
+    <span class="nfg-ex-thumb"><img src="{{ exercise_image(w) }}" alt=""{% if not (n is number and n <= 3) %} loading="lazy"{% endif %}></span>
     <span class="nfg-ex-body">
       <span class="nfg-ex-name">{{ w.name }}{% if saved %} <span class="nfg-saved-dot" title="Saved">♥</span>{% endif %}</span>
       <span class="nfg-ex-meta">{% if note %}<span class="nfg-srow-note">{{ note }}</span> · {% endif %}{{ w.equipment_label or w.equipment or '' }}{% if w.level %} · {{ w.level }}{% endif %}</span>
@@ -132,11 +133,13 @@
   <span class="nfg-icon {{ cls }}">{% include "icons/" ~ name ~ ".svg" %}</span>
 {%- endmacro %}
 
-{# Exercise card for grids: 4:5 image, name, one meta line. #}
-{% macro exercise_card(w) %}
+{# Exercise card for grids: 4:5 image, name, one meta line. The first cards of a grid
+   pass eager (loaded straight away: they're on screen) and priority (the biggest thing on
+   screen, so the browser fetches it first). #}
+{% macro exercise_card(w, eager=false, priority=false) %}
   <a class="nfg-card" href="{{ url_for('workout_detail', slug=w.slug) }}">
     <span class="nfg-card-media">
-      <img src="{{ exercise_image(w) }}" alt="" loading="lazy">
+      <img src="{{ exercise_image(w) }}" alt=""{% if priority %} fetchpriority="high"{% endif %}{% if not eager %} loading="lazy"{% endif %} decoding="async">
       {% if w.publish_status == 'draft' %}<span class="nfg-card-flag">Draft</span>{% endif %}
     </span>
     <span class="nfg-card-title">{{ w.name }}</span>

@@ -18,6 +18,7 @@ from urllib.parse import parse_qs, urlparse, urlsplit
 from xml.sax.saxutils import escape as xml_escape
 
 import api
+import assets
 import bodymap
 import content_admin
 import curation
@@ -584,6 +585,8 @@ app.config.setdefault(
         "text/xml",
         "application/json",
         "application/javascript",
+        "text/javascript",  # what Python 3.12+ calls .js files (Bootstrap's bundle)
+        "application/manifest+json",
         "image/svg+xml",
     ],
 )
@@ -3427,6 +3430,8 @@ def inject_globals():
         "theme_pref": _theme_pref(),
         "mail_enabled": MAIL_ENABLED,
         "canonical_url": (f"https://{CANONICAL_HOST}{request.path}" if CANONICAL_HOST else None),
+        "bootstrap_css": assets.bootstrap_css(),
+        "bootstrap_js": assets.bootstrap_js(),
         **_brand_assets(),
     }
 

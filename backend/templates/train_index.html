@@ -119,7 +119,7 @@
       <section class="nfg-section">
         {{ ui.section_head(None, "Exercises") }}
         <div class="nfg-card-grid">
-          {% for w in exercises %}{{ ui.exercise_card(w) }}{% endfor %}
+          {% for w in exercises %}{{ ui.exercise_card(w, eager=loop.index <= 4, priority=loop.index <= 2) }}{% endfor %}
         </div>
       </section>
     {% endif %}

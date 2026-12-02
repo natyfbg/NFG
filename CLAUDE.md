@@ -253,6 +253,24 @@ as committer, so GitHub shows them as Verified.
   limited per network address. Exercises reuse `_browse_page` (the browse route's paging,
   Popular sort) and absolute links come from `_public_base()`. `/api/*` 404/500 answer JSON.
   Never add a cookie-based route under `/api`.
+- **Bootstrap is served from our own domain** (`assets.py`, `static/vendor/bootstrap-5.3.3/`):
+  pages load `bootstrap.trimmed.min.css` (about 13 KB compressed instead of 31; PurgeCSS via
+  `scripts/trim_bootstrap.mjs`, keeping every class in templates, scripts and Python files
+  plus what Bootstrap's JS switches at runtime) and the untouched JS bundle. The untouched
+  CSS/JS stay as the reference and are hash-checked against the official release. Using a
+  Bootstrap class the app hasn't used before → re-run the script and bump `BOOTSTRAP_V`;
+  `tests/test_vendor.py` fails until you do. No CDN, no preconnect: pages load no code from
+  other sites (`test_no_scripts_or_styles_from_other_sites`).
+- **Responsive rules** (checked 2026-12-02 at 320/360/390/430/768/1024/1280/1440/1920):
+  sticky things sit at `top: var(--topbar-h)`; edge-to-edge strips bleed by
+  `calc(-1 * var(--page-gutter))` (the page padding is .75rem on phones, not 1rem); under
+  380 px the top bar drops its Sign in link (it's in the menu) and under 360 px the wordmark
+  tightens; segmented switches (`.nfg-seg`) may wrap and fill their rows. Tap targets ≥ 32 px
+  (main controls 36–44; small text links grow their hit area with padding + negative
+  margin so nothing moves); text ≥ 11 px (uppercase labels .68rem minimum);
+  `--app-text-muted` / `--app-text-soft` pass 4.5:1 on white and cream (`--success-text`
+  for green words). The first cards of an exercise grid load eagerly (`exercise_card(w,
+  eager=, priority=)`), the first three session rows too.
 - **Two ways to be admin:** the backup `/login` identity (`ADMIN_USERNAME` +
   `ADMIN_PASSWORD_HASH`, `role="admin"`, no account or data behind it) and members whose
   email is in `ADMIN_EMAILS` (Render env; `User.admin`, decided on every request in
@@ -657,6 +675,15 @@ as committer, so GitHub shows them as Verified.
   bearer tokens (member + guest, so the app can be tried before signing up), profile,
   exercises list/detail, programs list. Next: workouts (start, log offline-safe, finish,
   history, bests) and macros, then the Expo app in `mobile/`.
+- 2026-12-02 — **Responsiveness pass** (Nate: "general responsiveness ... deep assessment"):
+  25 pages × 9 screen sizes, Lighthouse (phone profile) and CPU-throttled tap timings.
+  Already good: Lighthouse 92–99, taps 16–104 ms on a 4× slower CPU, instant Back
+  (bfcache), no sideways scroll, no iPhone input zoom. Fixed: the top bar overflowed on
+  320–360 px phones (menu half off-screen), overflowing switches, 605 → 35 small tap
+  targets, faint secondary text (3.1–3.5:1 → 4.5:1+), labels under 11 px, a 3 px gap under
+  the sticky filter bar left by the #32 top bar, the first exercise picture loading late
+  (Browse LCP 3.3 → 2.2 s), Bootstrap from a CDN and 97% unused (now same-origin and
+  trimmed; 216 screenshots compared pixel for pixel, identical). Lighthouse now 98–100.
 - 2026-11-08 — Muscle Mixer ships first as a filter (rank exercises by selected
   muscles); "Build Workout" comes after composed workouts exist.
 

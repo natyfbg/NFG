@@ -168,11 +168,13 @@ def test_browse_filter_panel_present(client, library):
 def test_browse_filter_bar_counts_active_filters(client, library):
     url = "/workouts/browse?group=chest&eq=bodyweight&level=Beginner"
     html = client.get(url).get_data(as_text=True)
-    assert 'aria-label="All filters (3 on)"' in html
+    assert '<span class="visually-hidden">All filters</span>' in html
+    assert '<span class="visually-hidden"> on</span>' in html
     assert '<span class="nfg-fchip-count">3</span>' in html
     assert '<span class="nfg-fsec-value" data-filter-value="equipment">Bodyweight</span>' in html
     plain = client.get("/workouts/browse").get_data(as_text=True)
-    assert 'aria-label="All filters"' in plain and "nfg-fchip-count" not in plain
+    assert '<span class="visually-hidden">All filters</span>' in plain
+    assert "nfg-fchip-count" not in plain
 
 
 # --------------------------------------------------------------------------

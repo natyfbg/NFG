@@ -13,9 +13,9 @@
   {% set n_filters = f_groups|length + (1 if f_eq else 0) + (1 if f_level else 0) + (1 if f_env else 0) %}
   <div class="nfg-fchips" data-no-page-swipe>
     <a class="nfg-fchip is-icon is-filters{% if n_filters %} is-on{% endif %}" href="#filterPanel" data-filter-open="all"
-       aria-haspopup="dialog" aria-controls="filterPanel" aria-expanded="false"
-       aria-label="All filters{% if n_filters %} ({{ n_filters }} on){% endif %}">
-      {{ ui.icon('sliders') }}{% if n_filters %}<span class="nfg-fchip-count">{{ n_filters }}</span>{% endif %}
+       aria-haspopup="dialog" aria-controls="filterPanel" aria-expanded="false">
+      {# Its name is "All filters, 3 on": the hidden words plus the count you see. #}
+      {{ ui.icon('sliders') }}<span class="visually-hidden">All filters</span>{% if n_filters %}<span class="visually-hidden">,</span> <span class="nfg-fchip-count">{{ n_filters }}</span><span class="visually-hidden"> on</span>{% endif %}
     </a>
     <span class="nfg-fchips-sep" aria-hidden="true"></span>
     <a class="nfg-fchip{% if f_groups %} is-on{% endif %}" href="#filterPanel" data-filter-open="muscles"
@@ -50,7 +50,7 @@
     if (!bar) return;
     var stuck = false;
     function check() {
-      var now = bar.getBoundingClientRect().top <= 58 && window.scrollY > 0;
+      var now = bar.getBoundingClientRect().top <= (parseFloat(getComputedStyle(bar).top) || 54) + 1 && window.scrollY > 0;
       if (now !== stuck) { stuck = now; bar.classList.toggle('is-stuck', now); }
     }
     window.addEventListener('scroll', check, { passive: true });
