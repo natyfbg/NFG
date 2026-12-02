@@ -474,7 +474,8 @@ def test_swipe_pages_prefetch_their_neighbours(client, library):
     exercises = client.get("/workouts").get_data(as_text=True)
     assert '["/", "/programs"]' in exercises
     detail = client.get("/workouts/floor-press").get_data(as_text=True)
-    assert "speculationrules" not in detail
+    # Sub-pages don't fetch tabs ahead; they only get the press/hover rule for links.
+    assert '"source": "list"' not in detail and '"eagerness": "moderate"' in detail
 
 
 # --------------------------------------------------------------------------

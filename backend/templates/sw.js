@@ -41,6 +41,11 @@ self.addEventListener("activate", function (event) {
           return k.indexOf("qiltsim-shell-") === 0 && k !== SHELL;
         }).map(function (k) { return caches.delete(k); }));
       })
+      /* Navigation preload: the phone asks the server for the page while this worker is
+         still waking up, instead of after (saves the worker's start-up on every tap). */
+      .then(function () {
+        if (self.registration.navigationPreload) return self.registration.navigationPreload.enable().catch(function () {});
+      })
       .then(function () { return self.clients.claim(); })
   );
 });
@@ -74,9 +79,11 @@ function keepable(response) {
   return cc.indexOf("no-store") === -1 && (response.headers.get("Content-Type") || "").indexOf("text/html") === 0;
 }
 
-/* Pages: try the network; keep a copy; with no signal, the kept copy or the offline page. */
+/* Pages: try the network (the preloaded answer when there is one); keep a copy; with no
+   signal, the kept copy or the offline page. */
 function page(event, url) {
-  return fetch(event.request)
+  return Promise.resolve(event.preloadResponse)
+    .then(function (preloaded) { return preloaded || fetch(event.request); })
     .then(function (response) {
       if (keepable(response) && !startsWithAny(url.pathname, NO_KEEP)) {
         var copy = response.clone();

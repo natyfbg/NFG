@@ -25,6 +25,7 @@ import formfigures
 import mailer
 import nutrition
 import onboarding
+import perf
 import program_content
 import pwa
 import session_builder as sb
@@ -164,7 +165,11 @@ def _resolve_client_and_db() -> Tuple[MongoClient, object, str, Optional[Excepti
     )
 
 
+# Time every database call per request (Server-Timing header, log line, Admin → Speed).
+# Must run before the client below is created.
+perf.install()
 client, db, ACTIVE_MONGO_URI, MONGO_CONNECT_ERROR = _resolve_client_and_db()
+perf.register(app)
 
 # -----------------------------------------------------------------------------
 # Logging
@@ -438,13 +443,16 @@ def _log_request(resp):
                 "public, max-age=31536000, immutable",
             )
 
+        db_ms, db_n = perf.db_stats()
         app.logger.info(
-            "REQ %s %s %s %s %.1fms UA=%s",
+            "REQ %s %s %s %s %.1fms db=%.0fms/%dq UA=%s",
             request.method,
             request.path,
             resp.status_code,
             request.headers.get("X-Forwarded-For", request.remote_addr),
             dt,
+            db_ms,
+            db_n,
             request.headers.get("User-Agent", "")[:120],
         )
     except Exception:

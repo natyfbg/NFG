@@ -94,7 +94,7 @@
 
     {# Admin endpoints (expand to cover all admin pages) #}
     {% set admin_eps = [
-      'admin_index','admin_feedback',
+      'admin_index','admin_feedback','admin_speed',
       'admin_workout_new','admin_workout_edit','admin_workout_quality',
       'admin_styles','admin_style_toggle','admin_style_delete',
       'admin_home_plans','admin_home_plan_new','admin_home_plan_edit','admin_home_plan_toggle','admin_home_plan_delete',
@@ -300,11 +300,74 @@
       {% if here < nav_urls|length - 1 %}{% set _ = neighbours.append(nav_urls[here + 1]) %}{% endif %}
       <script type="speculationrules">{"prefetch": [{"source": "list", "urls": {{ neighbours | tojson }}, "eagerness": "immediate"}]}</script>
     {% endif %}
+    {% if ep != 'train_session' %}
+      {# Start loading a page while the finger or pointer is still on its link (Chrome, Edge,
+         Android: hover or press), so the tap lands on a page that's already on its way.
+         Plain links only: a query string can change a setting (?level=, ?env=, ?goal=), and
+         account, admin and sign-in pages are never fetched ahead. Skipped on the workout
+         logger, which saves sets in the background (a page fetched before a set would be
+         out of date). #}
+      <script type="speculationrules">{"prefetch": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": "/admin*"}}, {"not": {"href_matches": "/account*"}}, {"not": {"href_matches": "/login*"}}, {"not": {"href_matches": "/logout*"}}, {"not": {"href_matches": "/static/*"}}, {"not": {"href_matches": "/privacy/forget*"}}, {"not": {"selector_matches": "a[href*='?'], [data-no-prefetch], [download], [target]"}}]}, "eagerness": "moderate"}]}</script>
+    {% endif %}
 
     <!-- Bootstrap JS (bundle includes Popper) -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
             integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
             crossorigin="anonymous"></script>
+
+    <script>
+      /* Tap feedback. A thin gold bar at the top while the next page loads (only when that
+         takes longer than a blink), so a tap never looks ignored. And press states on
+         iPhone: Safari only shows :active styles when the page listens for touches. */
+      (function () {
+        document.addEventListener('touchstart', function () {}, { passive: true });
+        var bar = null, showTimer = 0, stopTimer = 0;
+        function stop() {
+          clearTimeout(showTimer);
+          clearTimeout(stopTimer);
+          if (bar) bar.classList.remove('is-on');
+        }
+        function start() {
+          stop();
+          showTimer = setTimeout(function () {
+            if (!bar) {
+              bar = document.createElement('div');
+              bar.className = 'nfg-loadbar';
+              bar.setAttribute('aria-hidden', 'true');
+              document.body.appendChild(bar);
+            }
+            void bar.offsetWidth;  /* restart the animation */
+            bar.classList.add('is-on');
+          }, 120);
+          stopTimer = setTimeout(stop, 12000);  /* a download or a cancelled load */
+        }
+        function leavesPage(a, e) {
+          if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return false;
+          if (a.hasAttribute('download') || (a.target && a.target !== '_self')) return false;
+          var href = a.getAttribute('href') || '';
+          if (!href || href.charAt(0) === '#') return false;
+          var url;
+          try { url = new URL(a.href, location.href); } catch (err) { return false; }
+          if (url.origin !== location.origin) return false;
+          return !(url.hash && url.pathname === location.pathname && url.search === location.search);
+        }
+        /* Checked after every other handler has run, so links and forms that scripts handle
+           themselves (preventDefault) never show the bar. */
+        document.addEventListener('click', function (e) {
+          var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+          if (!a || !leavesPage(a, e)) return;
+          setTimeout(function () { if (!e.defaultPrevented) start(); }, 0);
+        });
+        document.addEventListener('submit', function (e) {
+          var form = e.target;
+          if (form.target && form.target !== '_self') return;
+          setTimeout(function () { if (!e.defaultPrevented) start(); }, 0);
+        });
+        window.addEventListener('pageshow', stop);
+        window.addEventListener('pagehide', stop);
+        window.nfgProgress = { start: start, stop: stop };
+      })();
+    </script>
 
     {% if back_url %}
     <script>
@@ -337,6 +400,7 @@
           root.dataset.navDir = 'prev';
           try { sessionStorage.setItem('nfgNavDir', 'prev'); } catch (e) {}
           const leave = () => {
+            if (window.nfgProgress) window.nfgProgress.start();
             if (sameSiteReferrer() && history.length > 1) history.back(); else window.location.href = backUrl;
           };
           if (reduceMotion()) { leave(); return; }
@@ -479,6 +543,7 @@
           setDirection(dir);
           const link = document.querySelector(`.bottom-nav a[data-nav-index="${nextIdx}"]`);
           if (link) link.classList.add('is-pending');
+          if (window.nfgProgress) window.nfgProgress.start();
           if (reduceMotion()) { window.location.href = routes[nextIdx].url; return; }
           // Finish the drag off-screen, then let the view transition bring the next page in.
           shell.classList.add('is-leaving');
@@ -628,6 +693,7 @@
           if (e.target.closest(INTERACTIVE_SELECTOR)) return;
           const href = card.dataset.href || '';
           if (!href) return;
+          if (window.nfgProgress) window.nfgProgress.start();
           window.location.href = href;
         });
       })();
