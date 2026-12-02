@@ -26,6 +26,7 @@ import mailer
 import nutrition
 import onboarding
 import perf
+import popularity
 import program_content
 import pwa
 import session_builder as sb
@@ -4719,7 +4720,18 @@ def eight_week_hub_redirect():
 # The 12 tiles on the Exercises page; every equipment key is still valid in browse.
 EQUIPMENT_CHOICES = ["bodyweight"] + tx.EQUIPMENT_TILES
 EQUIPMENT_FILTER_KEYS = ["bodyweight"] + list(tx.EQUIPMENT)
-BROWSE_SORTS = {"name": "A–Z", "recent": "Newest"}
+# Popular first by default (popularity.py: Nate's list in content/popular.yaml + real use).
+BROWSE_SORTS = {"popular": "Popular", "name": "A–Z", "recent": "Newest"}
+DEFAULT_BROWSE_SORT = "popular"
+SORT_FIELDS = {
+    "name": 1,
+    "slug": 1,
+    "primary_groups": 1,
+    "mechanics": 1,
+    "lists": 1,
+    "laterality": 1,
+    "level": 1,
+}
 BROWSE_PER_PAGE = 24
 REGION_TO_GROUP = {
     "Chest": "chest",
@@ -4963,7 +4975,7 @@ def _browse_filters(args: Dict[str, object]) -> dict:
     if level and level not in {lvl["label"] for lvl in tx.LEVELS.values()}:
         level = ""
         args.pop("level", None)
-    sort_key = args.get("sort") or "name"
+    sort_key = args.get("sort") or DEFAULT_BROWSE_SORT
     q = _clean_search_query(args.get("q"))
     clauses = [_env_filter(env), _groups_clause(groups)]
     if eq:
@@ -5029,7 +5041,7 @@ def _filter_panel_context(f: dict) -> dict:
         "f_eq": f.get("eq") or "",
         "f_level": f.get("level") or "",
         "f_env": f.get("env") or "",
-        "f_sort": f.get("sort") if f.get("sort") in BROWSE_SORTS else "name",
+        "f_sort": f.get("sort") if f.get("sort") in BROWSE_SORTS else DEFAULT_BROWSE_SORT,
         "f_q": f.get("q") or "",
         "group_choices": [
             {"key": k, "label": tx.MUSCLE_GROUPS[k]["label"], "color": tx.MUSCLE_GROUPS[k]["color"]}
@@ -5041,6 +5053,44 @@ def _filter_panel_context(f: dict) -> dict:
         "sorts": BROWSE_SORTS,
         "eq_label": _equipment_label(f["eq"]) if f.get("eq") else "",
     }
+
+
+def _exercise_usage_counts(days: int) -> Dict[str, int]:
+    """Finished workouts per exercise slug in the last `days` days, across everyone (counts
+    only, for popular-first lists)."""
+    since = datetime.datetime.utcnow() - datetime.timedelta(days=days)
+    pipeline = [
+        {"$match": {"status": "done", "finished_at": {"$gte": since}}},
+        {"$project": {"items.slug": 1, "items.rows.done": 1}},
+        {"$unwind": "$items"},
+        {"$match": {"items.rows.done": True}},
+        {"$group": {"_id": "$items.slug", "n": {"$sum": 1}}},
+    ]
+    return {
+        row["_id"]: int(row["n"]) for row in db.training_sessions.aggregate(pipeline) if row["_id"]
+    }
+
+
+def _popular_usage() -> Dict[str, int]:
+    return popularity.usage(_exercise_usage_counts)
+
+
+def _ranked_page(query, sort_key: str, q: str, groups: List[str], page: int, per_page: int):
+    """One page of exercises in Popular order (a search puts name matches first), or A–Z;
+    with several muscles, those that train more of them as a main target come first.
+    Ranks the matching exercises' few sort fields, then reads only that page in full."""
+    pool = list(db.workouts.find(query, SORT_FIELDS))
+    if sort_key == "name":
+        pool.sort(key=lambda d: (d.get("name") or "").lower())
+    elif q:
+        pool = popularity.search_sort(pool, q, _popular_usage())
+    else:
+        pool = popularity.sort_docs(pool, _popular_usage())
+    if len(groups) > 1:
+        pool.sort(key=lambda d: -sum(1 for g in groups if g in (d.get("primary_groups") or [])))
+    ids = [d["_id"] for d in pool[(page - 1) * per_page : page * per_page]]
+    full = {d["_id"]: d for d in db.workouts.find({"_id": {"$in": ids}})}
+    return [full[i] for i in ids if i in full]
 
 
 @app.route("/workouts/browse/count")
@@ -5068,24 +5118,14 @@ def workouts_browse():
     page = _safe_int(request.args.get("page"), default=1, min_value=1)
     per_page = _safe_int(args.get("per_page"), default=BROWSE_PER_PAGE, min_value=1, max_value=100)
 
-    sort = [("name", ASCENDING)]
-    if sort_key == "recent":
-        sort = [("created_at", -1), ("name", ASCENDING)]
-    elif sort_key == "rating":
-        sort = [("rating", -1), ("name", ASCENDING)]
-
     total = db.workouts.count_documents(query)
     pages = max(1, -(-total // per_page))
     page = min(page, pages)
-    if len(groups) > 1 and sort_key == "name":
-        # Several muscles: exercises that train more of them as a main target come first.
-        everything = list(db.workouts.find(query).sort(sort))
-        everything.sort(
-            key=lambda d: -sum(1 for g in groups if g in (d.get("primary_groups") or []))
-        )
-        items = everything[(page - 1) * per_page : page * per_page]
-    else:
+    if sort_key in ("recent", "rating"):
+        sort = [("created_at" if sort_key == "recent" else "rating", -1), ("name", ASCENDING)]
         items = list(db.workouts.find(query).sort(sort).skip((page - 1) * per_page).limit(per_page))
+    else:
+        items = _ranked_page(query, sort_key, q, groups, page, per_page)
     for w in items:
         _with_metadata_fallbacks(w)
 
@@ -5115,8 +5155,10 @@ def workouts_browse():
     for key, value in f["legacy"].items():
         if value:
             active.append({"label": value, "href": without(key)})
-    if sort_key in ("recent", "favorites", "rating"):
-        label = {"recent": "Newest", "favorites": "Featured", "rating": "Top rated"}[sort_key]
+    if sort_key in ("name", "recent", "favorites", "rating"):
+        label = {"name": "A–Z", "recent": "Newest", "favorites": "Featured", "rating": "Top rated"}[
+            sort_key
+        ]
         active.append({"label": label, "href": without("sort")})
 
     # No match with several muscles: offer to drop the last one picked.
@@ -5628,6 +5670,7 @@ training_routes.register(
     current_env=_current_env,
     current_level=_current_level,
     saved_items=_training_saved_items,
+    exercise_usage=_popular_usage,
 )
 
 
@@ -5662,9 +5705,7 @@ def search():
             }
         )
         exercise_total = db.workouts.count_documents(w_query)
-        exercises = list(
-            db.workouts.find(w_query).sort([("name", ASCENDING)]).limit(SEARCH_EXERCISE_LIMIT)
-        )
+        exercises = _ranked_page(w_query, DEFAULT_BROWSE_SORT, q, [], 1, SEARCH_EXERCISE_LIMIT)
         for w in exercises:
             _with_metadata_fallbacks(w)
         programs = list(

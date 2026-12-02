@@ -109,7 +109,7 @@
       <div class="nfg-acct-pref">
         <span class="nfg-acct-pref-label">Theme</span>
         <div class="nfg-seg" role="group" aria-label="Theme">
-          {% for key, label in [('light', 'Light'), ('dark', 'Dark'), ('system', 'Auto')] %}
+          {% for key, label in [('system', 'Auto'), ('light', 'Light'), ('dark', 'Dark')] %}
             <form method="post" action="{{ url_for('set_theme') }}" class="nfg-seg-form">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="hidden" name="theme" value="{{ key }}">

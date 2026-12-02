@@ -79,7 +79,7 @@
                   <input type="hidden" name="key" value="{{ it.key }}">
                   <input type="hidden" name="row" value="{{ i }}">
                   <input type="hidden" name="action" value="{{ 'undo' if row.done else 'done' }}" data-action>
-                  {% if ph.from_history %}
+                  {% if ph.fallback %}{# what a blank tick logs: last time, else mid-range #}
                     <input type="hidden" name="ph_weight" value="{{ ph.weight }}">
                     <input type="hidden" name="ph_reps" value="{{ ph.reps }}">
                     <input type="hidden" name="ph_seconds" value="{{ ph.seconds }}">

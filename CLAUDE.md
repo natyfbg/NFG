@@ -158,6 +158,11 @@ as committer, so GitHub shows them as Verified.
   `nutrition.migrate_guest` (called from `_migrate_guest_state_to_member`). The tracker's
   "today" is the viewer's date: the page sends it (hidden `date`, accepted within a day
   of UTC) and `base.html` keeps an `nfg_tzo` cookie with the time-zone offset.
+  **Targets set by hand:** `macro_profiles.custom_targets.<goal>` (kcal/protein/carbs/fat,
+  from the tracker's "Edit targets", `POST /macros/targets`, `action=reset` removes it).
+  `mx.targets()` applies them on top of `mx.calculated_targets()`, so rings, Home, days on
+  target and the projection all follow; per goal; recalculating keeps them; 1,200 kcal
+  floor (`CUSTOM_LIMITS`).
 - **Session mode lives in its own files:** `training.py` (pure: items from each source,
   set validation, units, last time, summary, stale rules) and `training_routes.py`
   (`/train*` routes, `get_active`, `active_card`, `migrate_guest`). app.py only passes
@@ -183,6 +188,10 @@ as committer, so GitHub shows them as Verified.
   better set by estimated one-rep max (Epley), most reps, longest hold / cardio; an
   exercise logged for the first time sets no best. The chart reuses
   `nutrition.line_chart` and `ui.progress_chart`.
+  A blank tick logs the greyed numbers (`tr.placeholders` → hidden `ph_*` fields, also
+  used offline): last time's, else the middle of the suggested range
+  (`tr.suggested_value`: 8–12 → 10, 30–45 s → 40); weight is never guessed, and a target
+  with no number (AMRAP) still needs typing.
 - **Training profile lives in `onboarding.py`** (`/start`, `/start/goal`): level / setting
   are the existing `nfg_level` / `nfg_env` cookies, goal is `nfg_goal`, `nfg_onboarded`
   = set up or skipped. Routes only queue `g._set_level` / `_set_env` / `_set_goal` /
@@ -224,6 +233,14 @@ as committer, so GitHub shows them as Verified.
   what was tapped; `sw.js` uses navigation preload. A GET link with a query string must stay
   side-effect free *or* keep its `?` (prefetch skips those); add `data-no-prefetch` to any
   plain link whose GET changes something.
+- **Popular first lives in `popularity.py`:** exercise lists (browse default sort
+  "Popular", `/search`, the workout picker) rank by Nate's ordered list
+  (`content/popular.yaml`, editable; a test fails on unpublished slugs) + real use
+  (finished workouts per slug, last 90 days, all viewers, `_exercise_usage_counts`, cached
+  10 min per worker) + small nudges (staple family, compound, planner lists). A search
+  that names a muscle ("chest", "legs", "abs") lists exercises with it as a main target;
+  any other search puts name matches first. Browse ranks only the sort fields of the
+  matches (`SORT_FIELDS`), then reads the page (`_ranked_page`). A–Z and Newest stay.
 - **Two ways to be admin:** the backup `/login` identity (`ADMIN_USERNAME` +
   `ADMIN_PASSWORD_HASH`, `role="admin"`, no account or data behind it) and members whose
   email is in `ADMIN_EMAILS` (Render env; `User.admin`, decided on every request in
@@ -280,9 +297,11 @@ as committer, so GitHub shows them as Verified.
   `:root[data-theme="dark"]` block of overrides and nothing else. `data-theme` (and
   Bootstrap's `data-bs-theme`) is set on `<html>` from the `nfg_theme` cookie
   (light/dark; absent = follow the device, decided by the inline script before the
-  stylesheet, so no flash). The menu's Light/Dark/Auto switch writes the cookie from
-  JS; `POST /theme` is the no-JS fallback. Rules: solid controls use `--solid-bg/fg`
-  (ink on light, cream on dark); text on muscle-colour or gold surfaces uses
+  stylesheet, so no flash). The menu's Auto/Light/Dark switch writes the cookie from
+  JS; `POST /theme` is the no-JS fallback. Auto is the default. Light declares
+  `color-scheme: only light` (CSS and `<meta name="color-scheme">`): Chrome/Samsung
+  "darken websites" repaint light-only pages when the phone is dark (cream came out gray).
+  Rules: solid controls use `--solid-bg/fg` (ink on light, cream on dark); text on muscle-colour or gold surfaces uses
   `--on-color`/`--on-gold` (constant); dark cards and media use `--card-dark`/
   `--media-bg`; `color-mix()` ramps end in `--mix-deep`/`--mix-base`, which swap in dark
   mode so tints go lighter instead of darker. Never write a literal colour into a
@@ -614,6 +633,14 @@ as committer, so GitHub shows them as Verified.
   loading bar, press states, shorter page slides (150–190 ms), navigation preload. Kept
   server-rendered Flask for the site; the App Store app comes next as React Native (Expo) on
   a JSON API, not a React rewrite of the website.
+- 2026-12-01 — **Nate's batch** (continuous development): blank tick logs the middle of
+  the rep range on a first-time exercise (last time still wins); the intake chart's target
+  is a key above the chart (the label on the line was crossed by gridlines); Light stays
+  light under browser auto-darkening, Auto listed first; **Edit targets** on the macros
+  tracker (per goal, "Custom" badge, back to calculated); exercise lists **Popular first**
+  (curated list + real use; muscle searches list that muscle's exercises); **top bar**
+  refined: 54px, frosted, gold hairline, shadow on scroll, wider-tracked wordmark, round
+  search/menu buttons, the member's initial in a gold circle instead of a person icon.
 - 2026-11-08 — Muscle Mixer ships first as a filter (rank exercises by selected
   muscles); "Build Workout" comes after composed workouts exist.
 

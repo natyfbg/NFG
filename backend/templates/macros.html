@@ -42,6 +42,39 @@
     </div>
   </section>
 
+  {# Edit targets: set calories and grams by hand for the goal in use (per goal). #}
+  {% set calc = goal_targets.calculated if goal_targets.custom else goal_targets %}
+  <details class="nfg-targets" id="targets" data-targets{% if edit_targets %} open{% endif %}>
+    <summary class="nfg-targets-summary">
+      <span class="nfg-targets-badge" data-targets-badge{% if not goal_targets.custom %} hidden{% endif %}>Custom</span>
+      {{ ui.icon('pencil') }} <span data-targets-title>Edit {{ goals[goal].label|lower }} targets</span>
+    </summary>
+    <div class="nfg-targets-panel">
+      <form method="post" action="{{ url_for('macros_targets') }}" class="nfg-targets-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="goal" value="{{ goal }}" data-targets-goal>
+        <div class="nfg-quickadd-nums">
+          <label class="nfg-field"><span>kcal</span><input type="number" name="kcal" inputmode="numeric" min="{{ limits.kcal[0] }}" max="{{ limits.kcal[1] }}" step="1" value="{{ goal_targets.kcal }}" required></label>
+          <label class="nfg-field is-protein"><span><i></i>Protein g</span><input type="number" name="protein" inputmode="numeric" min="0" max="{{ limits.protein[1] }}" step="1" value="{{ goal_targets.protein }}" required></label>
+          <label class="nfg-field is-carbs"><span><i></i>Carbs g</span><input type="number" name="carbs" inputmode="numeric" min="0" max="{{ limits.carbs[1] }}" step="1" value="{{ goal_targets.carbs }}" required></label>
+          <label class="nfg-field is-fat"><span><i></i>Fat g</span><input type="number" name="fat" inputmode="numeric" min="0" max="{{ limits.fat[1] }}" step="1" value="{{ goal_targets.fat }}" required></label>
+        </div>
+        <p class="nfg-targets-sum" data-targets-sum hidden>
+          These macros add up to <b data-targets-sum-kcal></b> kcal.
+          <button class="nfg-tex-link" type="button" data-targets-use>Use that</button>
+        </p>
+        <p class="nfg-prog-note" data-targets-calc>Calculated for you: {{ "{:,}".format(calc.kcal) }} kcal · {{ calc.protein }} g protein · {{ calc.carbs }} g carbs · {{ calc.fat }} g fat.</p>
+        <button class="nfg-act is-primary" type="submit">Save targets</button>
+      </form>
+      <form method="post" action="{{ url_for('macros_targets') }}" class="nfg-targets-reset" data-targets-reset{% if not goal_targets.custom %} hidden{% endif %}>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="goal" value="{{ goal }}" data-targets-goal>
+        <input type="hidden" name="action" value="reset">
+        <button class="nfg-tex-link" type="submit">{{ ui.icon('arrow-counterclockwise') }} Use calculated targets</button>
+      </form>
+    </div>
+  </details>
+
   {# Add food #}
   <section class="nfg-section nfg-macro-add" aria-labelledby="add-title">
     <div class="nfg-macro-add-head">
@@ -124,6 +157,14 @@
           Log a few days and your intake shows up here.
         {% endif %}
       </p>
+      {% if hist.target %}
+        {# The target's key sits above the chart, in text colours: a label on the line got
+           crossed by gridlines and covered by tall bars. #}
+        <div class="nfg-chart-legend nfg-chart-key">
+          <span><i class="is-goal"></i><span>Target <b>{{ "{:,}".format(hist.target) }}</b> kcal{% if period == 'year' %} a day{% endif %}</span></span>
+          {% if period == 'week' and chart.bars|selectattr('on_target')|list %}<span><em aria-hidden="true">✓</em>On target</span>{% endif %}
+        </div>
+      {% endif %}
       <svg class="nfg-chart" viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img"
            aria-label="Calories per {{ 'week (daily average)' if period == 'year' else 'day' }}, target {{ chart.bars and hist.target }} kcal">
         {% for t in chart.ticks %}
@@ -140,7 +181,6 @@
           {% if b.short %}<text class="nfg-chart-x" x="{{ b.x }}" y="{{ chart.label_y }}" text-anchor="middle">{{ b.short }}</text>{% endif %}
         {% endfor %}
         <line class="nfg-chart-target" x1="{{ chart.left }}" x2="{{ chart.right }}" y1="{{ chart.target_y }}" y2="{{ chart.target_y }}"></line>
-        <text class="nfg-chart-target-label" x="{{ chart.right }}" y="{{ chart.target_y - 5 }}" text-anchor="end">Target {{ "{:,}".format(hist.target) }}</text>
       </svg>
       <details class="nfg-chart-table">
         <summary>Show as a table</summary>
@@ -226,7 +266,7 @@
       <tbody>
         {% for key, t in targets_all.items() %}
           <tr class="{% if key == goal %}is-on{% endif %}" data-goal-row="{{ key }}">
-            <th>{{ goals[key].label }}</th><td>{{ "{:,}".format(t.kcal) }}</td><td>{{ t.protein }} g</td><td>{{ t.carbs }} g</td><td>{{ t.fat }} g</td>
+            <th>{{ goals[key].label }}{% if t.custom %} <small class="nfg-targets-tag">custom</small>{% endif %}</th><td>{{ "{:,}".format(t.kcal) }}</td><td>{{ t.protein }} g</td><td>{{ t.carbs }} g</td><td>{{ t.fat }} g</td>
           </tr>
         {% endfor %}
       </tbody>
@@ -273,12 +313,46 @@
         }
       });
       document.querySelectorAll('[data-goal-row]').forEach(function (row) { row.classList.toggle('is-on', row.dataset.goalRow === goal); });
+      /* Edit targets follows the goal: its numbers, title, Custom badge and reset. */
+      var box = document.querySelector('[data-targets]');
+      if (box) {
+        var calc = t.calculated || t;
+        var btn = document.querySelector('.nfg-goal-seg [data-goal="' + goal + '"]');
+        box.querySelectorAll('[data-targets-goal]').forEach(function (i) { i.value = goal; });
+        ['kcal', 'protein', 'carbs', 'fat'].forEach(function (k) { box.querySelector('input[name="' + k + '"]').value = t[k]; });
+        box.querySelector('[data-targets-title]').textContent = 'Edit ' + (btn ? btn.textContent.trim().toLowerCase() : goal) + ' targets';
+        box.querySelector('[data-targets-badge]').hidden = !t.custom;
+        box.querySelector('[data-targets-reset]').hidden = !t.custom;
+        box.querySelector('[data-targets-calc]').textContent = 'Calculated for you: ' + fmt(calc.kcal) + ' kcal · ' + calc.protein + ' g protein · ' + calc.carbs + ' g carbs · ' + calc.fat + ' g fat.';
+        checkSum();
+      }
       document.querySelectorAll('.nfg-goal-seg [data-goal]').forEach(function (b) {
         var on = b.dataset.goal === goal;
         b.classList.toggle('is-on', on);
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
     }
+    /* Edit targets: say when the macros don't add up to the calories (4/4/9 kcal per g). */
+    function checkSum() {
+      var box = document.querySelector('[data-targets]');
+      if (!box) return;
+      var v = function (k) { return parseFloat(box.querySelector('input[name="' + k + '"]').value) || 0; };
+      var sum = Math.round((v('protein') * 4 + v('carbs') * 4 + v('fat') * 9) / 10) * 10;
+      var hint = box.querySelector('[data-targets-sum]');
+      hint.hidden = !sum || Math.abs(sum - v('kcal')) <= 50;
+      box.querySelector('[data-targets-sum-kcal]').textContent = fmt(sum);
+      hint.dataset.sum = sum;
+    }
+    var tbox = document.querySelector('[data-targets]');
+    if (tbox) {
+      tbox.addEventListener('input', checkSum);
+      tbox.querySelector('[data-targets-use]').addEventListener('click', function () {
+        tbox.querySelector('input[name="kcal"]').value = tbox.querySelector('[data-targets-sum]').dataset.sum;
+        checkSum();
+      });
+      checkSum();
+    }
+
     document.querySelectorAll('.nfg-goal-seg form').forEach(function (form) {
       form.addEventListener('submit', function (e) {
         e.preventDefault();

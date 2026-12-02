@@ -20,6 +20,7 @@
           crossorigin="anonymous">
 
     <meta name="theme-color" content="#121512">
+    <meta name="color-scheme" content="{{ {'light': 'only light', 'dark': 'dark'}.get(theme_pref, 'light dark') }}">
     <meta name="view-transition" content="same-origin">
     <script>
       /* Theme: the cookie wins (rendered server-side); otherwise follow the device.
@@ -131,7 +132,8 @@
              aria-expanded="false" aria-label="Search">{{ ui.icon('search') }}</a>
           {% if current_user.is_authenticated %}
             {% if current_user.is_member %}
-              <a class="nfg-iconbtn{% if ep in account_eps %} is-active{% endif %}" href="{{ url_for('account_profile') }}" aria-label="Your account" title="Your account">{{ ui.icon('person-circle') }}</a>
+              {% set initial = ((current_user.username or '')[:1] or '?')|upper %}
+              <a class="nfg-iconbtn is-avatar{% if ep in account_eps %} is-active{% endif %}" href="{{ url_for('account_profile') }}" aria-label="Your account" title="Your account"><span class="nfg-avatar" aria-hidden="true">{{ initial }}</span></a>
             {% else %}
               <a class="nfg-pill{% if ep in admin_eps %} is-active{% endif %}" href="{{ url_for('admin_index') }}">Admin</a>
             {% endif %}
@@ -157,9 +159,9 @@
                 <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
                 <span class="nfg-theme-label">{{ ui.icon('circle-half') }} Theme</span>
                 <span class="nfg-theme-seg" role="group" aria-label="Theme">
+                  <button type="submit" name="theme" value="system" class="{% if theme_pref == 'system' %}is-on{% endif %}" aria-pressed="{{ 'true' if theme_pref == 'system' else 'false' }}">Auto</button>
                   <button type="submit" name="theme" value="light" class="{% if theme_pref == 'light' %}is-on{% endif %}" aria-pressed="{{ 'true' if theme_pref == 'light' else 'false' }}">Light</button>
                   <button type="submit" name="theme" value="dark" class="{% if theme_pref == 'dark' %}is-on{% endif %}" aria-pressed="{{ 'true' if theme_pref == 'dark' else 'false' }}">Dark</button>
-                  <button type="submit" name="theme" value="system" class="{% if theme_pref == 'system' %}is-on{% endif %}" aria-pressed="{{ 'true' if theme_pref == 'system' else 'false' }}">Auto</button>
                 </span>
               </form>
               <div class="nfg-menu-sep" role="separator"></div>
@@ -314,6 +316,20 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
             integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
             crossorigin="anonymous"></script>
+
+    <script>
+      /* Top bar: a soft shadow once the page has scrolled under it. */
+      (function () {
+        var bar = document.querySelector('.nfg-topbar');
+        if (!bar) return;
+        var ticking = false;
+        var update = function () { ticking = false; bar.classList.toggle('is-scrolled', window.scrollY > 4); };
+        window.addEventListener('scroll', function () {
+          if (!ticking) { ticking = true; requestAnimationFrame(update); }
+        }, { passive: true });
+        update();
+      })();
+    </script>
 
     <script>
       /* Tap feedback. A thin gold bar at the top while the next page loads (only when that
@@ -623,6 +639,8 @@
           var t = choice === 'system' ? (dark.matches ? 'dark' : 'light') : choice;
           root.dataset.theme = t; root.dataset.bsTheme = t;
           if (meta) meta.content = t === 'dark' ? '#0d0f0d' : '#121512';
+          var scheme = document.querySelector('meta[name="color-scheme"]');
+          if (scheme) scheme.content = choice === 'light' ? 'only light' : (choice === 'dark' ? 'dark' : 'light dark');
           var base = 'nfg_theme=' + (choice === 'system' ? '' : choice) + '; path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
           document.cookie = base + (choice === 'system' ? '; max-age=0' : '; max-age=31536000');
           form.querySelectorAll('button[name="theme"]').forEach(function (b) {

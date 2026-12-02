@@ -195,7 +195,8 @@ def protein_weight(height_cm: float, weight_kg: float) -> float:
     return min(weight_kg, 30 * (height_cm / 100) ** 2)
 
 
-def targets(profile: dict, goal: Optional[str] = None) -> dict:
+def calculated_targets(profile: dict, goal: Optional[str] = None) -> dict:
+    """The calculator's targets for a goal, before anything the person set by hand."""
     goal = goal if goal in GOALS else profile.get("goal") or "maintain"
     g = GOALS[goal]
     base = tdee(profile)
@@ -223,8 +224,66 @@ def targets(profile: dict, goal: Optional[str] = None) -> dict:
     }
 
 
+def targets(profile: dict, goal: Optional[str] = None) -> dict:
+    """The targets everything uses (rings, Home, days on target, projection): the
+    calculated ones, with any the person set by hand for this goal on top
+    (`custom_targets.<goal>` on the profile). `custom` says which; `calculated` keeps the
+    calculator's numbers for reference."""
+    t = calculated_targets(profile, goal)
+    custom = (profile.get("custom_targets") or {}).get(t["goal"]) or {}
+    t["custom"] = False
+    if any(custom.get(k) is not None for k in MACRO_KEYS):
+        t["calculated"] = {k: t[k] for k in MACRO_KEYS}
+        for k in MACRO_KEYS:
+            if custom.get(k) is not None:
+                t[k] = int(custom[k])
+        t["custom"] = True
+    return t
+
+
 def all_targets(profile: dict) -> Dict[str, dict]:
     return {goal: targets(profile, goal) for goal in GOALS}
+
+
+# Targets set by hand. 1,200 kcal is the floor: lower plans need a doctor or dietitian.
+CUSTOM_LIMITS = {"kcal": (1200, 6000), "protein": (0, 400), "carbs": (0, 800), "fat": (0, 300)}
+
+
+def macros_kcal(protein: float, carbs: float, fat: float) -> int:
+    return int(round((protein * 4 + carbs * 4 + fat * 9) / 10) * 10)
+
+
+def parse_custom_targets(form) -> Tuple[dict, Dict[str, str]]:
+    """Edit targets: calories and grams. Calories left empty are worked out from the macros."""
+    values: Dict[str, int] = {}
+    errors: Dict[str, str] = {}
+    for k in MACRO_KEYS:
+        raw = (form.get(k) or "").strip()
+        if not raw:
+            continue
+        n = _num(raw)
+        if n is None or n < 0:
+            errors[k] = "Use a number."
+            continue
+        values[k] = int(round(n))
+    for k in ("protein", "carbs", "fat"):
+        if k not in values and k not in errors:
+            errors[k] = "Enter grams for each macro (0 is fine)."
+    if errors:
+        return values, errors
+    if "kcal" not in values:
+        values["kcal"] = macros_kcal(values["protein"], values["carbs"], values["fat"])
+    low, high = CUSTOM_LIMITS["kcal"]
+    if values["kcal"] < low:
+        errors["kcal"] = (
+            "1,200 kcal a day is the lowest target here. For less, work with a doctor or dietitian."
+        )
+    elif values["kcal"] > high:
+        errors["kcal"] = "Keep calories at 6,000 kcal a day or less."
+    for k in ("protein", "carbs", "fat"):
+        if values[k] > CUSTOM_LIMITS[k][1]:
+            errors[k] = f"Keep {k} at {CUSTOM_LIMITS[k][1]} g or less."
+    return values, errors
 
 
 # -----------------------------------------------------------------------------

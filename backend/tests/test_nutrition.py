@@ -352,3 +352,86 @@ def test_search_sitemap_and_menu(client):
     assert "/recipes/protein-overnight-oats" in sitemap
     home = client.get("/").get_data(as_text=True)
     assert 'href="/macros"' in home  # Macros in the menu
+
+
+# --------------------------------------------------------------------------
+# Targets set by hand (Edit targets)
+# --------------------------------------------------------------------------
+def test_custom_targets_apply_to_their_goal_only():
+    p = _profile()
+    calc = mx.targets(p, "cut")
+    assert calc["custom"] is False and "calculated" not in calc
+    p["custom_targets"] = {"cut": {"kcal": 2300, "protein": 200, "carbs": 220, "fat": 70}}
+    t = mx.targets(p, "cut")
+    assert t["custom"] and (t["kcal"], t["protein"], t["carbs"], t["fat"]) == (2300, 200, 220, 70)
+    assert t["calculated"]["kcal"] == calc["kcal"] and t["tdee"] == calc["tdee"]
+    assert mx.targets(p, "bulk")["custom"] is False  # other goals keep the calculator's
+    assert mx.calculated_targets(p, "cut")["kcal"] == calc["kcal"]
+
+
+def test_parse_custom_targets():
+    ok, errors = mx.parse_custom_targets(
+        {"kcal": "2300", "protein": "200", "carbs": "220", "fat": "70"}
+    )
+    assert not errors and ok == {"kcal": 2300, "protein": 200, "carbs": 220, "fat": 70}
+    worked_out, errors = mx.parse_custom_targets({"protein": "200", "carbs": "200", "fat": "70"})
+    assert not errors and worked_out["kcal"] == 2230  # 800 + 800 + 630, to the nearest 10
+    _, errors = mx.parse_custom_targets(
+        {"kcal": "900", "protein": "100", "carbs": "50", "fat": "20"}
+    )
+    assert "1,200 kcal" in errors["kcal"]  # no very-low-calorie targets without a professional
+    _, errors = mx.parse_custom_targets({"kcal": "2000", "protein": "", "carbs": "x", "fat": "70"})
+    assert set(errors) == {"protein", "carbs"}
+    _, errors = mx.parse_custom_targets(
+        {"kcal": "2000", "protein": "900", "carbs": "1", "fat": "1"}
+    )
+    assert "protein" in errors
+
+
+def test_edit_targets_on_the_tracker(with_profile, nfg_app):
+    html = with_profile.get("/macros").get_data(as_text=True)
+    assert "Edit cut targets" in html and 'action="/macros/targets"' in html
+    resp = with_profile.post(
+        "/macros/targets",
+        data={"goal": "cut", "kcal": "2300", "protein": "200", "carbs": "220", "fat": "70"},
+    )
+    assert resp.status_code == 302
+    doc = nfg_app.db.macro_profiles.find_one({"viewer_id": GUEST})
+    assert doc["custom_targets"]["cut"]["kcal"] == 2300
+    html = with_profile.get("/macros").get_data(as_text=True)
+    assert "of 2,300" in html and "/200" in html and "Custom" in html
+    assert '"custom": true' in html  # the goal switch knows (targets JSON)
+    # The goal switch answers with that goal's targets; Bulk is still calculated.
+    bulk = with_profile.post(
+        "/macros/goal", data={"goal": "bulk"}, headers={"Accept": "application/json"}
+    ).get_json()
+    assert bulk["targets"]["custom"] is False
+    with_profile.post("/macros/goal", data={"goal": "cut"})
+    # Recalculating keeps targets set by hand.
+    with_profile.post("/macros/profile", data=dict(PROFILE_FORM, weight_lb="180"))
+    assert "of 2,300" in with_profile.get("/macros").get_data(as_text=True)
+    # Back to calculated.
+    with_profile.post("/macros/targets", data={"goal": "cut", "action": "reset"})
+    doc = nfg_app.db.macro_profiles.find_one({"viewer_id": GUEST})
+    assert "cut" not in (doc.get("custom_targets") or {})
+    assert "of 2,300" not in with_profile.get("/macros").get_data(as_text=True)
+
+
+def test_edit_targets_refuses_bad_numbers(with_profile, nfg_app):
+    resp = with_profile.post(
+        "/macros/targets",
+        data={"goal": "cut", "kcal": "800", "protein": "90", "carbs": "40", "fat": "20"},
+    )
+    assert resp.status_code == 302 and "targets=edit" in resp.headers["Location"]
+    assert "custom_targets" not in nfg_app.db.macro_profiles.find_one({"viewer_id": GUEST})
+    html = with_profile.get(resp.headers["Location"]).get_data(as_text=True)
+    assert (
+        "1,200 kcal a day is the lowest target" in html and 'id="targets" data-targets open' in html
+    )
+
+
+def test_edit_targets_needs_a_profile(guest):
+    resp = guest.post(
+        "/macros/targets", data={"kcal": "2000", "protein": "150", "carbs": "200", "fat": "60"}
+    )
+    assert resp.status_code == 302 and resp.headers["Location"].endswith("/macros")

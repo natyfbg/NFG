@@ -35,6 +35,7 @@ import logging
 from typing import Callable, Dict, Iterable, List, Optional
 
 import nutrition
+import popularity
 import training as tr
 from bson import ObjectId
 from bson.errors import InvalidId
@@ -198,8 +199,10 @@ def register(
     current_env: Optional[Callable[[], str]] = None,
     current_level: Optional[Callable[[], str]] = None,
     saved_items: Optional[Callable[[str], dict]] = None,
+    exercise_usage: Optional[Callable[[], Dict[str, int]]] = None,
 ) -> None:
     ensure_indexes(db)
+    exercise_usage = exercise_usage or (lambda: {})
     environments = environments or {}
     library_for_env = library_for_env or (lambda env: [])
     current_env = current_env or (lambda: "gym")
@@ -756,6 +759,9 @@ def register(
 
     # ---- finding an exercise to add or swap in -----------------------------------
     def search(pool: List[dict], q: str) -> List[dict]:
+        """Every typed word in the name, equipment or muscles; then popularity.search_sort
+        (a muscle search lists its exercises, any other puts name matches first)."""
+        usage = exercise_usage()
         words = [w for w in q.lower().split() if w]
         scored = []
         for doc in pool:
@@ -765,11 +771,8 @@ def register(
             ).lower()
             if not all(w in hay for w in words):
                 continue
-            first = words[0]
-            rank = 0 if name.startswith(first) else (1 if f" {first}" in f" {name}" else 2)
-            scored.append((rank, doc.get("name") or "", doc))
-        scored.sort(key=lambda s: (s[0], s[1]))
-        return [s[2] for s in scored]
+            scored.append(doc)
+        return popularity.search_sort(scored, q, usage)
 
     def recent_slugs(owner: str, limit: int = 12) -> List[str]:
         out: List[str] = []
@@ -813,8 +816,8 @@ def register(
         if q:
             sections.append({"title": "", "docs": search(pool, q)[:50]})
         elif group:
-            docs = sorted(
-                [d for d in pool if tr.primary_group(d) == group], key=lambda d: d.get("name") or ""
+            docs = popularity.sort_docs(
+                [d for d in pool if tr.primary_group(d) == group], exercise_usage()
             )
             sections.append({"title": muscle_groups[group]["label"], "docs": docs[:60]})
         else:

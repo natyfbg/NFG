@@ -501,6 +501,8 @@ def register(app, *, db, owner_key: Callable[[], str], is_safe_path: Callable[[s
             height_text=mx.show_height(profile["height_cm"], units),
             weight_text=mx.show_weight(profile["weight_kg"], units),
             sexes=mx.SEXES,
+            limits=mx.CUSTOM_LIMITS,
+            edit_targets=request.args.get("targets") == "edit",
         )
 
     def _calculator(profile: Optional[dict], form=None, errors=None, status=200):
@@ -565,10 +567,43 @@ def register(app, *, db, owner_key: Callable[[], str], is_safe_path: Callable[[s
             {"$set": {"weight_kg": profile["weight_kg"]}, "$setOnInsert": {"created_at": now}},
             upsert=True,
         )
-        t = mx.targets(profile)
+        t = mx.targets(profile_for(key) or profile)  # targets set by hand stay
         goal_name = mx.GOALS[t["goal"]]["label"].lower()
         flash(
             f"Your {goal_name} target: {t['kcal']:,} kcal and {t['protein']} g protein a day.",
+            "success",
+        )
+        return redirect(url_for("macros"))
+
+    def macros_targets():
+        """Edit targets on the tracker: set calories and grams by hand for one goal, or go
+        back to the calculated ones (action=reset)."""
+        key = owner_key()
+        profile = profile_for(key)
+        if not profile:
+            return redirect(url_for("macros"))
+        goal = request.form.get("goal")
+        if goal not in mx.GOALS:
+            goal = profile.get("goal") or "maintain"
+        label = mx.GOALS[goal]["label"].lower()
+        if request.form.get("action") == "reset":
+            db.macro_profiles.update_one(
+                {"viewer_id": key}, {"$unset": {f"custom_targets.{goal}": ""}}
+            )
+            t = mx.calculated_targets(profile, goal)
+            flash(f"Back to your calculated {label} target: {t['kcal']:,} kcal.", "success")
+            return redirect(url_for("macros"))
+        values, errors = mx.parse_custom_targets(request.form)
+        if errors:
+            flash(" ".join(dict.fromkeys(errors.values())), "danger")
+            return redirect(url_for("macros", targets="edit") + "#targets")
+        db.macro_profiles.update_one(
+            {"viewer_id": key},
+            {"$set": {f"custom_targets.{goal}": dict(values, updated_at=dt.datetime.utcnow())}},
+        )
+        flash(
+            f"Your {label} targets: {values['kcal']:,} kcal · {values['protein']} g protein · "
+            f"{values['carbs']} g carbs · {values['fat']} g fat.",
             "success",
         )
         return redirect(url_for("macros"))
@@ -666,6 +701,7 @@ def register(app, *, db, owner_key: Callable[[], str], is_safe_path: Callable[[s
     app.add_url_rule("/macros", "macros", macros_page)
     app.add_url_rule("/macros/profile", "macros_profile", macros_profile, methods=["POST"])
     app.add_url_rule("/macros/goal", "macros_goal", macros_goal, methods=["POST"])
+    app.add_url_rule("/macros/targets", "macros_targets", macros_targets, methods=["POST"])
     app.add_url_rule("/macros/log", "macros_log_add", macros_log_add, methods=["POST"])
     app.add_url_rule(
         "/macros/log/<entry_id>/delete", "macros_log_delete", macros_log_delete, methods=["POST"]
