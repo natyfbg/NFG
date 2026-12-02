@@ -143,7 +143,9 @@ def test_last_rows_and_placeholders():
     assert [p["reps"] for p in ph] == ["8", "7", "7"]  # the last set repeats
     assert ph[0]["weight"] == "60" and ph[0]["from_history"] and ph[0]["target"] == "8–10"
     fresh = tr.placeholders(item, None, "metric")
-    assert fresh[0]["reps"] == "" and not fresh[0]["from_history"]
+    # First time: a blank tick logs the middle of the suggested range.
+    assert fresh[0]["reps"] == "9" and fresh[0]["fallback"] and not fresh[0]["from_history"]
+    assert fresh[0]["weight"] == ""  # weight is never guessed
     assert tr.last_time_text(item, last["barbell-bench-press"], "metric") == "60 kg × 8, 7"
     mixed = [
         {"done": True, "weight_kg": 60, "reps": 8},
@@ -367,3 +369,28 @@ def test_personal_bests():
         }
     ]
     assert tr.pr_text(tr.personal_bests(hold, hold_prev)[0], "metric") == "Longest hold yet: 50 s"
+
+
+def test_suggested_value_is_the_middle_of_the_range():
+    cases = [
+        ("8–12", "reps", "10"),
+        ("8-10", "weight_reps", "9"),
+        ("10–15", "reps", "12"),
+        ("12 each side", "reps", "12"),
+        ("5", "weight_reps", "5"),
+        ("10 to 12", "reps", "11"),
+        ("AMRAP", "reps", ""),
+        ("", "reps", ""),
+        ("30 s", "reps", ""),  # a time is not a rep count
+        ("30–45 s", "seconds", "40"),
+        ("20 s", "seconds", "20"),
+        ("8–12 s", "seconds", "10"),
+        ("15–20 min", "minutes", "18"),
+        ("10 min", "minutes", "10"),
+    ]
+    for target, kind, want in cases:
+        assert tr.suggested_value(target, kind) == want, (target, kind)
+    hold = tr.placeholders({"kind": "seconds", "reps": "30–45 s", "rows": [{}]}, None, "metric")
+    assert hold[0]["seconds"] == "40" and hold[0]["reps"] == "" and hold[0]["fallback"]
+    amrap = tr.placeholders({"kind": "reps", "reps": "AMRAP", "rows": [{}]}, None, "metric")
+    assert not amrap[0]["fallback"]  # nothing to fall back on: they type it

@@ -1,0 +1,51 @@
+# The lifts most people come looking for, most looked-for first. Exercise lists (Exercises
+# browse, search, the exercise picker) put these first unless someone picks A–Z or Newest.
+# Real use counts too: what people log in workouts moves an exercise up over time
+# (popularity.py). Edit freely: reorder, add or remove slugs. Unknown or draft slugs are
+# skipped; tests/test_popularity.py lists any that don't match a published exercise.
+items:
+  - barbell-bench-press
+  - barbell-back-squat
+  - deadlift
+  - pull-up
+  - barbell-overhead-press
+  - barbell-row
+  - lat-pulldown
+  - dumbbell-bench-press
+  - incline-dumbbell-press
+  - romanian-deadlift
+  - push-up
+  - leg-press
+  - barbell-hip-thrust
+  - dumbbell-curl
+  - dumbbell-lateral-raise
+  - cable-pushdown
+  - seated-cable-row
+  - dumbbell-shoulder-press
+  - chin-up
+  - incline-barbell-bench-press
+  - goblet-squat
+  - bulgarian-split-squat
+  - walking-lunge
+  - leg-extension
+  - lying-leg-curl
+  - one-arm-dumbbell-row
+  - chest-dip
+  - barbell-curl
+  - hammer-curl
+  - cable-rope-face-pull
+  - plank
+  - standing-calf-raise
+  - cable-fly
+  - seated-leg-curl
+  - ez-bar-skull-crusher
+  - hanging-leg-raise
+  - barbell-front-squat
+  - hack-squat
+  - t-bar-row
+  - crunch
+  - glute-bridge
+  - machine-chest-press
+  - pec-deck-fly
+  - reverse-lunge
+  - barbell-shrug

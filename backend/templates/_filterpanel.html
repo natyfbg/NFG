@@ -268,7 +268,7 @@
       /* Keep URLs short: drop empty fields. */
       form.querySelectorAll('input').forEach(function (i) {
         if ((i.type === 'radio' || i.type === 'hidden') && !i.value) i.disabled = true;
-        if (i.name === 'sort' && i.value === 'name') i.disabled = true;
+        if (i.name === 'sort' && i.value === 'popular') i.disabled = true;  /* the default */
       });
     });
     window.addEventListener('resize', function () { if (panel.classList.contains('is-open')) place(lastOpener); });

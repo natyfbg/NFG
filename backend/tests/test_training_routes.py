@@ -6,6 +6,7 @@ import re
 import content_sync as cs
 import program_content as pc
 import pytest
+import training as tr
 
 HUB = "8-week-challenge"
 
@@ -82,6 +83,13 @@ def test_log_undo_and_validation(synced, client):
 
     bad = _log(client, item, 1, weight=135)
     assert bad.status_code == 400 and bad.get_json()["error"] == "Enter your reps first."
+    # The page sends the middle of the range for a first-time exercise, so a blank tick
+    # logs it (no typing after every set).
+    page = client.get("/train/session").get_data(as_text=True)
+    mid = tr.suggested_value(item["reps"], item["kind"])
+    assert mid and f'name="ph_reps" value="{mid}"' in page
+    data = _log(client, item, 1, ph_weight="", ph_reps=mid).get_json()
+    assert data["ok"] and str(data["shown"]["reps"]) == mid
     assert _log(client, item, 99, reps=5).status_code == 400
     assert (
         client.post(

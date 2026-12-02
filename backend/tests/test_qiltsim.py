@@ -347,6 +347,23 @@ def test_theme_follows_the_cookie(client):
     assert 'name="theme" value="dark" class="is-on"' in html
 
 
+def test_light_means_light_even_when_the_browser_darkens_sites(client):
+    """Chrome / Samsung "darken websites" repaint pages that only say "light" when the
+    phone is dark (cream came out gray). Light declares "only light"; Auto is the default
+    and lets the browser know both themes exist."""
+    html = client.get("/").get_data(as_text=True)
+    assert '<meta name="color-scheme" content="light dark">' in html
+    assert html.index('value="system"') < html.index('value="light"')  # Auto first, and on
+    assert 'name="theme" value="system" class="is-on"' in html
+    client.set_cookie("nfg_theme", "light")
+    html = client.get("/").get_data(as_text=True)
+    assert '<meta name="color-scheme" content="only light">' in html
+    client.set_cookie("nfg_theme", "dark")
+    assert '<meta name="color-scheme" content="dark">' in client.get("/").get_data(as_text=True)
+    with open("static/css/app.css", encoding="utf-8") as f:
+        assert "color-scheme: only light;" in f.read()
+
+
 def test_theme_route_sets_and_clears_the_cookie(client):
     resp = client.post("/theme", data={"theme": "dark", "next": "/about"})
     assert resp.status_code == 302 and resp.headers["Location"].endswith("/about")

@@ -333,9 +333,43 @@ def last_rows_by_slug(sessions: Iterable[dict], slugs: Iterable[str]) -> Dict[st
     return out
 
 
+TARGET_NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)?")
+TARGET_RANGE_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:[-–—]|to)\s*(\d+(?:[.,]\d+)?)")
+
+
+def suggested_value(target: str, kind: str) -> str:
+    """What a blank tick logs on an exercise with no last time: the middle of the suggested
+    range ('8–12' -> '10', '8–10' -> '9', '30–45 s' -> '40', '15–20 min' -> '18'), or the
+    number itself ('5' -> '5'). Empty when the target has no number ('AMRAP') or is in the
+    wrong unit for the exercise (a time on a reps exercise)."""
+    text = (target or "").replace(" each side", "").strip().lower()
+    timed = bool(re.search(r"\d\s*(s|sec|secs|seconds|min|mins|minutes)\b", text))
+    if kind in ("reps", "weight_reps") and timed:
+        return ""
+    m = TARGET_RANGE_RE.search(text)
+    if m:
+        low, high = (float(x.replace(",", ".")) for x in m.groups())
+        mid = (min(low, high) + max(low, high)) / 2
+    else:
+        single = TARGET_NUMBER_RE.search(text)
+        if not single:
+            return ""
+        mid = float(single.group(0).replace(",", "."))
+    if mid <= 0:
+        return ""
+    if kind == "seconds":
+        return str(int(5 * round(mid / 5)) if mid >= 20 else int(round(mid)))
+    if kind == "minutes":
+        return str(int(mid + 0.5))
+    return str(int(mid))  # reps: the lower middle (8–11 -> 9), never more than suggested
+
+
 def placeholders(item: dict, last: Optional[List[dict]], units: str) -> List[dict]:
-    """Per row: what to show greyed in each field (last time's numbers, else the target)."""
+    """Per row: the greyed number in each field, which is also what a blank tick logs
+    (`fallback`): last time's numbers, else the middle of the suggested range."""
     target = (item.get("reps") or "").replace(" each side", "")
+    kind = item.get("kind") or "weight_reps"
+    suggested = suggested_value(target, kind)
     out = []
     for i, _ in enumerate(item.get("rows") or []):
         prev = (last[i] if i < len(last) else last[-1]) if last else None
@@ -347,12 +381,15 @@ def placeholders(item: dict, last: Optional[List[dict]], units: str) -> List[dic
                     "seconds": str(prev.get("seconds") or ""),
                     "minutes": show_number(prev.get("minutes")),
                     "from_history": True,
+                    "fallback": True,
                 }
             )
         else:
-            out.append(
-                {"weight": "", "reps": "", "seconds": "", "minutes": "", "from_history": False}
-            )
+            count_field = {"seconds": "seconds", "minutes": "minutes"}.get(kind, "reps")
+            row = {"weight": "", "reps": "", "seconds": "", "minutes": "", "from_history": False}
+            row[count_field] = suggested
+            row["fallback"] = bool(suggested)
+            out.append(row)
         out[-1]["target"] = target
     return out
 
