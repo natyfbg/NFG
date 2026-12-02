@@ -90,7 +90,7 @@
         <div class="nfg-video-links" aria-label="Watch {{ w.name }}">
           {% for v in video_links %}
             <a class="nfg-video-link is-{{ v.key }}" href="{{ v.url }}" target="_blank" rel="noopener noreferrer"
-               aria-label="Watch {{ w.name }} on {{ v.label }}">{{ ui.icon(v.key) }}<span>{% if loop.first %}Watch on {% endif %}{{ v.label }}</span></a>
+               aria-label="{% if loop.first %}Watch on {% endif %}{{ v.label }}: {{ w.name }}">{{ ui.icon(v.key) }}<span>{% if loop.first %}Watch on {% endif %}{{ v.label }}</span></a>
           {% endfor %}
         </div>
       {% endif %}

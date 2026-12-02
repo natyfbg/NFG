@@ -202,9 +202,17 @@ def test_security_headers_present(client):
     assert resp.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
 
 
-def test_bootstrap_cdn_has_sri(client):
+def test_no_scripts_or_styles_from_other_sites(client):
+    """Bootstrap is served from our own domain (assets.py; it used to come from a CDN with
+    SRI): pages load no code or stylesheets from anywhere else."""
+    import re
+
     html = client.get("/").get_data(as_text=True)
-    assert html.count('integrity="sha384-') == 2
+    assert not re.search(r"<script[^>]+src=\"https?://", html)
+    assert not re.search(r"<link[^>]+rel=\"stylesheet\"[^>]+href=\"https?://", html)
+    assert not re.search(r"<link[^>]+href=\"https?://[^\"]+\"[^>]+rel=\"stylesheet\"", html)
+    assert "/static/vendor/bootstrap-5.3.3/bootstrap.trimmed.min.css?v=" in html
+    assert "/static/vendor/bootstrap-5.3.3/bootstrap.bundle.min.js?v=" in html
 
 
 def test_csrf_still_enforced(client, nfg_app):
