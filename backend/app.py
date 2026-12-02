@@ -17,6 +17,7 @@ from typing import Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, urlparse, urlsplit
 from xml.sax.saxutils import escape as xml_escape
 
+import api
 import bodymap
 import content_admin
 import curation
@@ -564,8 +565,8 @@ app.config["PERMANENT_SESSION_LIFETIME"] = datetime.timedelta(days=30)
 @app.after_request
 def _session_lifetime(resp):
     # After the request, so signing in / out on this very request counts.
-    if request.path.startswith("/static/"):
-        return resp
+    if request.path.startswith("/static/") or getattr(g, "api", False):
+        return resp  # the app API is cookie-free
     keep = getattr(current_user, "role", None) != "admin"
     if session.permanent != keep:
         session.permanent = keep
@@ -5093,6 +5094,27 @@ def _ranked_page(query, sort_key: str, q: str, groups: List[str], page: int, per
     return [full[i] for i in ids if i in full]
 
 
+def _browse_page(f: dict, args: Dict[str, object]) -> dict:
+    """One page of browse results (the Exercises page and the app API share it)."""
+    page = _safe_int(request.args.get("page"), default=1, min_value=1)
+    per_page = _safe_int(args.get("per_page"), default=BROWSE_PER_PAGE, min_value=1, max_value=100)
+    total = db.workouts.count_documents(f["query"])
+    pages = max(1, -(-total // per_page))
+    page = min(page, pages)
+    sort_key = f["sort"]
+    if sort_key in ("recent", "rating"):
+        sort = [("created_at" if sort_key == "recent" else "rating", -1), ("name", ASCENDING)]
+        items = list(
+            db.workouts.find(f["query"]).sort(sort).skip((page - 1) * per_page).limit(per_page)
+        )
+    else:
+        items = _ranked_page(f["query"], sort_key, f["q"], f["groups"], page, per_page)
+    for w in items:
+        _with_metadata_fallbacks(w)
+    shown = sort_key if sort_key in BROWSE_SORTS else DEFAULT_BROWSE_SORT
+    return {"items": items, "total": total, "page": page, "pages": pages, "sort": shown}
+
+
 @app.route("/workouts/browse/count")
 def workouts_browse_count():
     """Live result count for the filter panel ("Show 23 exercises")."""
@@ -5114,20 +5136,8 @@ def workouts_browse():
         f["sort"],
         f["q"],
     )
-    query = f["query"]
-    page = _safe_int(request.args.get("page"), default=1, min_value=1)
-    per_page = _safe_int(args.get("per_page"), default=BROWSE_PER_PAGE, min_value=1, max_value=100)
-
-    total = db.workouts.count_documents(query)
-    pages = max(1, -(-total // per_page))
-    page = min(page, pages)
-    if sort_key in ("recent", "rating"):
-        sort = [("created_at" if sort_key == "recent" else "rating", -1), ("name", ASCENDING)]
-        items = list(db.workouts.find(query).sort(sort).skip((page - 1) * per_page).limit(per_page))
-    else:
-        items = _ranked_page(query, sort_key, q, groups, page, per_page)
-    for w in items:
-        _with_metadata_fallbacks(w)
+    listing = _browse_page(f, args)
+    items, total, page, pages = (listing[k] for k in ("items", "total", "page", "pages"))
 
     def without(*keys, **extra):
         kept = {k: v for k, v in args.items() if k not in keys}
@@ -5493,6 +5503,73 @@ feedback.register(
     app_name=APP_NAME,
     asset_version=lambda: _asset_version() if DEV_RELOAD else ASSET_VERSION,
     public_url=_public_url,
+)
+
+
+def _public_base() -> str:
+    """https://<site> for absolute links the app follows (images): the canonical domain
+    when set, else Render's host, else this request's (local)."""
+    if CANONICAL_HOST:
+        return f"https://{CANONICAL_HOST}"
+    hosted = (os.getenv("RENDER_EXTERNAL_HOSTNAME") or "").strip().lower()
+    if IS_HOSTED and hosted:
+        return f"https://{hosted}"
+    return request.url_root.rstrip("/")
+
+
+def _api_member_user(doc: dict) -> "User":
+    return User(
+        _member_login_id(doc),
+        role="member",
+        user_oid=str(doc.get("_id")),
+        username=doc.get("username"),
+        admin=_is_admin_email(doc.get("email_lower") or doc.get("email")),
+    )
+
+
+def _api_exercise(slug: str) -> Optional[dict]:
+    doc = db.workouts.find_one(_public_workout_query({"slug": slug}))
+    return _with_metadata_fallbacks(doc) if doc else None
+
+
+def _api_program_cards() -> List[dict]:
+    hubs = list(
+        db.programs.find(_public_program_query({"kind": "hub"}))
+        .sort([("order", 1), ("created_at", -1)])
+        .limit(50)
+    )
+    return _program_cards(hubs)
+
+
+def _api_exercise_page() -> dict:
+    args = _browse_args()
+    return _browse_page(_browse_filters(args), args)
+
+
+api.register(
+    app,
+    db=db,
+    csrf=csrf,
+    app_name=APP_NAME,
+    find_member=lambda identity: db.users.find_one(
+        {"$or": [{"email_lower": identity}, {"username_lower": identity}]}
+    ),
+    password_ok=lambda doc, pw: bool(doc.get("password_hash"))
+    and check_password_hash(doc["password_hash"], pw),
+    user_for=_api_member_user,
+    migrate_guest=_migrate_guest_state_to_member,
+    throttle_key=lambda: _login_throttle_key("member"),
+    throttle_allowed=_allowed_login_attempt,
+    throttle_fail=_record_failed_login,
+    throttle_clear=_clear_failed_logins,
+    client_ip=_client_ip,
+    secret=SECRET_KEY,
+    exercise_page=_api_exercise_page,
+    exercise_by_slug=_api_exercise,
+    video_links=_video_links,
+    program_cards=_api_program_cards,
+    visitor_text=visitor_text,
+    public_base=_public_base,
 )
 
 
@@ -6205,6 +6282,7 @@ def account_delete():
         return redirect(url_for("account_profile") + "#your-data")
     _delete_viewer_data(owner_key)
     db.password_resets.delete_many({"user_id": user["_id"]})
+    db.api_tokens.delete_many({"user_id": user["_id"]})
     db.users.delete_one({"_id": user["_id"]})
     logout_user()
     app.logger.info("Account deleted at the member's request.")
@@ -8931,9 +9009,15 @@ def forbidden(e):
     return render_template("403.html"), 403
 
 
+def _api_error(status: int, code: str, message: str):
+    return jsonify({"error": {"code": code, "message": message}}), status
+
+
 @app.errorhandler(404)
 def not_found(e):
     app.logger.warning("404: %s %s", request.method, request.path)
+    if request.path.startswith("/api/"):
+        return _api_error(404, "not_found", "Not found.")
     return render_template("404.html"), 404
 
 
@@ -9019,6 +9103,8 @@ def server_error(e):
         _send_error_alert(getattr(e, "original_exception", None) or e)
     except Exception:  # never let alerting break the error page
         app.logger.warning("Error alert failed")
+    if request.path.startswith("/api/"):
+        return _api_error(500, "server_error", "Something went wrong on our side. Try again.")
     return render_template("500.html"), 500
 
 

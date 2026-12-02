@@ -241,6 +241,18 @@ as committer, so GitHub shows them as Verified.
   that names a muscle ("chest", "legs", "abs") lists exercises with it as a main target;
   any other search puts name matches first. Browse ranks only the sort fields of the
   matches (`SORT_FIELDS`), then reads the page (`_ranked_page`). A–Z and Newest stay.
+- **The app API lives in `api.py`** (`/api/v1`, a blueprint registered from app.py with
+  injected helpers; endpoint list in its docstring). Callers are identified by
+  `Authorization: Bearer <token>` only: its before-request sets `g._login_user` (so
+  Flask-Login never reads the session cookie), clears `g._set_viewer_id`, and `g.api` makes
+  `_session_lifetime` skip the session, so replies set no cookies; that is why the blueprint
+  is CSRF-exempt. `api_tokens` keeps the SHA-256 only; member tokens carry `auth_gen` (a
+  password reset/change signs the app out), are deleted with the account, slide 90 days
+  (TTL); guest tokens own a fresh viewer id, and `POST /auth/login` with a guest token runs
+  `_migrate_guest_state_to_member`. Login shares the website's throttle; guest tokens are
+  limited per network address. Exercises reuse `_browse_page` (the browse route's paging,
+  Popular sort) and absolute links come from `_public_base()`. `/api/*` 404/500 answer JSON.
+  Never add a cookie-based route under `/api`.
 - **Two ways to be admin:** the backup `/login` identity (`ADMIN_USERNAME` +
   `ADMIN_PASSWORD_HASH`, `role="admin"`, no account or data behind it) and members whose
   email is in `ADMIN_EMAILS` (Render env; `User.admin`, decided on every request in
@@ -641,6 +653,10 @@ as committer, so GitHub shows them as Verified.
   (curated list + real use; muscle searches list that muscle's exercises); **top bar**
   refined: 54px, frosted, gold hairline, shadow on scroll, wider-tracked wordmark, round
   search/menu buttons, the member's initial in a gold circle instead of a person icon.
+- 2026-12-01 — **App API, part 1** (Claude's pick while Nate tests; Android app track):
+  bearer tokens (member + guest, so the app can be tried before signing up), profile,
+  exercises list/detail, programs list. Next: workouts (start, log offline-safe, finish,
+  history, bests) and macros, then the Expo app in `mobile/`.
 - 2026-11-08 — Muscle Mixer ships first as a filter (rank exercises by selected
   muscles); "Build Workout" comes after composed workouts exist.
 
