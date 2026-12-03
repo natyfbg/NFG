@@ -154,3 +154,54 @@ def test_a_set_kept_for_another_workout_is_refused(client, workout, nfg_app):
         headers={"Accept": "application/json"},
     )
     assert again.get_json()["sets"] == ok.get_json()["sets"]
+
+
+def test_pages_are_fetched_ahead_on_touch(client, workout):
+    """Safari has no speculation rules: on touch, press or a resting pointer the page asks
+    the worker to fetch the link, and the tap gets that copy. Never a link that changes a
+    setting (?level=, ?env=, ?goal=), never account / admin pages, never from the logger,
+    and anything sent (a set, a setting) drops what was fetched ahead."""
+    import re
+
+    html = client.get("/").get_data(as_text=True)
+    assert "c.postMessage({ type: 'prefetch', url: url })" in html
+    safe = re.search(r"var SAFE = \[(.*?)\];", html).group(1)
+    for key in ("level", "env", "goal", "next", "v"):
+        assert f"'{key}'" not in safe
+    assert "'group'" in safe and "'q'" in safe and "'page'" in safe
+    assert "touchstart" in html and "mousedown" in html
+    js = client.get("/sw.js").get_data(as_text=True)
+    assert 'data.type !== "prefetch"' in js and "aheadTake(url.href)" in js
+    assert 'if (req.method !== "GET") ahead.clear();' in js
+    assert "startsWithAny(url.pathname, NO_KEEP)) return;" in js  # account/admin never ahead
+    assert "!r.redirected" in js  # a redirect is never handed to a tap
+    assert "type: 'prefetch'" not in client.get("/train/session").get_data(as_text=True)
+
+
+def test_rest_timer_chimes_where_phones_cant_vibrate(client, workout):
+    """iPhones can't vibrate from a web page: a short chime when rest ends, switched on by
+    a tap, mixed with music (no audio session that would pause it), never played late,
+    and a speaker button that turns it off (remembered on the phone)."""
+    html = client.get("/train/session").get_data(as_text=True)
+    assert 'data-rest-sound aria-pressed="true"' in html
+    assert "bi-volume-up" in html and "bi-volume-mute" in html
+    assert "createOscillator" in html and '"nfg_rest_sound"' in html
+    assert "Date.now() - until < 1500" in html  # not when coming back to it later
+    assert "navigator.vibrate" in html  # Android keeps the buzz
+    assert "audioSession" not in html
+
+
+def test_weak_signal_shows_the_kept_copy_with_a_note(client):
+    """A page opened before shows its kept copy once the network has taken 4 s (the real
+    answer is still kept for next time); with no signal at once. Either way the page says
+    "Saved copy" with a Refresh button; never-opened pages keep waiting for the network."""
+    js = client.get("/sw.js").get_data(as_text=True)
+    assert "var SLOW_MS = 4000;" in js
+    assert '"<html data-saved-copy"' in js
+    assert "event.waitUntil(network.then(function () { return keeping; }" in js
+    assert "finish(kept ? markSaved(kept) : offlinePage())" in js
+    html = client.get("/about").get_data(as_text=True)
+    assert "data-saved-note hidden" in html and "data-saved-retry" in html
+    assert "hasAttribute('data-saved-copy')" in html
+    css = client.get("/static/css/app.css").get_data(as_text=True)
+    assert "html[data-saved-copy] .alert-dismissible{ display: none; }" in css

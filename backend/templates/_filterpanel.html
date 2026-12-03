@@ -272,8 +272,9 @@
       });
     });
     window.addEventListener('resize', function () { if (panel.classList.contains('is-open')) place(lastOpener); });
-    window.addEventListener('pageshow', function () {
+    window.addEventListener('pageshow', function (e) {
       form.querySelectorAll('input:disabled').forEach(function (i) { i.disabled = false; });
+      if (e.persisted && panel.classList.contains('is-open')) close();  /* back to this page */
     });
     if (location.hash === '#filterPanel') open('all', null);
   })();

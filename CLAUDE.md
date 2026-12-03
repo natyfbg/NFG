@@ -9,11 +9,12 @@ Qiltsim (qiltsim.com; called NFG until 2026-11-16) is a mobile-first fitness app
 exercise library, structured programs, progress tracking. It is **not** Nate's separate Next.js coaching website — do not
 migrate this app to Next.js/React or that project's architecture.
 
-- Python 3.11 · Flask 3 · Jinja2 server-rendered templates · Bootstrap 5 (CDN, SRI)
+- Python 3.11 · Flask 3 · Jinja2 server-rendered templates · Bootstrap 5 (self-hosted)
   · vanilla JS · PyMongo (raw dicts, no ODM) · Gunicorn · Docker
 - Production: Render (`nfg-app` web service + manual `nfg-seed` job) → MongoDB Atlas.
-  Uploaded media lives on a Render disk. Domain qiltsim.com (DNS on Cloudflare, DNS-only
-  records pointing at Render). Email goes out through Resend's HTTP API (`mailer.py`).
+  Uploaded media lives on a Render disk. Domain qiltsim.com (DNS on Cloudflare, proxied:
+  replies say `server: cloudflare`, POP near the visitor, then Render). Email goes out
+  through Resend's HTTP API (`mailer.py`).
 - Local: Docker Compose with a local `mongo:7` container. Never point local dev at Atlas.
 - Nearly all backend code is in `backend/app.py` (monolith, ~6.6k lines). Do not split
   it up without an agreed plan; tests come first.
@@ -32,7 +33,9 @@ migrate this app to Next.js/React or that project's architecture.
 2. Do not commit, push, or touch backup/archive branches or tags unless asked.
 3. Never log or print `MONGO_URI`, `SECRET_KEY`, admin passwords/hashes or tokens.
 4. Never run anything against production data (seed, content sync, migrations)
-   without Nate's explicit go-ahead for that specific run.
+   without Nate's explicit go-ahead for that specific run. Before such a run, ask Nate
+   for a fresh backup (Alt + B on his PC runs his daily backup task now) and wait until
+   he confirms it succeeded.
 5. Preserve ObjectIds, slugs and URLs. URL changes need redirects.
 6. Keep guest progress, favorites, member progress, guest→member migration and the
    admin CMS working.
@@ -201,7 +204,11 @@ as committer, so GitHub shows them as Verified.
   recommend (first one that's published) and to the macros calculator's starting goal.
 - **Install + offline lives in `pwa.py`** (`/manifest.webmanifest`, `/sw.js` rendered from
   `templates/sw.js` with the asset version, `/offline`). The worker keeps pages
-  network-first (max 40, never `NO_KEEP_PREFIXES`: account, admin, sign-in), static files
+  network-first (max 40, never `NO_KEEP_PREFIXES`: account, admin, sign-in); with a weak
+  signal a page opened before shows its kept copy after `SLOW_MS` (4 s) while the network
+  answer is still kept for next time, with no signal at once. A kept copy handed out that
+  way gets `data-saved-copy` on `<html>` (`markSaved`), and `base.html` shows the "Saved
+  copy · Refresh" note and hides the copy's old flash messages. Static files
   and Bootstrap cache-first (max 160), and deletes kept pages on a POST to
   `CLEAR_ON_POST` (sign out, delete account, forget device). It never replays requests:
   the workout logger keeps offline sets in a localStorage journal (`nfg_train_journal`,
@@ -233,6 +240,14 @@ as committer, so GitHub shows them as Verified.
   what was tapped; `sw.js` uses navigation preload. A GET link with a query string must stay
   side-effect free *or* keep its `?` (prefetch skips those); add `data-no-prefetch` to any
   plain link whose GET changes something.
+  **Fetched ahead (Safari / every iPhone):** no Safari supports speculation rules, so a
+  script in `base.html` asks the service worker (`postMessage({type: 'prefetch'})`) to
+  fetch a link on touchstart / mousedown / an 80 ms hover; `sw.js` keeps that response for
+  10 s and hands it to the tap (never a redirect; any non-GET request drops them all). It
+  also covers links whose every query key is a pure filter (`SAFE`: q, group, g, p, eq,
+  page, sort, meal, tag, tab, day, back); a new GET parameter that changes something must
+  never be added to `SAFE`. Not on the logger, never account / admin / sign-in. Prefetches
+  send `Purpose: prefetch`; nothing on the server counts visits, keep it that way.
 - **Popular first lives in `popularity.py`:** exercise lists (browse default sort
   "Popular", `/search`, the workout picker) rank by Nate's ordered list
   (`content/popular.yaml`, editable; a test fails on unpublished slugs) + real use
@@ -253,6 +268,13 @@ as committer, so GitHub shows them as Verified.
   limited per network address. Exercises reuse `_browse_page` (the browse route's paging,
   Popular sort) and absolute links come from `_public_base()`. `/api/*` 404/500 answer JSON.
   Never add a cookie-based route under `/api`.
+- **Public files are edge-cacheable:** `/static/*` and `/media/*` (`_is_public_file()`)
+  never set a cookie or `Vary: Cookie` (`_SessionInterface` skips the session save, no
+  `nfg_vid`), because Cloudflare never stores a reply that sets a cookie. Versioned links
+  (`?v=`) get a year only when the `?v=` is the one this server links to
+  (`_linked_version`): an old server asked for a new version during a deploy answers
+  `no-cache`, so Cloudflare can't keep an old file under a new name. Never add a cookie to
+  a static reply (`tests/test_edge_cache.py`).
 - **Bootstrap is served from our own domain** (`assets.py`, `static/vendor/bootstrap-5.3.3/`):
   pages load `bootstrap.trimmed.min.css` (about 13 KB compressed instead of 31; PurgeCSS via
   `scripts/trim_bootstrap.mjs`, keeping every class in templates, scripts and Python files
@@ -328,7 +350,10 @@ as committer, so GitHub shows them as Verified.
   Bootstrap's `data-bs-theme`) is set on `<html>` from the `nfg_theme` cookie
   (light/dark; absent = follow the device, decided by the inline script before the
   stylesheet, so no flash). The menu's Auto/Light/Dark switch writes the cookie from
-  JS; `POST /theme` is the no-JS fallback. Auto is the default. Light declares
+  JS (and, for members, saves it to the account in the background via `POST /theme`);
+  the Account page's switch and no-JS use `POST /theme` directly. A member's choice is
+  `training_profile.theme` (light/dark/system) and comes to a new device at sign-in, like
+  level / setting / goal. Auto is the default. Light declares
   `color-scheme: only light` (CSS and `<meta name="color-scheme">`): Chrome/Samsung
   "darken websites" repaint light-only pages when the phone is dark (cream came out gray).
   Rules: solid controls use `--solid-bg/fg` (ink on light, cream on dark); text on muscle-colour or gold surfaces uses
@@ -575,7 +600,11 @@ as committer, so GitHub shows them as Verified.
   Mixer builds ("Log your sets" on exercise pages) → `/train/session`, the logger: one
   card per exercise, a row per set (weight + reps, reps, seconds or minutes by exercise),
   greyed numbers from last time that a blank tick reuses, a rest timer bar (clock time,
-  vibrates at zero, +15s / Skip), screen kept on where the phone allows. Each tick saves
+  vibrates at zero, +15s / Skip, plus a two-note Web Audio chime for iPhones, which can't
+  vibrate: switched on by any tap, speaker button mutes it per phone in `nfg_rest_sound`,
+  never played late after the phone was locked through the end; no `navigator.audioSession`
+  — the default mixes with music and obeys the silent switch, while "playback" would pause
+  the music), screen kept on where the phone allows. Each tick saves
   in the background (forms work without JS). Finish → summary (time, sets, exercises,
   weight lifted); a program-day workout marks the day complete. Home shows "Workout in
   progress"; menu → My workouts (`/train`, history by month, delete). One workout at a
@@ -684,6 +713,23 @@ as committer, so GitHub shows them as Verified.
   the sticky filter bar left by the #32 top bar, the first exercise picture loading late
   (Browse LCP 3.3 → 2.2 s), Bootstrap from a CDN and 97% unused (now same-origin and
   trimmed; 216 screenshots compared pixel for pixel, identical). Lighthouse now 98–100.
+- 2026-12-02 — **Why it didn't feel faster** (Nate, iPhone: "I don't see any difference"):
+  measured live from his computer: pages answer in 80–200 ms, the server's share 3–65 ms,
+  Atlas queries ~4–5 ms each (already next to Render: no move, no bigger plan needed). The
+  #31 instant-tap prefetch uses speculation rules, which no Safari supports, so iPhones
+  gained nothing; every tap there is a full page load (246 ms Wi-Fi / 352 ms 4G on a
+  throttled phone vs 29 / 107 ms swapping the page content with the fetch started on
+  touch). Plan, in order: Cloudflare caching for public files (done here), theme saved to
+  the account (done here), fast taps (swap page content, own small script), kept pages for
+  repeat visits. Also here: the back slide no longer leaves the page half-faded while a
+  slow page loads (settles after 450 ms; a "back" that stays on the page goes to the back
+  URL), and popups left open close when a page comes back from the back/forward cache —
+  the likeliest "light gray in light mode" (unconfirmed, screenshot asked).
+  Then **fetched ahead** (the low-risk half of fast taps, every browser without
+  speculation rules): Safari-like, tap → first paint 231 → 112 ms on Wi-Fi with a fast
+  phone, 402 → 282 ms on mobile data (server delay simulated on the server, so the
+  worker's own fetch pays it too). Swapping page content instead of loading a whole page
+  is the next layer (about 30 ms), kept for after Nate has felt this one.
 - 2026-11-08 — Muscle Mixer ships first as a filter (rank exercises by selected
   muscles); "Build Workout" comes after composed workouts exist.
 

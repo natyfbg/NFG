@@ -152,7 +152,7 @@
               <a class="dropdown-item nfg-menu-link{% if ep == 'feedback' %} is-active{% endif %}" href="{{ url_for('feedback', back=request.path if ep != 'feedback' else None) }}">{{ ui.icon('chat-heart') }} Send feedback</a>
               {% if pwa_enabled %}<button class="dropdown-item nfg-menu-link" type="button" data-install hidden>{{ ui.icon('phone') }} Add to home screen</button>{% endif %}
               <div class="nfg-menu-sep" role="separator"></div>
-              <form class="nfg-theme-row" action="{{ url_for('set_theme') }}" method="post" data-theme-switch>
+              <form class="nfg-theme-row" action="{{ url_for('set_theme') }}" method="post" data-theme-switch{% if current_user.is_authenticated and current_user.is_member %} data-save{% endif %}>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
                 <span class="nfg-theme-label">{{ ui.icon('circle-half') }} Theme</span>
@@ -198,6 +198,24 @@
         </form>
       </div>
     </header>
+
+    {% if pwa_enabled %}
+      {# Shown only on a kept copy the service worker handed out for a weak or missing signal
+         (sw.js adds data-saved-copy to <html>). #}
+      <div class="nfg-saved-note" data-saved-note hidden role="status">
+        {{ ui.icon('wifi-off') }}<span>Saved copy</span>
+        <button type="button" data-saved-retry>Refresh</button>
+      </div>
+      <script>
+        (function () {
+          if (!document.documentElement.hasAttribute('data-saved-copy')) return;
+          var note = document.querySelector('[data-saved-note]');
+          if (!note) return;
+          note.hidden = false;
+          note.querySelector('[data-saved-retry]').addEventListener('click', function () { location.reload(); });
+        })();
+      </script>
+    {% endif %}
 
     <!-- Flash alerts -->
     <div class="container mt-3">
@@ -310,6 +328,53 @@
       <script type="speculationrules">{"prefetch": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": "/admin*"}}, {"not": {"href_matches": "/account*"}}, {"not": {"href_matches": "/login*"}}, {"not": {"href_matches": "/logout*"}}, {"not": {"href_matches": "/static/*"}}, {"not": {"href_matches": "/privacy/forget*"}}, {"not": {"selector_matches": "a[href*='?'], [data-no-prefetch], [download], [target]"}}]}, "eagerness": "moderate"}]}</script>
     {% endif %}
 
+    {% if ep != 'train_session' and pwa_enabled %}
+      <script>
+        /* Start loading a page when the finger touches its link (or the pointer rests on it
+           for a moment), so the tap lands on a page that's already on its way. Chrome and
+           Android do it for plain links with the speculation rules above; Safari (every
+           iPhone) has no such thing, so the service worker fetches the page and hands it to
+           the tap (sw.js, "fetched ahead"). Links with a query string only when every
+           parameter is a filter that changes nothing: ?level=, ?env=, ?goal= change settings. */
+        (function () {
+          var sw = navigator.serviceWorker;
+          if (!sw || !sw.controller || !window.URL) return;
+          var spec = !!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules'));
+          var SAFE = ['q', 'group', 'g', 'p', 'eq', 'page', 'sort', 'meal', 'tag', 'tab', 'day', 'back'];
+          var SKIP = /^\/(admin|account|login|logout|static|api|privacy\/forget|sw\.js)(\/|$)/;
+          var sent = {};
+          var here = function () { return location.href.split('#')[0]; };
+          function target(a) {
+            if (!a || a.target || a.hasAttribute('download') || a.hasAttribute('data-no-prefetch')) return null;
+            var u;
+            try { u = new URL(a.href, location.href); } catch (e) { return null; }
+            u.hash = '';
+            if (u.origin !== location.origin || SKIP.test(u.pathname) || u.href === here()) return null;
+            var keys = [];
+            u.searchParams.forEach(function (v, k) { keys.push(k); });
+            if (!keys.length && spec) return null;  /* Chrome fetches those itself */
+            for (var i = 0; i < keys.length; i++) if (SAFE.indexOf(keys[i]) === -1) return null;
+            return u.href;
+          }
+          function ahead(a) {
+            var url = target(a), c = sw.controller;
+            if (!url || !c || (sent[url] && Date.now() - sent[url] < 9000)) return;
+            sent[url] = Date.now();
+            c.postMessage({ type: 'prefetch', url: url });
+          }
+          var link = function (e) { return e.target && e.target.closest ? e.target.closest('a[href]') : null; };
+          document.addEventListener('touchstart', function (e) { ahead(link(e)); }, { passive: true, capture: true });
+          document.addEventListener('mousedown', function (e) { ahead(link(e)); }, { passive: true, capture: true });
+          var rest = null;
+          document.addEventListener('mouseover', function (e) {
+            var a = link(e);
+            clearTimeout(rest);
+            if (a) rest = setTimeout(function () { ahead(a); }, 80);
+          }, { passive: true });
+        })();
+      </script>
+    {% endif %}
+
     <!-- Bootstrap JS (bundle includes Popper), from our own domain -->
     <script src="{{ bootstrap_js }}"></script>
 
@@ -419,7 +484,24 @@
           shell.classList.add('is-leaving');
           shell.style.setProperty('--swipe-x', (window.innerWidth * 0.35) + 'px');
           setTimeout(leave, 90);
+          /* Still here after the slide (a slow phone load): put the page back and let the
+             loading bar show progress, so it never sits half-faded ("light gray"). */
+          setTimeout(settle, 450);
         }
+        function settle() {
+          if (!shell.classList.contains('is-leaving')) return;
+          shell.classList.remove('is-leaving'); shell.style.removeProperty('--swipe-x');
+          shell.classList.add('is-settling');
+          setTimeout(() => shell.classList.remove('is-settling'), 220);
+        }
+        /* "Back" only moved within this page (a #hash or an in-page state): leave properly. */
+        const stayed = () => {
+          if (!navigating) return;
+          settle(); navigating = false;
+          setTimeout(() => { if (!navigating) { navigating = true; window.location.href = backUrl; } }, 0);
+        };
+        window.addEventListener('popstate', stayed);
+        window.addEventListener('hashchange', stayed);
         document.querySelectorAll('a.nfg-back').forEach((a) => a.addEventListener('click', (e) => {
           if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
           e.preventDefault(); goBack();
@@ -644,13 +726,35 @@
             b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
           });
         };
+        /* Signed in: also keep it on the account, so other devices get it at sign-in. */
+        var save = function (choice) {
+          if (!form.hasAttribute('data-save') || !window.fetch) return;
+          var body = new URLSearchParams({ csrf_token: form.elements.csrf_token.value, theme: choice, next: '/' });
+          fetch(form.action, { method: 'POST', body: body, credentials: 'same-origin', redirect: 'manual', keepalive: true })
+            .catch(function () {});
+        };
         form.addEventListener('click', function (e) {
           var b = e.target.closest('button[name="theme"]');
           if (!b) return;
           e.preventDefault(); e.stopPropagation();
           apply(b.value);
+          save(b.value);
         });
       })();
+    </script>
+
+    <script>
+      /* Back to a page from the back/forward cache: close popups left open when it was
+         left, so it never comes back dimmed or scroll-locked. */
+      window.addEventListener('pageshow', function (e) {
+        if (!e.persisted || !window.bootstrap) return;
+        document.querySelectorAll('.modal.show').forEach(function (m) {
+          var i = bootstrap.Modal.getInstance(m); if (i) i.hide();
+        });
+        document.querySelectorAll('[data-bs-toggle="dropdown"][aria-expanded="true"]').forEach(function (t) {
+          var i = bootstrap.Dropdown.getInstance(t); if (i) i.hide();
+        });
+      });
     </script>
 
     <script>

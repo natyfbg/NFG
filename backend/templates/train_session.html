@@ -173,6 +173,7 @@
 <div class="nfg-rest" data-rest hidden role="timer" aria-live="off">
     <span class="nfg-rest-label">{{ ui.icon('stopwatch') }} <span data-rest-label>Rest</span></span>
     <b class="nfg-rest-left" data-rest-left>0:00</b>
+    <button class="nfg-rest-btn nfg-rest-sound" type="button" data-rest-sound aria-pressed="true" aria-label="Sound when rest ends">{{ ui.icon('volume-up', 'is-on') }}{{ ui.icon('volume-mute', 'is-off') }}</button>
     <button class="nfg-rest-btn" type="button" data-rest-add>+15s</button>
     <button class="nfg-rest-btn" type="button" data-rest-skip>Skip</button>
 </div>
@@ -211,11 +212,73 @@
   var until = 0, timer = null, buzzed = false;
   function store(v) { try { v ? localStorage.setItem(KEY, String(v)) : localStorage.removeItem(KEY); } catch (e) {} }
   function fmt(s) { return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+
+  /* ---- a short chime when rest ends (iPhones can't vibrate from a web page) ----
+     Made with the phone's audio engine, which a tap has to switch on first: every tap on
+     this page does it until it's on (the tick that starts the rest is one). It mixes with
+     music instead of stopping it, so the iPhone's silent switch mutes it (the "playback"
+     audio session would ignore the switch but pause the music: worse at the gym). Plays
+     only while the page is open on screen (the logger
+     keeps the screen on); never late, after the phone was locked through the end. The
+     bar's speaker button turns it off and on, remembered on this phone. */
+  var SOUND = "nfg_rest_sound";
+  var audio = null;
+  var soundBtn = doc.querySelector("[data-rest-sound]");
+  function soundOn() { try { return localStorage.getItem(SOUND) !== "off"; } catch (e) { return true; } }
+  function showSound() {
+    if (!soundBtn) return;
+    var on = soundOn();
+    soundBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    soundBtn.classList.toggle("is-muted", !on);
+  }
+  function wakeAudio() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC || !soundOn()) return;
+    try {
+      if (!audio) audio = new AC();
+      if (audio.state !== "running") audio.resume().catch(function () {});
+      var blip = audio.createBufferSource();  /* a silent sound inside the tap keeps it on */
+      blip.buffer = audio.createBuffer(1, 1, 22050);
+      blip.connect(audio.destination); blip.start(0);
+    } catch (e) {}
+  }
+  function chime() {
+    if (!audio || !soundOn() || document.visibilityState !== "visible") return;
+    try {
+      if (audio.state !== "running") audio.resume().catch(function () {});
+      var t = audio.currentTime + 0.03;
+      [[880, 0], [1318.5, 0.18]].forEach(function (n) {
+        var osc = audio.createOscillator(), gain = audio.createGain();
+        osc.type = "sine"; osc.frequency.value = n[0];
+        gain.gain.setValueAtTime(0.0001, t + n[1]);
+        gain.gain.exponentialRampToValueAtTime(0.45, t + n[1] + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + n[1] + 0.5);
+        osc.connect(gain); gain.connect(audio.destination);
+        osc.start(t + n[1]); osc.stop(t + n[1] + 0.55);
+      });
+    } catch (e) {}
+  }
+  ["touchend", "click"].forEach(function (type) {
+    doc.addEventListener(type, function () { if (!audio || audio.state !== "running") wakeAudio(); }, { capture: true, passive: true });
+  });
+  if (soundBtn) {
+    showSound();
+    soundBtn.addEventListener("click", function () {
+      try { localStorage.setItem(SOUND, soundOn() ? "off" : "on"); } catch (e) {}
+      showSound();
+      if (soundOn()) { wakeAudio(); chime(); }  /* a sample, so you know it's on */
+    });
+  }
+
   function tick() {
     var s = Math.ceil((until - Date.now()) / 1000);
     if (s > 0) { left.textContent = fmt(s); label.textContent = "Rest"; bar.classList.remove("is-over"); return; }
     left.textContent = "0:00"; label.textContent = "Rest over"; bar.classList.add("is-over");
-    if (!buzzed) { buzzed = true; if (navigator.vibrate) navigator.vibrate([180, 90, 180]); }
+    if (!buzzed) {
+      buzzed = true;
+      if (navigator.vibrate) navigator.vibrate([180, 90, 180]);
+      if (Date.now() - until < 1500) chime();  /* not when coming back to it later */
+    }
     if (Date.now() - until > 4000) stop();
   }
   function start(seconds) {

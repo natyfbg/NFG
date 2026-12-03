@@ -373,6 +373,44 @@ def test_theme_route_sets_and_clears_the_cookie(client):
     assert client.post("/theme", data={"theme": "neon"}).status_code == 400
 
 
+def test_a_members_theme_follows_the_account(client, make_user, nfg_app):
+    """Chosen on one device (menu or Account page), it comes along when signing in on
+    another. Guests keep it on the device only."""
+    client.post("/theme", data={"theme": "dark"})  # a guest: nothing to save it on
+    user_id = make_user()
+    client.post("/account/login", data={"identity": "tester", "password": "password123"})
+    assert "theme" not in (
+        nfg_app.db.users.find_one({"_id": user_id}).get("training_profile") or {}
+    )
+    html = client.get("/").get_data(as_text=True)
+    assert "data-theme-switch data-save" in html  # the menu saves it in the background
+    client.post("/theme", data={"theme": "light"})
+    assert nfg_app.db.users.find_one({"_id": user_id})["training_profile"]["theme"] == "light"
+
+    other = nfg_app.app.test_client()
+    assert "data-theme-switch>" in other.get("/").get_data(as_text=True)  # guests: no save
+    resp = other.post("/account/login", data={"identity": "tester", "password": "password123"})
+    assert "nfg_theme=light" in " ".join(resp.headers.getlist("Set-Cookie"))
+    assert 'data-theme="light"' in other.get("/").get_data(as_text=True)
+
+    client.post("/theme", data={"theme": "system"})  # Auto is a choice too
+    assert nfg_app.db.users.find_one({"_id": user_id})["training_profile"]["theme"] == "system"
+    third = nfg_app.app.test_client()
+    third.set_cookie("nfg_theme", "dark")
+    resp = third.post("/account/login", data={"identity": "tester", "password": "password123"})
+    assert "nfg_theme=;" in " ".join(resp.headers.getlist("Set-Cookie"))
+
+
+def test_back_never_leaves_the_page_faded(client, nfg_app):
+    """The back slide fades the page; on a slow load it is put back (the loading bar
+    shows progress), and a "back" that stays on the page leaves properly."""
+    nfg_app.db.workouts.insert_one({"slug": "fade-x", "name": "X", "publish_status": "published"})
+    html = client.get("/workouts/fade-x").get_data(as_text=True)
+    assert "setTimeout(settle, 450)" in html
+    assert "addEventListener('popstate', stayed)" in html
+    assert "bootstrap.Modal.getInstance(m)" in html  # popups closed when coming back
+
+
 def test_home_greeting_and_sessions(client, make_user):
     html = client.get("/").get_data(as_text=True)
     assert "Hi there" in html and "What are we training today?" in html
