@@ -54,6 +54,7 @@ from flask import (
     session,
     url_for,
 )
+from flask.sessions import SecureCookieSessionInterface
 from flask_compress import Compress
 from flask_login import (
     LoginManager,
@@ -114,6 +115,28 @@ app.secret_key = SECRET_KEY
 DEV_RELOAD = os.getenv("DEV_RELOAD") == "1" and not IS_HOSTED
 if DEV_RELOAD:
     app.config["TEMPLATES_AUTO_RELOAD"] = True
+
+
+def _is_public_file() -> bool:
+    """CSS, scripts, images and uploads: the same file for everyone."""
+    path = request.path
+    if path.startswith("/static/"):
+        return True
+    return bool(MEDIA_ROOT) and path.startswith("/" + MEDIA_URL.strip("/") + "/")
+
+
+class _SessionInterface(SecureCookieSessionInterface):
+    """Public files never carry the sign-in cookie (nor "Vary: Cookie"). Cloudflare never
+    stores a reply that sets a cookie, so without this every CSS, script and image for a
+    signed-in member went all the way to the server instead of a nearby Cloudflare city."""
+
+    def save_session(self, app, session, response):
+        if _is_public_file():
+            return None
+        return super().save_session(app, session, response)
+
+
+app.session_interface = _SessionInterface()
 
 # Safer cookies in hosted envs (Render sets RENDER=true)
 if IS_HOSTED:
@@ -415,7 +438,7 @@ def _public_url(endpoint: str, **values) -> str:
 @app.before_request
 def _ensure_viewer_id():
     viewer_id = (request.cookies.get("nfg_vid") or "").strip()
-    if not viewer_id:
+    if not viewer_id and not _is_public_file():  # the page sets it, not its files
         viewer_id = uuid.uuid4().hex
         g._set_viewer_id = viewer_id
     g.viewer_id = viewer_id
@@ -486,6 +509,7 @@ def _log_request(resp):
                 secure=IS_HOSTED,
                 httponly=True,
             )
+    _set_theme_cookie(resp, getattr(g, "_apply_theme", None))
     _sync_training_profile()
     return resp
 
@@ -511,6 +535,7 @@ def _sync_training_profile() -> None:
             ("level", getattr(g, "_set_level", None)),
             ("env", getattr(g, "_set_env", None)),
             ("goal", getattr(g, "_set_goal", None)),
+            ("theme", getattr(g, "_set_theme", None)),
         )
         if value
     }
@@ -527,6 +552,13 @@ def _sync_training_profile() -> None:
         app.logger.warning("training profile sync failed: %s", type(e).__name__)
 
 
+def _linked_version(path: str) -> str:
+    """The ?v= this server puts on links to a static file."""
+    if path.startswith(f"/static/{assets.BOOTSTRAP_DIR}/"):
+        return assets.BOOTSTRAP_V
+    return ASSET_VERSION
+
+
 @app.after_request
 def _security_headers(resp):
     # A Content-Security-Policy is deferred until inline scripts move out of
@@ -537,14 +569,16 @@ def _security_headers(resp):
     if IS_HOSTED:
         resp.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
     # Versioned static links (?v=<commit>) change on every deploy, so they can be
-    # cached for a year; unversioned files keep the default revalidation.
-    if (
-        request.path.startswith("/static/")
-        and request.args.get("v")
-        and resp.status_code == 200
-        and not DEV_RELOAD
-    ):
-        resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    # cached for a year (by the browser and by Cloudflare); unversioned files keep the
+    # default revalidation. Only the version this server links to gets the year: while a
+    # deploy switches over, an old server asked for the new ?v= must not let Cloudflare
+    # keep its old file under the new name for everyone.
+    if request.path.startswith("/static/") and request.args.get("v") and not DEV_RELOAD:
+        current = request.args.get("v") == _linked_version(request.path)
+        if current and resp.status_code in (200, 304):
+            resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        else:
+            resp.headers["Cache-Control"] = "no-cache"
     elif request.path.startswith("/static/img/") and resp.status_code == 200 and not DEV_RELOAD:
         # Placeholders, icons and brand files change rarely: a day in the browser,
         # then revalidate (ETags are on), with stale-while-revalidate for snappiness.
@@ -3511,16 +3545,10 @@ def _theme_pref() -> str:
     return value if value in ("light", "dark") else "system"
 
 
-@app.route("/theme", methods=["POST"])
-def set_theme():
-    """No-JS fallback for the menu's theme switch (JS sets the cookie itself)."""
-    choice = (request.form.get("theme") or "").strip().lower()
-    if choice not in THEMES:
-        abort(400)
-    resp = redirect(_safe_next_url(default_endpoint="home"))
+def _set_theme_cookie(resp, choice: Optional[str]) -> None:
     if choice == "system":
         resp.delete_cookie(THEME_COOKIE, samesite="Lax")
-    else:
+    elif choice in ("light", "dark"):
         resp.set_cookie(
             THEME_COOKIE,
             choice,
@@ -3529,6 +3557,19 @@ def set_theme():
             secure=IS_HOSTED,
             httponly=False,  # the menu toggle updates it from JS without a round trip
         )
+
+
+@app.route("/theme", methods=["POST"])
+def set_theme():
+    """The Account page's theme switch, the menu's without JS, and the menu's background
+    save for members (JS applies it at once). A member's choice is kept on the account,
+    so signing in on another phone or computer brings it along."""
+    choice = (request.form.get("theme") or "").strip().lower()
+    if choice not in THEMES:
+        abort(400)
+    resp = redirect(_safe_next_url(default_endpoint="home"))
+    _set_theme_cookie(resp, choice)
+    g._set_theme = choice  # _sync_training_profile saves it for members
     return resp
 
 
@@ -5973,6 +6014,7 @@ def account_login():
             {"$set": {"last_login_at": datetime.datetime.utcnow()}},
         )
         onboarding.apply_profile(doc.get("training_profile"), sb.LEVELS, tx.ENVIRONMENTS)
+        g._apply_theme = (doc.get("training_profile") or {}).get("theme")
         g._profile_from_account = True
         flash("Signed in.", "success")
         return redirect(_safe_next_url(default_endpoint="home"))

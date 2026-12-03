@@ -152,7 +152,7 @@
               <a class="dropdown-item nfg-menu-link{% if ep == 'feedback' %} is-active{% endif %}" href="{{ url_for('feedback', back=request.path if ep != 'feedback' else None) }}">{{ ui.icon('chat-heart') }} Send feedback</a>
               {% if pwa_enabled %}<button class="dropdown-item nfg-menu-link" type="button" data-install hidden>{{ ui.icon('phone') }} Add to home screen</button>{% endif %}
               <div class="nfg-menu-sep" role="separator"></div>
-              <form class="nfg-theme-row" action="{{ url_for('set_theme') }}" method="post" data-theme-switch>
+              <form class="nfg-theme-row" action="{{ url_for('set_theme') }}" method="post" data-theme-switch{% if current_user.is_authenticated and current_user.is_member %} data-save{% endif %}>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
                 <span class="nfg-theme-label">{{ ui.icon('circle-half') }} Theme</span>
@@ -419,7 +419,24 @@
           shell.classList.add('is-leaving');
           shell.style.setProperty('--swipe-x', (window.innerWidth * 0.35) + 'px');
           setTimeout(leave, 90);
+          /* Still here after the slide (a slow phone load): put the page back and let the
+             loading bar show progress, so it never sits half-faded ("light gray"). */
+          setTimeout(settle, 450);
         }
+        function settle() {
+          if (!shell.classList.contains('is-leaving')) return;
+          shell.classList.remove('is-leaving'); shell.style.removeProperty('--swipe-x');
+          shell.classList.add('is-settling');
+          setTimeout(() => shell.classList.remove('is-settling'), 220);
+        }
+        /* "Back" only moved within this page (a #hash or an in-page state): leave properly. */
+        const stayed = () => {
+          if (!navigating) return;
+          settle(); navigating = false;
+          setTimeout(() => { if (!navigating) { navigating = true; window.location.href = backUrl; } }, 0);
+        };
+        window.addEventListener('popstate', stayed);
+        window.addEventListener('hashchange', stayed);
         document.querySelectorAll('a.nfg-back').forEach((a) => a.addEventListener('click', (e) => {
           if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
           e.preventDefault(); goBack();
@@ -644,13 +661,35 @@
             b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
           });
         };
+        /* Signed in: also keep it on the account, so other devices get it at sign-in. */
+        var save = function (choice) {
+          if (!form.hasAttribute('data-save') || !window.fetch) return;
+          var body = new URLSearchParams({ csrf_token: form.elements.csrf_token.value, theme: choice, next: '/' });
+          fetch(form.action, { method: 'POST', body: body, credentials: 'same-origin', redirect: 'manual', keepalive: true })
+            .catch(function () {});
+        };
         form.addEventListener('click', function (e) {
           var b = e.target.closest('button[name="theme"]');
           if (!b) return;
           e.preventDefault(); e.stopPropagation();
           apply(b.value);
+          save(b.value);
         });
       })();
+    </script>
+
+    <script>
+      /* Back to a page from the back/forward cache: close popups left open when it was
+         left, so it never comes back dimmed or scroll-locked. */
+      window.addEventListener('pageshow', function (e) {
+        if (!e.persisted || !window.bootstrap) return;
+        document.querySelectorAll('.modal.show').forEach(function (m) {
+          var i = bootstrap.Modal.getInstance(m); if (i) i.hide();
+        });
+        document.querySelectorAll('[data-bs-toggle="dropdown"][aria-expanded="true"]').forEach(function (t) {
+          var i = bootstrap.Dropdown.getInstance(t); if (i) i.hide();
+        });
+      });
     </script>
 
     <script>

@@ -9,11 +9,12 @@ Qiltsim (qiltsim.com; called NFG until 2026-11-16) is a mobile-first fitness app
 exercise library, structured programs, progress tracking. It is **not** Nate's separate Next.js coaching website — do not
 migrate this app to Next.js/React or that project's architecture.
 
-- Python 3.11 · Flask 3 · Jinja2 server-rendered templates · Bootstrap 5 (CDN, SRI)
+- Python 3.11 · Flask 3 · Jinja2 server-rendered templates · Bootstrap 5 (self-hosted)
   · vanilla JS · PyMongo (raw dicts, no ODM) · Gunicorn · Docker
 - Production: Render (`nfg-app` web service + manual `nfg-seed` job) → MongoDB Atlas.
-  Uploaded media lives on a Render disk. Domain qiltsim.com (DNS on Cloudflare, DNS-only
-  records pointing at Render). Email goes out through Resend's HTTP API (`mailer.py`).
+  Uploaded media lives on a Render disk. Domain qiltsim.com (DNS on Cloudflare, proxied:
+  replies say `server: cloudflare`, POP near the visitor, then Render). Email goes out
+  through Resend's HTTP API (`mailer.py`).
 - Local: Docker Compose with a local `mongo:7` container. Never point local dev at Atlas.
 - Nearly all backend code is in `backend/app.py` (monolith, ~6.6k lines). Do not split
   it up without an agreed plan; tests come first.
@@ -253,6 +254,13 @@ as committer, so GitHub shows them as Verified.
   limited per network address. Exercises reuse `_browse_page` (the browse route's paging,
   Popular sort) and absolute links come from `_public_base()`. `/api/*` 404/500 answer JSON.
   Never add a cookie-based route under `/api`.
+- **Public files are edge-cacheable:** `/static/*` and `/media/*` (`_is_public_file()`)
+  never set a cookie or `Vary: Cookie` (`_SessionInterface` skips the session save, no
+  `nfg_vid`), because Cloudflare never stores a reply that sets a cookie. Versioned links
+  (`?v=`) get a year only when the `?v=` is the one this server links to
+  (`_linked_version`): an old server asked for a new version during a deploy answers
+  `no-cache`, so Cloudflare can't keep an old file under a new name. Never add a cookie to
+  a static reply (`tests/test_edge_cache.py`).
 - **Bootstrap is served from our own domain** (`assets.py`, `static/vendor/bootstrap-5.3.3/`):
   pages load `bootstrap.trimmed.min.css` (about 13 KB compressed instead of 31; PurgeCSS via
   `scripts/trim_bootstrap.mjs`, keeping every class in templates, scripts and Python files
@@ -328,7 +336,10 @@ as committer, so GitHub shows them as Verified.
   Bootstrap's `data-bs-theme`) is set on `<html>` from the `nfg_theme` cookie
   (light/dark; absent = follow the device, decided by the inline script before the
   stylesheet, so no flash). The menu's Auto/Light/Dark switch writes the cookie from
-  JS; `POST /theme` is the no-JS fallback. Auto is the default. Light declares
+  JS (and, for members, saves it to the account in the background via `POST /theme`);
+  the Account page's switch and no-JS use `POST /theme` directly. A member's choice is
+  `training_profile.theme` (light/dark/system) and comes to a new device at sign-in, like
+  level / setting / goal. Auto is the default. Light declares
   `color-scheme: only light` (CSS and `<meta name="color-scheme">`): Chrome/Samsung
   "darken websites" repaint light-only pages when the phone is dark (cream came out gray).
   Rules: solid controls use `--solid-bg/fg` (ink on light, cream on dark); text on muscle-colour or gold surfaces uses
@@ -684,6 +695,18 @@ as committer, so GitHub shows them as Verified.
   the sticky filter bar left by the #32 top bar, the first exercise picture loading late
   (Browse LCP 3.3 → 2.2 s), Bootstrap from a CDN and 97% unused (now same-origin and
   trimmed; 216 screenshots compared pixel for pixel, identical). Lighthouse now 98–100.
+- 2026-12-02 — **Why it didn't feel faster** (Nate, iPhone: "I don't see any difference"):
+  measured live from his computer: pages answer in 80–200 ms, the server's share 3–65 ms,
+  Atlas queries ~4–5 ms each (already next to Render: no move, no bigger plan needed). The
+  #31 instant-tap prefetch uses speculation rules, which no Safari supports, so iPhones
+  gained nothing; every tap there is a full page load (246 ms Wi-Fi / 352 ms 4G on a
+  throttled phone vs 29 / 107 ms swapping the page content with the fetch started on
+  touch). Plan, in order: Cloudflare caching for public files (done here), theme saved to
+  the account (done here), fast taps (swap page content, own small script), kept pages for
+  repeat visits. Also here: the back slide no longer leaves the page half-faded while a
+  slow page loads (settles after 450 ms; a "back" that stays on the page goes to the back
+  URL), and popups left open close when a page comes back from the back/forward cache —
+  the likeliest "light gray in light mode" (unconfirmed, screenshot asked).
 - 2026-11-08 — Muscle Mixer ships first as a filter (rank exercises by selected
   muscles); "Build Workout" comes after composed workouts exist.
 
