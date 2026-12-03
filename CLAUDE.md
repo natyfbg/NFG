@@ -594,7 +594,11 @@ as committer, so GitHub shows them as Verified.
   Mixer builds ("Log your sets" on exercise pages) → `/train/session`, the logger: one
   card per exercise, a row per set (weight + reps, reps, seconds or minutes by exercise),
   greyed numbers from last time that a blank tick reuses, a rest timer bar (clock time,
-  vibrates at zero, +15s / Skip), screen kept on where the phone allows. Each tick saves
+  vibrates at zero, +15s / Skip, plus a two-note Web Audio chime for iPhones, which can't
+  vibrate: switched on by any tap, speaker button mutes it per phone in `nfg_rest_sound`,
+  never played late after the phone was locked through the end; no `navigator.audioSession`
+  — the default mixes with music and obeys the silent switch, while "playback" would pause
+  the music), screen kept on where the phone allows. Each tick saves
   in the background (forms work without JS). Finish → summary (time, sets, exercises,
   weight lifted); a program-day workout marks the day complete. Home shows "Workout in
   progress"; menu → My workouts (`/train`, history by month, delete). One workout at a

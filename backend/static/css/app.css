@@ -5389,7 +5389,7 @@ body:has(.offcanvas.showing) .mobile-swipe-rail{ z-index: 1030; }
   position: fixed; left: 50%; transform: translateX(-50%); z-index: 1090;
   bottom: calc(var(--bottom-nav-h) + var(--bottom-nav-gap) + 10px + env(safe-area-inset-bottom));
   width: min(420px, calc(100% - 32px));
-  display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: .6rem;
+  display: grid; grid-template-columns: auto 1fr auto auto auto; align-items: center; gap: .6rem;
   padding: .45rem .5rem .45rem 1rem; border-radius: 999px;
   background: var(--float-bg); color: var(--float-fg); border: 1px solid var(--float-border);
   -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: var(--shadow-lg);
@@ -5399,8 +5399,18 @@ body:has(.offcanvas.showing) .mobile-swipe-rail{ z-index: 1030; }
 .nfg-rest-label .nfg-icon{ width: 1em; height: 1em; }
 .nfg-rest-left{ font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .nfg-rest-btn{ height: 36px; padding: 0 .85rem; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.08); color: inherit; font-size: .82rem; font-weight: 800; }
+.nfg-rest-sound{ width: 36px; padding: 0; display: inline-grid; place-items: center; }
+.nfg-rest-sound .nfg-icon{ width: 18px; height: 18px; }
+.nfg-rest-sound .is-off, .nfg-rest-sound.is-muted .is-on{ display: none; }
+.nfg-rest-sound.is-muted .is-off{ display: inline-flex; }
+.nfg-rest-sound.is-muted{ opacity: .7; }
 .nfg-rest.is-over{ background: var(--app-success); border-color: transparent; color: var(--on-color); }
 .nfg-rest.is-over .nfg-rest-label{ opacity: 1; }
+@media (max-width: 379.98px){
+  /* small phones: the stopwatch says "rest"; the bar turning green says it's over */
+  .nfg-rest{ gap: .45rem; padding-left: .8rem; }
+  .nfg-rest [data-rest-label]{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
 @media (min-width: 992px){
   .nfg-rest{ bottom: 20px; }
 }

@@ -176,3 +176,16 @@ def test_pages_are_fetched_ahead_on_touch(client, workout):
     assert "startsWithAny(url.pathname, NO_KEEP)) return;" in js  # account/admin never ahead
     assert "!r.redirected" in js  # a redirect is never handed to a tap
     assert "type: 'prefetch'" not in client.get("/train/session").get_data(as_text=True)
+
+
+def test_rest_timer_chimes_where_phones_cant_vibrate(client, workout):
+    """iPhones can't vibrate from a web page: a short chime when rest ends, switched on by
+    a tap, mixed with music (no audio session that would pause it), never played late,
+    and a speaker button that turns it off (remembered on the phone)."""
+    html = client.get("/train/session").get_data(as_text=True)
+    assert 'data-rest-sound aria-pressed="true"' in html
+    assert "bi-volume-up" in html and "bi-volume-mute" in html
+    assert "createOscillator" in html and '"nfg_rest_sound"' in html
+    assert "Date.now() - until < 1500" in html  # not when coming back to it later
+    assert "navigator.vibrate" in html  # Android keeps the buzz
+    assert "audioSession" not in html
