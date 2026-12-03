@@ -33,7 +33,9 @@ migrate this app to Next.js/React or that project's architecture.
 2. Do not commit, push, or touch backup/archive branches or tags unless asked.
 3. Never log or print `MONGO_URI`, `SECRET_KEY`, admin passwords/hashes or tokens.
 4. Never run anything against production data (seed, content sync, migrations)
-   without Nate's explicit go-ahead for that specific run.
+   without Nate's explicit go-ahead for that specific run. Before such a run, ask Nate
+   for a fresh backup (Alt + B on his PC runs his daily backup task now) and wait until
+   he confirms it succeeded.
 5. Preserve ObjectIds, slugs and URLs. URL changes need redirects.
 6. Keep guest progress, favorites, member progress, guest→member migration and the
    admin CMS working.
