@@ -234,6 +234,14 @@ as committer, so GitHub shows them as Verified.
   what was tapped; `sw.js` uses navigation preload. A GET link with a query string must stay
   side-effect free *or* keep its `?` (prefetch skips those); add `data-no-prefetch` to any
   plain link whose GET changes something.
+  **Fetched ahead (Safari / every iPhone):** no Safari supports speculation rules, so a
+  script in `base.html` asks the service worker (`postMessage({type: 'prefetch'})`) to
+  fetch a link on touchstart / mousedown / an 80 ms hover; `sw.js` keeps that response for
+  10 s and hands it to the tap (never a redirect; any non-GET request drops them all). It
+  also covers links whose every query key is a pure filter (`SAFE`: q, group, g, p, eq,
+  page, sort, meal, tag, tab, day, back); a new GET parameter that changes something must
+  never be added to `SAFE`. Not on the logger, never account / admin / sign-in. Prefetches
+  send `Purpose: prefetch`; nothing on the server counts visits, keep it that way.
 - **Popular first lives in `popularity.py`:** exercise lists (browse default sort
   "Popular", `/search`, the workout picker) rank by Nate's ordered list
   (`content/popular.yaml`, editable; a test fails on unpublished slugs) + real use
@@ -707,6 +715,11 @@ as committer, so GitHub shows them as Verified.
   slow page loads (settles after 450 ms; a "back" that stays on the page goes to the back
   URL), and popups left open close when a page comes back from the back/forward cache —
   the likeliest "light gray in light mode" (unconfirmed, screenshot asked).
+  Then **fetched ahead** (the low-risk half of fast taps, every browser without
+  speculation rules): Safari-like, tap → first paint 231 → 112 ms on Wi-Fi with a fast
+  phone, 402 → 282 ms on mobile data (server delay simulated on the server, so the
+  worker's own fetch pays it too). Swapping page content instead of loading a whole page
+  is the next layer (about 30 ms), kept for after Nate has felt this one.
 - 2026-11-08 — Muscle Mixer ships first as a filter (rank exercises by selected
   muscles); "Build Workout" comes after composed workouts exist.
 

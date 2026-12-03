@@ -1,6 +1,7 @@
 /* Qiltsim service worker (served by pwa.py at /sw.js, versioned per deploy).
-   Pages: network first, a copy kept for offline use. Static files: kept, served from the
-   phone. Never kept: account, admin and sign-in pages. Signing out clears kept pages. */
+   Pages: fetched ahead on touch when asked, else network first, a copy kept for offline
+   use. Static files: kept, served from the phone. Never kept: account, admin and sign-in
+   pages. Signing out clears kept pages. */
 "use strict";
 {% if not enabled %}
 /* PWA_ENABLED=0: delete everything this worker kept and step aside. */
@@ -79,11 +80,52 @@ function keepable(response) {
   return cc.indexOf("no-store") === -1 && (response.headers.get("Content-Type") || "").indexOf("text/html") === 0;
 }
 
-/* Pages: try the network (the preloaded answer when there is one); keep a copy; with no
-   signal, the kept copy or the offline page. */
+/* Pages fetched ahead: the finger touched a link (or the pointer rested on it), so the
+   page asked this worker to start loading it (base.html). Kept a few seconds for that
+   tap only. Any POST (a set logged, a setting changed, signing out) drops them all, so a
+   tap never shows a page from before a change. */
+var AHEAD_MS = 10000;
+var ahead = new Map();
+
+function aheadTake(href) {
+  var hit = ahead.get(href);
+  ahead.delete(href);
+  return hit && Date.now() - hit.at <= AHEAD_MS ? hit.response : null;
+}
+
+self.addEventListener("message", function (event) {
+  var data = event.data || {};
+  if (data.type !== "prefetch" || typeof data.url !== "string") return;
+  var url;
+  try { url = new URL(data.url); } catch (e) { return; }
+  if (url.origin !== self.location.origin || startsWithAny(url.pathname, NO_KEEP)) return;
+  url.hash = "";
+  var hit = ahead.get(url.href);
+  if (hit && Date.now() - hit.at <= AHEAD_MS) return;
+  var response = fetch(url.href, { credentials: "same-origin", headers: { "Purpose": "prefetch" } })
+    .catch(function () { return null; });
+  ahead.set(url.href, { at: Date.now(), response: response });
+  if (event.waitUntil) event.waitUntil(response);
+});
+
+/* Pages: the page fetched ahead when there is one, else the network (the preloaded answer
+   when there is one); keep a copy; with no signal, the kept copy or the offline page. */
 function page(event, url) {
-  return Promise.resolve(event.preloadResponse)
-    .then(function (preloaded) { return preloaded || fetch(event.request); })
+  var preload = Promise.resolve(event.preloadResponse);
+  var fromNetwork = function () {
+    return preload.then(function (preloaded) { return preloaded || fetch(event.request); });
+  };
+  var early = aheadTake(url.href);
+  var answer = fromNetwork;
+  if (early) {
+    event.waitUntil(preload.catch(function () {}));
+    answer = function () {
+      return early.then(function (r) {
+        return r && r.ok && !r.redirected && r.type === "basic" ? r : fromNetwork();
+      });
+    };
+  }
+  return answer()
     .then(function (response) {
       if (keepable(response) && !startsWithAny(url.pathname, NO_KEEP)) {
         var copy = response.clone();
@@ -123,6 +165,8 @@ self.addEventListener("fetch", function (event) {
   var req = event.request;
   var url = new URL(req.url);
   var sameOrigin = url.origin === self.location.origin;
+
+  if (req.method !== "GET") ahead.clear();  /* something changed: nothing fetched ahead is current */
 
   if (req.mode === "navigate" && req.method === "POST") {
     if (sameOrigin && startsWithAny(url.pathname, CLEAR_ON)) {

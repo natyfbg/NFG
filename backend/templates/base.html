@@ -310,6 +310,53 @@
       <script type="speculationrules">{"prefetch": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": "/admin*"}}, {"not": {"href_matches": "/account*"}}, {"not": {"href_matches": "/login*"}}, {"not": {"href_matches": "/logout*"}}, {"not": {"href_matches": "/static/*"}}, {"not": {"href_matches": "/privacy/forget*"}}, {"not": {"selector_matches": "a[href*='?'], [data-no-prefetch], [download], [target]"}}]}, "eagerness": "moderate"}]}</script>
     {% endif %}
 
+    {% if ep != 'train_session' and pwa_enabled %}
+      <script>
+        /* Start loading a page when the finger touches its link (or the pointer rests on it
+           for a moment), so the tap lands on a page that's already on its way. Chrome and
+           Android do it for plain links with the speculation rules above; Safari (every
+           iPhone) has no such thing, so the service worker fetches the page and hands it to
+           the tap (sw.js, "fetched ahead"). Links with a query string only when every
+           parameter is a filter that changes nothing: ?level=, ?env=, ?goal= change settings. */
+        (function () {
+          var sw = navigator.serviceWorker;
+          if (!sw || !sw.controller || !window.URL) return;
+          var spec = !!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules'));
+          var SAFE = ['q', 'group', 'g', 'p', 'eq', 'page', 'sort', 'meal', 'tag', 'tab', 'day', 'back'];
+          var SKIP = /^\/(admin|account|login|logout|static|api|privacy\/forget|sw\.js)(\/|$)/;
+          var sent = {};
+          var here = function () { return location.href.split('#')[0]; };
+          function target(a) {
+            if (!a || a.target || a.hasAttribute('download') || a.hasAttribute('data-no-prefetch')) return null;
+            var u;
+            try { u = new URL(a.href, location.href); } catch (e) { return null; }
+            u.hash = '';
+            if (u.origin !== location.origin || SKIP.test(u.pathname) || u.href === here()) return null;
+            var keys = [];
+            u.searchParams.forEach(function (v, k) { keys.push(k); });
+            if (!keys.length && spec) return null;  /* Chrome fetches those itself */
+            for (var i = 0; i < keys.length; i++) if (SAFE.indexOf(keys[i]) === -1) return null;
+            return u.href;
+          }
+          function ahead(a) {
+            var url = target(a), c = sw.controller;
+            if (!url || !c || (sent[url] && Date.now() - sent[url] < 9000)) return;
+            sent[url] = Date.now();
+            c.postMessage({ type: 'prefetch', url: url });
+          }
+          var link = function (e) { return e.target && e.target.closest ? e.target.closest('a[href]') : null; };
+          document.addEventListener('touchstart', function (e) { ahead(link(e)); }, { passive: true, capture: true });
+          document.addEventListener('mousedown', function (e) { ahead(link(e)); }, { passive: true, capture: true });
+          var rest = null;
+          document.addEventListener('mouseover', function (e) {
+            var a = link(e);
+            clearTimeout(rest);
+            if (a) rest = setTimeout(function () { ahead(a); }, 80);
+          }, { passive: true });
+        })();
+      </script>
+    {% endif %}
+
     <!-- Bootstrap JS (bundle includes Popper), from our own domain -->
     <script src="{{ bootstrap_js }}"></script>
 
