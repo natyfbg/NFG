@@ -5384,6 +5384,23 @@ body:has(.offcanvas.showing) .mobile-swipe-rail{ z-index: 1030; }
 .nfg-train-tools{ display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .nfg-train-tools form{ margin: 0; }
 
+/* "Saved copy": a kept page shown for a weak or missing signal (sw.js, base.html) */
+.nfg-saved-note{
+  position: sticky; top: calc(var(--topbar-h) + 8px); z-index: 1020;
+  width: max-content; max-width: calc(100% - 32px); margin: 8px auto 0;
+  display: flex; align-items: center; gap: .5rem; padding: .3rem .35rem .3rem .8rem; border-radius: 999px;
+  background: var(--float-bg); color: var(--float-fg); border: 1px solid var(--float-border);
+  box-shadow: var(--shadow-lg); font-size: .82rem; font-weight: 800;
+}
+.nfg-saved-note[hidden]{ display: none; }
+.nfg-saved-note .nfg-icon{ width: 1em; height: 1em; opacity: .8; }
+.nfg-saved-note button{
+  height: 30px; padding: 0 .8rem; border-radius: 999px; border: 1px solid rgba(255,255,255,.22);
+  background: rgba(255,255,255,.08); color: inherit; font: inherit;
+}
+/* a kept copy may hold a message from when it was kept ("Signed in."): not now */
+html[data-saved-copy] .alert-dismissible{ display: none; }
+
 /* Rest timer: a slim bar above the bottom nav */
 .nfg-rest{
   position: fixed; left: 50%; transform: translateX(-50%); z-index: 1090;

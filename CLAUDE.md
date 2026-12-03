@@ -202,7 +202,11 @@ as committer, so GitHub shows them as Verified.
   recommend (first one that's published) and to the macros calculator's starting goal.
 - **Install + offline lives in `pwa.py`** (`/manifest.webmanifest`, `/sw.js` rendered from
   `templates/sw.js` with the asset version, `/offline`). The worker keeps pages
-  network-first (max 40, never `NO_KEEP_PREFIXES`: account, admin, sign-in), static files
+  network-first (max 40, never `NO_KEEP_PREFIXES`: account, admin, sign-in); with a weak
+  signal a page opened before shows its kept copy after `SLOW_MS` (4 s) while the network
+  answer is still kept for next time, with no signal at once. A kept copy handed out that
+  way gets `data-saved-copy` on `<html>` (`markSaved`), and `base.html` shows the "Saved
+  copy · Refresh" note and hides the copy's old flash messages. Static files
   and Bootstrap cache-first (max 160), and deletes kept pages on a POST to
   `CLEAR_ON_POST` (sign out, delete account, forget device). It never replays requests:
   the workout logger keeps offline sets in a localStorage journal (`nfg_train_journal`,

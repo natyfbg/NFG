@@ -108,8 +108,26 @@ self.addEventListener("message", function (event) {
   if (event.waitUntil) event.waitUntil(response);
 });
 
+/* A kept copy handed out instead of the network (weak or no signal) says so: the page
+   shows a small "Saved copy" note with a Refresh button (base.html). */
+function markSaved(kept) {
+  return kept.clone().text().then(function (html) {
+    var headers = new Headers(kept.headers);
+    headers.delete("Content-Length");
+    headers.delete("Content-Encoding");
+    return new Response(html.replace(/<html\b/i, "<html data-saved-copy"), {
+      status: kept.status, statusText: kept.statusText, headers: headers
+    });
+  }).catch(function () { return kept; });
+}
+
+/* Weak signal: a page opened before shows its kept copy once the network has taken this
+   long; the network answer still arrives in the background and is kept for next time. */
+var SLOW_MS = 4000;
+
 /* Pages: the page fetched ahead when there is one, else the network (the preloaded answer
-   when there is one); keep a copy; with no signal, the kept copy or the offline page. */
+   when there is one); keep a copy; with a weak signal, the kept copy after SLOW_MS; with no
+   signal, the kept copy or the offline page. */
 function page(event, url) {
   var preload = Promise.resolve(event.preloadResponse);
   var fromNetwork = function () {
@@ -125,21 +143,30 @@ function page(event, url) {
       });
     };
   }
-  return answer()
-    .then(function (response) {
-      if (keepable(response) && !startsWithAny(url.pathname, NO_KEEP)) {
-        var copy = response.clone();
-        event.waitUntil(
-          caches.open(PAGES)
-            .then(function (cache) { return cache.put(event.request, copy); })
-            .then(function () { return trim(PAGES, MAX_PAGES); })
-        );
-      }
-      return response;
-    })
-    .catch(function () {
-      return caches.match(event.request, { cacheName: PAGES }).then(function (kept) { return kept || offlinePage(); });
+  var keeping = null;
+  var network = answer().then(function (response) {
+    if (keepable(response) && !startsWithAny(url.pathname, NO_KEEP)) {
+      var copy = response.clone();
+      keeping = caches.open(PAGES)
+        .then(function (cache) { return cache.put(event.request, copy); })
+        .then(function () { return trim(PAGES, MAX_PAGES); });
+    }
+    return response;
+  });
+  /* Keep the worker alive until the network answer is in and kept, even when the kept
+     copy was shown first. */
+  event.waitUntil(network.then(function () { return keeping; }, function () {}));
+  var saved = function () { return caches.match(event.request, { cacheName: PAGES }); };
+  return new Promise(function (resolve) {
+    var done = false;
+    var finish = function (response) { if (!done) { done = true; clearTimeout(slow); resolve(response); } };
+    var slow = setTimeout(function () {
+      saved().then(function (kept) { if (kept) finish(markSaved(kept)); }).catch(function () {});
+    }, SLOW_MS);
+    network.then(finish, function () {
+      saved().then(function (kept) { finish(kept ? markSaved(kept) : offlinePage()); }, function () { finish(offlinePage()); });
     });
+  });
 }
 
 /* Static files and Bootstrap: from the phone when kept, else fetch and keep. Versioned

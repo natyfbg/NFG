@@ -189,3 +189,19 @@ def test_rest_timer_chimes_where_phones_cant_vibrate(client, workout):
     assert "Date.now() - until < 1500" in html  # not when coming back to it later
     assert "navigator.vibrate" in html  # Android keeps the buzz
     assert "audioSession" not in html
+
+
+def test_weak_signal_shows_the_kept_copy_with_a_note(client):
+    """A page opened before shows its kept copy once the network has taken 4 s (the real
+    answer is still kept for next time); with no signal at once. Either way the page says
+    "Saved copy" with a Refresh button; never-opened pages keep waiting for the network."""
+    js = client.get("/sw.js").get_data(as_text=True)
+    assert "var SLOW_MS = 4000;" in js
+    assert '"<html data-saved-copy"' in js
+    assert "event.waitUntil(network.then(function () { return keeping; }" in js
+    assert "finish(kept ? markSaved(kept) : offlinePage())" in js
+    html = client.get("/about").get_data(as_text=True)
+    assert "data-saved-note hidden" in html and "data-saved-retry" in html
+    assert "hasAttribute('data-saved-copy')" in html
+    css = client.get("/static/css/app.css").get_data(as_text=True)
+    assert "html[data-saved-copy] .alert-dismissible{ display: none; }" in css

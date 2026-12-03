@@ -199,6 +199,24 @@
       </div>
     </header>
 
+    {% if pwa_enabled %}
+      {# Shown only on a kept copy the service worker handed out for a weak or missing signal
+         (sw.js adds data-saved-copy to <html>). #}
+      <div class="nfg-saved-note" data-saved-note hidden role="status">
+        {{ ui.icon('wifi-off') }}<span>Saved copy</span>
+        <button type="button" data-saved-retry>Refresh</button>
+      </div>
+      <script>
+        (function () {
+          if (!document.documentElement.hasAttribute('data-saved-copy')) return;
+          var note = document.querySelector('[data-saved-note]');
+          if (!note) return;
+          note.hidden = false;
+          note.querySelector('[data-saved-retry]').addEventListener('click', function () { location.reload(); });
+        })();
+      </script>
+    {% endif %}
+
     <!-- Flash alerts -->
     <div class="container mt-3">
       {% with msgs = get_flashed_messages(with_categories=True) %}
