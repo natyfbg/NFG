@@ -268,6 +268,17 @@ as committer, so GitHub shows them as Verified.
   limited per network address. Exercises reuse `_browse_page` (the browse route's paging,
   Popular sort) and absolute links come from `_public_base()`. `/api/*` 404/500 answer JSON.
   Never add a cookie-based route under `/api`.
+  **Part 2** (workouts, history, exercise history, today's macros, `/auth/register`) uses
+  the same steps as the website: `training_routes.start_workout / log_set / change_rows /
+  finish_workout / last_rows / history_docs / find_done` (module-level; the website's
+  routes call them too), `nutrition.food_entry` (food log lines) and `_create_member`
+  (sign-up checks, shared with `/account/register`). Change a rule there, not in a route.
+  Every workout write names its workout (`wid`; 409 `workout_ended` otherwise), so an
+  offline queue on the phone never lands in a newer workout; `done_at` keeps when a set was
+  really done (clamped to the workout's start..now). Units come with the request (lb/kg),
+  never a cookie; the day is the phone's `date` (`nutrition.local_today(given)`, within a
+  day of UTC). Blank numbers log the suggested ones; anything typed that isn't a number is
+  400. App sign-ups: 5 an hour per network address (`via: "register"` on the token).
 - **Public files are edge-cacheable:** `/static/*` and `/media/*` (`_is_public_file()`)
   never set a cookie or `Vary: Cookie` (`_SessionInterface` skips the session save, no
   `nfg_vid`), because Cloudflare never stores a reply that sets a cookie. Versioned links
@@ -702,8 +713,15 @@ as committer, so GitHub shows them as Verified.
   search/menu buttons, the member's initial in a gold circle instead of a person icon.
 - 2026-12-01 — **App API, part 1** (Claude's pick while Nate tests; Android app track):
   bearer tokens (member + guest, so the app can be tried before signing up), profile,
-  exercises list/detail, programs list. Next: workouts (start, log offline-safe, finish,
-  history, bests) and macros, then the Expo app in `mobile/`.
+  exercises list/detail, programs list. Part 2 followed on 2026-12-09.
+- 2026-12-09 — **App API, part 2**: workouts (start from any source, log / undo sets,
+  add / remove rows, finish with personal bests, discard, history, one workout, delete),
+  an exercise's own history (last time, best, e1RM, chart values), today's macros (targets,
+  totals, remaining, entries; add from numbers or a recipe; delete), and sign-up from the
+  app with the guest's data brought along. The website's logger steps moved to module
+  level in `training_routes.py` so both use one set of rules. Also fixed on the way: food
+  servings of "nan"/"inf" are now 1, and website sign-up checks the email's shape. Next:
+  the Expo app in `mobile/` (first screens), after Nate's refinement pass.
 - 2026-12-02 — **Responsiveness pass** (Nate: "general responsiveness ... deep assessment"):
   25 pages × 9 screen sizes, Lighthouse (phone profile) and CPU-throttled tap timings.
   Already good: Lighthouse 92–99, taps 16–104 ms on a 4× slower CPU, instant Back

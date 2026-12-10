@@ -1,4 +1,5 @@
-"""JSON API for the mobile app: /api/v1 (part 1: sign-in, profile, exercises, programs).
+"""JSON API for the mobile app: /api/v1 (sign-in and sign-up, profile, exercises, programs,
+workouts, today's macros).
 
 Who's calling is decided by a bearer token and nothing else:
     Authorization: Bearer <token>
@@ -30,6 +31,41 @@ Routes (all under /api/v1):
                               safety, muscles, equipment, videos, images (absolute URLs;
                               placeholders are SVG)
     GET  /programs            published programs, with the caller's progress if started
+    POST /auth/register       {username, email, password} -> member token (5 an hour per
+                              network address); a guest token in the header brings the
+                              guest's data along, like sign-in
+
+Workouts (the caller's: a guest's or a member's; same rules as the website's logger, from
+training_routes). Weights go in and out in `units` (lb / kg, or imperial / metric; sent
+with any request, else the macros profile's, else lb); `weight_kg` is always there too.
+    GET  /workout             {"workout": the one in progress, or null}: items with their
+                              set rows, each row's `suggested` numbers (what a blank tick
+                              logs: last time's, else the middle of the range), last time
+    POST /workout/start       the website's Start fields: from=session (p, add[]) | mix (g[])
+                              | program (hub, week, day) | exercise (slug) | saved (id) |
+                              empty, with level, env; 201 started, 200 the same one already
+                              in progress, 409 workout_in_progress (with it) unless replace
+    POST /workout/sets        {wid, key, row, action=log|undo, weight, reps, seconds,
+                              minutes, done_at}: blank numbers log the suggested ones;
+                              `done_at` (ISO, UTC) is when it was done, for sets sent later
+                              from the phone; a `wid` that isn't the workout in progress
+                              (it ended) is 409 workout_ended, so an offline queue never
+                              lands in a newer workout
+    POST /workout/rows        {wid, key, action=add|remove}
+    POST /workout/finish      {wid} -> {"workout": the finished one, with personal bests},
+                              or {"discarded": true} when nothing was logged
+    POST /workout/discard     {wid}
+    GET  /workouts/history    finished workouts, newest first (?before=<cursor>, limit)
+    GET  /workouts/history/<id>     one, set by set;  DELETE removes it
+    GET  /exercises/<slug>/history  the caller's history with it: last time, best set,
+                                    estimated 1RM, chart values (null if never done)
+
+Macros (the day is the phone's: send `date` as YYYY-MM-DD, within a day of UTC)
+    GET  /macros/today        targets (null until the calculator is filled in), totals,
+                              remaining, entries
+    POST /macros/log          {date, name, kcal, protein, carbs, fat} or {date, recipe,
+                              servings} -> 201 the entry
+    DELETE /macros/log/<id>
 """
 
 from __future__ import annotations
@@ -42,14 +78,23 @@ import uuid
 from functools import wraps
 from typing import Callable, Dict, List, Optional
 
+import macros as mx
+import nutrition
 import taxonomy as tx
+import training as tr
+import training_routes as trr
+from bson import ObjectId
+from bson.errors import InvalidId
 from flask import Blueprint, g, jsonify, request
 from flask_login import AnonymousUserMixin, current_user
+from werkzeug.datastructures import MultiDict
 
 API_VERSION = 1
 TOKEN_DAYS = 90
 TOKEN_REFRESH = dt.timedelta(days=1)
 GUEST_TOKENS_PER_HOUR = 20  # per network address
+SIGNUPS_PER_HOUR = 5  # per network address
+HISTORY_MAX = 50
 DEVICE_MAX = 60
 
 
@@ -75,6 +120,41 @@ def payload() -> Dict[str, str]:
     return {k: v for k, v in request.form.items()}
 
 
+def form_data() -> MultiDict:
+    """The body as the website's form shape (lists stay lists: `g`, `add`), JSON or form."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return MultiDict(request.form)
+    out = MultiDict()
+    for k, v in data.items():
+        if v is None:
+            continue
+        for x in v if isinstance(v, (list, tuple)) else [v]:
+            if isinstance(x, bool):
+                out.add(k, "1" if x else "")
+            elif isinstance(x, (str, int, float)):
+                out.add(k, str(x))
+    return out
+
+
+def iso(value: Optional[dt.datetime]) -> Optional[str]:
+    return value.strftime("%Y-%m-%dT%H:%M:%SZ") if value else None
+
+
+def parse_time(raw: Optional[str]) -> Optional[dt.datetime]:
+    """An ISO time from the phone -> naive UTC (None if it isn't one)."""
+    text = (raw or "").strip()
+    if not text:
+        return None
+    try:
+        value = dt.datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if value.tzinfo:
+        value = value.astimezone(dt.timezone.utc).replace(tzinfo=None)
+    return value
+
+
 def register(
     app,
     *,
@@ -97,6 +177,11 @@ def register(
     program_cards: Callable[[], List[dict]],
     visitor_text: Callable[[str], str],
     public_base: Callable[[], str],
+    owner_key: Callable[[], str] = lambda: "",
+    build_source: Callable = lambda form: None,
+    complete_program_day: Callable[[str, dict], None] = lambda owner, source: None,
+    exercise_lookup: Callable[[List[str]], Dict[str, dict]] = lambda slugs: {},
+    create_member: Callable[[str, str, str], tuple] = lambda u, e, p: (None, "Not available."),
 ) -> None:
     try:
         db.api_tokens.create_index("token_hash", unique=True)
@@ -119,12 +204,13 @@ def register(
         label = (request.headers.get("X-Device") or "").strip()
         return label[:DEVICE_MAX]
 
-    def issue(kind: str, owner: str, user: Optional[dict] = None) -> dict:
+    def issue(kind: str, owner: str, user: Optional[dict] = None, via: str = "") -> dict:
         token = secrets.token_urlsafe(32)
         at = now()
         doc = {
             "token_hash": token_hash(token),
             "kind": kind,
+            "via": via or kind,
             "owner": owner,
             "user_id": user["_id"] if user else None,
             "auth_gen": int((user or {}).get("auth_gen") or 0),
@@ -257,6 +343,34 @@ def register(
         g.api_token = {"kind": "member", "user_id": user["_id"]}
         return jsonify(dict(issued, me=me_json())), 201
 
+    @bp.post("/auth/register")
+    def auth_register():
+        since = now() - dt.timedelta(hours=1)
+        if (
+            db.api_tokens.count_documents(
+                {"ip_key": ip_key(), "via": "register", "created_at": {"$gte": since}}
+            )
+            >= SIGNUPS_PER_HOUR
+        ):
+            return err(429, "too_many", "Too many new accounts from here. Try again in an hour.")
+        data = payload()
+        user, problem = create_member(
+            data.get("username") or "", data.get("email") or "", data.get("password") or ""
+        )
+        if not user:
+            taken = "taken" in problem or "already exists" in problem
+            return err(409 if taken else 400, "taken" if taken else "invalid", problem)
+        member_key = f"user:{user['_id']}"
+        guest = g.get("api_token")
+        if guest and guest.get("kind") == "guest" and guest.get("owner"):
+            migrate_guest(guest["owner"], member_key)  # what they did as a guest comes along
+            db.api_tokens.delete_one({"_id": guest["_id"]})
+        db.users.update_one({"_id": user["_id"]}, {"$set": {"last_login_at": now()}})
+        issued = issue("member", member_key, user, via="register")
+        g._login_user = user_for(user)
+        g.api_token = {"kind": "member", "user_id": user["_id"]}
+        return jsonify(dict(issued, me=me_json())), 201
+
     @bp.post("/auth/logout")
     @need_token
     def auth_logout():
@@ -384,6 +498,416 @@ def register(
                 }
             )
         return jsonify({"items": items})
+
+    # ---- workouts -----------------------------------------------------------------
+    def phone_day() -> str:
+        """The phone's date (`date`, in the body or the query), within a day of UTC."""
+        given = form_data().get("date") or request.args.get("date") or ""
+        return nutrition.local_today(given).isoformat()
+
+    def units() -> str:
+        raw = (form_data().get("units") or request.args.get("units") or "").strip().lower()
+        raw = {"lb": "imperial", "lbs": "imperial", "kg": "metric"}.get(raw, raw)
+        if raw in tr.UNITS:
+            return raw
+        owner = owner_key()
+        profile = db.macro_profiles.find_one({"viewer_id": owner}, {"units": 1}) if owner else None
+        return tr.norm_units((profile or {}).get("units"))
+
+    def row_json(row: dict, u: str) -> dict:
+        return {
+            "done": bool(row.get("done")),
+            "weight": tr.show_weight(row.get("weight_kg"), u),
+            "weight_kg": row.get("weight_kg"),
+            "reps": row.get("reps"),
+            "seconds": row.get("seconds"),
+            "minutes": row.get("minutes"),
+            "at": iso(row.get("at")),
+        }
+
+    def source_json(doc: dict) -> dict:
+        source = dict(doc.get("source") or {})
+        if source.get("url"):
+            source["url"] = absolute(source["url"])
+        return source
+
+    def workout_json(doc: dict, u: str) -> dict:
+        owner = owner_key()
+        items = doc.get("items") or []
+        slugs = [it.get("slug") for it in items if it.get("slug")]
+        last = trr.last_rows(db, owner, slugs)
+        docs = exercise_lookup(slugs)
+        out_items = []
+        for item in items:
+            prev = last.get(item.get("slug"))
+            done, total = tr.item_progress(item)
+            images = (docs.get(item.get("slug")) or {}).get("images") or []
+            suggested = tr.placeholders(item, prev, u)
+            out_items.append(
+                {
+                    "key": item.get("key"),
+                    "slug": item.get("slug") or "",
+                    "name": item.get("name") or "Exercise",
+                    "group": group_json(item.get("group")),
+                    "kind": item.get("kind") or "weight_reps",
+                    "role": item.get("role") or "main",
+                    "target": {"sets": item.get("sets_target"), "reps": item.get("reps") or ""},
+                    "rest_seconds": int(item.get("rest_seconds") or 0),
+                    "note": item.get("note") or "",
+                    "image": absolute(images[0]) if images else None,
+                    "done": done,
+                    "total": total,
+                    "last_time": tr.last_time_text(item, prev, u),
+                    "rows": [
+                        dict(
+                            row_json(r, u),
+                            suggested={
+                                k: ph.get(k) or "" for k in ("weight", "reps", "seconds", "minutes")
+                            },
+                        )
+                        for r, ph in zip(item.get("rows") or [], suggested)
+                    ],
+                }
+            )
+        return {
+            "id": str(doc["_id"]),
+            "title": doc.get("title") or "Workout",
+            "status": doc.get("status") or "active",
+            "source": source_json(doc),
+            "started_at": iso(doc.get("started_at")),
+            "local_date": doc.get("local_date") or "",
+            "units": u,
+            "unit": tr.unit_label(u),
+            "progress": trr.sets_progress(items),
+            "current": tr.current_index(items),
+            "items": out_items,
+        }
+
+    def active_or_error(require_wid: bool = True):
+        """The workout in progress, if it's the one the phone means (`wid`)."""
+        doc = trr.get_active(db, owner_key())
+        wid = (form_data().get("wid") or "").strip()
+        if require_wid and not wid:
+            return None, err(400, "missing", "Say which workout (wid).")
+        if not doc or not trr.same_workout(doc, wid):
+            return None, err(409, "workout_ended", trr.ENDED)
+        return doc, None
+
+    @bp.get("/workout")
+    @need_token
+    def workout_now():
+        doc = trr.get_active(db, owner_key())
+        return jsonify({"workout": workout_json(doc, units()) if doc else None})
+
+    @bp.post("/workout/start")
+    @need_token
+    def workout_start():
+        owner = owner_key()
+        form = form_data()
+        kind = (form.get("from") or "").strip()
+        if kind == "empty":
+            built = ("Workout", {"kind": "empty", "key": "", "label": "My workouts"}, [])
+        elif kind == "saved":
+            saved = trr.find_saved(db, form.get("id") or "", owner)
+            if not saved:
+                return err(404, "not_found", "No saved workout by that id.")
+            slugs = [x.get("slug") for x in saved.get("items") or [] if x.get("slug")]
+            wid = str(saved["_id"])
+            built = (
+                saved.get("title") or "Workout",
+                {
+                    "kind": "saved",
+                    "key": f"saved:{wid}",
+                    "label": "My workouts",
+                    "url": f"/train/workouts/{wid}",
+                    "id": wid,
+                },
+                tr.items_from_saved(saved, exercise_lookup(slugs)),
+            )
+        else:
+            built = build_source(form)
+        if not built or (not built[2] and kind != "empty"):
+            return err(400, "nothing_to_start", "That workout has no exercises to log yet.")
+        status, doc = trr.start_workout(
+            db,
+            owner,
+            built,
+            replace=bool(form.get("replace")),
+            now=now(),
+            local_date=phone_day(),
+        )
+        u = units()
+        if status == "conflict":
+            body = {
+                "error": {
+                    "code": "workout_in_progress",
+                    "message": "Another workout is in progress. Send replace to start this one.",
+                },
+                "workout": workout_json(doc, u),
+            }
+            return jsonify(body), 409
+        return jsonify({"workout": workout_json(doc, u)}), 201 if status == "started" else 200
+
+    @bp.post("/workout/sets")
+    @need_token
+    def workout_set():
+        doc, problem = active_or_error()
+        if problem:
+            return problem
+        form = form_data()
+        u = units()
+        undo = (form.get("action") or "log") == "undo"
+        key = form.get("key") or ""
+        fields = ("weight", "reps", "seconds", "minutes")
+        typed = [(form.get(f) or "").strip() for f in fields]
+        if not undo and any(v and not tr.NUMBER_RE.match(v) for v in typed):
+            return err(400, "invalid", "Numbers only (weight, reps, seconds, minutes).")
+        if not undo:  # blank numbers log the suggested ones, like a blank tick on the website
+            idx = trr.item_index(doc, key)
+            row_no = form.get("row") or ""
+            if idx is not None and row_no.isdigit():
+                item = doc["items"][idx]
+                prev = trr.last_rows(db, owner_key(), [item.get("slug")]).get(item.get("slug"))
+                phs = tr.placeholders(item, prev, u)
+                if int(row_no) < len(phs) and phs[int(row_no)].get("fallback"):
+                    for f in fields:
+                        form.setdefault("ph_" + f, phs[int(row_no)].get(f) or "")
+        logged, error = trr.log_set(
+            db,
+            doc,
+            key,
+            form.get("row"),
+            form,
+            u,
+            now(),
+            undo=undo,
+            done_at=parse_time(form.get("done_at")),
+        )
+        if error:
+            code = "not_found" if error in (trr.NOT_IN_WORKOUT, trr.NO_SUCH_SET) else "invalid"
+            return err(404 if code == "not_found" else 400, code, error)
+        item, row = logged
+        done, total = tr.item_progress(item)
+        return jsonify(
+            {
+                "row": row_json(row, u),
+                "item": {"key": item.get("key"), "done": done, "total": total},
+                "progress": trr.sets_progress(doc["items"]),
+                "rest_seconds": int(item.get("rest_seconds") or 0) if row.get("done") else 0,
+            }
+        )
+
+    @bp.post("/workout/rows")
+    @need_token
+    def workout_rows():
+        doc, problem = active_or_error()
+        if problem:
+            return problem
+        form = form_data()
+        action = form.get("action") or "add"
+        if action not in ("add", "remove"):
+            return err(400, "invalid", "action is add or remove.")
+        item = trr.change_rows(db, doc, form.get("key") or "", action, now())
+        if item is None:
+            return err(404, "not_found", trr.NOT_IN_WORKOUT)
+        return jsonify({"workout": workout_json(doc, units())})
+
+    @bp.post("/workout/finish")
+    @need_token
+    def workout_finish():
+        doc, problem = active_or_error()
+        if problem:
+            return problem
+        owner = owner_key()
+        if trr.finish_workout(db, owner, doc, now(), complete_program_day) is None:
+            return jsonify({"discarded": True})
+        return jsonify({"workout": history_detail(doc, units())})
+
+    @bp.post("/workout/discard")
+    @need_token
+    def workout_discard():
+        doc, problem = active_or_error()
+        if problem:
+            return problem
+        db.training_sessions.delete_one({"_id": doc["_id"], "status": "active"})
+        return jsonify({"discarded": True})
+
+    def history_entry(doc: dict, u: str) -> dict:
+        s = tr.summary(doc)
+        return {
+            "id": str(doc["_id"]),
+            "title": doc.get("title") or "Workout",
+            "date": doc.get("local_date") or "",
+            "started_at": iso(doc.get("started_at")),
+            "finished_at": iso(doc.get("finished_at")),
+            "sets": s["sets"],
+            "exercises": s["exercises"],
+            "reps": s["reps"],
+            "minutes": s["minutes"],
+            "volume_kg": s["volume_kg"],
+            "volume": tr.show_volume(s["volume_kg"], u) if s["volume_kg"] else "",
+            "groups": [
+                it.get("group")
+                for it in doc.get("items") or []
+                if tr.done_rows(it) and it.get("group")
+            ],
+            "bests": len(doc.get("prs") or []),
+        }
+
+    def history_detail(doc: dict, u: str) -> dict:
+        prs = doc.get("prs") or []
+        pr_slugs = {p.get("slug") for p in prs}
+        items, skipped = [], []
+        for item in doc.get("items") or []:
+            rows = tr.done_rows(item)
+            if not rows:
+                skipped.append(item.get("name") or "Exercise")
+                continue
+            kind = item.get("kind") or "weight_reps"
+            items.append(
+                {
+                    "key": item.get("key"),
+                    "slug": item.get("slug") or "",
+                    "name": item.get("name") or "Exercise",
+                    "group": group_json(item.get("group")),
+                    "kind": kind,
+                    "best": item.get("slug") in pr_slugs,
+                    "sets": [dict(row_json(r, u), text=tr.show_row(r, kind, u)) for r in rows],
+                }
+            )
+        return dict(
+            history_entry(doc, u),
+            units=u,
+            unit=tr.unit_label(u),
+            source=source_json(doc),
+            personal_bests=[
+                {
+                    "slug": p.get("slug"),
+                    "name": p.get("name") or "",
+                    "type": p.get("type"),
+                    "text": tr.pr_text(p, u),
+                }
+                for p in prs
+            ],
+            items=items,
+            skipped=skipped,
+        )
+
+    @bp.get("/workouts/history")
+    @need_token
+    def workouts_history():
+        try:
+            limit = max(1, min(HISTORY_MAX, int(request.args.get("limit") or 20)))
+        except ValueError:
+            limit = 20
+        docs, older = trr.history_docs(
+            db, owner_key(), request.args.get("before") or "", limit=limit
+        )
+        u = units()
+        return jsonify({"items": [history_entry(d, u) for d in docs], "before": older or None})
+
+    @bp.route("/workouts/history/<session_id>", methods=["GET", "DELETE"])
+    @need_token
+    def workouts_history_one(session_id):
+        doc = trr.find_done(db, owner_key(), session_id)
+        if not doc:
+            return err(404, "not_found", "No finished workout by that id.")
+        if request.method == "DELETE":
+            db.training_sessions.delete_one({"_id": doc["_id"]})
+            return jsonify({"deleted": True})
+        return jsonify(history_detail(doc, units()))
+
+    @bp.get("/exercises/<slug>/history")
+    @need_token
+    def exercise_history(slug):
+        owner = owner_key()
+        sessions = (
+            db.training_sessions.find(
+                {"viewer_id": owner, "status": "done", "items.slug": slug},
+                {"items": 1, "local_date": 1, "finished_at": 1},
+            )
+            .sort("finished_at", -1)
+            .limit(40)
+            if owner
+            else []
+        )
+        u = units()
+        summary = tr.exercise_summary(tr.exercise_log(sessions, slug), u)
+        if not summary:
+            return jsonify({"history": None})
+        keep = ("kind", "count", "last_date", "last_text", "best_text", "best_date", "e1rm")
+        out = {k: summary.get(k) for k in keep}
+        out.update(
+            metric=summary.get("metric"),
+            unit=summary.get("unit"),
+            chart={"values": summary.get("values") or [], "labels": summary.get("labels") or []},
+            recent=summary.get("entries") or [],
+        )
+        return jsonify({"history": out})
+
+    # ---- today's macros ---------------------------------------------------------------
+    def entry_json(e: dict) -> dict:
+        return {
+            "id": str(e["_id"]),
+            "name": e.get("name") or "",
+            "recipe": e.get("recipe_slug") or None,
+            "servings": e.get("servings"),
+            **{k: e.get(k) or 0 for k in mx.MACRO_KEYS},
+        }
+
+    @bp.get("/macros/today")
+    @need_token
+    def macros_today():
+        key = owner_key()
+        day = phone_day()
+        profile = db.macro_profiles.find_one({"viewer_id": key}) if key else None
+        entries = (
+            list(db.food_log.find({"viewer_id": key, "date": day}).sort("created_at", 1))
+            if key
+            else []
+        )
+        totals = mx.day_totals(entries)
+        targets = remaining = None
+        if profile:
+            t = mx.targets(profile)
+            targets = {k: t[k] for k in mx.MACRO_KEYS}
+            targets.update(goal=t.get("goal"), custom=bool(t.get("custom")))
+            remaining = {k: max(0, round(t[k] - totals[k], 1)) for k in mx.MACRO_KEYS}
+        return jsonify(
+            {
+                "date": day,
+                "units": (profile or {}).get("units") if profile else None,
+                "targets": targets,
+                "totals": {k: round(totals[k], 1) for k in mx.MACRO_KEYS},
+                "remaining": remaining,
+                "entries": [entry_json(e) for e in entries],
+            }
+        )
+
+    @bp.post("/macros/log")
+    @need_token
+    def macros_log():
+        key = owner_key()
+        entry, problem = nutrition.food_entry(form_data())
+        if problem == nutrition.NO_RECIPE:
+            return err(404, "not_found", "No recipe by that name.")
+        if problem:
+            return err(400, "invalid", problem)
+        doc = dict(entry, viewer_id=key, date=phone_day(), created_at=now())
+        db.food_log.insert_one(doc)
+        return jsonify(dict(entry_json(doc), date=doc["date"])), 201
+
+    @bp.delete("/macros/log/<entry_id>")
+    @need_token
+    def macros_log_delete(entry_id):
+        try:
+            oid = ObjectId(entry_id)
+        except (InvalidId, TypeError):
+            return err(404, "not_found", "No entry by that id.")
+        res = db.food_log.delete_one({"_id": oid, "viewer_id": owner_key()})
+        if not res.deleted_count:
+            return err(404, "not_found", "No entry by that id.")
+        return jsonify({"deleted": True})
 
     @bp.errorhandler(404)
     def _not_found(_e):
