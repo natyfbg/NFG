@@ -19,12 +19,17 @@ Every route except the version and the two sign-in routes needs a token (401 oth
 Errors are {"error": {"code": ..., "message": ...}}. Replies are never cached (no-store).
 
 Routes (all under /api/v1):
-    GET  ""                   version: {api, name, min_app_version (APP_MIN_VERSION env)}
+    GET  ""                   version: {api, name, min_app_version (APP_MIN_VERSION env),
+                              links: privacy, terms, delete_account, feedback, support}
     POST /auth/guest          a guest token (20 an hour per network address)
     POST /auth/login          {identity, password} (JSON or form) -> member token; a guest
                               token in the header moves the guest's data to the account
     POST /auth/logout         revokes the token used
     GET  /me                  {kind: guest} or the member's name, email, training profile
+    GET  /me/export           everything kept for the caller, as JSON (the website's download)
+    POST /me/delete           a member: {password} -> the account and everything with it
+                              (403 wrong_password, 429 too_many: the website's throttle);
+                              a guest: everything kept for the guest, and its token
     GET  /exercises           the website's browse filters (q, group (repeatable), eq,
                               level, env, sort=popular|name|recent, page, per_page)
     GET  /exercises/<slug>    detail: summary, setup, steps, breathing, cues, mistakes,
@@ -182,6 +187,11 @@ def register(
     complete_program_day: Callable[[str, dict], None] = lambda owner, source: None,
     exercise_lookup: Callable[[List[str]], Dict[str, dict]] = lambda slugs: {},
     create_member: Callable[[str, str, str], tuple] = lambda u, e, p: (None, "Not available."),
+    delete_member: Callable[[dict], None] = lambda user: None,
+    password_problem: Callable[[Optional[dict], str], str] = lambda user, pw: "Not available.",
+    export_data: Callable[..., dict] = lambda owner, user=None: {},
+    delete_viewer_data: Callable[[str], int] = lambda owner: 0,
+    legal_links: Callable[[], dict] = lambda: {},
 ) -> None:
     try:
         db.api_tokens.create_index("token_hash", unique=True)
@@ -286,7 +296,8 @@ def register(
             "is_admin": bool(getattr(current_user, "is_admin", False)),
             "member_since": created.date().isoformat() if created else None,
             "training_profile": {
-                k: (user.get("training_profile") or {}).get(k) for k in ("level", "env", "goal")
+                k: (user.get("training_profile") or {}).get(k)
+                for k in ("level", "env", "goal", "theme")
             },
         }
 
@@ -298,6 +309,7 @@ def register(
                 "api": API_VERSION,
                 "name": app_name,
                 "min_app_version": (os.getenv("APP_MIN_VERSION") or "0.1.0").strip(),
+                "links": legal_links(),
             }
         )
 
@@ -381,6 +393,35 @@ def register(
     @need_token
     def me():
         return jsonify(me_json())
+
+    @bp.get("/me/export")
+    @need_token
+    def me_export():
+        tok = g.api_token
+        if tok.get("kind") == "member":
+            user = db.users.find_one({"_id": tok.get("user_id")}) or {}
+            return jsonify(export_data(f"user:{tok.get('user_id')}", user))
+        return jsonify(export_data(tok.get("owner") or ""))
+
+    @bp.post("/me/delete")
+    @need_token
+    def me_delete():
+        """A member: the account and everything with it (password needed, the website's
+        throttle). A guest: everything kept for this guest, and the guest token."""
+        tok = g.api_token
+        if tok.get("kind") == "member":
+            user = db.users.find_one({"_id": tok.get("user_id")})
+            problem = password_problem(user, (payload().get("password") or "").strip())
+            if problem:
+                if problem.startswith("Too many"):
+                    return err(429, "too_many", problem)
+                return err(403, "wrong_password", problem)
+            delete_member(user)
+            return jsonify({"deleted": True})
+        if tok.get("owner"):
+            delete_viewer_data(tok["owner"])
+        db.api_tokens.delete_one({"_id": tok["_id"]})
+        return jsonify({"deleted": True})
 
     # ---- exercises ----------------------------------------------------------------
     def absolute(url: str) -> str:

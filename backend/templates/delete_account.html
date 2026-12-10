@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Delete your account – {{ app_name }}{% endblock %}
+{% block meta_description %}How to delete your {{ app_name }} account and everything saved with it, from the app or the website, and what happens to your data.{% endblock %}
+{% block back_url %}{{ url_for('privacy_page') }}{% endblock %}
+
+{% block page %}
+<div class="nfg-discover nfg-legal">
+  <header class="nfg-page-head">
+    <h1 class="nfg-page-title">Delete your account</h1>
+    <p class="nfg-prog-summary">You can delete your {{ app_name }} account and everything saved with it at any time, yourself, in a minute.</p>
+  </header>
+
+  <section class="nfg-legal-section">
+    <h2>How</h2>
+    <ul>
+      <li><b>In the app:</b> Account, then Delete my account, and type your password.</li>
+      <li><b>On the website:</b> sign in, open <a href="{{ url_for('account_profile') }}#your-data">your account</a>, then Delete my account, and type your password.</li>
+      <li><b>Forgot your password?</b> <a href="{{ url_for('account_forgot') }}">Reset it</a> first, then delete.{% if contact_email %} Or email <a href="mailto:{{ contact_email }}?subject=Delete%20my%20account">{{ contact_email }}</a> from the address on your account and we'll delete it for you.{% endif %}</li>
+      <li><b>No account?</b> Everything is kept against your device. Use Forget this device on the <a href="{{ url_for('privacy_page') }}">privacy page</a> (or Delete my data in the app).</li>
+    </ul>
+    <p>Want a copy first? Download my data is right above Delete my account.</p>
+  </section>
+
+  <section class="nfg-legal-section">
+    <h2>What's deleted</h2>
+    <p>Straight away, from the live database: your account (username, email, password), your workouts and their history, saved workouts, program progress and favorites, your macros profile, food and weigh-in logs, and feedback you sent. You're signed out everywhere, the app included.</p>
+  </section>
+
+  <section class="nfg-legal-section">
+    <h2>What's kept</h2>
+    <p>Nothing that's yours. A daily backup copy of the database is kept for up to {{ backup_days }} days, only to recover from accidents, so after {{ backup_days }} days your data is gone from those too.</p>
+  </section>
+
+  <p class="nfg-legal-links"><a href="{{ url_for('privacy_page') }}">Privacy</a> · <a href="{{ url_for('terms_page') }}">Terms</a></p>
+</div>
+{% endblock %}

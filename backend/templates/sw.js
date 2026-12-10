@@ -24,7 +24,6 @@ var NO_KEEP = {{ no_keep|tojson }};
 var CLEAR_ON = {{ clear_on|tojson }};
 var MAX_PAGES = {{ max_pages }};
 var MAX_FILES = {{ max_files }};
-var CDN = "https://cdn.jsdelivr.net/";
 
 self.addEventListener("install", function (event) {
   event.waitUntil(
@@ -209,7 +208,7 @@ self.addEventListener("fetch", function (event) {
     event.respondWith(page(event, url));
     return;
   }
-  if ((sameOrigin && url.pathname.indexOf("/static/") === 0) || req.url.indexOf(CDN) === 0) {
+  if (sameOrigin && url.pathname.indexOf("/static/") === 0) {
     event.respondWith(file(event));
   }
   /* Everything else (live counts, JSON) goes to the network as usual. */

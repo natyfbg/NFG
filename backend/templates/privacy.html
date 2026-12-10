@@ -16,10 +16,11 @@
     <h2>What we keep</h2>
     <ul>
       <li><b>Your account</b>, if you make one: username, email and a scrambled version of your password (the password itself is never stored).</li>
-      <li><b>Your training</b>: days you mark complete, which plan, level, setting and goal you choose, and exercises or programs you save.</li>
+      <li><b>Your training</b>: days you mark complete, which plan, level, setting and goal you choose, light or dark mode, and exercises or programs you save.</li>
       <li><b>Your workouts</b>, if you log them: the exercises, sets, reps, weights and times you enter, and when, plus workouts you save. They're used to show your history and what you did last time.</li>
       <li><b>Your macros</b>, if you use the calculator or tracker: sex, age, height, weight, activity level, goal, optional tape measurements, the food you log and weigh-ins. These are only used to work out and show your numbers.</li>
       <li><b>Without an account</b>, the same things are kept against a random ID stored in a cookie on your device. If you sign up later, they move to your account.</li>
+      <li><b>In the {{ app_name }} app</b> it works the same way: your sign-in (or, without an account, your random ID) is kept on your phone instead of in a cookie.</li>
       <li><b>Feedback</b>, if you send it: your message, rating and topic, your name and email only if you give them, whether we may quote you, the page you came from and your type of device. It's read by the person building the app and emailed to them, and it's included when you download or delete your data.</li>
       <li><b>Basic server logs</b> (pages requested, time, IP address) for security and fixing errors. They're kept briefly by our host.</li>
     </ul>
@@ -46,8 +47,7 @@
       <li><b>Render</b> hosts the app.</li>
       <li><b>MongoDB Atlas</b> stores the database.</li>
       <li><b>Resend</b> sends password-reset emails.</li>
-      <li><b>Cloudflare</b> runs the domain's DNS.</li>
-      <li><b>jsDelivr</b> serves part of the page styling, so it sees your IP address when pages load.</li>
+      <li><b>Cloudflare</b> runs the domain and passes every visit through its network to keep the site fast and safe, so it sees your IP address and the pages you open.</li>
       <li><b>YouTube</b> plays exercise demos. A video only loads when you open it, from YouTube's privacy-enhanced domain.</li>
     </ul>
   </section>
@@ -56,7 +56,7 @@
     <h2>Your choices</h2>
     <ul>
       <li><b>Download your data</b> as a file from <a href="{{ url_for('account_profile') }}#your-data">your account</a>.</li>
-      <li><b>Delete your account</b> there too. It removes your account and everything saved with it, straight away.</li>
+      <li><b>Delete your account</b> there too, or in the app. It removes your account and everything saved with it from the live database straight away (<a href="{{ url_for('delete_account_help') }}">how, and what's deleted</a>).</li>
       <li><b>No account?</b> You can clear everything saved for this device:</li>
     </ul>
     {% if not current_user.is_authenticated %}
@@ -66,7 +66,7 @@
         <button class="nfg-act is-ghost" type="submit">{{ ui.icon('trash3') }} Forget this device</button>
       </form>
     {% endif %}
-    <p>We keep your data until you delete it. We don't sell it or share it with anyone else, unless the law requires it.</p>
+    <p>We keep your data until you delete it. A daily backup copy of the database is kept for up to {{ backup_days }} days, only to recover from accidents, so deleted data is gone from those too after {{ backup_days }} days. We don't sell your data or share it with anyone else, unless the law requires it.</p>
   </section>
 
   <section class="nfg-legal-section">
