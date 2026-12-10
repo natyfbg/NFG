@@ -76,11 +76,11 @@ def migrate_guest(db, guest: str, member: str) -> None:
     db.weight_log.delete_many({"viewer_id": guest})
 
 
-def local_today() -> dt.date:
-    """The viewer's local date: an explicit `date` (from the page's script) within a
-    day of UTC, else the `nfg_tzo` offset cookie, else UTC."""
+def local_today(given: Optional[str] = None) -> dt.date:
+    """The viewer's local date: an explicit `date` (from the page's script, or `given` by
+    the app's API) within a day of UTC, else the `nfg_tzo` offset cookie, else UTC."""
     utc_now = dt.datetime.utcnow()
-    raw = (request.values.get("date") or "").strip()
+    raw = (given if given is not None else request.values.get("date") or "").strip()
     if DATE_RE.match(raw):
         try:
             day = dt.date.fromisoformat(raw)
@@ -95,6 +95,39 @@ def local_today() -> dt.date:
     if offset is not None and -900 <= offset <= 900:
         return (utc_now - dt.timedelta(minutes=offset)).date()
     return utc_now.date()
+
+
+NO_RECIPE = "recipe"
+BAD_NUMBERS = "Add calories or at least one macro (numbers only)."
+
+
+def food_entry(values) -> tuple:
+    """One food log line, from a recipe (`recipe` + `servings`) or typed numbers (`name`,
+    kcal, protein, carbs, fat): (entry, None) or (None, NO_RECIPE / BAD_NUMBERS). The
+    website's tracker and the app's API both use it."""
+    slug = (values.get("recipe") or "").strip()
+    if slug:
+        recipe = BY_SLUG.get(slug)
+        if not recipe:
+            return None, NO_RECIPE
+        try:
+            servings = float(values.get("servings") or 1)
+        except (TypeError, ValueError):
+            servings = 1.0
+        if not math.isfinite(servings):
+            servings = 1.0
+        servings = min(max(servings, 0.25), 6)
+        per = recipe["macros_exact"]
+        entry = {
+            "name": recipe["name"],
+            "recipe_slug": slug,
+            "servings": servings,
+            **{k: round(per[k] * servings, 1) for k in mx.MACRO_KEYS},
+        }
+        entry["kcal"] = round(entry["kcal"])
+        return entry, None
+    entry, errors = mx.parse_entry(values)
+    return (None, BAD_NUMBERS) if errors else (entry, None)
 
 
 def today_summary(db, key: str) -> Optional[dict]:
@@ -626,29 +659,12 @@ def register(app, *, db, owner_key: Callable[[], str], is_safe_path: Callable[[s
         if not key:
             return redirect(url_for("macros"))
         day = today().isoformat()
-        slug = (request.form.get("recipe") or "").strip()
-        if slug:
-            recipe = BY_SLUG.get(slug)
-            if not recipe:
-                abort(404)
-            try:
-                servings = float(request.form.get("servings") or 1)
-            except ValueError:
-                servings = 1.0
-            servings = min(max(servings, 0.25), 6)
-            per = recipe["macros_exact"]
-            entry = {
-                "name": recipe["name"],
-                "recipe_slug": slug,
-                "servings": servings,
-                **{k: round(per[k] * servings, 1) for k in mx.MACRO_KEYS},
-            }
-            entry["kcal"] = round(entry["kcal"])
-        else:
-            entry, errors = mx.parse_entry(request.form)
-            if errors:
-                flash("Add calories or at least one macro (numbers only).", "warning")
-                return redirect(back_to(url_for("macros")))
+        entry, error = food_entry(request.form)
+        if error == NO_RECIPE:
+            abort(404)
+        if error:
+            flash(error, "warning")
+            return redirect(back_to(url_for("macros")))
         db.food_log.insert_one(
             dict(entry, viewer_id=key, date=day, created_at=dt.datetime.utcnow())
         )

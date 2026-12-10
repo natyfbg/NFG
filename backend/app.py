@@ -5592,33 +5592,6 @@ def _api_exercise_page() -> dict:
     return _browse_page(_browse_filters(args), args)
 
 
-api.register(
-    app,
-    db=db,
-    csrf=csrf,
-    app_name=APP_NAME,
-    find_member=lambda identity: db.users.find_one(
-        {"$or": [{"email_lower": identity}, {"username_lower": identity}]}
-    ),
-    password_ok=lambda doc, pw: bool(doc.get("password_hash"))
-    and check_password_hash(doc["password_hash"], pw),
-    user_for=_api_member_user,
-    migrate_guest=_migrate_guest_state_to_member,
-    throttle_key=lambda: _login_throttle_key("member"),
-    throttle_allowed=_allowed_login_attempt,
-    throttle_fail=_record_failed_login,
-    throttle_clear=_clear_failed_logins,
-    client_ip=_client_ip,
-    secret=SECRET_KEY,
-    exercise_page=_api_exercise_page,
-    exercise_by_slug=_api_exercise,
-    video_links=_video_links,
-    program_cards=_api_program_cards,
-    visitor_text=visitor_text,
-    public_base=_public_base,
-)
-
-
 # -----------------------------------------------------------------------------
 # Session mode: start a workout from a program day, session, mix or exercise; log it.
 # Routes in training_routes.py, rules in training.py.
@@ -5797,6 +5770,75 @@ training_routes.register(
 )
 
 
+USERNAME_RE = re.compile(r"^[a-zA-Z0-9_]{3,30}$")
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def _create_member(username: str, email: str, password: str) -> Tuple[Optional[dict], str]:
+    """A new member account: (the user doc, "") or (None, what's wrong). The website's
+    sign-up form and the app's API both use it; signing in and moving the guest's data
+    is left to each."""
+    username = (username or "").strip()
+    email = (email or "").strip()
+    password = (password or "").strip()
+    if not username or not email or not password:
+        return None, "Username, email, and password are required."
+    if len(password) < 8:
+        return None, "Password must be at least 8 characters."
+    if not USERNAME_RE.match(username):
+        return None, "Username must be 3-30 characters and only letters, numbers, underscore."
+    if len(email) > 254 or not EMAIL_RE.match(email):
+        return None, "Enter a valid email address."
+    if db.users.find_one({"username_lower": username.lower()}):
+        return None, "That username is already taken."
+    if db.users.find_one({"email_lower": email.lower()}):
+        return None, "An account with that email already exists."
+    doc = {
+        "username": username,
+        "username_lower": username.lower(),
+        "email": email,
+        "email_lower": email.lower(),
+        "password_hash": generate_password_hash(password),
+        "active": True,
+        "created_at": datetime.datetime.utcnow(),
+    }
+    db.users.insert_one(doc)
+    return doc, ""
+
+
+# The app's JSON API (/api/v1): after the workout helpers it shares with the logger.
+api.register(
+    app,
+    db=db,
+    csrf=csrf,
+    app_name=APP_NAME,
+    find_member=lambda identity: db.users.find_one(
+        {"$or": [{"email_lower": identity}, {"username_lower": identity}]}
+    ),
+    password_ok=lambda doc, pw: bool(doc.get("password_hash"))
+    and check_password_hash(doc["password_hash"], pw),
+    user_for=_api_member_user,
+    migrate_guest=_migrate_guest_state_to_member,
+    throttle_key=lambda: _login_throttle_key("member"),
+    throttle_allowed=_allowed_login_attempt,
+    throttle_fail=_record_failed_login,
+    throttle_clear=_clear_failed_logins,
+    client_ip=_client_ip,
+    secret=SECRET_KEY,
+    exercise_page=_api_exercise_page,
+    exercise_by_slug=_api_exercise,
+    video_links=_video_links,
+    program_cards=_api_program_cards,
+    visitor_text=visitor_text,
+    public_base=_public_base,
+    owner_key=_progress_owner_key,
+    build_source=_training_source,
+    complete_program_day=_training_complete_program,
+    exercise_lookup=_training_exercise_lookup,
+    create_member=_create_member,
+)
+
+
 SEARCH_EXERCISE_LIMIT = 24
 
 
@@ -5909,49 +5951,22 @@ def account_register():
         password = (request.form.get("password") or "").strip()
         confirm = (request.form.get("confirm_password") or "").strip()
 
-        if not username or not email or not password:
-            flash("Username, email, and password are required.", "danger")
-            return render_template("account_register.html", form=request.form)
-        if password != confirm:
+        if username and email and password and password != confirm:
             flash("Passwords do not match.", "danger")
             return render_template("account_register.html", form=request.form)
-        if len(password) < 8:
-            flash("Password must be at least 8 characters.", "danger")
+        doc, problem = _create_member(username, email, password)
+        if not doc:
+            flash(problem, "danger")
             return render_template("account_register.html", form=request.form)
-        if not re.match(r"^[a-zA-Z0-9_]{3,30}$", username):
-            flash(
-                "Username must be 3-30 characters and only letters, numbers, underscore.", "danger"
-            )
-            return render_template("account_register.html", form=request.form)
-
-        username_lower = username.lower()
-        email_lower = email.lower()
-        if db.users.find_one({"username_lower": username_lower}):
-            flash("That username is already taken.", "danger")
-            return render_template("account_register.html", form=request.form)
-        if db.users.find_one({"email_lower": email_lower}):
-            flash("An account with that email already exists.", "danger")
-            return render_template("account_register.html", form=request.form)
-
-        doc = {
-            "username": username,
-            "username_lower": username_lower,
-            "email": email,
-            "email_lower": email_lower,
-            "password_hash": generate_password_hash(password),
-            "active": True,
-            "created_at": datetime.datetime.utcnow(),
-        }
-        res = db.users.insert_one(doc)
 
         member_user = User(
-            f"member:{res.inserted_id}",
+            f"member:{doc['_id']}",
             role="member",
-            user_oid=str(res.inserted_id),
-            username=username,
+            user_oid=str(doc["_id"]),
+            username=doc["username"],
         )
         login_user(member_user)
-        _migrate_guest_state_to_member(_viewer_id(), f"user:{res.inserted_id}")
+        _migrate_guest_state_to_member(_viewer_id(), f"user:{doc['_id']}")
         flash("Account created.", "success")
         # Three quick questions next (skippable); answers already given come along.
         nxt = (request.form.get("next") or "").strip()
