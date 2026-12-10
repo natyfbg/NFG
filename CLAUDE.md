@@ -279,6 +279,15 @@ as committer, so GitHub shows them as Verified.
   never a cookie; the day is the phone's `date` (`nutrition.local_today(given)`, within a
   day of UTC). Blank numbers log the suggested ones; anything typed that isn't a number is
   400. App sign-ups: 5 an hour per network address (`via: "register"` on the token).
+  **Google Play readiness:** `GET /api/v1` carries `links` (privacy, terms,
+  delete_account, feedback, support) for the app; `POST /me/delete` (member: password,
+  the website's throttle via `_password_problem`; guest: its data and token) and
+  `GET /me/export` reuse `_delete_member` / `_viewer_export`, shared with
+  `/account/delete` and `/account/export`. `/delete-account` is the public page Play asks
+  for (how to delete, what's deleted, what's kept). `BACKUP_KEEP_DAYS` (30) is promised on
+  that page and in privacy.html: Nate's daily backup script must delete archives older
+  than that, so change all of them together. Privacy and terms have their own
+  "last updated" dates (`PRIVACY_UPDATED`, `TERMS_UPDATED`): bump the one you change.
 - **Public files are edge-cacheable:** `/static/*` and `/media/*` (`_is_public_file()`)
   never set a cookie or `Vary: Cookie` (`_SessionInterface` skips the session save, no
   `nfg_vid`), because Cloudflare never stores a reply that sets a cookie. Versioned links
@@ -714,6 +723,13 @@ as committer, so GitHub shows them as Verified.
 - 2026-12-01 — **App API, part 1** (Claude's pick while Nate tests; Android app track):
   bearer tokens (member + guest, so the app can be tried before signing up), profile,
   exercises list/detail, programs list. Part 2 followed on 2026-12-09.
+- 2026-12-10 — **Google Play readiness, server side**: delete the account (or a guest's
+  data) and download it from the app, links for the app, a public `/delete-account` page
+  (Play's "delete account URL"), and the privacy policy brought up to date: Cloudflare now
+  proxies every visit (it said DNS only), jsDelivr is gone since #34, and daily backups
+  are kept 30 days (so deletion is complete after 30 days). Waiting on Nate: the backup
+  script's 30-day cleanup, his read of the privacy changes, and the Play account type
+  (personal: 12 testers × 14 days; organization: D-U-N-S, no tester rule).
 - 2026-12-09 — **App API, part 2**: workouts (start from any source, log / undo sets,
   add / remove rows, finish with personal bests, discard, history, one workout, delete),
   an exercise's own history (last time, best, e1RM, chart values), today's macros (targets,

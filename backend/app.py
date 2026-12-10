@@ -5836,6 +5836,12 @@ api.register(
     complete_program_day=_training_complete_program,
     exercise_lookup=_training_exercise_lookup,
     create_member=_create_member,
+    # defined further down; looked up when called
+    delete_member=lambda user: _delete_member(user),
+    password_problem=lambda user, password: _password_problem(user, password),
+    export_data=lambda owner, user=None: _viewer_export(owner, user),
+    delete_viewer_data=lambda owner: _delete_viewer_data(owner),
+    legal_links=lambda: _legal_links(),
 )
 
 
@@ -6243,7 +6249,12 @@ VIEWER_COLLECTIONS = (
     "feedback",
 )
 CONTACT_EMAIL = (os.getenv("CONTACT_EMAIL") or "").strip()
-LEGAL_UPDATED = "18 November 2026"
+PRIVACY_UPDATED = "10 December 2026"
+TERMS_UPDATED = "18 November 2026"
+# Daily database backups (kept off Render, by the person running Qiltsim) are deleted after
+# this many days, so deleted accounts and data are fully gone by then. privacy.html and
+# /delete-account say so: change all three together.
+BACKUP_KEEP_DAYS = 30
 
 
 def _delete_viewer_data(owner_key: str) -> int:
@@ -6265,14 +6276,80 @@ def _export_value(value):
     return value
 
 
+def _viewer_export(owner_key: str, user: Optional[dict] = None) -> dict:
+    """Everything Qiltsim keeps for one member (with `user`) or guest, as plain JSON data.
+    The website's download and the app's API both use it."""
+    data: dict = {"exported_at": datetime.datetime.utcnow().isoformat() + "Z"}
+    if user is not None:
+        data["account"] = {
+            "username": user.get("username"),
+            "email": user.get("email"),
+            "created_at": user.get("created_at"),
+            "password_changed_at": user.get("password_changed_at"),
+            "training_profile": user.get("training_profile"),
+        }
+    for name in VIEWER_COLLECTIONS:
+        data[name] = [
+            {k: v for k, v in doc.items() if k not in ("_id", "viewer_id")}
+            for doc in db[name].find({"viewer_id": owner_key})
+        ]
+    return _export_value(data)
+
+
+def _password_problem(user: Optional[dict], password: str) -> str:
+    """Before deleting an account: "" if the password is right, else what to say. Shares
+    the sign-in throttle (per network address)."""
+    throttle_key = _login_throttle_key("password")
+    if not _allowed_login_attempt(throttle_key):
+        return "Too many attempts. Try again in about 15 minutes."
+    if not user or not check_password_hash(user.get("password_hash") or "", password or ""):
+        _record_failed_login(throttle_key)
+        return "That password isn't right, so nothing was deleted."
+    return ""
+
+
+def _delete_member(user: dict) -> None:
+    """The account and everything saved with it, from the website or the app."""
+    _delete_viewer_data(f"user:{user['_id']}")
+    db.password_resets.delete_many({"user_id": user["_id"]})
+    db.api_tokens.delete_many({"user_id": user["_id"]})
+    db.users.delete_one({"_id": user["_id"]})
+    app.logger.info("Account deleted at the member's request.")
+
+
+def _legal_links() -> dict:
+    """Absolute links the app shows (and Google Play asks for)."""
+    return {
+        "privacy": _public_url("privacy_page"),
+        "terms": _public_url("terms_page"),
+        "delete_account": _public_url("delete_account_help"),
+        "feedback": _public_url("feedback"),
+        "support": f"mailto:{CONTACT_EMAIL}" if CONTACT_EMAIL else _public_url("feedback"),
+    }
+
+
 @app.route("/privacy")
 def privacy_page():
-    return render_template("privacy.html", contact_email=CONTACT_EMAIL, updated=LEGAL_UPDATED)
+    return render_template(
+        "privacy.html",
+        contact_email=CONTACT_EMAIL,
+        updated=PRIVACY_UPDATED,
+        backup_days=BACKUP_KEEP_DAYS,
+    )
+
+
+@app.route("/delete-account")
+def delete_account_help():
+    """How to delete an account and its data, for anyone, signed in or not (Google Play
+    asks for this page's address)."""
+    return render_template(
+        "delete_account.html", contact_email=CONTACT_EMAIL, backup_days=BACKUP_KEEP_DAYS
+    )
 
 
 @app.route("/terms")
 def terms_page():
-    return render_template("terms.html", contact_email=CONTACT_EMAIL, updated=LEGAL_UPDATED)
+    return render_template("terms.html", contact_email=CONTACT_EMAIL, updated=TERMS_UPDATED)
 
 
 @app.route("/privacy/forget-device", methods=["POST"])
@@ -6303,22 +6380,7 @@ def account_export():
     if not owner_key or not oid:
         return redirect(url_for("account_login", next=request.path))
     user = db.users.find_one({"_id": ObjectId(oid)}) or {}
-    data = {
-        "exported_at": datetime.datetime.utcnow().isoformat() + "Z",
-        "account": {
-            "username": user.get("username"),
-            "email": user.get("email"),
-            "created_at": user.get("created_at"),
-            "password_changed_at": user.get("password_changed_at"),
-            "training_profile": user.get("training_profile"),
-        },
-    }
-    for name in VIEWER_COLLECTIONS:
-        data[name] = [
-            {k: v for k, v in doc.items() if k not in ("_id", "viewer_id")}
-            for doc in db[name].find({"viewer_id": owner_key})
-        ]
-    resp = make_response(jsonify(_export_value(data)))
+    resp = make_response(jsonify(_viewer_export(owner_key, user)))
     stamp = datetime.date.today().isoformat()
     resp.headers["Content-Disposition"] = f'attachment; filename="qiltsim-data-{stamp}.json"'
     resp.headers["Cache-Control"] = "no-store"
@@ -6332,22 +6394,13 @@ def account_delete():
     owner_key = _member_owner_key()
     if not owner_key or not oid:
         return redirect(url_for("account_login"))
-    throttle_key = _login_throttle_key("password")
-    if not _allowed_login_attempt(throttle_key):
-        flash("Too many attempts. Try again in about 15 minutes.", "danger")
-        return redirect(url_for("account_profile") + "#your-data")
     user = db.users.find_one({"_id": ObjectId(oid)})
-    password = (request.form.get("password") or "").strip()
-    if not user or not check_password_hash(user.get("password_hash") or "", password):
-        _record_failed_login(throttle_key)
-        flash("That password isn't right, so nothing was deleted.", "danger")
+    problem = _password_problem(user, (request.form.get("password") or "").strip())
+    if problem:
+        flash(problem, "danger")
         return redirect(url_for("account_profile") + "#your-data")
-    _delete_viewer_data(owner_key)
-    db.password_resets.delete_many({"user_id": user["_id"]})
-    db.api_tokens.delete_many({"user_id": user["_id"]})
-    db.users.delete_one({"_id": user["_id"]})
+    _delete_member(user)
     logout_user()
-    app.logger.info("Account deleted at the member's request.")
     flash("Your account and everything saved with it are deleted.", "success")
     return redirect(url_for("home"))
 
@@ -9204,7 +9257,9 @@ def _sitemap_urls() -> List[str]:
         _public_url(endpoint)
         for endpoint in ("home", "workouts", "workouts_all", "programs_index", "recipes")
     ]
-    urls += [_public_url(e) for e in ("about_page", "privacy_page", "terms_page")]
+    urls += [
+        _public_url(e) for e in ("about_page", "privacy_page", "terms_page", "delete_account_help")
+    ]
     urls += [_public_url("recipe_detail", slug=r["slug"]) for r in nutrition.RECIPES]
     hubs = db.programs.find(
         {
