@@ -1,0 +1,38 @@
+# Full body stretch. One line per exercise; what each key means: content/README.md, "Sessions".
+key: stretch
+beginner:
+  all:
+    main:
+    - {exercise: cat-cow, sets: 2, reps: "8", rest: 15 s}
+    - {exercise: child-s-pose, sets: 2, reps: 20–30 s, rest: 15 s}
+    - {exercise: standing-hamstring-stretch, sets: 2, reps: 20–30 s, rest: 15 s}
+    - {exercise: standing-quad-stretch, sets: 2, reps: 20–30 s, rest: 15 s}
+    - {exercise: kneeling-hip-flexor-stretch, sets: 2, reps: 20–30 s, rest: 15 s}
+    - {exercise: figure-four-glute-stretch, sets: 2, reps: 20–30 s, rest: 15 s}
+    - {exercise: doorway-chest-stretch, sets: 2, reps: 20–30 s, rest: 15 s}
+    - {exercise: cross-body-shoulder-stretch, sets: 2, reps: 20–30 s, rest: 15 s}
+intermediate:
+  all:
+    main:
+    - {exercise: cat-cow, sets: 2, reps: "10", rest: 15 s}
+    - {exercise: downward-dog, sets: 2, reps: 30–45 s, rest: 15 s}
+    - {exercise: world-s-greatest-stretch, sets: 2, reps: "10", rest: 15 s}
+    - {exercise: kneeling-hip-flexor-stretch, sets: 2, reps: 30–45 s, rest: 15 s}
+    - {exercise: pigeon-pose, sets: 2, reps: 30–45 s, rest: 15 s, easier: [figure-four-glute-stretch]}
+    - {exercise: standing-hamstring-stretch, sets: 2, reps: 30–45 s, rest: 15 s}
+    - {exercise: seated-spinal-twist, sets: 2, reps: 30–45 s, rest: 15 s}
+    - {exercise: thread-the-needle, sets: 2, reps: "10", rest: 15 s}
+    - {exercise: doorway-chest-stretch, sets: 2, reps: 30–45 s, rest: 15 s}
+advanced:
+  all:
+    main:
+    - {exercise: world-s-greatest-stretch, sets: 2, reps: "12", rest: 15 s}
+    - {exercise: downward-dog, sets: 2, reps: 45 s, rest: 15 s}
+    - {exercise: deep-squat, sets: 2, reps: 45 s, rest: 15 s, note: "Hold at the bottom, heels down"}
+    - {exercise: pigeon-pose, sets: 2, reps: 45 s, rest: 15 s}
+    - {exercise: 90-90-hip-switch, sets: 2, reps: "12", rest: 15 s}
+    - {exercise: kneeling-hip-flexor-stretch, sets: 2, reps: 45 s, rest: 15 s}
+    - {exercise: butterfly-stretch, sets: 2, reps: 45 s, rest: 15 s}
+    - {exercise: thread-the-needle, sets: 2, reps: "12", rest: 15 s}
+    - {exercise: doorway-chest-stretch, sets: 2, reps: 45 s, rest: 15 s}
+    - {exercise: cross-body-shoulder-stretch, sets: 2, reps: 45 s, rest: 15 s}

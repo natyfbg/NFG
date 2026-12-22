@@ -51,6 +51,7 @@ ERRORS = {
     "weight_reps": "Enter your reps first.",
     "reps": "Enter your reps first.",
     "seconds": "Enter the seconds first.",
+    "weight_seconds": "Enter the seconds first.",
     "minutes": "Enter the minutes first.",
 }
 
@@ -923,8 +924,17 @@ def register(
             sections.append({"title": muscle_groups[group]["label"], "docs": docs[:60]})
         else:
             if swap_item and swap_item.get("slug"):
-                old = exercise_lookup([swap_item["slug"]]).get(swap_item["slug"])
-                alts = tr.alternatives(old, pool, in_workout, current_level())
+                picked = [s for s in swap_item.get("swaps") or [] if s not in in_workout]
+                known = exercise_lookup([swap_item["slug"]] + picked)
+                alts = [known[s] for s in picked if s in known]  # the session's own swaps first
+                alts += tr.alternatives(
+                    known.get(swap_item["slug"]),
+                    pool,
+                    in_workout | set(picked),
+                    current_level(),
+                    limit=8 - len(alts),
+                    at_least=3,
+                )
                 sections.append({"title": "Good swaps", "docs": alts})
             by_slug = {d.get("slug"): d for d in pool}
             recent = [by_slug[s] for s in recent_slugs(owner) if s in by_slug]
@@ -1012,6 +1022,7 @@ def register(
                     reps=reps or "",
                     rest=old.get("rest") or None,
                     role=old.get("role") or "main",
+                    swaps=[s for s in [old.get("slug")] + (old.get("swaps") or []) if s != slug],
                 )
                 items = tr.swap_items(items, idx, new)
                 flash(f"Swapped in {doc.get('name')}.", "success")

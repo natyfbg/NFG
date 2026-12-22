@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% import "_components.html" as ui %}
 
-{% block title %}{{ session_title if preset else (mix_title or 'Muscle Mixer') }} – {{ app_name }}{% endblock %}
+{% block title %}{{ mix_title or 'Muscle Mixer' }} – {{ app_name }}{% endblock %}
 {% block back_url %}{{ url_for('home') }}{% endblock %}
 
 {% set env_options = [] %}
@@ -32,76 +32,8 @@
 {% endmacro %}
 
 {% block page %}
-<div class="nfg-discover nfg-mix"{% if preset %} style="--split-color: {{ preset.split_color }};"{% endif %}>
+<div class="nfg-discover nfg-mix">
 
-{% if preset %}
-  {# ---------------- Session (Push / Pull / Lower / Core / Stretching / Full body) ---------------- #}
-  <header class="nfg-session-top">
-    <div class="nfg-session-id">
-      <div class="app-page-kicker">Session</div>
-      <h1 class="nfg-page-title">{{ session_title }}</h1>
-      <p class="nfg-env-note">{{ preset.covers }}</p>
-    </div>
-    <div class="nfg-session-controls">
-      {{ ui.seg_links(env_options, env, "Where are you training?", "is-env") }}
-      {% if add_options %}
-        <details class="nfg-addmenu">
-          <summary class="nfg-addmenu-btn">{{ ui.icon('plus-lg') }}<span>Add</span>{% if added %}<span class="nfg-count">{{ added|length }}</span>{% endif %}</summary>
-          <div class="nfg-addmenu-pop" role="menu">
-            <p class="nfg-addmenu-note">Adds a secondary lift</p>
-            {% for o in add_options %}
-              <a class="nfg-addmenu-item{% if o.on %} is-on{% endif %}" href="{{ o.href }}" role="menuitemcheckbox"
-                 aria-checked="{{ 'true' if o.on else 'false' }}" style="--group-color: {{ o.color }};">
-                <span class="nfg-addmenu-dot"></span>{{ o.label }}<span class="nfg-addmenu-state">{{ ui.icon('check-lg') if o.on else ui.icon('plus-lg') }}</span>
-              </a>
-            {% endfor %}
-          </div>
-        </details>
-      {% endif %}
-    </div>
-  </header>
-
-  {% if focus_options %}
-    {% call ui.rail() %}
-      {% for f in focus_options %}
-        <a class="nfg-focus{% if f.active %} is-active{% endif %}" href="{{ f.href }}" style="--split-color: {{ preset.split_color }};"
-           {% if f.active %}aria-current="true"{% endif %}>{{ f.label }}</a>
-      {% endfor %}
-    {% endcall %}
-  {% endif %}
-
-  <div class="nfg-session-bar">
-    {{ ui.seg_links(level_options, level, "Level", "is-level") }}
-    {% for o in added %}
-      <a class="nfg-active-chip is-group" href="{{ o.href }}" style="--group-color: {{ o.color }};" aria-label="Remove {{ o.label }}">+ {{ o.label }} {{ ui.icon('x-lg') }}</a>
-    {% endfor %}
-  </div>
-
-  {% if main_results %}
-    <div class="nfg-session-start">{{ ui.start_workout(train_key, train_fields, "Start workout") }}{{ ui.save_workout(train_fields) }}</div>
-    <section class="nfg-section nfg-session-block">
-      <h2 class="nfg-results-head">Main lifts <span class="nfg-results-n">{{ main_results|length }}</span></h2>
-      <div class="nfg-ex-list">
-        {% for w in main_results %}{{ ui.session_row(w, loop.index, saved=(w.slug in saved_slugs)) }}{% endfor %}
-      </div>
-    </section>
-    {% if secondary_results %}
-      <section class="nfg-section nfg-session-block">
-        <h2 class="nfg-results-head">Secondary lifts <span class="nfg-results-n">{{ secondary_results|length }}</span></h2>
-        <div class="nfg-ex-list">
-          {% for w in secondary_results %}
-            {{ ui.session_row(w, main_results|length + loop.index, saved=(w.slug in saved_slugs),
-                              note=('+ ' ~ add_options|selectattr('key', 'equalto', w.added_by)|map(attribute='label')|first) if w.added_by else '') }}
-          {% endfor %}
-        </div>
-      </section>
-    {% endif %}
-    {{ more_list(more) }}
-  {% else %}
-    {{ empty_note(url_for('workouts_mix', p=preset.key, env='gym')) }}
-  {% endif %}
-
-{% else %}
   {# ---------------- Muscle Mixer: tap the body, picked chips underneath ---------------- #}
   <header class="nfg-session-top">
     <div class="nfg-session-id">
@@ -186,20 +118,6 @@
       {% endif %}
     </section>
   {% endif %}
-{% endif %}
 
 </div>
-{% endblock %}
-
-{% block overlays %}
-<script>
-  /* Add menu: close when tapping elsewhere. */
-  (function () {
-    document.addEventListener('click', function (e) {
-      document.querySelectorAll('details.nfg-addmenu[open]').forEach(function (d) {
-        if (!d.contains(e.target)) d.removeAttribute('open');
-      });
-    });
-  })();
-</script>
 {% endblock %}

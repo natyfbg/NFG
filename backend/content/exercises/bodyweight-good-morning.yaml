@@ -1,0 +1,40 @@
+slug: bodyweight-good-morning
+name: Bodyweight Good Morning
+status: draft
+level: beginner
+category: strength
+movement: hinge
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [hamstrings, glutes]
+  secondary: [lower_back]
+equipment: []
+lists: [lower]
+summary: >-
+  Bending at the hips with a flat back and standing up again. It teaches the hip hinge
+  behind every deadlift, with no weight at all.
+setup:
+  - Stand with your feet hip-width apart, knees slightly bent.
+  - Put your hands behind your head or cross them on your chest.
+  - Stand tall with your stomach tight.
+steps:
+  - Push your hips straight back and let your chest come forward.
+  - Keep going until you feel a stretch in the back of your thighs, back flat.
+  - Drive your hips forward to stand up and squeeze your glutes.
+cues:
+  - Think of closing a car door with your hips.
+  - Knees stay softly bent, they don't bend more as you lower.
+  - Hold a loaded backpack to your chest to make it harder.
+mistakes:
+  - Rounding the back.
+  - Turning it into a squat by bending the knees.
+safety:
+  - Only go as low as you can with a flat back.
+breathing: Breathe in as you bend forward, out as you stand.
+progressions: [bodyweight-single-leg-rdl, dumbbell-romanian-deadlift]
+videos:
+  youtube: https://www.youtube.com/watch?v=61zbhuRiwQg
+tags: [hinge, hamstrings, glutes, bodyweight, home]
+notes: >-
+  The home beginner hinge. Added for the 2026-12-22 sessions.

@@ -561,10 +561,25 @@ def cmd_check(_args) -> None:
     except recipes_content.RecipeError as e:
         print("Recipe validation failed:\n" + str(e), file=sys.stderr)
         sys.exit(1)
+    import session_content
+
+    by_slug = {ex["slug"]: ex for ex in exercises}
+    try:
+        sessions = session_content.load_all(exercises=by_slug)
+    except session_content.SessionError as e:
+        print("Session validation failed:\n" + str(e), file=sys.stderr)
+        sys.exit(1)
+    waiting = [s for s in session_content.slugs_used(sessions) if by_slug[s]["status"] == "draft"]
+    if waiting:
+        print(
+            f"warning: sessions use {len(waiting)} draft exercise(s); until they're published "
+            f"a swap stands in or they're left out: {', '.join(waiting)}"
+        )
     drafts = sum(1 for ex in exercises if ex["status"] == "draft")
     print(
         f"OK: {len(exercises)} exercise files ({drafts} draft, {len(exercises) - drafts} published)"
-        f", {len(programs)} program file(s), {len(recipes)} recipe(s)"
+        f", {len(programs)} program file(s), {len(recipes)} recipe(s), "
+        f"{len(sessions)} session file(s)"
     )
 
 

@@ -1,0 +1,152 @@
+# Full pull. One line per exercise; what each key means: content/README.md, "Sessions".
+key: pull
+beginner:
+  home:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: thread-the-needle, reps: "10"}
+    - {exercise: dead-hang, reps: 20 s}
+    main:
+    - {exercise: negative-pull-up, sets: 3, reps: 3–5, rest: 90 s, easier: [lying-towel-pull], swaps: [partial-pull-up], note: "3–5 seconds on the way down"}
+    - {exercise: doorframe-row, sets: 3, reps: 10–12 each side, rest: 75 s, harder: [table-inverted-row]}
+    - {exercise: lying-towel-pull, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: backpack-row, sets: 3, reps: 10–12 each side, rest: 75 s, easier: [doorframe-row]}
+    - {exercise: reverse-snow-angel, sets: 3, reps: 12–15, rest: 45 s, swaps: [prone-t-raise]}
+    - {exercise: backpack-curl, sets: 3, reps: 12–15, rest: 60 s, swaps: [isometric-towel-curl]}
+    secondary:
+    - {exercise: scapular-pull-up, sets: 2, reps: 12–15, rest: 45 s}
+    - {exercise: superman, sets: 2, reps: 12–15, rest: 45 s}
+  hybrid:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: band-pull-apart, reps: "10"}
+    - {exercise: cat-cow, reps: "10"}
+    main:
+    - {exercise: band-assisted-pull-up, sets: 3, reps: 6–10, rest: 90 s, swaps: [negative-pull-up]}
+    - {exercise: one-arm-dumbbell-row, sets: 3, reps: 10–12 each side, rest: 75 s, swaps: [bent-over-dumbbell-row]}
+    - {exercise: band-lat-pulldown, sets: 3, reps: 10–12, rest: 75 s, swaps: [lying-towel-pull]}
+    - {exercise: chest-supported-dumbbell-row, sets: 3, reps: 10–12, rest: 75 s, swaps: [inverted-row]}
+    - {exercise: rear-delt-fly, sets: 3, reps: 12–15, rest: 60 s, swaps: [chest-supported-dumbbell-reverse-fly]}
+    - {exercise: dumbbell-curl, sets: 3, reps: 12–15, rest: 60 s, swaps: [band-curl]}
+    secondary:
+    - {exercise: hammer-curl, sets: 2, reps: 12–15, rest: 60 s}
+    - {exercise: band-face-pull, sets: 2, reps: 12–15, rest: 45 s}
+  gym:
+    warmup:
+    - {exercise: rowing-machine, reps: 3 min}
+    - {exercise: band-pull-apart, reps: "10"}
+    - {exercise: dead-hang, reps: 20 s}
+    main:
+    - {exercise: lat-pulldown, sets: 3, reps: 10–12, rest: 90 s, easier: [assisted-pull-up], swaps: [close-grip-lat-pulldown]}
+    - {exercise: seated-cable-row, sets: 3, reps: 10–12, rest: 75 s, swaps: [iso-lateral-machine-row]}
+    - {exercise: assisted-pull-up, sets: 3, reps: 10–12, rest: 75 s, swaps: [negative-pull-up]}
+    - {exercise: chest-supported-dumbbell-row, sets: 3, reps: 10–12, rest: 75 s, swaps: [one-arm-dumbbell-row]}
+    - {exercise: cable-rope-face-pull, sets: 3, reps: 12–15, rest: 45 s, swaps: [reverse-pec-deck-fly]}
+    - {exercise: cable-curl, sets: 3, reps: 12–15, rest: 60 s, swaps: [dumbbell-curl]}
+    secondary:
+    - {exercise: hammer-curl, sets: 2, reps: 12–15, rest: 60 s}
+    - {exercise: dumbbell-shrug, sets: 2, reps: 12–15, rest: 60 s}
+intermediate:
+  home:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: thread-the-needle, reps: "10"}
+    - {exercise: scapular-pull-up, reps: "10"}
+    main:
+    - {exercise: pull-up, sets: 3, reps: 6–10, rest: 2 min, easier: [negative-pull-up], swaps: [wide-grip-pull-up]}
+    - {exercise: table-inverted-row, sets: 3, reps: 8–10, rest: 2 min, easier: [doorframe-row], note: "Under a sturdy table; walk your feet out to make it harder"}
+    - {exercise: chin-up, sets: 3, reps: 6–10, rest: 2 min, swaps: [hammer-grip-pull-up]}
+    - {exercise: backpack-row, sets: 3, reps: 8–10 each side, rest: 90 s, note: "One arm at a time, heaviest backpack you have"}
+    - {exercise: iron-man-fly, sets: 3, reps: 15–20, rest: 45 s, swaps: [superman]}
+    - {exercise: reverse-snow-angel, sets: 3, reps: 15–20, rest: 45 s, swaps: [butterfly]}
+    - {exercise: backpack-curl, sets: 3, reps: 10–12, rest: 60 s, swaps: [isometric-towel-curl]}
+    secondary:
+    - {exercise: dead-hang, sets: 2, reps: 30–45 s, rest: 45 s}
+    - {exercise: lying-towel-pull, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: prone-y-raise, sets: 2, reps: 15–20, rest: 45 s}
+  hybrid:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: band-pull-apart, reps: "10"}
+    - {exercise: scapular-pull-up, reps: "10"}
+    main:
+    - {exercise: pull-up, sets: 3, reps: 6–10, rest: 2 min, easier: [band-assisted-pull-up]}
+    - {exercise: one-arm-dumbbell-row, sets: 3, reps: 8–10 each side, rest: 2 min, swaps: [bent-over-dumbbell-row]}
+    - {exercise: chin-up, sets: 3, reps: 6–10, rest: 2 min, swaps: [band-lat-pulldown]}
+    - {exercise: chest-supported-dumbbell-row, sets: 3, reps: 8–10, rest: 90 s, swaps: [inverted-row]}
+    - {exercise: rear-delt-fly, sets: 3, reps: 10–12, rest: 60 s, swaps: [chest-supported-dumbbell-reverse-fly]}
+    - {exercise: incline-dumbbell-curl, sets: 3, reps: 10–12, rest: 60 s, swaps: [dumbbell-curl]}
+    - {exercise: hammer-curl, sets: 3, reps: 10–12, rest: 60 s, swaps: [cross-body-hammer-curl]}
+    secondary:
+    - {exercise: dumbbell-shrug, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: band-face-pull, sets: 2, reps: 15–20, rest: 45 s}
+    - {exercise: dead-hang, sets: 2, reps: 30–45 s, rest: 45 s}
+  gym:
+    warmup:
+    - {exercise: rowing-machine, reps: 3 min}
+    - {exercise: band-pull-apart, reps: "10"}
+    - {exercise: scapular-pull-up, reps: "10"}
+    main:
+    - {exercise: pull-up, sets: 3, reps: 6–10, rest: 2 min, easier: [assisted-pull-up], swaps: [lat-pulldown]}
+    - {exercise: barbell-row, sets: 3, reps: 8–10, rest: 2 min, swaps: [t-bar-row, smith-machine-row]}
+    - {exercise: wide-grip-lat-pulldown, sets: 3, reps: 8–10, rest: 90 s, swaps: [lat-pulldown]}
+    - {exercise: seated-cable-row, sets: 3, reps: 8–10, rest: 90 s, swaps: [iso-lateral-machine-row]}
+    - {exercise: cable-rope-face-pull, sets: 3, reps: 15–20, rest: 45 s, swaps: [reverse-pec-deck-fly]}
+    - {exercise: ez-bar-curl, sets: 3, reps: 10–12, rest: 60 s, swaps: [barbell-curl]}
+    - {exercise: cable-rope-hammer-curl, sets: 3, reps: 10–12, rest: 60 s, swaps: [hammer-curl]}
+    secondary:
+    - {exercise: straight-arm-lat-pushdown, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: dumbbell-shrug, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: reverse-curl, sets: 3, reps: 12–15, rest: 60 s}
+advanced:
+  home:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: thread-the-needle, reps: "10"}
+    - {exercise: scapular-pull-up, reps: "10"}
+    main:
+    - {exercise: pull-up, sets: 3, reps: 6–8, rest: 2–3 min, note: "Weighted: loaded backpack"}
+    - {exercise: archer-pull-up, sets: 3, reps: 4–6, rest: 2 min, easier: [wide-grip-pull-up]}
+    - {exercise: table-inverted-row, sets: 3, reps: 6–8, rest: 2 min, note: "Feet on a chair; add a backpack when that's easy"}
+    - {exercise: chin-up, sets: 3, reps: 6–8, rest: 2 min, note: "Weighted: loaded backpack"}
+    - {exercise: backpack-row, sets: 3, reps: 6–8 each side, rest: 2 min, note: "One arm at a time, 3-second lowering"}
+    - {exercise: reverse-snow-angel, sets: 3, reps: 15–20, rest: 45 s, swaps: [butterfly]}
+    - {exercise: backpack-curl, sets: 3, reps: 8–12, rest: 75 s, note: "3-second lowering"}
+    secondary:
+    - {exercise: towel-dead-hang, sets: 2, reps: 45–60 s, rest: 60 s}
+    - {exercise: close-grip-pull-up, sets: 3, reps: 10–15, rest: 60 s}
+    - {exercise: superman, sets: 2, reps: 15–20, rest: 45 s}
+  hybrid:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: band-pull-apart, reps: "10"}
+    - {exercise: scapular-pull-up, reps: "10"}
+    main:
+    - {exercise: pull-up, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [archer-pull-up], note: "Weighted: a dumbbell held between the feet"}
+    - {exercise: one-arm-dumbbell-row, sets: 3, reps: 6–8 each side, rest: 2–3 min, swaps: [bent-over-dumbbell-row]}
+    - {exercise: chin-up, sets: 3, reps: 6–8, rest: 2 min, note: "Weighted: a dumbbell held between the feet"}
+    - {exercise: chest-supported-dumbbell-row, sets: 3, reps: 6–8, rest: 2 min, swaps: [renegade-row]}
+    - {exercise: chest-supported-dumbbell-reverse-fly, sets: 3, reps: 8–12, rest: 75 s, swaps: [rear-delt-fly]}
+    - {exercise: incline-dumbbell-curl, sets: 3, reps: 8–12, rest: 75 s, swaps: [spider-curl]}
+    - {exercise: zottman-curl, sets: 3, reps: 8–12, rest: 75 s, swaps: [hammer-curl]}
+    secondary:
+    - {exercise: dumbbell-shrug, sets: 3, reps: 10–15, rest: 60 s}
+    - {exercise: farmers-carry, sets: 2, reps: 45–60 s, rest: 75 s}
+    - {exercise: band-face-pull, sets: 2, reps: 15–20, rest: 45 s}
+  gym:
+    warmup:
+    - {exercise: rowing-machine, reps: 3 min}
+    - {exercise: band-pull-apart, reps: "10"}
+    - {exercise: scapular-pull-up, reps: "10"}
+    main:
+    - {exercise: pull-up, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [wide-grip-pull-up], note: "Weighted: belt or a dumbbell between the feet"}
+    - {exercise: barbell-row, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [t-bar-row]}
+    - {exercise: wide-grip-lat-pulldown, sets: 3, reps: 6–8, rest: 2 min, swaps: [single-arm-lat-pulldown]}
+    - {exercise: iso-lateral-machine-row, sets: 3, reps: 6–8, rest: 2 min, swaps: [seated-cable-row]}
+    - {exercise: cable-rope-face-pull, sets: 3, reps: 15–20, rest: 45 s, swaps: [reverse-pec-deck-fly]}
+    - {exercise: barbell-curl, sets: 3, reps: 8–12, rest: 75 s, swaps: [ez-bar-curl]}
+    - {exercise: bayesian-cable-curl, sets: 3, reps: 8–12, rest: 75 s, swaps: [incline-dumbbell-curl]}
+    secondary:
+    - {exercise: straight-arm-lat-pushdown, sets: 3, reps: 10–15, rest: 60 s}
+    - {exercise: barbell-shrug, sets: 3, reps: 10–15, rest: 60 s}
+    - {exercise: reverse-curl, sets: 3, reps: 10–15, rest: 60 s}

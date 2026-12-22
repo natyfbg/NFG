@@ -1,0 +1,45 @@
+slug: counter-dip
+name: Counter Dip
+status: draft
+level: intermediate
+category: strength
+movement: vertical_push
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [triceps, chest]
+  secondary: [front_delts]
+equipment: []
+lists: [full_push, chest_focus]
+summary: >-
+  A dip between the two sides of a kitchen counter corner, or between two sturdy
+  chairs against a wall. The home version of parallel bar dips.
+setup:
+  - Stand in the corner of a kitchen counter with one hand on each side, or between
+    two sturdy chairs pushed against a wall.
+  - Press up until your arms are straight and your feet are off the floor, knees bent.
+  - Lean your chest slightly forward, shoulders down.
+steps:
+  - Bend your elbows and lower until your upper arms are about parallel to the floor.
+  - Pause for a moment.
+  - Press back up until your arms are straight.
+cues:
+  - Shoulders stay away from your ears.
+  - Lean forward for more chest, stay upright for more triceps.
+  - Keep your toes on the floor to take some weight off.
+mistakes:
+  - Dropping deeper than your shoulders can control.
+  - Flaring the elbows wide.
+  - Bouncing out of the bottom.
+safety:
+  - Test the counter or chairs with part of your weight first. Never use chairs with
+    wheels, folding chairs or a loose countertop.
+  - Skip this one if it hurts at the front of the shoulder.
+breathing: Breathe in as you lower, out as you press up.
+regressions: [bench-dip]
+progressions: [triceps-dip]
+videos:
+  youtube: https://www.youtube.com/watch?v=isikOOF0W3k
+tags: [push, triceps, chest, home, household]
+notes: >-
+  Nate's home "parallel dips". Added for the 2026-12-22 sessions.

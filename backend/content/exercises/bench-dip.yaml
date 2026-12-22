@@ -9,14 +9,14 @@ laterality: bilateral
 muscles:
   primary: [triceps]
   secondary: [front_delts, chest]
-equipment: [bench]
+equipment: [box]   # a chair, step or bench: a Home move (planner)
 lists: [full_push, chest_focus, shoulder_focus]
 summary: >-
-  Lowering and pressing your body from the edge of a bench using your arms. A simple
-  triceps builder you can do almost anywhere.
+  Lowering and pressing your body from the edge of a bench, chair or step using your
+  arms. A simple triceps builder you can do almost anywhere.
 setup:
-  - Sit on the edge of a sturdy bench with your hands next to your hips, fingers
-    forward.
+  - Sit on the edge of a sturdy bench, chair or step with your hands next to your hips,
+    fingers forward. Push a chair against a wall so it can't slide.
   - Slide your hips off the bench and walk your feet out, knees bent.
   - Keep your back close to the bench.
 steps:

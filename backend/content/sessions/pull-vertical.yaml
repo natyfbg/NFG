@@ -1,0 +1,152 @@
+# Vertical pull. One line per exercise; what each key means: content/README.md, "Sessions".
+key: pull-vertical
+beginner:
+  home:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: cat-cow, reps: "10"}
+    - {exercise: arm-circles, reps: "10"}
+    main:
+    - {exercise: negative-pull-up, sets: 3, reps: 3–5, rest: 90 s, easier: [lying-towel-pull], note: "3–5 seconds on the way down"}
+    - {exercise: scapular-pull-up, sets: 3, reps: 12–15, rest: 45 s}
+    - {exercise: partial-pull-up, sets: 3, reps: 5–8, rest: 90 s, easier: [negative-pull-up]}
+    - {exercise: lying-towel-pull, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: dead-hang, sets: 3, reps: 20–30 s, rest: 45 s}
+    - {exercise: backpack-curl, sets: 3, reps: 12–15, rest: 60 s}
+    secondary:
+    - {exercise: isometric-towel-curl, sets: 2, reps: 20–30 s, rest: 45 s}
+    - {exercise: superman, sets: 2, reps: 12–15, rest: 45 s}
+  hybrid:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: cat-cow, reps: "10"}
+    - {exercise: band-pull-apart, reps: "10"}
+    main:
+    - {exercise: band-assisted-pull-up, sets: 3, reps: 6–10, rest: 90 s}
+    - {exercise: band-lat-pulldown, sets: 3, reps: 10–12, rest: 75 s, swaps: [lying-towel-pull]}
+    - {exercise: scapular-pull-up, sets: 3, reps: 12–15, rest: 45 s}
+    - {exercise: negative-pull-up, sets: 3, reps: 3–5, rest: 90 s, easier: [band-assisted-pull-up]}
+    - {exercise: dumbbell-curl, sets: 3, reps: 12–15, rest: 60 s, swaps: [band-curl]}
+    - {exercise: hammer-curl, sets: 3, reps: 12–15, rest: 60 s, swaps: [cross-body-hammer-curl]}
+    secondary:
+    - {exercise: dead-hang, sets: 2, reps: 20–30 s, rest: 45 s}
+    - {exercise: concentration-curl, sets: 2, reps: 12–15, rest: 60 s}
+  gym:
+    warmup:
+    - {exercise: rowing-machine, reps: 3 min}
+    - {exercise: cat-cow, reps: "10"}
+    - {exercise: band-pull-apart, reps: "10"}
+    main:
+    - {exercise: lat-pulldown, sets: 3, reps: 10–12, rest: 90 s, easier: [assisted-pull-up]}
+    - {exercise: assisted-pull-up, sets: 3, reps: 10–12, rest: 75 s, swaps: [negative-pull-up]}
+    - {exercise: close-grip-lat-pulldown, sets: 3, reps: 10–12, rest: 75 s, swaps: [reverse-grip-lat-pulldown]}
+    - {exercise: straight-arm-lat-pushdown, sets: 3, reps: 12–15, rest: 60 s, swaps: [single-arm-lat-pulldown]}
+    - {exercise: cable-curl, sets: 3, reps: 12–15, rest: 60 s, swaps: [dumbbell-curl]}
+    - {exercise: hammer-curl, sets: 3, reps: 12–15, rest: 60 s, swaps: [cable-rope-hammer-curl]}
+    secondary:
+    - {exercise: dead-hang, sets: 2, reps: 20–30 s, rest: 45 s}
+    - {exercise: machine-preacher-curl, sets: 2, reps: 12–15, rest: 60 s}
+intermediate:
+  home:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: cat-cow, reps: "10"}
+    - {exercise: scapular-pull-up, reps: "10"}
+    main:
+    - {exercise: pull-up, sets: 3, reps: 6–10, rest: 2 min, easier: [negative-pull-up], harder: [archer-pull-up]}
+    - {exercise: chin-up, sets: 3, reps: 6–10, rest: 2 min, easier: [negative-pull-up]}
+    - {exercise: hammer-grip-pull-up, sets: 3, reps: 6–10, rest: 2 min, swaps: [close-grip-pull-up]}
+    - {exercise: negative-pull-up, sets: 3, reps: 4–6, rest: 90 s, note: "Extra volume: 5-second lowering"}
+    - {exercise: lying-towel-pull, sets: 3, reps: 10–12, rest: 60 s}
+    - {exercise: backpack-curl, sets: 3, reps: 10–12, rest: 60 s}
+    - {exercise: towel-dead-hang, sets: 3, reps: 30–45 s, rest: 45 s, easier: [dead-hang]}
+    secondary:
+    - {exercise: scapular-pull-up, sets: 2, reps: 15–20, rest: 45 s}
+    - {exercise: isometric-towel-curl, sets: 2, reps: 30–45 s, rest: 45 s}
+    - {exercise: superman, sets: 2, reps: 15–20, rest: 45 s}
+  hybrid:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: cat-cow, reps: "10"}
+    - {exercise: scapular-pull-up, reps: "10"}
+    main:
+    - {exercise: pull-up, sets: 3, reps: 6–10, rest: 2 min, easier: [band-assisted-pull-up]}
+    - {exercise: chin-up, sets: 3, reps: 6–10, rest: 2 min}
+    - {exercise: dumbbell-pullover, sets: 3, reps: 10–12, rest: 60 s}
+    - {exercise: band-lat-pulldown, sets: 3, reps: 8–10, rest: 90 s}
+    - {exercise: incline-dumbbell-curl, sets: 3, reps: 10–12, rest: 60 s, swaps: [dumbbell-curl]}
+    - {exercise: hammer-curl, sets: 3, reps: 10–12, rest: 60 s, swaps: [cross-body-hammer-curl]}
+    - {exercise: towel-dead-hang, sets: 3, reps: 30–45 s, rest: 45 s, easier: [dead-hang]}
+    secondary:
+    - {exercise: concentration-curl, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: scapular-pull-up, sets: 2, reps: 15–20, rest: 45 s}
+    - {exercise: zottman-curl, sets: 3, reps: 12–15, rest: 60 s}
+  gym:
+    warmup:
+    - {exercise: rowing-machine, reps: 3 min}
+    - {exercise: cat-cow, reps: "10"}
+    - {exercise: scapular-pull-up, reps: "10"}
+    main:
+    - {exercise: pull-up, sets: 3, reps: 6–10, rest: 2 min, easier: [assisted-pull-up]}
+    - {exercise: wide-grip-lat-pulldown, sets: 3, reps: 8–10, rest: 2 min, swaps: [lat-pulldown]}
+    - {exercise: single-arm-lat-pulldown, sets: 3, reps: 8–10 each side, rest: 90 s, swaps: [close-grip-lat-pulldown]}
+    - {exercise: straight-arm-lat-pushdown, sets: 3, reps: 10–12, rest: 60 s, swaps: [dumbbell-pullover]}
+    - {exercise: ez-bar-curl, sets: 3, reps: 10–12, rest: 60 s, swaps: [barbell-curl]}
+    - {exercise: bayesian-cable-curl, sets: 3, reps: 10–12, rest: 60 s, swaps: [incline-dumbbell-curl]}
+    - {exercise: cable-rope-hammer-curl, sets: 3, reps: 10–12, rest: 60 s, swaps: [hammer-curl]}
+    secondary:
+    - {exercise: reverse-grip-lat-pulldown, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: machine-preacher-curl, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: dead-hang, sets: 2, reps: 30–45 s, rest: 45 s}
+advanced:
+  home:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: cat-cow, reps: "10"}
+    - {exercise: scapular-pull-up, reps: "10"}
+    main:
+    - {exercise: pull-up, sets: 3, reps: 6–8, rest: 2–3 min, harder: [archer-pull-up], note: "Weighted: loaded backpack"}
+    - {exercise: archer-pull-up, sets: 3, reps: 4–6, rest: 2 min, easier: [wide-grip-pull-up]}
+    - {exercise: chin-up, sets: 3, reps: 6–8, rest: 2 min, note: "Weighted: loaded backpack"}
+    - {exercise: wide-grip-pull-up, sets: 3, reps: 6–8, rest: 2 min}
+    - {exercise: close-grip-pull-up, sets: 3, reps: 6–8, rest: 2 min, swaps: [hammer-grip-pull-up]}
+    - {exercise: backpack-curl, sets: 3, reps: 8–12, rest: 75 s, note: "3-second lowering"}
+    - {exercise: towel-dead-hang, sets: 3, reps: 45–60 s, rest: 60 s}
+    secondary:
+    - {exercise: negative-pull-up, sets: 3, reps: 10–15, rest: 60 s, note: "5-second lowering"}
+    - {exercise: isometric-towel-curl, sets: 2, reps: 45–60 s, rest: 60 s}
+    - {exercise: superman, sets: 2, reps: 15–20, rest: 45 s}
+  hybrid:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: cat-cow, reps: "10"}
+    - {exercise: scapular-pull-up, reps: "10"}
+    main:
+    - {exercise: pull-up, sets: 3, reps: 6–8, rest: 2–3 min, note: "Weighted: a dumbbell held between the feet"}
+    - {exercise: chin-up, sets: 3, reps: 6–8, rest: 2–3 min, note: "Weighted: a dumbbell held between the feet"}
+    - {exercise: archer-pull-up, sets: 3, reps: 4–6, rest: 2 min, swaps: [wide-grip-pull-up]}
+    - {exercise: dumbbell-pullover, sets: 3, reps: 8–12, rest: 75 s}
+    - {exercise: incline-dumbbell-curl, sets: 3, reps: 8–12, rest: 75 s, swaps: [spider-curl]}
+    - {exercise: zottman-curl, sets: 3, reps: 8–12, rest: 75 s, swaps: [hammer-curl]}
+    - {exercise: towel-dead-hang, sets: 3, reps: 45–60 s, rest: 60 s}
+    secondary:
+    - {exercise: band-lat-pulldown, sets: 2, reps: max, rest: 60 s, note: "Finish: as many clean reps as you can"}
+    - {exercise: concentration-curl, sets: 3, reps: 10–15, rest: 60 s}
+    - {exercise: hammer-grip-pull-up, sets: 3, reps: 10–15, rest: 60 s}
+  gym:
+    warmup:
+    - {exercise: rowing-machine, reps: 3 min}
+    - {exercise: cat-cow, reps: "10"}
+    - {exercise: scapular-pull-up, reps: "10"}
+    main:
+    - {exercise: pull-up, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [wide-grip-pull-up], note: "Weighted: belt or a dumbbell between the feet"}
+    - {exercise: wide-grip-lat-pulldown, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [lat-pulldown]}
+    - {exercise: chin-up, sets: 3, reps: 6–8, rest: 2 min, swaps: [reverse-grip-lat-pulldown], note: "Weighted: belt or a dumbbell between the feet"}
+    - {exercise: single-arm-lat-pulldown, sets: 3, reps: 6–8 each side, rest: 2 min}
+    - {exercise: straight-arm-lat-pushdown, sets: 3, reps: 8–12, rest: 75 s, swaps: [dumbbell-pullover]}
+    - {exercise: barbell-curl, sets: 3, reps: 8–12, rest: 75 s, swaps: [ez-bar-curl]}
+    - {exercise: bayesian-cable-curl, sets: 3, reps: 8–12, rest: 75 s}
+    secondary:
+    - {exercise: high-cable-curl, sets: 3, reps: 10–15, rest: 60 s}
+    - {exercise: cable-rope-hammer-curl, sets: 3, reps: 10–15, rest: 60 s}
+    - {exercise: towel-dead-hang, sets: 2, reps: 45–60 s, rest: 60 s}

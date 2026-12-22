@@ -1,0 +1,35 @@
+# Lower body & hips. One line per exercise; what each key means: content/README.md, "Sessions".
+key: stretch-lower
+beginner:
+  all:
+    main:
+    - {exercise: standing-quad-stretch, sets: 2, reps: 20–30 s, rest: 15 s}
+    - {exercise: standing-hamstring-stretch, sets: 2, reps: 20–30 s, rest: 15 s}
+    - {exercise: kneeling-hip-flexor-stretch, sets: 2, reps: 20–30 s, rest: 15 s}
+    - {exercise: figure-four-glute-stretch, sets: 2, reps: 20–30 s, rest: 15 s}
+    - {exercise: butterfly-stretch, sets: 2, reps: 20–30 s, rest: 15 s}
+    - {exercise: standing-calf-stretch, sets: 2, reps: 20–30 s, rest: 15 s}
+    - {exercise: child-s-pose, sets: 2, reps: 20–30 s, rest: 15 s}
+intermediate:
+  all:
+    main:
+    - {exercise: leg-swings, sets: 2, reps: "10", rest: 15 s}
+    - {exercise: world-s-greatest-stretch, sets: 2, reps: "10", rest: 15 s}
+    - {exercise: kneeling-hip-flexor-stretch, sets: 2, reps: 30–45 s, rest: 15 s}
+    - {exercise: pigeon-pose, sets: 2, reps: 30–45 s, rest: 15 s, easier: [figure-four-glute-stretch]}
+    - {exercise: 90-90-hip-switch, sets: 2, reps: "10", rest: 15 s}
+    - {exercise: butterfly-stretch, sets: 2, reps: 30–45 s, rest: 15 s}
+    - {exercise: standing-hamstring-stretch, sets: 2, reps: 30–45 s, rest: 15 s}
+    - {exercise: knee-to-wall-ankle-mobilization, sets: 2, reps: "10", rest: 15 s}
+advanced:
+  all:
+    main:
+    - {exercise: world-s-greatest-stretch, sets: 2, reps: "12", rest: 15 s}
+    - {exercise: deep-squat, sets: 2, reps: 45 s, rest: 15 s, note: "Hold at the bottom, heels down"}
+    - {exercise: cossack-squat, sets: 2, reps: "12", rest: 15 s, note: "Slow, side to side"}
+    - {exercise: pigeon-pose, sets: 2, reps: 45 s, rest: 15 s}
+    - {exercise: 90-90-hip-switch, sets: 2, reps: "12", rest: 15 s}
+    - {exercise: kneeling-hip-flexor-stretch, sets: 2, reps: 45 s, rest: 15 s}
+    - {exercise: butterfly-stretch, sets: 2, reps: 45 s, rest: 15 s}
+    - {exercise: downward-dog, sets: 2, reps: 45 s, rest: 15 s}
+    - {exercise: knee-to-wall-ankle-mobilization, sets: 2, reps: "12", rest: 15 s}

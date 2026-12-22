@@ -1,0 +1,128 @@
+# Obliques & stability. One line per exercise; what each key means: content/README.md, "Sessions".
+key: core-stability
+beginner:
+  home:
+    warmup:
+    - {exercise: cat-cow, reps: "10"}
+    - {exercise: inchworm, reps: "10"}
+    main:
+    - {exercise: side-plank, sets: 3, reps: 20–30 s each side, rest: 45 s}
+    - {exercise: bird-dog, sets: 3, reps: 12–15, rest: 45 s}
+    - {exercise: plank-shoulder-tap, sets: 3, reps: 12–15, rest: 45 s}
+    - {exercise: bicycle-crunch, sets: 3, reps: 10–12, rest: 45 s}
+    - {exercise: russian-twist, sets: 3, reps: 10–12, rest: 45 s}
+    secondary:
+    - {exercise: dead-bug, sets: 2, reps: 10–12, rest: 45 s}
+    - {exercise: plank, sets: 2, reps: 20–30 s, rest: 45 s}
+  hybrid:
+    warmup:
+    - {exercise: cat-cow, reps: "10"}
+    - {exercise: inchworm, reps: "10"}
+    main:
+    - {exercise: pallof-press, sets: 3, reps: 10–12 each side, rest: 45 s}
+    - {exercise: side-plank, sets: 3, reps: 20–30 s each side, rest: 45 s}
+    - {exercise: suitcase-carry, sets: 3, reps: 30 s each side, rest: 60 s}
+    - {exercise: bird-dog, sets: 3, reps: 12–15, rest: 45 s}
+    - {exercise: russian-twist, sets: 3, reps: 10–12, rest: 45 s}
+    secondary:
+    - {exercise: dumbbell-side-bend, sets: 2, reps: 10–12, rest: 45 s}
+    - {exercise: plank-shoulder-tap, sets: 2, reps: 12–15, rest: 45 s}
+  gym:
+    warmup:
+    - {exercise: cat-cow, reps: "10"}
+    - {exercise: inchworm, reps: "10"}
+    main:
+    - {exercise: pallof-press, sets: 3, reps: 10–12 each side, rest: 45 s}
+    - {exercise: suitcase-carry, sets: 3, reps: 30 s each side, rest: 60 s}
+    - {exercise: side-plank, sets: 3, reps: 20–30 s each side, rest: 45 s}
+    - {exercise: bird-dog, sets: 3, reps: 12–15, rest: 45 s}
+    - {exercise: dumbbell-side-bend, sets: 3, reps: 10–12, rest: 45 s}
+    secondary:
+    - {exercise: farmers-carry, sets: 2, reps: 30 s, rest: 60 s}
+    - {exercise: bicycle-crunch, sets: 2, reps: 10–12, rest: 45 s}
+intermediate:
+  home:
+    warmup:
+    - {exercise: cat-cow, reps: "10"}
+    - {exercise: inchworm, reps: "10"}
+    main:
+    - {exercise: copenhagen-plank, sets: 3, reps: 15–30 s each side, rest: 45 s, easier: [side-plank]}
+    - {exercise: side-plank, sets: 3, reps: 30–45 s each side, rest: 45 s, note: "Top leg lifted"}
+    - {exercise: plank-shoulder-tap, sets: 3, reps: 15–20, rest: 45 s}
+    - {exercise: russian-twist, sets: 3, reps: 12–15, rest: 45 s}
+    - {exercise: bicycle-crunch, sets: 3, reps: 12–15, rest: 45 s}
+    - {exercise: bird-dog, sets: 3, reps: 15–20, rest: 45 s, note: "3-second hold at full reach"}
+    secondary:
+    - {exercise: mountain-climber, sets: 2, reps: 15–20, rest: 45 s}
+    - {exercise: dead-bug, sets: 2, reps: 12–15, rest: 45 s}
+  hybrid:
+    warmup:
+    - {exercise: cat-cow, reps: "10"}
+    - {exercise: inchworm, reps: "10"}
+    main:
+    - {exercise: turkish-get-up, sets: 3, reps: 3 each side, rest: 90 s}
+    - {exercise: pallof-press, sets: 3, reps: 12–15 each side, rest: 45 s}
+    - {exercise: suitcase-carry, sets: 3, reps: 40 s each side, rest: 60 s}
+    - {exercise: copenhagen-plank, sets: 3, reps: 15–30 s each side, rest: 45 s, easier: [side-plank]}
+    - {exercise: dumbbell-side-bend, sets: 3, reps: 12–15, rest: 45 s}
+    - {exercise: russian-twist, sets: 3, reps: 12–15, rest: 45 s, note: "Hold a dumbbell"}
+    secondary:
+    - {exercise: renegade-row, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: side-plank, sets: 2, reps: 30–45 s each side, rest: 45 s}
+  gym:
+    warmup:
+    - {exercise: cat-cow, reps: "10"}
+    - {exercise: inchworm, reps: "10"}
+    main:
+    - {exercise: cable-woodchop, sets: 3, reps: 12–15 each side, rest: 45 s}
+    - {exercise: pallof-press, sets: 3, reps: 12–15 each side, rest: 45 s}
+    - {exercise: suitcase-carry, sets: 3, reps: 40 s each side, rest: 60 s}
+    - {exercise: copenhagen-plank, sets: 3, reps: 15–30 s each side, rest: 45 s, easier: [side-plank]}
+    - {exercise: dumbbell-side-bend, sets: 3, reps: 12–15, rest: 45 s}
+    - {exercise: side-plank, sets: 3, reps: 30–45 s each side, rest: 45 s}
+    secondary:
+    - {exercise: farmers-carry, sets: 2, reps: 40 s, rest: 60 s}
+    - {exercise: russian-twist, sets: 2, reps: 12–15, rest: 45 s}
+advanced:
+  home:
+    warmup:
+    - {exercise: cat-cow, reps: "10"}
+    - {exercise: inchworm, reps: "10"}
+    main:
+    - {exercise: copenhagen-plank, sets: 3, reps: 30–40 s each side, rest: 45 s, note: "Long holds"}
+    - {exercise: hanging-knee-raise, sets: 3, reps: 8–12, rest: 45 s, note: "Bring the knees to each side in turn"}
+    - {exercise: side-plank, sets: 3, reps: 45–60 s each side, rest: 60 s, note: "Top leg lifted"}
+    - {exercise: plank-shoulder-tap, sets: 3, reps: 15–20, rest: 45 s, note: "Feet close together"}
+    - {exercise: russian-twist, sets: 3, reps: 8–12, rest: 45 s, note: "Feet off the floor"}
+    - {exercise: bicycle-crunch, sets: 3, reps: 8–12, rest: 45 s, note: "Slow, 2-second hold each side"}
+    secondary:
+    - {exercise: dead-bug, sets: 2, reps: 8–12, rest: 45 s}
+    - {exercise: mountain-climber, sets: 2, reps: 15–20, rest: 45 s}
+  hybrid:
+    warmup:
+    - {exercise: cat-cow, reps: "10"}
+    - {exercise: inchworm, reps: "10"}
+    main:
+    - {exercise: turkish-get-up, sets: 3, reps: 4–5 each side, rest: 90 s}
+    - {exercise: renegade-row, sets: 3, reps: 6–8, rest: 2 min}
+    - {exercise: suitcase-carry, sets: 3, reps: 45–60 s each side, rest: 75 s, note: "Heaviest dumbbell you can walk tall with"}
+    - {exercise: copenhagen-plank, sets: 3, reps: 30–40 s each side, rest: 45 s}
+    - {exercise: pallof-press, sets: 3, reps: 8–12 each side, rest: 45 s}
+    - {exercise: dumbbell-side-bend, sets: 3, reps: 8–12, rest: 45 s}
+    secondary:
+    - {exercise: russian-twist, sets: 2, reps: 8–12, rest: 45 s, note: "Hold a dumbbell"}
+    - {exercise: side-plank, sets: 2, reps: 45–60 s each side, rest: 60 s}
+  gym:
+    warmup:
+    - {exercise: cat-cow, reps: "10"}
+    - {exercise: inchworm, reps: "10"}
+    main:
+    - {exercise: cable-woodchop, sets: 3, reps: 8–12 each side, rest: 45 s}
+    - {exercise: turkish-get-up, sets: 3, reps: 4–5 each side, rest: 90 s}
+    - {exercise: suitcase-carry, sets: 3, reps: 45–60 s each side, rest: 75 s, note: "Heaviest dumbbell you can walk tall with"}
+    - {exercise: copenhagen-plank, sets: 3, reps: 30–40 s each side, rest: 45 s}
+    - {exercise: pallof-press, sets: 3, reps: 8–12 each side, rest: 45 s}
+    - {exercise: renegade-row, sets: 3, reps: 6–8, rest: 2 min}
+    secondary:
+    - {exercise: farmers-carry, sets: 2, reps: 45–60 s, rest: 75 s}
+    - {exercise: side-plank, sets: 2, reps: 45–60 s each side, rest: 60 s}

@@ -1,0 +1,150 @@
+# Full lower. One line per exercise; what each key means: content/README.md, "Sessions".
+key: lower
+beginner:
+  home:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: leg-swings, reps: "10"}
+    - {exercise: world-s-greatest-stretch, reps: "10"}
+    main:
+    - {exercise: bodyweight-squat, sets: 3, reps: 10–12, rest: 90 s, swaps: [deep-squat]}
+    - {exercise: reverse-lunge, sets: 3, reps: 10–12 each side, rest: 75 s, easier: [split-squat], swaps: [forward-lunge]}
+    - {exercise: glute-bridge, sets: 3, reps: 12–15, rest: 45 s, swaps: [frog-pump]}
+    - {exercise: bodyweight-good-morning, sets: 3, reps: 10–12, rest: 75 s}
+    - {exercise: wall-sit, sets: 3, reps: 20–30 s, rest: 45 s, swaps: [squat-pulse]}
+    - {exercise: standing-calf-raise, sets: 3, reps: 12–15, rest: 45 s, harder: [single-leg-calf-raise]}
+    secondary:
+    - {exercise: clamshell, sets: 2, reps: 12–15 each side, rest: 45 s}
+    - {exercise: tibialis-raise, sets: 2, reps: 12–15, rest: 45 s}
+  hybrid:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: leg-swings, reps: "10"}
+    - {exercise: world-s-greatest-stretch, reps: "10"}
+    main:
+    - {exercise: goblet-squat, sets: 3, reps: 10–12, rest: 90 s, easier: [bodyweight-squat], swaps: [dumbbell-sumo-squat]}
+    - {exercise: dumbbell-romanian-deadlift, sets: 3, reps: 10–12, rest: 75 s, easier: [bodyweight-good-morning]}
+    - {exercise: dumbbell-reverse-lunge, sets: 3, reps: 10–12 each side, rest: 75 s, easier: [reverse-lunge]}
+    - {exercise: dumbbell-hip-thrust, sets: 3, reps: 10–12, rest: 75 s, easier: [glute-bridge]}
+    - {exercise: dumbbell-step-up, sets: 3, reps: 10–12 each side, rest: 75 s, easier: [reverse-lunge]}
+    - {exercise: standing-calf-raise, sets: 3, reps: 12–15, rest: 45 s, note: "Hold a dumbbell when bodyweight is easy"}
+    secondary:
+    - {exercise: banded-lateral-walk, sets: 2, reps: 12–15, rest: 45 s}
+    - {exercise: tibialis-raise, sets: 2, reps: 12–15, rest: 45 s}
+  gym:
+    warmup:
+    - {exercise: stationary-bike, reps: 3 min}
+    - {exercise: leg-swings, reps: "10"}
+    - {exercise: world-s-greatest-stretch, reps: "10"}
+    main:
+    - {exercise: leg-press, sets: 3, reps: 10–12, rest: 90 s, swaps: [goblet-squat, smith-machine-squat]}
+    - {exercise: dumbbell-romanian-deadlift, sets: 3, reps: 10–12, rest: 75 s, harder: [romanian-deadlift]}
+    - {exercise: dumbbell-reverse-lunge, sets: 3, reps: 10–12 each side, rest: 75 s, easier: [reverse-lunge]}
+    - {exercise: leg-extension, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: seated-leg-curl, sets: 3, reps: 12–15, rest: 60 s, swaps: [lying-leg-curl]}
+    - {exercise: smith-machine-hip-thrust, sets: 3, reps: 10–12, rest: 75 s, swaps: [dumbbell-hip-thrust]}
+    - {exercise: seated-calf-raise, sets: 3, reps: 12–15, rest: 60 s, swaps: [standing-calf-raise, leg-press-calf-raise]}
+    secondary:
+    - {exercise: hip-abduction-machine, sets: 2, reps: 12–15, rest: 60 s}
+    - {exercise: hip-adduction-machine, sets: 2, reps: 12–15, rest: 60 s}
+intermediate:
+  home:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: leg-swings, reps: "10"}
+    - {exercise: world-s-greatest-stretch, reps: "10"}
+    main:
+    - {exercise: jump-squat, sets: 3, reps: 6–8, rest: 90 s, easier: [bodyweight-squat], note: "Land softly; fully reset between reps"}
+    - {exercise: bodyweight-bulgarian-split-squat, sets: 3, reps: 8–10 each side, rest: 2 min, easier: [split-squat], harder: [pistol-squat], note: "Hold a loaded backpack to make it harder"}
+    - {exercise: bodyweight-single-leg-rdl, sets: 3, reps: 8–10 each side, rest: 2 min, easier: [bodyweight-good-morning]}
+    - {exercise: single-leg-hip-thrust, sets: 3, reps: 8–10 each side, rest: 90 s, easier: [single-leg-glute-bridge]}
+    - {exercise: sliding-hamstring-curl, sets: 3, reps: 10–12, rest: 60 s}
+    - {exercise: single-leg-calf-raise, sets: 3, reps: 15–20 each side, rest: 45 s, easier: [standing-calf-raise]}
+    secondary:
+    - {exercise: wall-sit, sets: 2, reps: 30–45 s, rest: 45 s}
+    - {exercise: cossack-squat, sets: 3, reps: 12–15 each side, rest: 60 s}
+    - {exercise: tibialis-raise, sets: 2, reps: 15–20, rest: 45 s}
+  hybrid:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: leg-swings, reps: "10"}
+    - {exercise: world-s-greatest-stretch, reps: "10"}
+    main:
+    - {exercise: goblet-squat, sets: 3, reps: 8–10, rest: 2 min, swaps: [dumbbell-sumo-squat]}
+    - {exercise: dumbbell-romanian-deadlift, sets: 3, reps: 8–10, rest: 2 min, swaps: [single-leg-romanian-deadlift]}
+    - {exercise: bulgarian-split-squat, sets: 3, reps: 8–10 each side, rest: 90 s, swaps: [dumbbell-reverse-lunge]}
+    - {exercise: dumbbell-hip-thrust, sets: 3, reps: 8–10, rest: 90 s, swaps: [single-leg-hip-thrust]}
+    - {exercise: kettlebell-swing, sets: 3, reps: "15", rest: 75 s}
+    - {exercise: sliding-hamstring-curl, sets: 3, reps: 10–12, rest: 60 s}
+    - {exercise: standing-calf-raise, sets: 3, reps: 15–20, rest: 45 s, note: "Hold a dumbbell; one leg at a time when that's easy"}
+    secondary:
+    - {exercise: banded-lateral-walk, sets: 2, reps: 15–20, rest: 45 s}
+    - {exercise: copenhagen-plank, sets: 2, reps: 30–45 s each side, rest: 45 s}
+    - {exercise: tibialis-raise, sets: 2, reps: 15–20, rest: 45 s}
+  gym:
+    warmup:
+    - {exercise: stationary-bike, reps: 3 min}
+    - {exercise: leg-swings, reps: "10"}
+    - {exercise: world-s-greatest-stretch, reps: "10"}
+    main:
+    - {exercise: barbell-back-squat, sets: 3, reps: 8–10, rest: 2 min, swaps: [hack-squat, smith-machine-squat]}
+    - {exercise: romanian-deadlift, sets: 3, reps: 8–10, rest: 2 min, swaps: [dumbbell-romanian-deadlift]}
+    - {exercise: walking-lunge, sets: 3, reps: 8–10 each side, rest: 90 s, swaps: [smith-machine-reverse-lunge]}
+    - {exercise: barbell-hip-thrust, sets: 3, reps: 8–10, rest: 90 s, swaps: [smith-machine-hip-thrust]}
+    - {exercise: leg-extension, sets: 3, reps: 10–12, rest: 60 s}
+    - {exercise: lying-leg-curl, sets: 3, reps: 10–12, rest: 60 s, swaps: [seated-leg-curl]}
+    - {exercise: smith-machine-calf-raise, sets: 3, reps: 10–12, rest: 60 s, swaps: [leg-press-calf-raise, standing-calf-raise]}
+    secondary:
+    - {exercise: hip-abduction-machine, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: hip-adduction-machine, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: glute-focused-back-extension, sets: 3, reps: 12–15, rest: 60 s}
+advanced:
+  home:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: leg-swings, reps: "10"}
+    - {exercise: world-s-greatest-stretch, reps: "10"}
+    main:
+    - {exercise: pistol-squat, sets: 3, reps: 6–8 each side, rest: 2–3 min, easier: [bodyweight-bulgarian-split-squat]}
+    - {exercise: bodyweight-bulgarian-split-squat, sets: 3, reps: 6–8 each side, rest: 2–3 min, note: "Loaded backpack; 3-second lowering"}
+    - {exercise: nordic-hamstring-curl, sets: 3, reps: 4–6, rest: 2 min, easier: [sliding-hamstring-curl]}
+    - {exercise: bodyweight-single-leg-rdl, sets: 3, reps: 6–8 each side, rest: 2 min, note: "Loaded backpack"}
+    - {exercise: sissy-squat, sets: 3, reps: 6–8, rest: 2 min, swaps: [reverse-nordic-curl]}
+    - {exercise: single-leg-calf-raise, sets: 3, reps: 15–20 each side, rest: 45 s, note: "Slow, pause at the top and bottom"}
+    secondary:
+    - {exercise: skater-jump, sets: 3, reps: 10–15 each side, rest: 60 s}
+    - {exercise: cossack-squat, sets: 3, reps: 10–15 each side, rest: 60 s}
+    - {exercise: tibialis-raise, sets: 2, reps: 15–20, rest: 45 s}
+  hybrid:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: leg-swings, reps: "10"}
+    - {exercise: world-s-greatest-stretch, reps: "10"}
+    main:
+    - {exercise: box-jump, sets: 4, reps: "5", rest: 2 min, swaps: [jump-squat], note: "Land softly and step down"}
+    - {exercise: bulgarian-split-squat, sets: 3, reps: 6–8 each side, rest: 2–3 min, swaps: [dumbbell-reverse-lunge]}
+    - {exercise: single-leg-romanian-deadlift, sets: 3, reps: 6–8 each side, rest: 2–3 min, swaps: [dumbbell-romanian-deadlift]}
+    - {exercise: goblet-squat, sets: 3, reps: 6–8, rest: 2 min, note: "Heels raised on a plate; 3-second lowering"}
+    - {exercise: dumbbell-hip-thrust, sets: 3, reps: 6–8, rest: 2 min, note: "Pause 2 seconds at the top"}
+    - {exercise: standing-calf-raise, sets: 3, reps: 15–20, rest: 45 s, note: "One leg at a time with a dumbbell"}
+    secondary:
+    - {exercise: kettlebell-swing, sets: 3, reps: 10–15, rest: 60 s}
+    - {exercise: nordic-hamstring-curl, sets: 3, reps: 4–6, rest: 60 s}
+    - {exercise: copenhagen-plank, sets: 2, reps: 45–60 s each side, rest: 60 s}
+  gym:
+    warmup:
+    - {exercise: stationary-bike, reps: 3 min}
+    - {exercise: leg-swings, reps: "10"}
+    - {exercise: world-s-greatest-stretch, reps: "10"}
+    main:
+    - {exercise: barbell-back-squat, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [barbell-front-squat, hack-squat]}
+    - {exercise: romanian-deadlift, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [deadlift]}
+    - {exercise: smith-machine-bulgarian-split-squat, sets: 3, reps: 6–8 each side, rest: 2 min, swaps: [bulgarian-split-squat]}
+    - {exercise: barbell-hip-thrust, sets: 3, reps: 6–8, rest: 2 min, swaps: [smith-machine-hip-thrust]}
+    - {exercise: seated-leg-curl, sets: 3, reps: 8–12, rest: 75 s, swaps: [lying-leg-curl]}
+    - {exercise: leg-extension, sets: 3, reps: 8–12, rest: 75 s}
+    - {exercise: smith-machine-calf-raise, sets: 3, reps: 8–12, rest: 75 s, swaps: [standing-calf-raise]}
+    secondary:
+    - {exercise: hip-adduction-machine, sets: 3, reps: 10–15, rest: 60 s}
+    - {exercise: glute-focused-back-extension, sets: 3, reps: 10–15, rest: 60 s}
+    - {exercise: seated-calf-raise, sets: 3, reps: 10–15, rest: 60 s}

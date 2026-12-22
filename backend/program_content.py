@@ -48,24 +48,39 @@ def slugify(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", (text or "").lower()).strip("-")
 
 
-def rest_seconds(rest: Optional[str]) -> int:
-    """'90s' -> 90, '2 min' -> 120, '1:30' -> 90; unknown -> 60."""
-    text = (rest or "").strip().lower()
-    if not text:
-        return 60
+_RANGE_RE = re.compile(r"^(\d+(?:\.\d+)?)\s*(?:[-–—]|to)\s*(\d+(?:\.\d+)?)\s*([a-z]+)$")
+
+
+def duration_seconds(text: Optional[str]) -> Optional[int]:
+    """'90s' -> 90, '2 min' -> 120, '1:30' -> 90, '2–3 min' -> 150; None when it isn't a
+    time ('10–12', 'max', '')."""
+    text = (text or "").strip().lower()
+    m = _RANGE_RE.match(text)
+    if m:
+        ends = [duration_seconds(f"{n} {m.group(3)}") for n in (m.group(1), m.group(2))]
+        return None if None in ends else int(sum(ends) / 2)
     m = re.match(r"^(\d+):(\d{2})$", text)
     if m:
         return int(m.group(1)) * 60 + int(m.group(2))
     m = re.match(r"^(\d+)\s*(?:m|min|mins|minutes?)\s*(\d+)\s*(?:s|sec|secs|seconds?)?$", text)
     if m:
         return int(m.group(1)) * 60 + int(m.group(2))
-    m = re.match(r"^(\d+(?:\.\d+)?)\s*(s|sec|secs|seconds?)?$", text)
+    m = re.match(r"^(\d+(?:\.\d+)?)\s*(s|sec|secs|seconds?)$", text)
     if m:
         return int(float(m.group(1)))
     m = re.match(r"^(\d+(?:\.\d+)?)\s*(m|min|mins|minutes?)$", text)
     if m:
         return int(float(m.group(1)) * 60)
-    return 60
+    return None
+
+
+def rest_seconds(rest: Optional[str]) -> int:
+    """A rest time in seconds; a bare number is seconds, anything unreadable is 60."""
+    text = (rest or "").strip()
+    if re.match(r"^\d+(?:\.\d+)?$", text):
+        return int(float(text))
+    found = duration_seconds(text)
+    return 60 if found is None else found
 
 
 def estimate_minutes(items: List[dict]) -> int:

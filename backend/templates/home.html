@@ -79,7 +79,7 @@
               <span class="nfg-split-name">{{ sp.label }}</span>
               <span class="nfg-split-covers">{{ sp.covers }}</span>
               {% if sp.focus %}<span class="nfg-split-focus">Focus: {{ sp.focus | join(' · ') }}</span>{% endif %}
-              <span class="nfg-split-count">{{ sp.count }} exercise{{ 's' if sp.count != 1 }} {{ ui.icon('arrow-right') }}</span>
+              <span class="nfg-split-count">{{ sp.count }} exercise{{ 's' if sp.count != 1 }}{% if sp.minutes %} · {{ sp.minutes }} min{% endif %}</span>
             </a>
           {% endfor %}
         {% endcall %}

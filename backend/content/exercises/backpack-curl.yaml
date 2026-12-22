@@ -1,0 +1,41 @@
+slug: backpack-curl
+name: Backpack Curl
+status: draft
+level: beginner
+category: strength
+movement: isolation
+mechanics: isolation
+laterality: bilateral
+muscles:
+  primary: [biceps]
+  secondary: [forearms]
+equipment: []
+lists: [pull]
+summary: >-
+  A curl holding a loaded backpack by its top handle or its sides. The simplest way to
+  load the biceps at home.
+setup:
+  - Load a backpack with books or bottles and close it.
+  - Stand tall and hold it in front of you by the top handle or the sides, palms up.
+  - Elbows close to your ribs.
+steps:
+  - Curl the backpack up toward your shoulders.
+  - Squeeze for a moment at the top.
+  - Lower slowly until your arms are straight.
+cues:
+  - Only the forearms move.
+  - Take about three seconds to lower.
+  - One arm at a time makes the same backpack harder.
+mistakes:
+  - Leaning back to swing it up.
+  - Letting the elbows drift forward.
+  - Stopping short of straight arms.
+safety:
+  - Check the handle and the zips before you load it heavily.
+breathing: Breathe out as you curl, in as you lower.
+progressions: [dumbbell-curl]
+videos:
+  youtube: https://www.youtube.com/watch?v=6CsddTE-ZIk
+tags: [biceps, curl, home, household]
+notes: >-
+  The only loaded home curl. Added for the 2026-12-22 sessions.
