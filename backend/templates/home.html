@@ -79,6 +79,7 @@
         {% call ui.rail() %}
           {% for sp in splits %}
             <a class="nfg-split-card" href="{{ sp.href }}" style="--split-color: {{ sp.color }};">
+              <span class="nfg-split-fig" style="--fig: url({{ url_for('static', filename='img/body/' ~ sp.key ~ '.svg', v=asset_v) }});"></span>
               <span class="nfg-split-name">{{ sp.label }}</span>
               <span class="nfg-split-covers">{{ sp.covers }}</span>
               {% if sp.focus %}<span class="nfg-split-focus">Focus: {{ sp.focus | join(' · ') }}</span>{% endif %}

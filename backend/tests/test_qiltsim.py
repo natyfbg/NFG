@@ -124,7 +124,7 @@ def test_hosted_links_ignore_a_forged_host_header(nfg_app, monkeypatch):
 def test_pages_use_the_new_name(client):
     html = client.get("/").get_data(as_text=True)
     assert "<title>Qiltsim – Train today</title>" in html
-    assert 'class="nfg-brand-word">QILTSIM<' in html
+    assert 'class="nfg-brand-word">Qiltsim<' in html
     assert "NFG" not in html
 
 

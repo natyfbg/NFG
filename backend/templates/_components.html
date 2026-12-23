@@ -26,6 +26,7 @@
 {% macro group_card(group, href) %}
   <a class="nfg-group-card{% if not group.count %} is-empty{% endif %}" href="{{ href }}"
      style="--group-color: {{ group.color }};">
+    {% if group.key not in ('cardio', 'mobility') %}<span class="nfg-group-fig" style="--fig: url({{ url_for('static', filename='img/body/g-' ~ group.key ~ '.svg') }});"></span>{% endif %}
     <span class="nfg-group-label">{{ group.label }}</span>
     {% if group.blurb %}<span class="nfg-group-blurb">{{ group.blurb }}</span>{% endif %}
     <span class="nfg-group-count">

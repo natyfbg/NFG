@@ -26,7 +26,7 @@ from flask import Response, jsonify, render_template, url_for
 
 ENABLED = os.getenv("PWA_ENABLED", "1").strip() != "0"
 
-THEME_COLOR = "#121512"  # the top bar (same in both themes)
+THEME_COLOR = "#101112"  # the top bar (same in both themes)
 BACKGROUND_COLOR = "#f3f1e8"  # the cream page, used for the splash screen
 
 # Paths whose pages are never kept on the phone (personal or sign-in screens).
