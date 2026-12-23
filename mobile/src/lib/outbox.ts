@@ -131,7 +131,10 @@ export function withRows(workout: Workout, key: string, action: 'add' | 'remove'
       const blank = { done: false, weight: '', weight_kg: null, reps: null, seconds: null };
       return {
         ...item,
-        rows: [...item.rows, { ...blank, minutes: null, at: null, suggested: last.suggested }],
+        rows: [
+          ...item.rows,
+          { ...blank, minutes: null, at: null, suggested: last.suggested, hint: last.hint },
+        ],
       };
     }),
   });

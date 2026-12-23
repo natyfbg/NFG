@@ -97,6 +97,7 @@ export type Row = {
   minutes: number | null;
   at: string | null;
   suggested: Numbers;
+  hint?: string;
 };
 export type WorkoutItem = {
   key: string;
@@ -118,6 +119,11 @@ export type Source = {
   kind?: string;
   key?: string;
   label?: string;
+  hub?: string;
+  week?: number;
+  day?: string;
+  level?: string;
+  env?: string;
   warmup?: { slug: string; name: string; reps: string }[];
 };
 export type Workout = {

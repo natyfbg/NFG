@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { useKeepAwake } from 'expo-keep-awake';
-import { useRouter } from 'expo-router';
+import { Href, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -20,7 +20,16 @@ import { Icon } from '@/components/Icon';
 import { RestAlertOffer } from '@/components/RestAlerts';
 import { Button, Card, Footer, IconButton, Page, Sheet, T, Waiting } from '@/components/ui';
 import { clock, nextItem } from '@/lib/outbox';
-import { fieldLabel, FIELDS, hints, rowId, shown, toLog, Typed } from '@/lib/sets';
+import {
+  fieldLabel,
+  FIELDS,
+  placeholder,
+  rowId,
+  shown,
+  sourcePath,
+  toLog,
+  Typed,
+} from '@/lib/sets';
 import { Colors, font, gutter, radius, useStyles, useTheme } from '@/lib/theme';
 import type { Field, WorkoutItem } from '@/lib/types';
 import { buzz, Rest, useWorkout } from '@/lib/workout';
@@ -88,6 +97,7 @@ export default function Train() {
   const open = picked ?? Math.max(0, nextItem(workout));
   const { done, total } = workout.progress;
   const complete = done === total && total > 0;
+  const from = sourcePath(workout.source);
 
   const show = (index: number) => {
     setPicked(index);
@@ -131,12 +141,21 @@ export default function Train() {
       <View style={{ paddingTop: edge.top + 4, backgroundColor: c.bg }}>
         <View style={s.head}>
           <IconButton icon="chevron-down" label="Back to the app" onPress={leave} />
-          <View style={{ flex: 1 }}>
-            <T kind="strong" numberOfLines={1} accessibilityRole="header">
-              {workout.title}
-            </T>
+          <Pressable
+            style={{ flex: 1 }}
+            disabled={!from}
+            accessibilityRole={from ? 'link' : 'header'}
+            accessibilityLabel={from ? `${workout.title}, open its page` : workout.title}
+            onPress={() => from && router.dismissTo(from as Href)}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <T kind="strong" numberOfLines={1} style={{ flexShrink: 1 }}>
+                {workout.title}
+              </T>
+              {from ? <Icon name="chevron-right" size={11} color={c.muted} /> : null}
+            </View>
             <Elapsed since={workout.started_at} done={done} total={total} />
-          </View>
+          </Pressable>
           <Button title="Finish" kind="line" small onPress={() => setEnding(true)} />
         </View>
         <View style={s.track}>
@@ -243,7 +262,6 @@ export default function Train() {
                     </T>
                   ) : null}
                   {item.rows.map((row, n) => {
-                    const hint = hints(item, n, typed);
                     return (
                       <View key={n} style={s.set}>
                         <T kind="label" muted style={{ width: 22 }}>
@@ -269,7 +287,7 @@ export default function Train() {
                               selectTextOnFocus
                               maxLength={6}
                               value={shown(item, n, f, typed)}
-                              placeholder={hint[f] || '–'}
+                              placeholder={placeholder(item, n, f, typed)}
                               placeholderTextColor={c.muted}
                               onChangeText={(v) => type(item, n, f, v)}
                               style={s.number}

@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Thumb } from '@/components/BodyFigure';
 import { Icon } from '@/components/Icon';
+import { useTabBarSpace } from '@/components/TabBar';
 import { Chip, Empty, IconButton, T, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { Colors, font, gutter, radius, tint, useStyles, useTheme } from '@/lib/theme';
@@ -24,6 +25,7 @@ export default function Exercises() {
   const s = useStyles(make);
   const { c, dark } = useTheme();
   const edge = useSafeAreaInsets();
+  const space = useTabBarSpace();
   const router = useRouter();
   const [typed, setTyped] = useState('');
   const [group, setGroup] = useState('');
@@ -106,7 +108,11 @@ export default function Exercises() {
         renderItem={row}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: 24, gap: 8 }}
+        contentContainerStyle={{
+          paddingHorizontal: gutter,
+          paddingBottom: edge.bottom + 24 + space,
+          gap: 8,
+        }}
         onEndReachedThreshold={0.8}
         onEndReached={() => list.hasNextPage && !list.isFetching && list.fetchNextPage()}
         ListEmptyComponent={
