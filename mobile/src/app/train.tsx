@@ -10,6 +10,7 @@ import {
   ScrollViewInstance,
   TextInput,
   TextStyle,
+  useWindowDimensions,
   View,
   ViewStyle,
 } from 'react-native';
@@ -41,6 +42,7 @@ export default function Train() {
   const s = useStyles(make);
   const { c } = useTheme();
   const edge = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const router = useRouter();
   const live = useWorkout();
   const { workout } = live;
@@ -292,9 +294,12 @@ export default function Train() {
                               onChangeText={(v) => type(item, n, f, v)}
                               style={s.number}
                             />
-                            <T kind="label" muted>
-                              {fieldLabel(f, workout.unit)}
-                            </T>
+                            {/* On the narrowest phones a range needs the whole box. */}
+                            {width < 360 && f !== 'weight' ? null : (
+                              <T kind="label" muted>
+                                {fieldLabel(f, workout.unit)}
+                              </T>
+                            )}
                           </View>
                         ))}
                         <Pressable

@@ -5897,3 +5897,11 @@ body.nfg-offline button{ font-family: inherit; cursor: pointer; }
 [data-theme="dark"] .nfg-eq-label{ color: color-mix(in srgb, var(--tile-accent) 50%, #fff); }
 [data-theme="dark"] .nfg-bodypick-fig figcaption{ color: rgba(255,255,255,.66); }
 [data-theme="dark"] .nfg-menu{ background: #232527; }
+
+/* The narrowest phones (320 px). */
+@media (max-width: 359.98px){
+  .nfg-today-set .nfg-env-option{ font-size: .8rem; }
+  .nfg-rcard-meal{ font-size: .6rem; letter-spacing: 0; }
+  .nfg-rcard-kcal{ right: .4rem; padding: .1rem .4rem; font-size: .64rem; }
+  [data-theme="dark"] .nfg-group-fig{ right: -20px; width: 76px; height: 76px; }
+}
