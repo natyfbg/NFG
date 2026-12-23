@@ -144,7 +144,7 @@ def test_admin_edits_coach_picks(admin, nfg_app):
     )
     # Home shows the override (in order) for visitors.
     admin.post("/logout")
-    nfg_app._invalidate_library_cache()
+    nfg_app._library.clear()
     home = admin.get("/").get_data(as_text=True)
     assert "Nate&#39;s staples" in home or "Nate's staples" in home
     assert "Barbell Back Squat" in home

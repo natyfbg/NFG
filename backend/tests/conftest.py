@@ -58,11 +58,11 @@ _USER_STATE_COLLECTIONS = (
 @pytest.fixture
 def nfg_app():
     nfg.app.config.update(TESTING=True, WTF_CSRF_ENABLED=False)
-    nfg._invalidate_library_cache()
+    nfg._library.clear()
     yield nfg
     for name in _USER_STATE_COLLECTIONS:
         nfg.db[name].delete_many({})
-    nfg._invalidate_library_cache()
+    nfg._library.clear()
 
 
 @pytest.fixture

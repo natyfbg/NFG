@@ -24,6 +24,7 @@ import content_admin
 import curation
 import feedback
 import formfigures
+import library_cache
 import mailer
 import nutrition
 import onboarding
@@ -169,7 +170,8 @@ def _resolve_client_and_db() -> Tuple[MongoClient, object, str, Optional[Excepti
 
     last_error: Optional[Exception] = None
     for uri in candidates:
-        c = MongoClient(uri, serverSelectionTimeoutMS=1500)
+        # Compressed: the database plan counts every byte that travels (library_cache.py).
+        c = MongoClient(uri, serverSelectionTimeoutMS=1500, compressors="zlib")
         try:
             c.admin.command("ping")
             return c, _resolve_db_for_client(c, uri), uri, None
@@ -3623,19 +3625,22 @@ LEVEL_CHOICES = [(k, tx.LEVELS[k]["label"]) for k in sb.LEVELS if k in tx.LEVELS
 
 
 # -----------------------------------------------------------------------------
-# Library snapshot: Home and the Exercises page read the whole public library many
-# times per request (one pass per session preset, counts per group/equipment/level).
-# One query per worker per minute serves all of them. Admins (who also see drafts)
-# always read fresh; any admin POST clears the snapshot; content syncs from the CLI
-# show up within LIBRARY_CACHE_SECONDS.
+# The library in memory (library_cache.py): Home, Exercises, sessions and the exercise
+# pages all read it, visitors and admins alike. Downloaded once per worker, then only when
+# it changed; an admin POST makes the next reader check, content syncs from the CLI show up
+# within LIBRARY_CHECK_SECONDS. LIBRARY_CACHE_SECONDS=0 turns it off (tests).
 # -----------------------------------------------------------------------------
 LIBRARY_CACHE_SECONDS = int(os.getenv("LIBRARY_CACHE_SECONDS", "60"))
-_library_snapshot: Dict[str, object] = {"at": 0.0, "docs": None}
+LIBRARY_CHECK_SECONDS = 60
+_library = library_cache.LibraryCache(
+    lambda: list(db.workouts.find({})),
+    lambda: library_cache.stamp(db.workouts),
+    log=app.logger.warning,
+)
 
 
 def _invalidate_library_cache() -> None:
-    _library_snapshot["at"] = 0.0
-    _library_snapshot["docs"] = None
+    _library.expire()
     _picks_snapshot["at"] = 0.0
     _picks_snapshot["doc"] = None
 
@@ -3651,7 +3656,7 @@ def _coach_picks() -> dict:
     now = monotonic()
     cached = _picks_snapshot["doc"]
     fresh = (
-        LIBRARY_CACHE_SECONDS > 0 and now - float(_picks_snapshot["at"]) <= LIBRARY_CACHE_SECONDS
+        LIBRARY_CACHE_SECONDS > 0 and now - float(_picks_snapshot["at"]) <= LIBRARY_CHECK_SECONDS
     )
     if cached is not None and fresh and not getattr(current_user, "is_admin", False):
         return cached  # type: ignore[return-value]
@@ -3681,21 +3686,18 @@ def _coach_picks() -> dict:
 
 
 def _public_library() -> List[dict]:
-    """Every exercise this viewer may see. Treat the docs as read-only: copy before
-    adding keys (``dict(doc)``), because visitors share one cached list."""
-    if getattr(current_user, "is_admin", False) or LIBRARY_CACHE_SECONDS <= 0:
+    """Every exercise this viewer may see (admins: drafts too). Treat the docs as read-only:
+    copy before adding keys (``dict(doc)``), because everyone shares one list."""
+    if LIBRARY_CACHE_SECONDS <= 0:
         return list(db.workouts.find(_public_workout_query()))
-    now = monotonic()
-    docs = _library_snapshot["docs"]
-    if docs is None or now - float(_library_snapshot["at"]) > LIBRARY_CACHE_SECONDS:
-        try:
-            docs = list(db.workouts.find(_public_workout_query()))
-        except PyMongoError as e:
-            app.logger.warning("Library snapshot unavailable: %s", e)
-            return []
-        _library_snapshot["docs"] = docs
-        _library_snapshot["at"] = now
-    return docs  # type: ignore[return-value]
+    is_admin = bool(getattr(current_user, "is_admin", False))
+    check_now = is_admin and not getattr(g, "_library_checked", False)
+    g._library_checked = True
+    try:
+        return _library.get(is_admin, LIBRARY_CHECK_SECONDS, check_now=check_now)
+    except PyMongoError as e:
+        app.logger.warning("Library unavailable: %s", e)
+        return []
 
 
 def _in_env(doc: dict, env: str) -> bool:
@@ -4861,15 +4863,6 @@ EQUIPMENT_FILTER_KEYS = ["bodyweight"] + list(tx.EQUIPMENT)
 # Popular first by default (popularity.py: Nate's list in content/popular.yaml + real use).
 BROWSE_SORTS = {"popular": "Popular", "name": "A–Z", "recent": "Newest"}
 DEFAULT_BROWSE_SORT = "popular"
-SORT_FIELDS = {
-    "name": 1,
-    "slug": 1,
-    "primary_groups": 1,
-    "mechanics": 1,
-    "lists": 1,
-    "laterality": 1,
-    "level": 1,
-}
 BROWSE_PER_PAGE = 24
 REGION_TO_GROUP = {
     "Chest": "chest",
@@ -5028,7 +5021,7 @@ def workouts():
 
 @app.route("/workouts/all")
 def workouts_all():
-    items = list(db.workouts.find(_public_workout_query()).sort([("name", ASCENDING)]))
+    items = [dict(w) for w in sorted(_public_library(), key=lambda w: w.get("name") or "")]
     letters: Dict[str, List[dict]] = {}
     for w in items:
         _with_metadata_fallbacks(w)
@@ -5213,41 +5206,63 @@ def _popular_usage() -> Dict[str, int]:
     return popularity.usage(_exercise_usage_counts)
 
 
-def _ranked_page(query, sort_key: str, q: str, groups: List[str], page: int, per_page: int):
-    """One page of exercises in Popular order (a search puts name matches first), or A–Z;
-    with several muscles, those that train more of them as a main target come first.
-    Ranks the matching exercises' few sort fields, then reads only that page in full."""
-    pool = list(db.workouts.find(query, SORT_FIELDS))
+def _matching_exercises(query: dict) -> List[dict]:
+    """The exercises a filter matches: the database says which (only their ids travel), the
+    copy in memory says the rest. One it doesn't know yet (just added) is read in full."""
+    ids = [d["_id"] for d in db.workouts.find(query, {"_id": 1})]
+    known = {d["_id"]: d for d in _public_library()}
+    new = [i for i in ids if i not in known]
+    if new:
+        known.update({d["_id"]: d for d in db.workouts.find({"_id": {"$in": new}})})
+    return [known[i] for i in ids if i in known]
+
+
+def _ranked(pool: List[dict], sort_key: str, q: str, groups: List[str]) -> List[dict]:
+    """Popular order (a search puts name matches first), A–Z, newest or best rated; with
+    several muscles, those that train more of them as a main target come first."""
+
+    def name(d: dict) -> str:
+        return d.get("name") or ""
+
+    if sort_key == "recent":
+        oldest = datetime.datetime.min
+        pool = sorted(pool, key=name)
+
+        def added(d: dict) -> datetime.datetime:
+            at = d.get("created_at")
+            return at if isinstance(at, datetime.datetime) else oldest
+
+        return sorted(pool, key=added, reverse=True)
+    if sort_key == "rating":
+        pool = sorted(pool, key=name)
+        return sorted(pool, key=lambda d: _safe_rating(d.get("rating")), reverse=True)
     if sort_key == "name":
-        pool.sort(key=lambda d: (d.get("name") or "").lower())
+        pool = sorted(pool, key=lambda d: name(d).lower())
     elif q:
         pool = popularity.search_sort(pool, q, _popular_usage())
     else:
         pool = popularity.sort_docs(pool, _popular_usage())
     if len(groups) > 1:
         pool.sort(key=lambda d: -sum(1 for g in groups if g in (d.get("primary_groups") or [])))
-    ids = [d["_id"] for d in pool[(page - 1) * per_page : page * per_page]]
-    full = {d["_id"]: d for d in db.workouts.find({"_id": {"$in": ids}})}
-    return [full[i] for i in ids if i in full]
+    return pool
+
+
+def _safe_rating(value) -> float:
+    return float(value) if isinstance(value, (int, float)) else -1.0
 
 
 def _browse_page(f: dict, args: Dict[str, object]) -> dict:
     """One page of browse results (the Exercises page and the app API share it)."""
     page = _safe_int(request.args.get("page"), default=1, min_value=1)
     per_page = _safe_int(args.get("per_page"), default=BROWSE_PER_PAGE, min_value=1, max_value=100)
-    total = db.workouts.count_documents(f["query"])
+    sort_key = f["sort"]
+    pool = _ranked(_matching_exercises(f["query"]), sort_key, f["q"], f["groups"])
+    total = len(pool)
     pages = max(1, -(-total // per_page))
     page = min(page, pages)
-    sort_key = f["sort"]
-    if sort_key in ("recent", "rating"):
-        sort = [("created_at" if sort_key == "recent" else "rating", -1), ("name", ASCENDING)]
-        items = list(
-            db.workouts.find(f["query"]).sort(sort).skip((page - 1) * per_page).limit(per_page)
-        )
-    else:
-        items = _ranked_page(f["query"], sort_key, f["q"], f["groups"], page, per_page)
-    for w in items:
-        _with_metadata_fallbacks(w)
+    items = [
+        _with_metadata_fallbacks(dict(w)) for w in pool[(page - 1) * per_page : page * per_page]
+    ]
     shown = sort_key if sort_key in BROWSE_SORTS else DEFAULT_BROWSE_SORT
     return {"items": items, "total": total, "page": page, "pages": pages, "sort": shown}
 
@@ -5492,19 +5507,16 @@ def _is_safe_video_url(url: str) -> bool:
 
 def _related_exercises(w: dict, exclude: List[str], limit: int = 10) -> List[dict]:
     groups = w.get("primary_groups") or []
-    ors = []
-    if groups:
-        ors.append({"primary_groups": {"$in": groups}})
-    if w.get("movement"):
-        ors.append({"movement": w["movement"]})
+    movement = w.get("movement")
     parts = w.get("body_parts") or ([w["body_part"]] if w.get("body_part") else [])
-    if not ors and parts:
-        ors.append({"body_parts": {"$in": parts}})
-    if not ors:
-        return []
-    candidates = list(
-        db.workouts.find(_public_workout_query({"slug": {"$nin": exclude}, "$or": ors})).limit(60)
-    )
+
+    def related(c: dict) -> bool:
+        if groups or movement:
+            same_group = set(groups) & set(c.get("primary_groups") or [])
+            return bool(same_group) or bool(movement and c.get("movement") == movement)
+        return bool(set(parts) & set(c.get("body_parts") or []))
+
+    candidates = [dict(c) for c in _public_library() if c.get("slug") not in exclude and related(c)]
     for c in candidates:
         shared = len(set(groups) & set(c.get("primary_groups") or []))
         c["_score"] = (
@@ -5988,10 +6000,9 @@ def search():
                 ]
             }
         )
-        exercise_total = db.workouts.count_documents(w_query)
-        exercises = _ranked_page(w_query, DEFAULT_BROWSE_SORT, q, [], 1, SEARCH_EXERCISE_LIMIT)
-        for w in exercises:
-            _with_metadata_fallbacks(w)
+        found = _ranked(_matching_exercises(w_query), DEFAULT_BROWSE_SORT, q, [])
+        exercise_total = len(found)
+        exercises = [_with_metadata_fallbacks(dict(w)) for w in found[:SEARCH_EXERCISE_LIMIT]]
         programs = list(
             db.programs.find(
                 _public_program_query(
@@ -6820,6 +6831,8 @@ def admin_workout_backfill_metadata():
         if patch:
             db.workouts.update_one({"_id": w["_id"]}, {"$set": patch})
             updated += 1
+    if updated:
+        _library.clear()  # leaves no date behind for the library check to notice
 
     flash(f"Metadata backfill complete. Updated {updated} workout(s).", "success")
     return redirect(url_for("admin_index"))
