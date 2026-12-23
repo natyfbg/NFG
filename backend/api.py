@@ -1,5 +1,5 @@
-"""JSON API for the mobile app: /api/v1 (sign-in and sign-up, profile, exercises, programs,
-workouts, today's macros).
+"""JSON API for the mobile app: /api/v1 (sign-in and sign-up, profile, sessions, exercises,
+programs, workouts, today's macros).
 
 Who's calling is decided by a bearer token and nothing else:
     Authorization: Bearer <token>
@@ -26,10 +26,14 @@ Routes (all under /api/v1):
                               token in the header moves the guest's data to the account
     POST /auth/logout         revokes the token used
     GET  /me                  {kind: guest} or the member's name, email, training profile
+    POST /me/profile          {level, env, goal}: any of them, saved on the account (a guest's
+                              stay on the phone: nothing is kept, the reply is the same)
     GET  /me/export           everything kept for the caller, as JSON (the website's download)
     POST /me/delete           a member: {password} -> the account and everything with it
                               (403 wrong_password, 429 too_many: the website's throttle);
                               a guest: everything kept for the guest, and its token
+    GET  /library             what the filters offer: muscle groups with their exercise count,
+                              equipment, levels, settings (?env=)
     GET  /exercises           the website's browse filters (q, group (repeatable), eq,
                               level, env, sort=popular|name|recent, page, per_page)
     GET  /exercises/<slug>    detail: summary, setup, steps, breathing, cues, mistakes,
@@ -39,6 +43,18 @@ Routes (all under /api/v1):
     POST /auth/register       {username, email, password} -> member token (5 an hour per
                               network address); a guest token in the header brings the
                               guest's data along, like sign-in
+
+Sessions (Push, Pull, Lower, Arms, Core, Stretching; level and env in the query or the
+body, else the account's, else beginner / gym)
+    GET  /sessions            one card per split: exercises and minutes, and its focuses
+    GET  /sessions/<key>      one session as this caller has it (their swaps, ?add=calves):
+                              warm-up, main and secondary exercises with sets, reps, rest,
+                              note and what each can be swapped for (`options`), minutes
+    POST /sessions/<key>/swap {slot, pick} saves a swap (pick = one of the options' slugs;
+                              the original undoes it), {reset: true} undoes them all ->
+                              the session again
+    `train_key` is the source key a workout started from it gets: the same key on the
+    workout in progress means "Resume".
 
 Workouts (the caller's: a guest's or a member's; same rules as the website's logger, from
 training_routes). Weights go in and out in `units` (lb / kg, or imperial / metric; sent
@@ -85,6 +101,9 @@ from typing import Callable, Dict, List, Optional
 
 import macros as mx
 import nutrition
+import onboarding
+import session_builder as sb
+import session_content
 import taxonomy as tx
 import training as tr
 import training_routes as trr
@@ -192,6 +211,13 @@ def register(
     export_data: Callable[..., dict] = lambda owner, user=None: {},
     delete_viewer_data: Callable[[str], int] = lambda owner: 0,
     legal_links: Callable[[], dict] = lambda: {},
+    session_cards: Callable[[str, str], List[dict]] = lambda env, level: [],
+    session_plan: Callable[..., dict] = lambda preset, env, level, adds: {},
+    session_key: Callable[..., str] = lambda preset, env, level, adds: "",
+    swap_exercise: Callable[..., bool] = lambda *args: False,
+    reset_swaps: Callable[..., object] = lambda preset, env, level: None,
+    group_cards: Callable[[str], List[dict]] = lambda env: [],
+    save_profile: Callable[[object, dict], None] = lambda user_id, fields: None,
 ) -> None:
     try:
         db.api_tokens.create_index("token_hash", unique=True)
@@ -394,6 +420,22 @@ def register(
     def me():
         return jsonify(me_json())
 
+    @bp.post("/me/profile")
+    @need_token
+    def me_profile():
+        data = payload()
+        allowed = {"level": sb.LEVELS, "env": tx.ENVIRONMENTS, "goal": onboarding.GOALS}
+        fields = {}
+        for key, choices in allowed.items():
+            if key in data:
+                value = data[key].strip().lower()
+                if value not in choices:
+                    return err(400, "invalid", f"Unknown {key}.")
+                fields[key] = value
+        if fields and g.api_token.get("kind") == "member":
+            save_profile(g.api_token["user_id"], fields)
+        return jsonify(me_json())
+
     @bp.get("/me/export")
     @need_token
     def me_export():
@@ -440,6 +482,7 @@ def register(
 
     def exercise_summary(doc: dict) -> dict:
         images = doc.get("images") or []
+        muscles = doc.get("muscles") or {}
         return {
             "slug": doc.get("slug"),
             "name": doc.get("name"),
@@ -451,6 +494,8 @@ def register(
             "image": (
                 absolute(images[0]) if images else absolute("/static/img/exercise-placeholder.svg")
             ),
+            # muscle keys, for the app's own body drawing
+            "works": {k: list(muscles.get(k) or []) for k in ("primary", "secondary")},
             "draft": (doc.get("publish_status") or "published") != "published",
         }
 
@@ -479,9 +524,35 @@ def register(
                 "videos": video_links(doc),
                 "images": [absolute(u) for u in doc.get("images") or []],
                 "easier": list(doc.get("regressions") or []),
+                "variations": variations(doc),
             }
         )
         return out
+
+    def variations(doc: dict) -> List[dict]:
+        """Easier and harder versions that are published: [{slug, name, kind}]."""
+        wanted = [(s, "easier") for s in doc.get("regressions") or []]
+        wanted += [(s, "harder") for s in doc.get("progressions") or []]
+        docs = exercise_lookup([s for s, _ in wanted]) if wanted else {}
+        return [
+            {"slug": s, "name": docs[s].get("name"), "kind": kind}
+            for s, kind in wanted
+            if s in docs
+        ]
+
+    @bp.get("/library")
+    @need_token
+    def library():
+        env = request.args.get("env") or ""
+        return jsonify(
+            {
+                "groups": group_cards(env if env in tx.ENVIRONMENTS else ""),
+                "equipment": [{"key": k, "label": e["label"]} for k, e in tx.EQUIPMENT.items()],
+                "levels": [{"key": k, "label": tx.LEVELS[k]["label"]} for k in sb.LEVELS],
+                "settings": [{"key": k, "label": e["label"]} for k, e in tx.ENVIRONMENTS.items()],
+                "goals": [{"key": k, "label": v["label"]} for k, v in onboarding.GOALS.items()],
+            }
+        )
 
     @bp.get("/exercises")
     @need_token
@@ -504,6 +575,128 @@ def register(
         if not doc:
             return err(404, "not_found", "No exercise by that name.")
         return jsonify(exercise_detail(doc))
+
+    # ---- sessions -----------------------------------------------------------------
+    def training_choice() -> tuple:
+        """(level, env) asked for, else the account's, else beginner at the gym."""
+        body = form_data() if request.method == "POST" else MultiDict()
+        saved = {}
+        if g.api_token.get("kind") == "member":
+            user = db.users.find_one({"_id": g.api_token["user_id"]}, {"training_profile": 1})
+            saved = (user or {}).get("training_profile") or {}
+
+        def pick(name, choices, default):
+            for value in (body.get(name), request.args.get(name), saved.get(name)):
+                if value in choices:
+                    return value
+            return default
+
+        return pick("level", sb.LEVELS, sb.DEFAULT_LEVEL), pick("env", tx.ENVIRONMENTS, "gym")
+
+    def session_adds(preset: dict) -> List[str]:
+        given = request.args.getlist("add")
+        if request.method == "POST":
+            given = form_data().getlist("add")
+        return [a for a in sb.add_options_for(preset["split"]) if a in given]
+
+    def session_item(item: dict) -> dict:
+        out = exercise_summary(item)
+        out.update({k: item.get(k) or "" for k in ("slot", "reps", "rest", "note", "added_by")})
+        out.update(
+            sets=item.get("sets") or 1,
+            swapped_from=item.get("swapped_from") or "",
+            options=item.get("options") or [],
+        )
+        return out
+
+    def session_json(preset: dict, level: str, env: str) -> dict:
+        adds = session_adds(preset)
+        plan = session_plan(preset, env, level, adds)
+        split = next(s for s in tx.SESSION_SPLITS if s["key"] == preset["split"])
+        name, text = session_content.purpose(preset, level)
+        return {
+            "key": preset["key"],
+            "label": preset["label"],
+            "covers": preset["covers"],
+            "split": {k: split[k] for k in ("key", "label", "color")},
+            "focuses": [{"key": p["key"], "label": p["label"]} for p in split["presets"]],
+            "level": level,
+            "env": env,
+            "any_setting": session_content.same_everywhere(preset["key"]),
+            "purpose": {"name": name, "text": text},
+            "warmup": {
+                "minutes": plan["warmup_minutes"],
+                "items": [
+                    {
+                        "slug": w.get("slug"),
+                        "name": w.get("name"),
+                        "reps": w.get("reps") or "",
+                        "note": w.get("note") or "",
+                    }
+                    for w in plan["warmup"]
+                ],
+            },
+            "main": [session_item(i) for i in plan["main"]],
+            "secondary": [session_item(i) for i in plan["secondary"]],
+            "minutes": plan["minutes"],
+            "secondary_minutes": plan["secondary_minutes"],
+            "swapped": plan["swapped"],
+            "adds": [
+                {"key": a, "label": sb.ADD_OPTIONS[a]["label"], "on": a in adds}
+                for a in sb.add_options_for(split["key"])
+            ],
+            "train_key": session_key(preset, env, level, adds),
+        }
+
+    @bp.get("/sessions")
+    @need_token
+    def sessions():
+        level, env = training_choice()
+        cards = []
+        for card in session_cards(env, level):
+            split = next(s for s in tx.SESSION_SPLITS if s["key"] == card["key"])
+            cards.append(
+                {
+                    "key": split["presets"][0]["key"],
+                    "split": card["key"],
+                    "label": card["label"],
+                    "color": card["color"],
+                    "covers": card["covers"],
+                    "exercises": card["count"],
+                    "minutes": card["minutes"],
+                    "focuses": [{"key": p["key"], "label": p["label"]} for p in split["presets"]],
+                }
+            )
+        return jsonify({"level": level, "env": env, "items": cards})
+
+    @bp.get("/sessions/<key>")
+    @need_token
+    def session(key):
+        preset = tx.SESSION_PRESETS.get(key)
+        if not preset:
+            return err(404, "not_found", "No session by that name.")
+        return jsonify(session_json(preset, *training_choice()))
+
+    @bp.post("/sessions/<key>/swap")
+    @need_token
+    def session_swap(key):
+        preset = tx.SESSION_PRESETS.get(key)
+        if not preset:
+            return err(404, "not_found", "No session by that name.")
+        level, env = training_choice()
+        form = form_data()
+        if form.get("reset"):
+            reset_swaps(preset, env, level)
+        elif not swap_exercise(
+            preset,
+            env,
+            level,
+            session_adds(preset),
+            form.get("slot") or "",
+            form.get("pick") or "",
+        ):
+            return err(409, "not_offered", "That swap isn't available any more.")
+        return jsonify(session_json(preset, level, env))
 
     # ---- programs -----------------------------------------------------------------
     def days_list(value) -> List[int]:
@@ -582,7 +775,9 @@ def register(
         for item in items:
             prev = last.get(item.get("slug"))
             done, total = tr.item_progress(item)
-            images = (docs.get(item.get("slug")) or {}).get("images") or []
+            exercise = docs.get(item.get("slug")) or {}
+            images = exercise.get("images") or []
+            muscles = exercise.get("muscles") or {}
             suggested = tr.placeholders(item, prev, u)
             out_items.append(
                 {
@@ -596,6 +791,7 @@ def register(
                     "rest_seconds": int(item.get("rest_seconds") or 0),
                     "note": item.get("note") or "",
                     "image": absolute(images[0]) if images else None,
+                    "works": {k: list(muscles.get(k) or []) for k in ("primary", "secondary")},
                     "done": done,
                     "total": total,
                     "last_time": tr.last_time_text(item, prev, u),

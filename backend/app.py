@@ -3999,49 +3999,66 @@ def _render_session(preset: dict, env: str, level: str):
     )
 
 
+def _swap_key(preset: dict, env: str, level: str) -> dict:
+    """The `session_swaps` record of the viewer's picks for one session, level and setting."""
+    return {
+        "viewer_id": _progress_owner_key(),
+        "list": session_content.list_key(preset["key"], level, env),
+    }
+
+
+def _swap_in_session(
+    preset: dict, env: str, level: str, adds: List[str], slot: str, wanted: str
+) -> bool:
+    """Save a swap (or, with the original exercise, undo it). False when it isn't one of
+    the choices the session offers. The website and the app's API both use it."""
+    built = _build_session(preset, env, level, adds, with_options=True)
+    pick = session_content.clean_pick(built, slot, wanted)
+    if pick is None:
+        return False
+    key = _swap_key(preset, env, level)
+    swaps = _saved_swaps(key["viewer_id"], key["list"])
+    swaps.pop(slot, None)
+    if pick:
+        swaps[slot] = pick
+    if swaps:
+        db.session_swaps.update_one(
+            key,
+            {"$set": {"swaps": swaps, "updated_at": datetime.datetime.utcnow()}},
+            upsert=True,
+        )
+    else:
+        db.session_swaps.delete_one(key)
+    return True
+
+
 @app.route("/workouts/session/swap", methods=["POST"])
 def session_swap():
     """Swap an exercise in a session for good (`pick` = "<the list's exercise>|<new one>"),
     or put the original ones back (`reset`). Saved per person, session, level and setting."""
     preset = tx.SESSION_PRESETS.get(_norm_choice(request.form.get("p")))
-    owner = _progress_owner_key()
-    if not preset or not owner:
+    if not preset or not _progress_owner_key():
         abort(404)
     level = _form_choice(request.form, "level", sb.LEVELS, _current_level())
     env = _form_choice(request.form, "env", tx.ENVIRONMENTS, _current_env())
     allowed = sb.add_options_for(preset["split"])
     adds = [a for a in map(_norm_choice, request.form.getlist("add")) if a in allowed]
-    key = {"viewer_id": owner, "list": session_content.list_key(preset["key"], level, env)}
-    anchor = ""
+    anchor = None
     if request.form.get("reset"):
-        db.session_swaps.delete_one(key)
+        db.session_swaps.delete_one(_swap_key(preset, env, level))
     else:
         slot, _, wanted = (request.form.get("pick") or "").partition("|")
-        built = _build_session(preset, env, level, adds, with_options=True)
-        pick = session_content.clean_pick(built, slot, wanted)
-        if pick is None:
-            flash("That swap isn't available any more. Pick another one.", "warning")
-        else:
-            swaps = _saved_swaps(owner, key["list"])
-            swaps.pop(slot, None)
-            if pick:
-                swaps[slot] = pick
-            if swaps:
-                db.session_swaps.update_one(
-                    key,
-                    {"$set": {"swaps": swaps, "updated_at": datetime.datetime.utcnow()}},
-                    upsert=True,
-                )
-            else:
-                db.session_swaps.delete_one(key)
+        if _swap_in_session(preset, env, level, adds, slot, wanted):
             anchor = f"x-{slot}"
+        else:
+            flash("That swap isn't available any more. Pick another one.", "warning")
     args = {"p": preset["key"], "level": level, "env": env}
     if adds:
         args["add"] = adds
-    return redirect(url_for("workouts_mix", _anchor=anchor or None, **args))
+    return redirect(url_for("workouts_mix", _anchor=anchor, **args))
 
 
-def _home_splits(env: str) -> List[dict]:
+def _home_splits(env: str, level: Optional[str] = None) -> List[dict]:
     """One card per session split for Home (Push, Pull, Lower, Arms, Core, Stretching).
 
     The card opens the split's first preset that has exercises (normally the full
@@ -4049,7 +4066,7 @@ def _home_splits(env: str) -> List[dict]:
     level; its focus variants are listed on the card and switchable on the session page.
     Splits with nothing behind them are hidden.
     """
-    level = _current_level()
+    level = level or _current_level()
     library, pool = _public_library(), _library_for_env(env)
     splits = []
     for split in tx.SESSION_SPLITS:
@@ -5661,6 +5678,13 @@ def _api_program_cards() -> List[dict]:
     return _program_cards(hubs)
 
 
+def _api_save_profile(user_id, fields: Dict[str, str]) -> None:
+    """The app's level / setting / goal, saved on the account like the website does."""
+    update = {f"training_profile.{k}": v for k, v in fields.items()}
+    update["training_profile.updated_at"] = datetime.datetime.utcnow()
+    db.users.update_one({"_id": user_id}, {"$set": update})
+
+
 def _api_exercise_page() -> dict:
     args = _browse_args()
     return _browse_page(_browse_filters(args), args)
@@ -5918,6 +5942,19 @@ api.register(
     export_data=lambda owner, user=None: _viewer_export(owner, user),
     delete_viewer_data=lambda owner: _delete_viewer_data(owner),
     legal_links=lambda: _legal_links(),
+    session_cards=lambda env, level: _home_splits(env, level),
+    session_plan=lambda preset, env, level, adds: _build_session(
+        preset, env, level, adds, with_options=True
+    ),
+    session_key=lambda preset, env, level, adds: _train_key(
+        "session", preset["key"], level, env, ",".join(adds)
+    ),
+    swap_exercise=_swap_in_session,
+    reset_swaps=lambda preset, env, level: db.session_swaps.delete_one(
+        _swap_key(preset, env, level)
+    ),
+    group_cards=_group_cards,
+    save_profile=_api_save_profile,
 )
 
 
