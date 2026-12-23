@@ -298,6 +298,34 @@ def change_rows(db, doc: dict, key: str, action: str, now: dt.datetime) -> Optio
     return item
 
 
+def _bests(db, owner: str, items: List[dict], skip_id=None) -> List[dict]:
+    """The personal bests in these items, against everything finished before."""
+    slugs = [it.get("slug") for it in items if it.get("slug")]
+    if not slugs:
+        return []
+    query = {"viewer_id": owner, "status": "done", "items.slug": {"$in": slugs}}
+    if skip_id is not None:
+        query["_id"] = {"$ne": skip_id}
+    previous = db.training_sessions.find(query, {"items.slug": 1, "items.rows": 1}).limit(400)
+    return tr.personal_bests(items, previous)
+
+
+def _after_finish(db, owner: str, doc: dict, complete_program_day: Callable) -> None:
+    """The saved workout's "last done", and the program day ticked."""
+    source = doc.get("source") or {}
+    if source.get("kind") == "saved" and source.get("id"):
+        saved = find_saved(db, source["id"], owner)
+        if saved:
+            db.saved_workouts.update_one(
+                {"_id": saved["_id"]}, {"$set": {"last_done_at": doc["finished_at"]}}
+            )
+    if source.get("kind") == "program":
+        try:
+            complete_program_day(owner, source)
+        except Exception as e:  # the workout is saved either way
+            log.warning("program day completion failed: %s", type(e).__name__)
+
+
 def finish_workout(
     db, owner: str, doc: dict, now: dt.datetime, complete_program_day: Callable[[str, dict], None]
 ) -> Optional[dict]:
@@ -306,36 +334,63 @@ def finish_workout(
     if not tr.has_logged(doc):
         db.training_sessions.delete_one({"_id": doc["_id"]})
         return None
-    slugs = [it.get("slug") for it in doc.get("items") or [] if it.get("slug")]
-    previous = (
-        db.training_sessions.find(
-            {
-                "viewer_id": owner,
-                "status": "done",
-                "items.slug": {"$in": slugs},
-                "_id": {"$ne": doc["_id"]},
-            },
-            {"items.slug": 1, "items.rows": 1},
-        ).limit(400)
-        if slugs
-        else []
+    prs = _bests(db, owner, doc.get("items") or [], doc["_id"])
+    done = {"status": "done", "finished_at": now, "updated_at": now, "prs": prs}
+    db.training_sessions.update_one({"_id": doc["_id"], "status": "active"}, {"$set": done})
+    doc.update(done)
+    _after_finish(db, owner, doc, complete_program_day)
+    return doc
+
+
+def import_workout(
+    db,
+    owner: str,
+    *,
+    client_id: str,
+    built: tuple,
+    started: dt.datetime,
+    finished: dt.datetime,
+    local_date: str,
+    complete_program_day: Callable[[str, dict], None],
+) -> Optional[dict]:
+    """A whole workout done on the phone with no signal, saved as finished. `client_id` is
+    the phone's name for it: sent twice, it's kept once. When it's the id of a workout the
+    server closed on its own (hours without a word from the phone), the phone's sets are
+    added to that one. Nothing logged: None."""
+    title, source, items = built
+    kept = db.training_sessions.find_one({"viewer_id": owner, "client_id": client_id})
+    if kept:
+        return kept
+    if not tr.has_logged({"items": items}):
+        return None
+    doc = find_done(db, owner, client_id)
+    if doc:
+        have = {it.get("key"): it for it in doc.get("items") or []}
+        for item in items:
+            old = have.get(item.get("key"))
+            if old is None:
+                doc.setdefault("items", []).append(item)
+                continue
+            rows = old.setdefault("rows", [])
+            for i, row in enumerate(item.get("rows") or []):
+                if i >= len(rows):
+                    rows.append(row)
+                elif row.get("done"):
+                    rows[i] = row
+    else:
+        doc = tr.new_session(owner, title, source, items, started, local_date)
+    doc.update(
+        status="done",
+        finished_at=finished,
+        updated_at=finished,
+        client_id=client_id,
+        prs=_bests(db, owner, doc["items"], doc.get("_id")),
     )
-    prs = tr.personal_bests(doc.get("items") or [], previous)
-    db.training_sessions.update_one(
-        {"_id": doc["_id"], "status": "active"},
-        {"$set": {"status": "done", "finished_at": now, "updated_at": now, "prs": prs}},
-    )
-    doc.update(status="done", finished_at=now, updated_at=now, prs=prs)
-    source = doc.get("source") or {}
-    if source.get("kind") == "saved" and source.get("id"):
-        saved = find_saved(db, source["id"], owner)
-        if saved:
-            db.saved_workouts.update_one({"_id": saved["_id"]}, {"$set": {"last_done_at": now}})
-    if source.get("kind") == "program":
-        try:
-            complete_program_day(owner, source)
-        except Exception as e:  # the workout is saved either way
-            log.warning("program day completion failed: %s", type(e).__name__)
+    if doc.get("_id") is None:
+        db.training_sessions.insert_one(doc)
+    else:
+        db.training_sessions.replace_one({"_id": doc["_id"], "viewer_id": owner}, doc)
+    _after_finish(db, owner, doc, complete_program_day)
     return doc
 
 

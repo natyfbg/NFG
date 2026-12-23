@@ -130,6 +130,38 @@ def food_entry(values) -> tuple:
     return (None, BAD_NUMBERS) if errors else (entry, None)
 
 
+# The calculator and the targets, shared by the website's forms and the app's API.
+def save_profile(db, key: str, profile: dict, day: dt.date) -> dict:
+    """Keep a filled-in calculator, and today's weight with it. Targets set by hand stay."""
+    now = dt.datetime.utcnow()
+    db.macro_profiles.update_one(
+        {"viewer_id": key},
+        {"$set": dict(profile, updated_at=now), "$setOnInsert": {"created_at": now}},
+        upsert=True,
+    )
+    # Keep only the tape measurements given this time.
+    missing = {f"{k}_cm": "" for k in ("waist", "neck", "hip") if f"{k}_cm" not in profile}
+    if missing:
+        db.macro_profiles.update_one({"viewer_id": key}, {"$unset": missing})
+    db.weight_log.update_one(
+        {"viewer_id": key, "date": day.isoformat()},
+        {"$set": {"weight_kg": profile["weight_kg"]}, "$setOnInsert": {"created_at": now}},
+        upsert=True,
+    )
+    return db.macro_profiles.find_one({"viewer_id": key}) or profile
+
+
+def save_targets(db, key: str, goal: str, values: Optional[dict]) -> None:
+    """Targets set by hand for one goal, or None to go back to the calculated ones."""
+    field = f"custom_targets.{goal}"
+    change = (
+        {"$unset": {field: ""}}
+        if values is None
+        else {"$set": {field: dict(values, updated_at=dt.datetime.utcnow())}}
+    )
+    db.macro_profiles.update_one({"viewer_id": key}, change)
+
+
 def today_summary(db, key: str) -> Optional[dict]:
     """Profile, targets and today's totals for a viewer (None without a profile)."""
     profile = db.macro_profiles.find_one({"viewer_id": key}) if key else None
@@ -585,22 +617,7 @@ def register(app, *, db, owner_key: Callable[[], str], is_safe_path: Callable[[s
         profile, errors = mx.parse_profile(request.form)
         if errors:
             return _calculator(profile_for(key), form=request.form, errors=errors, status=400)
-        now = dt.datetime.utcnow()
-        db.macro_profiles.update_one(
-            {"viewer_id": key},
-            {"$set": dict(profile, updated_at=now), "$setOnInsert": {"created_at": now}},
-            upsert=True,
-        )
-        # Keep only the tape measurements given this time.
-        missing = {f"{k}_cm": "" for k in ("waist", "neck", "hip") if f"{k}_cm" not in profile}
-        if missing:
-            db.macro_profiles.update_one({"viewer_id": key}, {"$unset": missing})
-        db.weight_log.update_one(
-            {"viewer_id": key, "date": today().isoformat()},
-            {"$set": {"weight_kg": profile["weight_kg"]}, "$setOnInsert": {"created_at": now}},
-            upsert=True,
-        )
-        t = mx.targets(profile_for(key) or profile)  # targets set by hand stay
+        t = mx.targets(save_profile(db, key, profile, today()))
         goal_name = mx.GOALS[t["goal"]]["label"].lower()
         flash(
             f"Your {goal_name} target: {t['kcal']:,} kcal and {t['protein']} g protein a day.",
@@ -620,9 +637,7 @@ def register(app, *, db, owner_key: Callable[[], str], is_safe_path: Callable[[s
             goal = profile.get("goal") or "maintain"
         label = mx.GOALS[goal]["label"].lower()
         if request.form.get("action") == "reset":
-            db.macro_profiles.update_one(
-                {"viewer_id": key}, {"$unset": {f"custom_targets.{goal}": ""}}
-            )
+            save_targets(db, key, goal, None)
             t = mx.calculated_targets(profile, goal)
             flash(f"Back to your calculated {label} target: {t['kcal']:,} kcal.", "success")
             return redirect(url_for("macros"))
@@ -630,10 +645,7 @@ def register(app, *, db, owner_key: Callable[[], str], is_safe_path: Callable[[s
         if errors:
             flash(" ".join(dict.fromkeys(errors.values())), "danger")
             return redirect(url_for("macros", targets="edit") + "#targets")
-        db.macro_profiles.update_one(
-            {"viewer_id": key},
-            {"$set": {f"custom_targets.{goal}": dict(values, updated_at=dt.datetime.utcnow())}},
-        )
+        save_targets(db, key, goal, values)
         flash(
             f"Your {label} targets: {values['kcal']:,} kcal · {values['protein']} g protein · "
             f"{values['carbs']} g carbs · {values['fat']} g fat.",

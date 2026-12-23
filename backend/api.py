@@ -1,5 +1,5 @@
 """JSON API for the mobile app: /api/v1 (sign-in and sign-up, profile, sessions, exercises,
-programs, workouts, today's macros).
+programs, workouts, recipes, macros).
 
 Who's calling is decided by a bearer token and nothing else:
     Authorization: Bearer <token>
@@ -40,6 +40,14 @@ Routes (all under /api/v1):
                               safety, muscles, equipment, videos, images (absolute URLs;
                               placeholders are SVG)
     GET  /programs            published programs, with the caller's progress if started
+    GET  /programs/<slug>     every week and day, the setup (?level&env; none: where they
+                              last trained in it, else ?prefer_level&prefer_env, else the
+                              account's), progress, and `next` (the day to train)
+    GET  /programs/<slug>/weeks/<n>/days/<key>    one day: its exercises, `train_key`;
+                              POST {level, env, done: true|false} ticks it by hand
+                              (409 locked: an earlier week isn't finished)
+    GET  /recipes             all of them, with calories and macros a serving
+    GET  /recipes/<slug>      steps, tip, and the ingredients for 1 to 8 servings
     POST /auth/register       {username, email, password} -> member token (5 an hour per
                               network address); a guest token in the header brings the
                               guest's data along, like sign-in
@@ -65,7 +73,9 @@ with any request, else the macros profile's, else lb); `weight_kg` is always the
     POST /workout/start       the website's Start fields: from=session (p, add[]) | mix (g[])
                               | program (hub, week, day) | exercise (slug) | saved (id) |
                               empty, with level, env; 201 started, 200 the same one already
-                              in progress, 409 workout_in_progress (with it) unless replace
+                              in progress, 409 workout_in_progress (with it) unless replace;
+                              with `preview` nothing starts: the reply is the workout it
+                              would be, which the phone keeps to start it with no signal
     POST /workout/sets        {wid, key, row, action=log|undo, weight, reps, seconds,
                               minutes, done_at}: blank numbers log the suggested ones;
                               `done_at` (ISO, UTC) is when it was done, for sets sent later
@@ -75,7 +85,15 @@ with any request, else the macros profile's, else lb); `weight_kg` is always the
     POST /workout/rows        {wid, key, action=add|remove}
     POST /workout/finish      {wid} -> {"workout": the finished one, with personal bests},
                               or {"discarded": true} when nothing was logged
+                              `finished_at` for one finished with no signal
     POST /workout/discard     {wid}
+    POST /workouts/import     a whole workout done with no signal, already finished:
+                              {client_id, title, started_at, finished_at, date, units,
+                              items: [{key, slug, name, reps, rest, note, role, rows:
+                              [{done, weight, reps, seconds, minutes, done_at}]}]} plus the
+                              Start fields it came from. Sent twice, it's kept once. With a
+                              `wid` as client_id, the sets join that workout (the server
+                              had closed it after hours without a word)
     GET  /workouts/history    finished workouts, newest first (?before=<cursor>, limit)
     GET  /workouts/history/<id>     one, set by set;  DELETE removes it
     GET  /exercises/<slug>/history  the caller's history with it: last time, best set,
@@ -87,6 +105,10 @@ Macros (the day is the phone's: send `date` as YYYY-MM-DD, within a day of UTC)
     POST /macros/log          {date, name, kcal, protein, carbs, fat} or {date, recipe,
                               servings} -> 201 the entry
     DELETE /macros/log/<id>
+    GET  /macros/profile      the calculator's questions, this caller's answers and targets
+    POST /macros/profile      {units, sex, age, height_ft + height_in + weight_lb (or
+                              height_cm + weight_kg), activity, goal}; 400 has `fields`
+    POST /macros/targets      {goal} | {kcal, protein, carbs, fat} by hand | {reset: true}
 """
 
 from __future__ import annotations
@@ -94,6 +116,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import os
+import re
 import secrets
 import uuid
 from functools import wraps
@@ -102,6 +125,7 @@ from typing import Callable, Dict, List, Optional
 import macros as mx
 import nutrition
 import onboarding
+import recipes_content as rc
 import session_builder as sb
 import session_content
 import taxonomy as tx
@@ -120,6 +144,10 @@ GUEST_TOKENS_PER_HOUR = 20  # per network address
 SIGNUPS_PER_HOUR = 5  # per network address
 HISTORY_MAX = 50
 DEVICE_MAX = 60
+RECIPE_SERVINGS_MAX = 8
+KEY_RE = re.compile(r"^[A-Za-z0-9]{4,32}$")
+CLIENT_ID_RE = re.compile(r"^[A-Za-z0-9-]{8,64}$")
+IMPORT_MAX_AGE = dt.timedelta(days=30)  # a workout kept on the phone longer than this
 
 
 def token_hash(token: str) -> str:
@@ -218,6 +246,9 @@ def register(
     reset_swaps: Callable[..., object] = lambda preset, env, level: None,
     group_cards: Callable[[str], List[dict]] = lambda env: [],
     save_profile: Callable[[object, dict], None] = lambda user_id, fields: None,
+    program_view: Callable[..., Optional[dict]] = lambda slug, level, env, prefer: None,
+    program_day_done: Callable[..., None] = lambda view, week, day, done: None,
+    program_day_key: Callable[..., str] = lambda view, week, day: "",
 ) -> None:
     try:
         db.api_tokens.create_index("token_hash", unique=True)
@@ -733,6 +764,164 @@ def register(
             )
         return jsonify({"items": items})
 
+    def program_choice(slug: str) -> Optional[dict]:
+        """The program with the asked setup (`level`, `env`), else where the caller last
+        trained in it, else what they usually pick (`prefer_level`, `prefer_env`: a guest's
+        are only on the phone)."""
+        values = form_data() if request.method == "POST" else request.args
+        level, env = training_choice()
+        prefer = (
+            request.args.get("prefer_level") or level,
+            request.args.get("prefer_env") or env,
+        )
+        return program_view(slug, values.get("level") or "", values.get("env") or "", prefer)
+
+    def day_card(day: dict) -> dict:
+        return {
+            "key": day["key"],
+            "name": day.get("name") or day.get("label") or "Day",
+            "label": day.get("label") or "",
+            "focus": day.get("focus") or "",
+            "color": day.get("color") or "",
+            "minutes": day.get("minutes") or 0,
+            "exercises": len(day["items"]),
+            "done": bool(day.get("done")),
+        }
+
+    def program_json(view: dict) -> dict:
+        hub, track, progress = view["hub"], view["track"], view["progress"]
+        coming = None
+        if progress["next_day"] and not progress["finished"]:
+            coming = dict(day_card(progress["next_day"]), week=progress["next_week"]["number"])
+        return {
+            "slug": hub["slug"],
+            "title": hub.get("title") or "Program",
+            "goal": hub.get("goal") or "",
+            "summary": visitor_text(track.get("summary") or hub.get("summary") or ""),
+            "accent": hub.get("accent") or "",
+            "level": view["level"],
+            "env": view["env"],
+            "levels": [{"key": k, "label": tx.LEVELS[k]["label"]} for k in view["levels"]],
+            "envs": [{"key": k, "label": tx.ENVIRONMENTS[k]["label"]} for k in view["envs"]],
+            "progress": {
+                k: progress[k]
+                for k in ("total_days", "done_days", "percent", "started", "finished")
+            },
+            "next": coming,
+            "weeks": [
+                {
+                    "number": w["number"],
+                    "title": w["title"],
+                    "notes": visitor_text(w["notes"]),
+                    "open": w["unlocked"],
+                    "complete": w["complete"],
+                    "days": [day_card(d) for d in w["days"]],
+                }
+                for w in view["plan"]
+            ],
+        }
+
+    @bp.get("/programs/<slug>")
+    @need_token
+    def program(slug):
+        view = program_choice(slug)
+        if not view:
+            return err(404, "not_found", "No program by that name.")
+        return jsonify(program_json(view))
+
+    @bp.route("/programs/<slug>/weeks/<int:number>/days/<day_key>", methods=["GET", "POST"])
+    @need_token
+    def program_day(slug, number, day_key):
+        """One training day. POST {done: true|false} ticks it by hand."""
+        view = program_choice(slug)
+        week = next((w for w in (view or {}).get("plan") or [] if w["number"] == number), None)
+        day = next((d for d in (week or {}).get("days") or [] if d["key"] == day_key), None)
+        if not day:
+            return err(404, "not_found", "No training day by that name.")
+        if request.method == "POST":
+            if not week["unlocked"]:
+                return err(409, "locked", "Finish the earlier weeks first.")
+            program_day_done(view, number, day_key, bool(form_data().get("done")))
+            view = program_choice(slug)
+            week = next(w for w in view["plan"] if w["number"] == number)
+            day = next(d for d in week["days"] if d["key"] == day_key)
+        items = []
+        for it in day["items"]:
+            doc = it["exercise"]
+            items.append(
+                {
+                    "exercise": exercise_summary(doc) if doc else None,
+                    "name": it["name"],
+                    "sets": str(it["sets"] or ""),
+                    "reps": str(it["reps"] or ""),
+                    "rest": str(it["rest"] or ""),
+                    "note": it["notes"],
+                    "role": it["role"],
+                    "at_home": it["swap_for"],
+                }
+            )
+        return jsonify(
+            {
+                "program": {k: view["hub"].get(k) or "" for k in ("slug", "title", "accent")},
+                "level": view["level"],
+                "env": view["env"],
+                "week": number,
+                "week_title": week["title"],
+                "week_notes": visitor_text(week["notes"]),
+                "open": week["unlocked"],
+                "day": day_card(day),
+                "items": items,
+                "train_key": program_day_key(view, number, day_key),
+                "next": program_json(view)["next"],
+            }
+        )
+
+    # ---- recipes --------------------------------------------------------------------
+    def recipe_card(rec: dict) -> dict:
+        keep = ("slug", "name", "meal", "meal_label", "color", "minutes", "servings", "tags")
+        return {**{k: rec[k] for k in keep}, "goals": rec["goals"], **rec["macros"]}
+
+    @bp.get("/recipes")
+    @need_token
+    def recipes():
+        """All of them (a few dozen): the app filters on the phone, with no signal too."""
+        names = {**rc.TAGS, **rc.DERIVED_TAGS}
+        return jsonify(
+            {
+                "items": [recipe_card(rec) for rec in nutrition.RECIPES],
+                "meals": [
+                    {"key": k, "label": m["label"], "color": m["color"]}
+                    for k, m in rc.MEALS.items()
+                ],
+                "tags": [{"key": t, "label": names[t]} for t in nutrition.FILTER_TAGS],
+            }
+        )
+
+    @bp.get("/recipes/<slug>")
+    @need_token
+    def recipe(slug):
+        rec = nutrition.BY_SLUG.get(slug)
+        if not rec:
+            return err(404, "not_found", "No recipe by that name.")
+        return jsonify(
+            dict(
+                recipe_card(rec),
+                summary=rec["summary"],
+                wait=rec["wait"],
+                steps=rec["steps"],
+                tip=rec["tip"],
+                tag_labels=rec["tag_labels"],
+                # what to buy for 1 to 8 servings, written out the way people measure
+                ingredients={
+                    str(n): [
+                        {k: line[k] for k in ("text", "note")}
+                        for line in rc.scaled(rec, n)["lines"]
+                    ]
+                    for n in range(1, RECIPE_SERVINGS_MAX + 1)
+                },
+            )
+        )
+
     # ---- workouts -----------------------------------------------------------------
     def phone_day() -> str:
         """The phone's date (`date`, in the body or the query), within a day of UTC."""
@@ -865,6 +1054,10 @@ def register(
             built = build_source(form)
         if not built or (not built[2] and kind != "empty"):
             return err(400, "nothing_to_start", "That workout has no exercises to log yet.")
+        if form.get("preview"):
+            title, source, items = built
+            doc = tr.new_session(owner, title, source, items, now(), phone_day())
+            return jsonify({"workout": dict(workout_json(dict(doc, _id=""), units()), id="")})
         status, doc = trr.start_workout(
             db,
             owner,
@@ -956,9 +1149,81 @@ def register(
         if problem:
             return problem
         owner = owner_key()
-        if trr.finish_workout(db, owner, doc, now(), complete_program_day) is None:
+        at = parse_time(form_data().get("finished_at"))  # finished with no signal, sent later
+        if not at or not doc["started_at"] <= at <= now():
+            at = now()
+        if trr.finish_workout(db, owner, doc, at, complete_program_day) is None:
             return jsonify({"discarded": True})
         return jsonify({"workout": history_detail(doc, units())})
+
+    @bp.post("/workouts/import")
+    @need_token
+    def workouts_import():
+        """A whole workout done on the phone with no signal (see the docstring above)."""
+        owner, form = owner_key(), form_data()
+        body = request.get_json(silent=True)
+        body = body if isinstance(body, dict) else {}
+        client_id = form.get("client_id") or ""
+        started, finished = parse_time(form.get("started_at")), parse_time(form.get("finished_at"))
+        given = [i for i in body.get("items") or [] if isinstance(i, dict)][: tr.MAX_ITEMS]
+        if not CLIENT_ID_RE.match(client_id) or not started or not finished or not given:
+            return err(400, "invalid", "That workout is incomplete.")
+        finished = min(finished, now())
+        if finished - started > dt.timedelta(days=1) or now() - started > IMPORT_MAX_AGE:
+            started = max(started, finished - dt.timedelta(days=1))
+        if started > finished or now() - finished > IMPORT_MAX_AGE:
+            return err(400, "invalid", "That workout's dates don't add up.")
+        u = units()
+
+        def text(value) -> str:
+            return str(value) if isinstance(value, (str, int, float)) else ""
+
+        docs = exercise_lookup([text(i.get("slug")) for i in given])
+        items = []
+        for raw in given:
+            rows = [x for x in raw.get("rows") or [] if isinstance(x, dict)][: tr.MAX_ROWS]
+            item = tr.make_item(
+                docs.get(text(raw.get("slug"))),
+                name=text(raw.get("name"))[:80],
+                sets=len(rows) or 1,
+                reps=text(raw.get("reps"))[:30],
+                rest=text(raw.get("rest"))[:20] or None,
+                role="secondary" if raw.get("role") == "secondary" else "main",
+                note=text(raw.get("note"))[:300],
+            )
+            if KEY_RE.match(text(raw.get("key"))):
+                item["key"] = text(raw["key"])
+            for n, row in enumerate(rows):
+                if not row.get("done"):
+                    continue
+                values = {f: text(row.get(f)) for f in ("weight", "reps", "seconds", "minutes")}
+                clean = tr.clean_row(item["kind"], values, u)
+                if clean:
+                    at = parse_time(text(row.get("done_at")))
+                    clean["at"] = at if at and started <= at <= finished else finished
+                    item["rows"][n] = clean
+            items.append(item)
+        built = build_source(form) if form.get("from") else None
+        title = " ".join((form.get("title") or "").split())[:80] or "Workout"
+        source = built[1] if built else {"kind": "phone", "key": "", "label": "Qiltsim app"}
+        day = form.get("date") or ""
+        try:
+            near = abs((dt.date.fromisoformat(day) - started.date()).days) <= 1
+        except ValueError:
+            near = False
+        doc = trr.import_workout(
+            db,
+            owner,
+            client_id=client_id,
+            built=(title, source, items),
+            started=started,
+            finished=finished,
+            local_date=day if near else started.date().isoformat(),
+            complete_program_day=complete_program_day,
+        )
+        if doc is None:
+            return jsonify({"discarded": True})
+        return jsonify({"workout": history_detail(doc, u)}), 201
 
     @bp.post("/workout/discard")
     @need_token
@@ -1120,6 +1385,72 @@ def register(
                 "entries": [entry_json(e) for e in entries],
             }
         )
+
+    def calculator_json(profile: Optional[dict]) -> dict:
+        """The calculator's questions and this caller's answers (null: not filled in yet)."""
+        options = {
+            "sexes": [{"key": k, "label": v} for k, v in mx.SEXES.items()],
+            "activity": [
+                {"key": k, "label": v["label"], "hint": v["hint"]} for k, v in mx.ACTIVITY.items()
+            ],
+            "goals": [
+                {"key": k, "label": v["label"], "hint": v["hint"]} for k, v in mx.GOALS.items()
+            ],
+        }
+        if not profile:
+            return {"options": options, "profile": None, "targets": None}
+        feet, inches = mx.cm_to_ft_in(profile["height_cm"])
+        keep = ("units", "sex", "age", "activity", "goal", "height_cm", "weight_kg")
+        answers = {k: profile.get(k) for k in keep}
+        answers.update(
+            height_ft=feet,
+            height_in=inches,
+            weight_lb=round(mx.kg_to_lb(profile["weight_kg"]), 1),
+        )
+        t = mx.targets(profile)
+        shown = {k: t[k] for k in (*mx.MACRO_KEYS, "goal", "custom", "tdee")}
+        shown["calculated"] = t.get("calculated") or {k: t[k] for k in mx.MACRO_KEYS}
+        return {"options": options, "profile": answers, "targets": shown}
+
+    def my_macros() -> Optional[dict]:
+        key = owner_key()
+        return db.macro_profiles.find_one({"viewer_id": key}) if key else None
+
+    def field_errors(errors: Dict[str, str]):
+        first = next(iter(errors.values()))
+        return jsonify({"error": {"code": "invalid", "message": first, "fields": errors}}), 400
+
+    @bp.route("/macros/profile", methods=["GET", "POST"])
+    @need_token
+    def macros_profile():
+        if request.method == "GET":
+            return jsonify(calculator_json(my_macros()))
+        profile, errors = mx.parse_profile(form_data())
+        if errors:
+            return field_errors(errors)
+        day = nutrition.local_today(form_data().get("date") or "")
+        return jsonify(calculator_json(nutrition.save_profile(db, owner_key(), profile, day)))
+
+    @bp.post("/macros/targets")
+    @need_token
+    def macros_targets():
+        """{goal} switches cut / maintain / bulk; {kcal, protein, carbs, fat} sets today's
+        goal's targets by hand; {reset: true} goes back to the calculated ones."""
+        profile, form = my_macros(), form_data()
+        if not profile:
+            return err(409, "no_profile", "Fill in the calculator first.")
+        goal = form.get("goal") if form.get("goal") in mx.GOALS else profile.get("goal")
+        goal = goal or "maintain"
+        if goal != profile.get("goal"):
+            db.macro_profiles.update_one({"_id": profile["_id"]}, {"$set": {"goal": goal}})
+        if form.get("reset"):
+            nutrition.save_targets(db, owner_key(), goal, None)
+        elif any(k in form for k in mx.MACRO_KEYS):
+            values, errors = mx.parse_custom_targets(form)
+            if errors:
+                return field_errors(errors)
+            nutrition.save_targets(db, owner_key(), goal, values)
+        return jsonify(calculator_json(my_macros()))
 
     @bp.post("/macros/log")
     @need_token

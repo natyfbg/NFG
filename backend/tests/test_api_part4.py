@@ -1,0 +1,297 @@
+"""App API part 4: programs and their days, recipes, the macro calculator, and workouts
+done with no signal (previewed, finished late, sent whole)."""
+
+import datetime as dt
+
+import pytest
+from test_api_part2 import (  # noqa: F401  (fixtures)
+    PROFILE_FORM,
+    PUSH,
+    _auth,
+    _guest,
+    _log,
+    _start,
+    content,
+    synced,
+)
+
+PROGRAM = "8-week-challenge"
+
+
+def iso(value):
+    return value.strftime("%Y-%m-%dT%H:%M:%S.000Z")
+
+
+@pytest.fixture
+def live(synced):  # noqa: F811
+    """The program published, as it will be."""
+    synced.db.programs.update_many({}, {"$set": {"publish_status": "published", "active": True}})
+    yield synced
+    for name in ("program_day_progress", "program_week_progress", "weight_log"):
+        synced.db[name].delete_many({})
+
+
+# --------------------------------------------------------------------------
+# Programs
+# --------------------------------------------------------------------------
+def _program(client, h, query=""):
+    return client.get(f"/api/v1/programs/{PROGRAM}{query}", headers=h).get_json()
+
+
+def _day_url(p, day=None, week=1):
+    day = day or p["weeks"][week - 1]["days"][0]["key"]
+    return f"/api/v1/programs/{p['slug']}/weeks/{week}/days/{day}?level={p['level']}&env={p['env']}"
+
+
+def test_program_page_has_the_setup_the_weeks_and_what_is_next(client, live):
+    h = _guest(client)
+    p = _program(client, h)
+    assert p["level"] == "beginner" and p["env"] == "gym"
+    assert [w["number"] for w in p["weeks"]] == list(range(1, len(p["weeks"]) + 1))
+    assert p["weeks"][0]["open"] and not p["weeks"][1]["open"]
+    first = p["weeks"][0]["days"][0]
+    assert first["exercises"] and first["minutes"] and first["color"].startswith("#")
+    assert p["next"]["week"] == 1 and p["next"]["key"] == first["key"]
+    assert p["progress"]["done_days"] == 0 and not p["progress"]["started"]
+
+
+def test_program_setup_follows_the_ask_then_what_they_usually_pick(client, live):
+    h = _guest(client)
+    assert _program(client, h, "?prefer_level=advanced&prefer_env=home")["level"] == "advanced"
+    p = _program(client, h, "?level=intermediate&env=home&prefer_level=advanced")
+    assert (p["level"], p["env"]) == ("intermediate", "home")
+    # Trained at one setup: it comes back to that one.
+    client.post(_day_url(p), json={"done": True}, headers=h)
+    again = _program(client, h, "?prefer_level=advanced&prefer_env=gym")
+    assert (again["level"], again["env"]) == ("intermediate", "home")
+
+
+def test_a_day_lists_its_exercises_and_can_be_ticked(client, live):
+    h = _guest(client)
+    p = _program(client, h)
+    day = client.get(_day_url(p), headers=h).get_json()
+    assert day["items"] and day["open"] and not day["day"]["done"]
+    assert day["items"][0]["exercise"]["works"]["primary"] and day["items"][0]["sets"]
+    done = client.post(_day_url(p), json={"done": True}, headers=h).get_json()
+    assert done["day"]["done"] and done["next"]["key"] != day["day"]["key"]
+    undone = client.post(_day_url(p), json={"done": False}, headers=h).get_json()
+    assert not undone["day"]["done"]
+
+
+def test_a_locked_week_cannot_be_ticked_or_missing_ones_found(client, live):
+    h = _guest(client)
+    p = _program(client, h)
+    locked = client.post(_day_url(p, week=2), json={"done": True}, headers=h)
+    assert locked.status_code == 409 and locked.get_json()["error"]["code"] == "locked"
+    assert client.get("/api/v1/programs/nope", headers=h).status_code == 404
+    assert client.get(_day_url(p, "nope"), headers=h).status_code == 404
+    assert client.get(f"/api/v1/programs/{PROGRAM}").status_code == 401
+
+
+def test_a_program_day_starts_and_finishing_it_ticks_the_day(client, live):
+    h = _guest(client)
+    p = _program(client, h)
+    day = client.get(_day_url(p), headers=h).get_json()
+    body = {"from": "program", "hub": p["slug"], "week": 1, "day": day["day"]["key"]}
+    body.update(level=p["level"], env=p["env"])
+    w = _start(client, h, body).get_json()["workout"]
+    assert w["source"]["key"] == day["train_key"]
+    _log(client, h, w, weight="50", reps="10", seconds="30", minutes="5")
+    client.post("/api/v1/workout/finish", json={"wid": w["id"]}, headers=h)
+    assert client.get(_day_url(p), headers=h).get_json()["day"]["done"]
+
+
+# --------------------------------------------------------------------------
+# Recipes and the calculator
+# --------------------------------------------------------------------------
+def test_recipes_list_and_detail(client, live):
+    h = _guest(client)
+    got = client.get("/api/v1/recipes", headers=h).get_json()
+    assert len(got["items"]) >= 20 and {m["key"] for m in got["meals"]} >= {"breakfast"}
+    one = got["items"][0]
+    assert one["kcal"] and one["protein"] and one["minutes"]
+    full = client.get(f"/api/v1/recipes/{one['slug']}", headers=h).get_json()
+    assert full["steps"] and list(full["ingredients"]) == [str(n) for n in range(1, 9)]
+    assert full["ingredients"]["1"] != full["ingredients"]["4"]
+    assert client.get("/api/v1/recipes/nope", headers=h).status_code == 404
+
+
+def test_calculator_from_empty_to_targets(client, live):
+    h = _guest(client)
+    empty = client.get("/api/v1/macros/profile", headers=h).get_json()
+    assert empty["profile"] is None and empty["targets"] is None
+    assert [g["key"] for g in empty["options"]["goals"]] == ["cut", "maintain", "bulk"]
+    bad = client.post("/api/v1/macros/profile", json={**PROFILE_FORM, "age": "15"}, headers=h)
+    assert bad.status_code == 400 and "adults" in bad.get_json()["error"]["fields"]["age"]
+    got = client.post("/api/v1/macros/profile", json=PROFILE_FORM, headers=h).get_json()
+    assert got["profile"]["height_ft"] == 5 and got["profile"]["weight_lb"] == 185
+    today = client.get("/api/v1/macros/today", headers=h).get_json()
+    assert today["targets"]["kcal"] == got["targets"]["kcal"]
+
+
+def test_goal_and_targets_by_hand(client, live):
+    h = _guest(client)
+    post = lambda body: client.post("/api/v1/macros/targets", json=body, headers=h)  # noqa: E731
+    assert post({"goal": "bulk"}).status_code == 409
+    cut = client.post("/api/v1/macros/profile", json=PROFILE_FORM, headers=h).get_json()["targets"]
+    bulk = post({"goal": "bulk"}).get_json()["targets"]
+    assert bulk["goal"] == "bulk" and bulk["kcal"] > cut["kcal"]
+    mine = post({"kcal": 2500, "protein": 180, "carbs": 250, "fat": 80}).get_json()["targets"]
+    assert mine["custom"] and mine["protein"] == 180
+    assert mine["calculated"]["kcal"] == bulk["kcal"]
+    low = post({"kcal": 900, "protein": 100, "carbs": 50, "fat": 30})
+    assert low.status_code == 400 and "doctor" in low.get_json()["error"]["fields"]["kcal"]
+    assert post({"reset": True}).get_json()["targets"]["kcal"] == bulk["kcal"]
+
+
+# --------------------------------------------------------------------------
+# No signal
+# --------------------------------------------------------------------------
+NOW = dt.datetime.utcnow
+
+
+def _import(client, h, w, *, client_id="phone-0001", start=None, end=None, **more):
+    end = end or NOW() - dt.timedelta(hours=2)
+    start = start or end - dt.timedelta(minutes=40)
+    body = {
+        "client_id": client_id,
+        "title": w["title"],
+        "started_at": iso(start),
+        "finished_at": iso(end),
+        "date": start.date().isoformat(),
+        "units": "imperial",
+        "items": [
+            {
+                "key": i["key"],
+                "slug": i["slug"],
+                "name": i["name"],
+                "reps": i["target"]["reps"],
+                "rows": [
+                    {"done": n == 0, "weight": "100", "reps": "8", "seconds": "30", "minutes": "5"}
+                    for n, _ in enumerate(i["rows"])
+                ],
+            }
+            for i in w["items"]
+        ],
+        **PUSH,
+        **more,
+    }
+    return client.post("/api/v1/workouts/import", json=body, headers=h)
+
+
+def _preview(client, h, body=None):
+    return _start(client, h, {**(body or PUSH), "preview": True}).get_json()["workout"]
+
+
+def test_preview_starts_nothing(client, live):
+    h = _guest(client)
+    w = _preview(client, h)
+    assert w["id"] == "" and w["items"][0]["rows"][0]["suggested"]["reps"]
+    assert client.get("/api/v1/workout", headers=h).get_json()["workout"] is None
+    assert live.db.training_sessions.count_documents({}) == 0
+
+
+def test_a_workout_done_offline_lands_in_history_once(client, live):
+    h = _guest(client)
+    w = _preview(client, h)
+    first = _import(client, h, w)
+    assert first.status_code == 201
+    got = first.get_json()["workout"]
+    assert got["sets"] == len(w["items"]) and got["minutes"] == 40
+    assert got["source"]["kind"] == "session" and got["title"] == w["title"]
+    again = _import(client, h, w).get_json()["workout"]
+    assert again["id"] == got["id"]
+    history = client.get("/api/v1/workouts/history", headers=h).get_json()["items"]
+    assert [x["id"] for x in history] == [got["id"]]
+    # The next one suggests what was lifted offline.
+    suggested = _preview(client, h)["items"][0]["rows"][0]["suggested"]
+    assert suggested["weight"] == "100"
+
+
+def test_an_offline_workout_leaves_the_one_in_progress_alone(client, live):
+    h = _guest(client)
+    running = _start(client, h).get_json()["workout"]
+    assert _import(client, h, running, client_id="phone-0002").status_code == 201
+    assert client.get("/api/v1/workout", headers=h).get_json()["workout"]["id"] == running["id"]
+
+
+def test_an_offline_program_day_ticks_the_day(client, live):
+    h = _guest(client)
+    p = _program(client, h)
+    key = p["weeks"][0]["days"][0]["key"]
+    start = {"from": "program", "hub": p["slug"], "week": 1, "day": key}
+    start.update(level=p["level"], env=p["env"])
+    w = _preview(client, h, start)
+    assert _import(client, h, w, **start).get_json()["workout"]["source"]["kind"] == "program"
+    assert client.get(_day_url(p), headers=h).get_json()["day"]["done"]
+
+
+def test_late_sets_join_the_workout_the_server_closed(client, live):
+    h = _guest(client)
+    w = _start(client, h).get_json()["workout"]
+    _log(client, h, w, 0, 1, weight="90", reps="9")
+    old = NOW() - dt.timedelta(hours=9)
+    live.db.training_sessions.update_one(
+        {}, {"$set": {"started_at": old, "updated_at": old, "items.0.rows.1.at": old}}
+    )
+    late = _log(client, h, w, weight="100", reps="8")
+    assert late.status_code == 409 and late.get_json()["error"]["code"] == "workout_ended"
+    end = old + dt.timedelta(minutes=50)
+    got = _import(client, h, w, client_id=w["id"], start=old, end=end).get_json()["workout"]
+    assert got["id"] == w["id"] and got["minutes"] == 50
+    assert len(got["items"][0]["sets"]) == 2  # the one it had and the one from the phone
+    assert live.db.training_sessions.count_documents({}) == 1
+
+
+def test_finishing_late_keeps_the_real_time(client, live):
+    h = _guest(client)
+    w = _start(client, h).get_json()["workout"]
+    _log(client, h, w, weight="100", reps="8")
+    start = NOW() - dt.timedelta(hours=2)
+    live.db.training_sessions.update_one({}, {"$set": {"started_at": start}})
+    at = start + dt.timedelta(minutes=45)
+    body = {"wid": w["id"], "finished_at": iso(at)}
+    got = client.post("/api/v1/workout/finish", json=body, headers=h).get_json()["workout"]
+    assert got["minutes"] == 45
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"client_id": "x"},
+        {"items": []},
+        {"items": "nonsense"},
+        {"started_at": "yesterday"},
+        {"started_at": "2020-01-01T10:00:00Z", "finished_at": "2020-01-01T11:00:00Z"},
+        {"started_at": "2099-01-01T10:00:00Z", "finished_at": "2099-01-01T11:00:00Z"},
+    ],
+)
+def test_a_broken_import_is_refused(client, live, change):
+    h = _guest(client)
+    w = _preview(client, h)
+    bad = _import(client, h, w, **change)
+    assert bad.status_code == 400 and live.db.training_sessions.count_documents({}) == 0
+
+
+def test_an_import_keeps_only_what_makes_sense(client, live):
+    h = _guest(client)
+    w = _preview(client, h)
+    items = [
+        {"slug": w["items"][0]["slug"], "rows": [{"done": True, "reps": "a lot"}, {"done": True}]},
+        {"slug": {"$ne": ""}, "name": "<b>Odd</b>", "rows": [{"done": True, "reps": "8"}] * 50},
+        "not an item",
+    ]
+    got = _import(client, h, w, items=items, title="x" * 500).get_json()["workout"]
+    assert len(got["title"]) == 80 and got["sets"] == 12 and got["items"][0]["slug"] == ""
+    nothing = _import(client, h, w, client_id="phone-0003", items=[{"slug": "a", "rows": [{}]}])
+    assert nothing.get_json() == {"discarded": True}
+
+
+def test_one_persons_offline_workout_never_touches_anothers(client, live):
+    mine, theirs = _guest(client), _guest(client)
+    w = _start(client, mine).get_json()["workout"]
+    _log(client, mine, w, weight="100", reps="8")
+    client.post("/api/v1/workout/finish", json={"wid": w["id"]}, headers=mine)
+    got = _import(client, theirs, w, client_id=w["id"]).get_json()["workout"]
+    assert got["id"] != w["id"]
+    assert client.get(f"/api/v1/workouts/history/{w['id']}", headers=mine).get_json()["sets"] == 1
