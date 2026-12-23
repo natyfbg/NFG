@@ -137,11 +137,15 @@ as committer, so GitHub shows them as Verified.
   `_progress_owner_key()` (`user:<id>` for members, the cookie for guests) and migrated
   on login/register by `_migrate_guest_state_to_member()`. Any new per-user data must
   use the same key and be added to that migration.
-- **Library snapshot:** Home, Exercises and session pages read exercises from
-  `_public_library()` (one query per worker, cached `LIBRARY_CACHE_SECONDS`=60; admins
-  read fresh; any `/admin` POST clears it). Treat its docs as read-only — `dict(doc)`
-  before adding keys. A CLI content sync shows up within a minute. Tests run with the
-  cache off (conftest) except `tests/test_tidy.py`.
+- **The library in memory** (`library_cache.py`): each worker downloads all exercises once
+  and again only when a small check (every `LIBRARY_CHECK_SECONDS`=60, in the background;
+  admins check on each request; any `/admin` POST makes the next reader check) says
+  something changed. **Never read the whole library per request:** `_public_library()` is
+  the shared copy (`dict(doc)` before adding keys); for a filtered list use
+  `_matching_exercises` (ids from the database, the rest from memory).
+  `tests/test_library_cache.py` fails if a page downloads it again. A write that changes
+  an exercise without setting `created_at`, `updated_at` or `content_synced_at` must call
+  `_library.clear()`. Tests run with it off (`LIBRARY_CACHE_SECONDS=0`) except those.
 - Stylesheet link carries `?v=<commit>` (`RENDER_GIT_COMMIT`, else file mtime) and is
   cached for a year; add `v=asset_v` to any new static link that changes on deploy.
 - Admin-only sentences stored in public fields are hidden with the `visitor_text`
@@ -414,6 +418,9 @@ as committer, so GitHub shows them as Verified.
   `/static/img/*` is cached for a day with stale-while-revalidate; versioned links keep
   the one-year immutable cache. Dead CSS was removed on 2026-11-16 (171 rules): check
   `templates/` + `static/js` for a class before deleting a rule.
+
+- **Requests share a worker** (gthread, 8 threads): module-level state needs a lock or has
+  to be safe to overwrite.
 
 ## The phone app (`mobile/`)
 
@@ -790,6 +797,18 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-22 — **Outage: the site ran out of database** (Nate: slow, then "service
+  unavailable"). Cause: every worker downloaded the whole exercise library (0.6 MB) again
+  each minute, admin pages up to 4 times per view, "All exercises" on every view. The free
+  Atlas plan allows 10 GB out per 7 days, then slows the connection down (most likely what
+  happened: each big read took a steady 5.4 s while small ones stayed at 3 ms; to confirm
+  in Atlas → Metrics → Network). With one request per worker, three waiting pages stopped
+  everything, the health check included, so Render took the site down. Fix: the library
+  is downloaded once and only again when a tiny check says it changed
+  (`library_cache.py`), nobody waits for that check, the copy in memory survives a
+  database that's down, lists ask the database only for ids, replies are compressed
+  (about a fifth of the size), 8 threads per worker. Recreated here with a 5.4 s database:
+  before, pages took 43–60 s and the health check failed; after, 13 ms.
 - 2026-12-22 — **App API, part 3, and the app's first version** (Nate: "full autonomy ...
   for phase 1"): Expo app in `mobile/` with welcome (guest first), Home, sessions with
   swaps, exercises (search, muscle filter, how-to, your history), the workout logger with a

@@ -34,11 +34,11 @@ def library(nfg_app):
 
 @pytest.fixture
 def cached(nfg_app, monkeypatch):
-    """Switch the library snapshot on, as in production."""
+    """Switch the library in memory on, as in production."""
     monkeypatch.setattr(nfg_app, "LIBRARY_CACHE_SECONDS", 60)
-    nfg_app._invalidate_library_cache()
+    nfg_app._library.clear()
     yield nfg_app
-    nfg_app._invalidate_library_cache()
+    nfg_app._library.clear()
 
 
 @pytest.fixture
@@ -61,13 +61,17 @@ def query_log(monkeypatch):
 # --------------------------------------------------------------------------
 
 
-def test_home_reads_the_library_once_then_from_cache(client, library, cached, query_log):
+def test_home_reads_the_library_once_then_from_cache(
+    client, library, cached, query_log, monkeypatch
+):
+    downloads = []
+    load = cached._library._load
+    monkeypatch.setattr(cached._library, "_load", lambda: downloads.append(1) or load())
     client.get("/")
-    first = [c for c in query_log if c[0] == "workouts"]
     query_log.clear()
     assert client.get("/").status_code == 200
     again = [c for c in query_log if c[0] == "workouts"]
-    assert len(first) == 1 and again == []
+    assert len(downloads) == 1 and again == []
     # Whole page, warm cache. mongomock counts a find_one as find_one + find; the last
     # pair is the "workout in progress" check (one indexed lookup).
     assert len(query_log) <= 7, query_log
@@ -84,7 +88,7 @@ def test_exercises_page_uses_the_snapshot(client, library, cached, query_log):
 def test_cached_docs_are_not_changed_by_pages(client, library, cached):
     client.get("/")
     client.get("/workouts/mix?p=push")
-    for doc in cached._library_snapshot["docs"]:
+    for doc in cached._library.get(True, 60):
         assert "session_role" not in doc and "mix_score" not in doc
 
 
