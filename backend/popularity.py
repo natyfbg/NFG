@@ -54,11 +54,11 @@ def load_list(path: Path = POPULAR_FILE) -> List[str]:
 
 
 TOP: List[str] = load_list()
-_RANK: Dict[str, int] = {slug: i for i, slug in enumerate(TOP)}
+RANK: Dict[str, int] = {slug: i for i, slug in enumerate(TOP)}
 
 
 def curated_points(doc: dict) -> float:
-    i = _RANK.get(doc.get("slug") or "")
+    i = RANK.get(doc.get("slug") or "")
     if i is not None:
         return float(max(TOP_POINTS - i, 10))
     return float(STAPLE_POINTS) if sb.is_staple(doc) else 0.0

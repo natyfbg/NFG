@@ -40,9 +40,8 @@ export default function History() {
     <SectionList
       style={{ flex: 1, backgroundColor: c.bg }}
       contentContainerStyle={{
-        paddingTop: edge.top + 12,
         paddingHorizontal: gutter,
-        paddingBottom: 24,
+        paddingBottom: edge.bottom + 24,
       }}
       sections={sections}
       keyExtractor={(x) => x.id}
@@ -57,11 +56,6 @@ export default function History() {
         />
       }
       onEndReached={() => list.hasNextPage && !list.isFetching && list.fetchNextPage()}
-      ListHeaderComponent={
-        <T kind="title" accessibilityRole="header">
-          History
-        </T>
-      }
       ListEmptyComponent={
         list.data ? (
           <Empty title="No workouts yet" text="Finish one and it shows up here, with every set.">
@@ -72,7 +66,7 @@ export default function History() {
         )
       }
       renderSectionHeader={({ section }) => (
-        <T kind="label" muted style={{ paddingTop: 18, paddingBottom: 8 }}>
+        <T kind="label" muted style={{ paddingTop: 14, paddingBottom: 8 }}>
           {section.title}
         </T>
       )}

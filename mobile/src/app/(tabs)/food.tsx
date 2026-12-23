@@ -5,6 +5,7 @@ import { Pressable, ScrollView, View, ViewStyle } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { ProgressBar } from '@/components/ProgressBar';
+import { useTabBarSpace } from '@/components/TabBar';
 import {
   Button,
   Card,
@@ -38,7 +39,7 @@ export default function Food() {
   const tab = params.tab === 'recipes' ? 'recipes' : 'today';
   const setTab = (next: 'today' | 'recipes') => router.setParams({ tab: next });
   return (
-    <Page top>
+    <Page top bottom={useTabBarSpace()}>
       <T kind="title" accessibilityRole="header">
         Food
       </T>

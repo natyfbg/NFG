@@ -280,7 +280,7 @@ def test_top_bar_has_global_search_and_icons(client):
 def test_navbar_wordmark_and_icons_only_when_files_exist(client, nfg_app, monkeypatch, tmp_path):
     monkeypatch.setattr(nfg_app, "BRAND_DIR", str(tmp_path))
     html = client.get("/").get_data(as_text=True)
-    assert 'class="nfg-brand-word">QILTSIM<' in html and 'rel="icon"' not in html
+    assert 'class="nfg-brand-word">Qiltsim<' in html and 'rel="icon"' not in html
     (tmp_path / "logo-128.png").write_bytes(b"png")
     (tmp_path / "favicon-32.png").write_bytes(b"png")
     html = client.get("/").get_data(as_text=True)
@@ -531,3 +531,16 @@ def test_browse_several_muscles_must_all_match(client, nfg_app):
     html = client.get("/workouts/browse?group=chest&group=calves").get_data(as_text=True)
     assert "No exercise works all of these muscles yet." in html
     assert "Remove Calves" in html and 'href="/workouts/browse?group=chest"' in html
+
+
+def test_every_card_has_its_body_drawing(client):
+    """Session and muscle-group cards point at a drawing (bodyglyphs.py): a new split or
+    group needs one too."""
+    import bodyglyphs
+    import taxonomy as tx
+
+    splits = [s["key"] for s in tx.SESSION_SPLITS if s.get("home") is not False]
+    groups = [f"g-{k}" for k in tx.MUSCLE_GROUPS if k not in ("cardio", "mobility")]
+    for key in splits + groups:
+        assert key in bodyglyphs.CARDS, key
+        assert client.get(f"/static/img/body/{key}.svg").status_code == 200, key

@@ -22,7 +22,7 @@
         {{ workout.source.label if workout.source and workout.source.label and workout.source.label != workout.title else 'Workout' }}
         · <span data-elapsed data-start="{{ started_iso }}">{{ ui.icon('stopwatch') }}<span data-elapsed-text>0 min</span></span>
       </div>
-      <h1 class="nfg-page-title">{{ workout.title }}</h1>
+      <h1 class="nfg-page-title">{% if source_href %}<a href="{{ source_href }}">{{ workout.title }}{{ ui.icon('chevron-right') }}</a>{% else %}{{ workout.title }}{% endif %}</h1>
     </div>
     <form method="post" action="{{ url_for('train_finish') }}" class="nfg-train-finish-top">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -92,23 +92,22 @@
                   <input type="hidden" name="key" value="{{ it.key }}">
                   <input type="hidden" name="row" value="{{ i }}">
                   <input type="hidden" name="action" value="{{ 'undo' if row.done else 'done' }}" data-action>
-                  {% if ph.fallback %}{# what a blank tick logs: last time, else mid-range #}
-                    <input type="hidden" name="ph_weight" value="{{ ph.weight }}">
-                    <input type="hidden" name="ph_reps" value="{{ ph.reps }}">
-                    <input type="hidden" name="ph_seconds" value="{{ ph.seconds }}">
-                    <input type="hidden" name="ph_minutes" value="{{ ph.minutes }}">
-                  {% endif %}
+                  {# What a blank tick logs. The boxes show the range until then. #}
+                  <input type="hidden" name="ph_weight" value="{{ ph.weight }}">
+                  <input type="hidden" name="ph_reps" value="{{ ph.reps }}">
+                  <input type="hidden" name="ph_seconds" value="{{ ph.seconds }}">
+                  <input type="hidden" name="ph_minutes" value="{{ ph.minutes }}">
                   <span class="nfg-tset-n">{{ i + 1 }}</span>
                   {% if it.kind == 'weight_reps' %}
                     {{ field('weight', it, i, ph.weight, shown.weight, row.done, unit, 'decimal') }}
-                    {{ field('reps', it, i, ph.reps or ph.target or 'reps', shown.reps, row.done, 'Reps') }}
+                    {{ field('reps', it, i, ph.hint, shown.reps, row.done, 'Reps') }}
                   {% elif it.kind == 'reps' %}
-                    {{ field('reps', it, i, ph.reps or ph.target or 'reps', shown.reps, row.done, 'Reps') }}
+                    {{ field('reps', it, i, ph.hint, shown.reps, row.done, 'Reps') }}
                   {% elif it.kind in ('seconds', 'weight_seconds') %}
                     {% if it.kind == 'weight_seconds' %}{{ field('weight', it, i, ph.weight, shown.weight, row.done, unit, 'decimal') }}{% endif %}
-                    {{ field('seconds', it, i, ph.seconds or (ph.target|replace(' s', '')) or 'sec', shown.seconds, row.done, 'Seconds') }}
+                    {{ field('seconds', it, i, ph.hint, shown.seconds, row.done, 'Seconds') }}
                   {% else %}
-                    {{ field('minutes', it, i, ph.minutes or (ph.target|replace(' min', '')) or 'min', shown.minutes, row.done, 'Minutes', 'decimal') }}
+                    {{ field('minutes', it, i, ph.hint, shown.minutes, row.done, 'Minutes', 'decimal') }}
                   {% endif %}
                   <button class="nfg-tset-tick" type="submit" aria-pressed="{{ 'true' if row.done else 'false' }}"
                           aria-label="{{ 'Undo' if row.done else 'Log' }} set {{ i + 1 }}">{{ ui.icon('check-lg') }}</button>
@@ -224,7 +223,7 @@
   var left = doc.querySelector("[data-rest-left]");
   var label = doc.querySelector("[data-rest-label]");
   var until = 0, timer = null, buzzed = false;
-  function store(v) { try { v ? localStorage.setItem(KEY, String(v)) : localStorage.removeItem(KEY); } catch (e) {} }
+  function store(v) { try { v ? localStorage.setItem(KEY, v + ":" + root.getAttribute("data-workout")) : localStorage.removeItem(KEY); } catch (e) {} }
   function fmt(s) { return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
 
   /* ---- a short chime when rest ends (iPhones can't vibrate from a web page) ----
@@ -306,7 +305,10 @@
       until = Math.max(until, Date.now()) + 15000; buzzed = false; store(until); tick();
     });
     doc.querySelector("[data-rest-skip]").addEventListener("click", stop);
-    try { var saved = parseInt(localStorage.getItem(KEY) || "0", 10); if (saved > Date.now()) start((saved - Date.now()) / 1000); } catch (e) {}
+    try {  /* a rest from another workout is over */
+      var saved = (localStorage.getItem(KEY) || "").split(":"), at = parseInt(saved[0], 10);
+      if (saved[1] === root.getAttribute("data-workout") && at > Date.now()) start((at - Date.now()) / 1000);
+    } catch (e) {}
   }
 
   /* ---- logging a set in the background (the forms still work without this) ----
@@ -352,6 +354,19 @@
     var tickBtn = form.querySelector(".nfg-tset-tick");
     tickBtn.setAttribute("aria-pressed", done ? "true" : "false");
     tickBtn.setAttribute("aria-label", (done ? "Undo" : "Log") + tickBtn.getAttribute("aria-label").replace(/^(Undo|Log)/, ""));
+    carryWeight(form);
+  }
+  /* The weight just used is the gray one on the sets still to do. */
+  function carryWeight(form) {
+    var last = "";
+    form.closest("[data-ex]").querySelectorAll("[data-tset]").forEach(function (row) {
+      var box = row.querySelector("input[name=weight]");
+      if (!box) return;
+      if (row.classList.contains("is-done")) { last = box.value || last; return; }
+      if (!last) return;
+      box.placeholder = last;
+      row.querySelector("input[name=ph_weight]").value = last;
+    });
   }
   function counted(form) {
     var ex = form.closest("[data-ex]");

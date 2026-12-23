@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { ProgressBar } from '@/components/ProgressBar';
+import { useTabBarSpace } from '@/components/TabBar';
 import { Card, Empty, Page, T, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import type { ProgramCard } from '@/lib/types';
@@ -21,7 +22,7 @@ export default function Programs() {
     queryFn: () => api<{ items: ProgramCard[] }>('/programs'),
   });
   return (
-    <Page top>
+    <Page top bottom={useTabBarSpace()}>
       <T kind="title" accessibilityRole="header">
         Programs
       </T>

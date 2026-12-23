@@ -990,6 +990,7 @@ def register(
                             suggested={
                                 k: ph.get(k) or "" for k in ("weight", "reps", "seconds", "minutes")
                             },
+                            hint=ph["hint"],
                         )
                         for r, ph in zip(item.get("rows") or [], suggested)
                     ],
@@ -1099,7 +1100,7 @@ def register(
                 item = doc["items"][idx]
                 prev = trr.last_rows(db, owner_key(), [item.get("slug")]).get(item.get("slug"))
                 phs = tr.placeholders(item, prev, u)
-                if int(row_no) < len(phs) and phs[int(row_no)].get("fallback"):
+                if int(row_no) < len(phs):
                     for f in fields:
                         form.setdefault("ph_" + f, phs[int(row_no)].get(f) or "")
         logged, error = trr.log_set(

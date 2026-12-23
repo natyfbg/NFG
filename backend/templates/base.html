@@ -17,7 +17,7 @@
     {# Bootstrap from our own domain, trimmed to what we use (assets.py). #}
     <link href="{{ bootstrap_css }}" rel="stylesheet">
 
-    <meta name="theme-color" content="#121512">
+    <meta name="theme-color" content="#101112">
     <meta name="color-scheme" content="{{ {'light': 'only light', 'dark': 'dark'}.get(theme_pref, 'light dark') }}">
     <meta name="view-transition" content="same-origin">
     <script>
@@ -107,8 +107,8 @@
     <header class="nfg-topbar">
       <div class="container nfg-topbar-inner">
         <a class="nfg-brand" href="{{ url_for('home') }}" aria-label="{{ app_name }} home">
-          {% if brand_logo %}<img class="nfg-brand-logo" src="{{ brand_logo }}" alt="" width="30" height="30" decoding="async">{% endif %}
-          <span class="nfg-brand-word">{{ app_name|upper }}</span>
+          <span class="nfg-brand-logo">{{ ui.icon('brand-mark') }}</span>
+          <span class="nfg-brand-word">{{ app_name }}</span>
         </a>
 
         <nav class="nfg-topnav" aria-label="Main">
@@ -711,12 +711,10 @@
         var form = document.querySelector('[data-theme-switch]');
         if (!form) return;
         var root = document.documentElement;
-        var meta = document.querySelector('meta[name="theme-color"]');
         var dark = window.matchMedia('(prefers-color-scheme: dark)');
         var apply = function (choice) {
           var t = choice === 'system' ? (dark.matches ? 'dark' : 'light') : choice;
           root.dataset.theme = t; root.dataset.bsTheme = t;
-          if (meta) meta.content = t === 'dark' ? '#0d0f0d' : '#121512';
           var scheme = document.querySelector('meta[name="color-scheme"]');
           if (scheme) scheme.content = choice === 'light' ? 'only light' : (choice === 'dark' ? 'dark' : 'light dark');
           var base = 'nfg_theme=' + (choice === 'system' ? '' : choice) + '; path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');

@@ -72,6 +72,7 @@ def test_start_log_and_finish_a_workout(synced, client):
     assert w["units"] == "imperial" and w["unit"] == "lb" and w["items"]
     first = w["items"][0]
     assert first["group"]["key"] and first["rows"] and "suggested" in first["rows"][0]
+    assert "–" in first["rows"][0]["hint"]  # the range shows until the set is ticked
     # Start again from the same place: the same workout. From elsewhere: 409 with it.
     again = _start(client, h)
     assert again.status_code == 200 and again.get_json()["workout"]["id"] == w["id"]

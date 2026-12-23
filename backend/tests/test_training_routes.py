@@ -88,6 +88,12 @@ def test_log_undo_and_validation(synced, client):
     page = client.get("/train/session").get_data(as_text=True)
     mid = tr.suggested_value(item["reps"], item["kind"])
     assert mid and f'name="ph_reps" value="{mid}"' in page
+    # Until it's ticked the box is empty and shows the range.
+    assert f'placeholder="{tr.count_hint(item["reps"], item["kind"])}"' in page
+    assert f'placeholder="{mid}"' not in page
+    # The title goes back to the page the workout came from.
+    source = _active(synced.db)["source"]["url"].replace("&", "&amp;")
+    assert f'<a href="{source}">' in page
     data = _log(client, item, 1, ph_weight="", ph_reps=mid).get_json()
     assert data["ok"] and str(data["shown"]["reps"]) == mid
     assert _log(client, item, 99, reps=5).status_code == 400

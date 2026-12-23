@@ -6,6 +6,7 @@ import { SplitFigure } from '@/components/BodyFigure';
 import { Icon } from '@/components/Icon';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Setup } from '@/components/Setup';
+import { useTabBarSpace } from '@/components/TabBar';
 import { IconButton, Page, T, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { usePrefs } from '@/lib/prefs';
@@ -30,7 +31,7 @@ export default function Home() {
   const going = programs.data?.items.find((p) => p.progress && !p.progress.finished);
 
   return (
-    <Page top>
+    <Page top bottom={useTabBarSpace()}>
       <View style={s.brand}>
         <View style={s.mark}>
           <Icon name="mark" size={20} color={c.onGold} />
@@ -38,6 +39,12 @@ export default function Home() {
         <T kind="heading" style={{ flex: 1 }}>
           Qiltsim
         </T>
+        <IconButton
+          icon="clock-history"
+          label="Your workouts"
+          size={22}
+          onPress={() => router.push('/history')}
+        />
         <IconButton
           icon="person-circle"
           label="Account and settings"

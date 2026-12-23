@@ -31,7 +31,7 @@ import taxonomy as tx
 LEVELS = ("beginner", "intermediate", "advanced")
 DEFAULT_LEVEL = "beginner"
 SESSION_COUNTS = {"beginner": (6, 7), "intermediate": (7, 9), "advanced": (8, 9)}
-MIXER_COUNTS = {"beginner": (6, 7), "intermediate": (7, 8), "advanced": (8, 9)}
+MIXER_COUNTS = {"beginner": (5, 6), "intermediate": (6, 7), "advanced": (7, 8)}
 SECONDARY_COUNTS = {"beginner": 2, "intermediate": 3, "advanced": 3}
 MORE_LIMIT = 12
 
@@ -41,6 +41,18 @@ LEVEL_FIT = {
     "intermediate": {"Intermediate": 0, "Beginner": 0.6, "Advanced": 2},
     "advanced": {"Advanced": 0, "Intermediate": 0.3, "Beginner": 1.2},
 }
+
+# The Mixer leans harder on level, so changing it changes the list: Advanced moves are for
+# Advanced (Intermediate gets one only when there's little else), and Advanced goes past the
+# basics once the big lifts are in.
+MIX_FIT = {
+    "beginner": {"Beginner": 0, "Intermediate": 1.5, "Advanced": None},
+    "intermediate": {"Intermediate": 0, "Beginner": 0.9, "Advanced": None},
+    "advanced": {"Advanced": -0.9, "Intermediate": 0.3, "Beginner": 1.7},
+}
+MIX_ENOUGH = 4  # fewer than this at Intermediate, and Advanced moves may fill in
+MIX_STRETCH = 2.5
+MIX_SMALL = {"beginner": 4, "intermediate": 5, "advanced": 6}  # one small muscle on its own
 
 # Sets x reps by role and level.
 SCHEMES = {
@@ -113,6 +125,7 @@ STEM_ALIASES = {
     "triceps pushdown": "pushdown",
     "rope face pull": "face pull",
     "low face pull": "face pull",
+    "fingers forward pseudo planche push up": "pseudo planche push up",
 }
 
 # The classics: when two exercises fit equally, these lead a session (exact stems).
@@ -557,12 +570,45 @@ def _groups_hit(doc: dict, groups: Sequence[str]) -> Tuple[List[str], List[str]]
     return primary, secondary
 
 
-def build_mix(pool: Iterable[dict], groups: Sequence[str], level: str = DEFAULT_LEVEL) -> dict:
+def _mix_level(cands: List[tuple], level: str) -> List[tuple]:
+    """The candidates that suit the level, with Advanced moves at Intermediate only when
+    there's little else."""
+    suited = [c for c in cands if c[4] is not None]
+    if level == "intermediate" and len(suited) < MIX_ENOUGH:
+        suited += [(*c[:4], MIX_STRETCH) for c in cands if c[4] is None]
+    return suited
+
+
+def _mix_fit(doc: dict, level: str) -> Optional[float]:
+    return MIX_FIT[level].get(doc.get("level") or "Beginner", 1.0)
+
+
+def mix_counts(pool: Iterable[dict], level: str = DEFAULT_LEVEL) -> Dict[str, int]:
+    """How many exercises the Mixer can pick from per group, at this level."""
+    level = norm_level(level)
+    cands: Dict[str, List[tuple]] = {}
+    for doc in pool:
+        groups, cat = list(doc.get("primary_groups") or []), doc.get("category")
+        if cat in ("cardio", "mobility"):
+            groups = [cat]
+        for g in groups:
+            cands.setdefault(g, []).append((doc, [g], [], 1, _mix_fit(doc, level)))
+    return {g: len(_mix_level(c, level)) for g, c in cands.items()}
+
+
+def build_mix(
+    pool: Iterable[dict],
+    groups: Sequence[str],
+    level: str = DEFAULT_LEVEL,
+    popular: Optional[Dict[str, int]] = None,
+) -> dict:
     """{"tiers": [{"hits", "label", "items"}], "more": [...], "count": n} for picked groups.
 
     Tier 1 hits every picked group, then fewer. Within a tier: more main targets first,
-    compounds before isolation, the level's best fit, then name.
+    compounds before isolation, the level's best fit, then the one people use most
+    (`popular`: slug -> place in that order), then name.
     """
+    popular = popular or {}
     level = norm_level(level)
     groups = [g for g in groups if g in tx.MUSCLE_GROUPS]
     if not groups:
@@ -578,11 +624,9 @@ def build_mix(pool: Iterable[dict], groups: Sequence[str], level: str = DEFAULT_
             primary = primary or [cat]
         if not primary:  # must train at least one picked group as a main target
             continue
-        fit = _level_fit(doc, level)
-        if fit is None:
-            continue
         hits = len(set(primary) | set(secondary))
-        cands.append((doc, primary, secondary, hits, fit))
+        cands.append((doc, primary, secondary, hits, _mix_fit(doc, level)))
+    cands = _mix_level(cands, level)
     if not cands:
         return {"tiers": [], "more": [], "count": 0}
 
@@ -592,6 +636,7 @@ def build_mix(pool: Iterable[dict], groups: Sequence[str], level: str = DEFAULT_
             -(len(c[1]) + (1.5 if is_staple(c[0]) else 0) - c[4]),
             kind(c[0]) != "compound",
             c[0].get("laterality") == "unilateral",
+            popular.get(c[0].get("slug"), len(popular)),
             c[0].get("name") or "",
         )
     )
@@ -599,9 +644,15 @@ def build_mix(pool: Iterable[dict], groups: Sequence[str], level: str = DEFAULT_
     picker = _Picker(single=len(groups) == 1)
     chosen = []
     max_compound = target if len(groups) == 1 else -(-target * 3 // 5)
-    for limit in (max_compound, target):  # isolation work first gets a share, then anything
+    # Isolation work first gets a share, then anything. One small muscle (biceps, calves) then
+    # gets more versions of the same movement, up to MIX_SMALL.
+    passes = [(max_compound, picker.cap, target), (target, picker.cap, target)]
+    if len(groups) == 1:
+        passes += [(target, picker.cap + n, MIX_SMALL[level]) for n in (1, 2)]
+    for limit, cap, upto in passes:
+        picker.cap = cap
         for c in cands:
-            if len(chosen) >= target:
+            if len(chosen) >= upto:
                 break
             if c in chosen or not picker.ok(c[0]):
                 continue

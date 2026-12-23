@@ -3818,7 +3818,7 @@ def workouts_mix():
     if preset:
         return _render_session(preset, env, level)
     groups = _selected_groups()
-    counts = _group_counts(env)
+    counts = sb.mix_counts(_library_for_env(env), level)
 
     def toggle_url(key: str) -> str:
         if key in groups:
@@ -3846,7 +3846,7 @@ def workouts_mix():
         }
         for key in groups
     ]
-    built = sb.build_mix(_library_for_env(env), groups, level)
+    built = sb.build_mix(_library_for_env(env), groups, level, popularity.RANK)
     for tier in built["tiers"]:
         for item in tier["items"]:
             _with_metadata_fallbacks(item)
@@ -3882,9 +3882,32 @@ def workouts_mix():
         tiers=built["tiers"],
         more=built["more"],
         workout_count=built["count"],
+        workout_minutes=_mix_minutes(built),
         max_groups=MIX_MAX_GROUPS,
         saved_slugs=set(_favorite_slugs(_progress_owner_key(), "exercise")),
     )
+
+
+def _mix_minutes(built: dict) -> int:
+    """About how long a mixed workout takes: every set and its rest."""
+    main = [item for tier in built["tiers"] for item in tier["items"]]
+    return session_content.minutes(
+        {"sets": len(it["rows"]), "reps": it["reps"], "rest": f"{it['rest_seconds']} s"}
+        for it in tr.items_from_session({"main": main})
+    )
+
+
+@app.route("/workouts/mix/preview")
+def workouts_mix_preview():
+    """What the Mixer would build from these muscles, for Home: it fills in as you tap.
+    Reads the library in memory only."""
+    level = _form_choice(request.args, "level", sb.LEVELS, sb.DEFAULT_LEVEL)
+    env = _form_choice(request.args, "env", tx.ENVIRONMENTS, DEFAULT_ENV)
+    built = sb.build_mix(_library_for_env(env), _selected_groups(), level, popularity.RANK)
+    names = [item.get("name") for tier in built["tiers"] for item in tier["items"]]
+    resp = jsonify({"count": built["count"], "minutes": _mix_minutes(built), "names": names})
+    resp.headers["Cache-Control"] = "private, max-age=120"
+    return resp
 
 
 def _session_adds(split_key: str) -> List[str]:
@@ -4121,24 +4144,25 @@ def home():
     )
     picks = _coach_picks()
 
-    # Today's session (inline Muscle Mixer): which groups each available exercise trains,
-    # so the page can show live counts and hide presets with nothing behind them.
-    session_index = [d.get("muscle_groups") or [] for d in _library_for_env(env)]
-    available = {gk for groups in session_index for gk in groups}
-    # Only groups with exercises behind them; the list grows as the library does.
+    # The Muscle Mixer's chips: groups with exercises behind them in this setting; one with
+    # nothing at this level stays in place, switched off, so the chips don't jump around.
+    level = _current_level()
+    counts = sb.mix_counts(_library_for_env(env), level)
+    in_setting = _group_counts(env)
     mix_chips = [
-        {"key": k, "label": g["label"], "color": g["color"], "available": True}
+        {"key": k, "label": g["label"], "color": g["color"], "available": bool(counts.get(k))}
         for k, g in tx.MUSCLE_GROUPS.items()
-        if k in available
+        if counts.get(k) or in_setting.get(k)
     ]
     return render_template(
         "home.html",
         name=APP_NAME,
         env=env,
         environments=tx.ENVIRONMENTS,
-        splits=_home_splits(env),
+        level=level,
+        levels={k: {"label": label} for k, label in LEVEL_CHOICES},
+        splits=_home_splits(env, level),
         mix_chips=mix_chips,
-        session_index=session_index,
         mix_max=MIX_MAX_GROUPS,
         coach_picks=_exercises_by_slugs(picks.get("items", []), limit=12),
         coach_picks_meta=picks,
@@ -5800,7 +5824,7 @@ def _training_source(form) -> Optional[Tuple[str, dict, List[dict]]]:
         groups = groups[:MIX_MAX_GROUPS]
         if not groups:
             return None
-        built = sb.build_mix(_library_for_env(env), groups, level)
+        built = sb.build_mix(_library_for_env(env), groups, level, popularity.RANK)
         main = [item for tier in built["tiers"] for item in tier["items"]]
         title = " + ".join(tx.MUSCLE_GROUPS[k]["label"] for k in groups)
         url = url_for("workouts_mix", g=groups, level=level, env=env)

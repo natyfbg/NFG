@@ -212,10 +212,12 @@ as committer, so GitHub shows them as Verified.
   better set by estimated one-rep max (Epley), most reps, longest hold / cardio; an
   exercise logged for the first time sets no best. The chart reuses
   `nutrition.line_chart` and `ui.progress_chart`.
-  A blank tick logs the greyed numbers (`tr.placeholders` → hidden `ph_*` fields, also
-  used offline): last time's, else the middle of the suggested range
-  (`tr.suggested_value`: 8–12 → 10, 30–45 s → 40); weight is never guessed, and a target
-  with no number (AMRAP) still needs typing.
+  An empty box shows the range (`tr.count_hint`: "8–12"); a blank tick logs its middle
+  (`tr.placeholders` → hidden `ph_*` fields, also used offline; `tr.suggested_value`:
+  8–12 → 10, 30–45 s → 40). With no range (AMRAP) both are last time's number, else it
+  needs typing. Weight: the last one logged in this workout, else last time's, never
+  guessed. The API sends the same as `suggested` (what a tick logs) and `hint` (what the
+  box shows).
 - **Training profile lives in `onboarding.py`** (`/start`, `/start/goal`): level / setting
   are the existing `nfg_level` / `nfg_env` cookies, goal is `nfg_goal`, `nfg_onboarded`
   = set up or skipped. Routes only queue `g._set_level` / `_set_env` / `_set_goal` /
@@ -362,7 +364,7 @@ as committer, so GitHub shows them as Verified.
 - Draft exercises are hidden from visitors via `_public_workout_query()` but visible
   to a signed-in admin (with a Draft badge) for previewing.
 - **The name lives in one place:** `APP_NAME` (env, default "Qiltsim") → `app_name` in
-  every template; the wordmark is `app_name|upper`; placeholders use
+  every template; the wordmark is `app_name`; placeholders use
   `placeholders.BRAND_MARK`. Internal names keep "nfg" on purpose: the Mongo database
   (`NFG`), Render service names, cookies (`nfg_vid`, `nfg_env`, `nfg_level`), CSS classes
   (`nfg-*`). Renaming any of those breaks data, sessions or styles.
@@ -411,6 +413,9 @@ as committer, so GitHub shows them as Verified.
   mode so tints go lighter instead of darker. Never write a literal colour into a
   component rule for a light surface. Check new pages in both themes (the preview
   screenshot scripts take a `nfg_theme` cookie).
+  Exception since 2026-12-23: the new look is live in dark only, as `[data-theme="dark"]`
+  component rules at the end of `app.css`. When Nate approves light, its colours go in
+  `:root` and those rules lose the prefix. Card drawings: `python bodyglyphs.py`.
 - **Swipe back:** every sub-page declares `{% block back_url %}` (where one step back
   goes). `base.html` puts it in `data-back-url` on `<body>`, and a right-swipe (or a
   `.nfg-back` link) slides the page out and goes there, via the browser's history when
@@ -805,6 +810,15 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-23 — **Nate's list, the dark look, and the app's floating bar.** Empty rep boxes
+  show the range, the middle appears on a tick. The Mixer leans on level (`MIX_FIT`:
+  Advanced moves only at Advanced, popular lifts first, more picks for one small muscle,
+  5–8 exercises); Home has a level switch next to the setting, both redraw the card in
+  place, and `/workouts/mix/preview` shows the workout as muscles are tapped. A workout's
+  title links to its page. Approved: the dark half of the new look (built) and the top bar;
+  light is redone on the canvas and waits for his pick. Not wanted: a History tab, or any
+  change to the floating bottom bar. The phone app's bar floats too, with four tabs;
+  History is a button on Home.
 - 2026-12-22 — **The phone app, phase 2** (Nate: "let's keep going forward"): Programs
   (setup, weeks, days, tick or train a day), Food (calories and macros left, add food,
   recipes for 1–8 servings, the calculator and targets by hand), workouts that start, log

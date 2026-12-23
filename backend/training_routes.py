@@ -598,6 +598,7 @@ def register(
         return render_template(
             "train_session.html",
             workout=doc,
+            source_href=source_url(doc, ""),
             items=view,
             current=tr.current_index(items),
             progress=sets_progress(items),

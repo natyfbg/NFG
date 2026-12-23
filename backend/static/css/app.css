@@ -83,9 +83,9 @@
   /* Top bar */
   --topbar-h: 54px;   /* the top bar's height: sticky things sit right under it */
   --page-gutter: calc(var(--bs-gutter-x, 1.5rem) * .5); /* the page's side padding */
-  --bar-bg: rgba(18,21,18,.94);
-  --bar-edge: rgba(214,184,90,.28);   /* the gold hairline under the top bar */
-  --bar-chip: rgba(255,255,255,.07);  /* round icon buttons on the bar */
+  --bar-bg: rgba(16,17,18,.94);
+  --bar-edge: rgba(255,255,255,.1);   /* the hairline under the top bar */
+  --bar-gold: #ffc233;                /* the mark, Join and your initial */
   --bar-fg: #fff;
   --bar-muted: rgba(255,255,255,.7);
   --bar-border: rgba(255,255,255,.08);
@@ -106,55 +106,57 @@
    Set by the nfg_theme cookie (server) or the device setting (inline script in
    base.html). Only tokens change here; components never branch on the theme. */
 :root[data-theme="dark"]{
-  --app-bg: #121512;
-  --app-bg-accent: #171a17;
-  --app-shell-bg: linear-gradient(180deg, rgba(22,25,22,.96), rgba(18,21,18,.98));
-  --app-surface: rgba(30,33,30,.94);
-  --app-surface-strong: #1f221f;
-  --app-surface-muted: rgba(38,41,38,.9);
-  --app-surface-inset: rgba(255,255,255,.05);
-  --app-text: #f1eee4;
-  --app-text-muted: rgba(241,238,228,.68);
-  --app-text-soft: rgba(241,238,228,.56);
-  --app-border: rgba(255,255,255,.1);
-  --app-border-strong: rgba(255,255,255,.2);
-  --app-accent: #d6b85a;
-  --app-accent-soft: rgba(214,184,90,.16);
-  --app-accent-strong: #e2c76c;
+  --app-bg: #101112;
+  --app-bg-accent: #101112;
+  --app-shell-bg: #101112;
+  --app-surface: #1b1c1e;
+  --app-surface-strong: #1b1c1e;
+  --app-surface-muted: #232527;
+  --app-surface-inset: rgba(255,255,255,.07);
+  --app-text: #f4f3ee;
+  --app-text-muted: rgba(244,243,238,.74);
+  --app-text-soft: rgba(244,243,238,.62);
+  --app-border: rgba(255,255,255,.12);
+  --app-border-strong: rgba(255,255,255,.26);
+  --app-accent: #ffc233;
+  --app-accent-soft: rgba(255,194,51,.14);
+  --app-accent-strong: #ffcf5c;
   --app-success: #6fb366;
   --app-success-soft: rgba(111,179,102,.18);
   --app-danger-soft: rgba(216,90,90,.16);
-  --shadow-sm: 0 .32rem .85rem rgba(0,0,0,.25);
-  --shadow-md: 0 .55rem 1.25rem rgba(0,0,0,.32);
+  --shadow-sm: none;
+  --shadow-md: none;
   --shadow-lg: 0 1rem 2.4rem rgba(0,0,0,.45);
-  --float-bg: rgba(44,47,43,.94);
+  --float-bg: rgba(43,45,48,.95);
   --float-border: rgba(255,255,255,.2);
-  --solid-bg: #f1eee4;
+  --solid-bg: #f4f3ee;
   --solid-fg: #171714;
   --solid-bg-hover: #ffffff;
-  --switch-bg: #f1eee4;
+  --switch-bg: #f4f3ee;
   --switch-fg: #171714;
-  --card-dark: #262925;
-  --media-bg: #1a1c1a;
+  --card-dark: #232527;
+  --media-bg: #232527;
   --mix-deep: #fff;
-  --mix-base: #1f221f;
+  --mix-base: #1b1c1e;
   --macro-protein: #D85A48;
   --macro-carbs: #3F86C8;
   --macro-fat: #C08A1E;
-  --chart: #D6B85A;
-  --chart-wash: rgba(214,184,90,.12);
-  --bar-bg: rgba(10,12,10,.9);
+  --chart: #ffc233;
+  --chart-wash: rgba(255,194,51,.12);
+  --bar-bg: rgba(16,17,18,.92);
   --bar-border: rgba(255,255,255,.08);
   --danger-text: #e07a7a;
   --success-text: #7cc072;
   --warn-text: #d9b24a;
   color-scheme: dark;
+  --gold-a: #ffc233;
+  --gold-b: #ffc233;
+  --gold-active: #ffd166;
 }
 
-:root[data-theme="dark"] body{
-  background:
-    radial-gradient(circle at top left, rgba(214,184,90,.07), transparent 28%),
-    linear-gradient(180deg, var(--app-bg), var(--app-bg-accent));
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] body.bg-light{
+  background: var(--app-bg) !important;
 }
 
 /* Basic page scaling */
@@ -2242,8 +2244,9 @@ html[data-nav-dir="prev"]::view-transition-new(root){ animation: nfgInLeft 190ms
 
 .nfg-icon svg{ width: 100%; height: 100%; }
 
-/* Top bar (2026-12-01): slimmer, frosted, a gold hairline at the bottom edge and a soft
-   shadow once the page scrolls under it (.is-scrolled, set by base.html). */
+/* Top bar (2026-12-23): the mark in flat gold, the name in plain letters, icons without
+   circles, and a hairline that shows once the page scrolls under it (.is-scrolled, set by
+   base.html). */
 .nfg-topbar{
   position: sticky;
   top: 0;
@@ -2251,10 +2254,9 @@ html[data-nav-dir="prev"]::view-transition-new(root){ animation: nfgInLeft 190ms
   background: var(--bar-bg);
   backdrop-filter: saturate(140%) blur(14px);
   -webkit-backdrop-filter: saturate(140%) blur(14px);
-  box-shadow: inset 0 -1px 0 var(--bar-edge);
   transition: box-shadow .2s ease;
 }
-.nfg-topbar.is-scrolled{ box-shadow: inset 0 -1px 0 var(--bar-edge), 0 8px 22px rgba(0,0,0,.2); }
+.nfg-topbar.is-scrolled{ box-shadow: inset 0 -1px 0 var(--bar-edge); }
 
 .nfg-topbar-inner{
   display: flex;
@@ -2275,23 +2277,16 @@ html[data-nav-dir="prev"]::view-transition-new(root){ animation: nfgInLeft 190ms
 .nfg-brand:hover{ color: var(--bar-fg); }
 
 .nfg-brand-logo{
+  display: grid;
+  place-items: center;
   width: 30px;
   height: 30px;
   border-radius: 9px;
-  object-fit: contain;
-  box-shadow: 0 0 0 1px rgba(214,184,90,.45), 0 2px 8px rgba(0,0,0,.3);
+  background: var(--bar-gold);
+  color: var(--on-gold);
 }
-
-@media (min-width: 576px){
-  .nfg-brand-logo{ width: 32px; height: 32px; }
-}
-
-.nfg-brand-word{
-  font-weight: 800;
-  font-size: 1rem;
-  letter-spacing: .22em;
-  margin-right: -.22em; /* the tracking after the last letter */
-}
+.nfg-brand-logo .nfg-icon{ width: 19px; height: 19px; }
+.nfg-brand-word{ font-weight: 850; font-size: 1.15rem; letter-spacing: -.02em; }
 
 .nfg-topnav{
   display: none;
@@ -2355,7 +2350,6 @@ html[data-nav-dir="prev"]::view-transition-new(root){ animation: nfgInLeft 190ms
 @media (max-width: 359.98px){
   .nfg-topbar-inner{ gap: .5rem; }
   .nfg-brand{ gap: .45rem; }
-  .nfg-brand-word{ letter-spacing: .14em; margin-right: -.14em; }
 }
 
 @media (min-width: 992px){
@@ -2372,9 +2366,9 @@ html[data-nav-dir="prev"]::view-transition-new(root){ animation: nfgInLeft 190ms
   height: 38px;
   border: 0;
   border-radius: 50%;
-  background: var(--bar-chip);
-  color: rgba(255,255,255,.9);
-  font-size: 1.1rem;
+  background: transparent;
+  color: var(--bar-fg);
+  font-size: 1.15rem;
   text-decoration: none;
   transition: background-color .15s ease;
 }
@@ -2388,14 +2382,13 @@ html[data-nav-dir="prev"]::view-transition-new(root){ animation: nfgInLeft 190ms
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: linear-gradient(180deg, var(--gold-a), var(--gold-b));
+  background: var(--bar-gold);
   color: var(--on-gold);
   font-size: .9rem;
   font-weight: 850;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0 0 2px rgba(255,255,255,.06);
 }
 .nfg-iconbtn.is-avatar.is-active .nfg-avatar,
-.nfg-iconbtn.is-avatar:hover .nfg-avatar{ box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0 0 2px var(--bar-fg); }
+.nfg-iconbtn.is-avatar:hover .nfg-avatar{ box-shadow: 0 0 0 2px var(--bar-fg); }
 .nfg-iconbtn.is-dark{ background: transparent; color: var(--app-text); }
 .nfg-iconbtn.is-dark:hover{ color: var(--app-text); background: var(--app-surface-inset); }
 
@@ -3492,6 +3485,11 @@ a.nfg-mchip.is-primary:hover{ color: var(--on-color); }
 .nfg-today > *{ min-width: 0; }
 
 .nfg-today .nfg-env-switch{ max-width: none; }
+.nfg-today-set{ display: grid; gap: .45rem; }
+.nfg-today-set .nfg-env-switch{ padding: 3px; gap: 2px; }
+.nfg-today-set .nfg-env-option{ min-height: 40px; font-size: .92rem; }
+.nfg-today.is-loading .nfg-rail,
+.nfg-today.is-loading .nfg-session-form{ opacity: .55; transition: opacity .15s ease .12s; }
 
 .nfg-today-label{
   font-size: 1rem;
@@ -3586,6 +3584,8 @@ a.nfg-mchip.is-primary:hover{ color: var(--on-color); }
 .nfg-mixchip input:focus-visible + span{ outline: 3px solid var(--app-accent); outline-offset: 2px; }
 .nfg-mixchip input:disabled + span{ opacity: .4; cursor: default; }
 
+.nfg-mixpreview{ margin: .8rem 0 0; font-size: .84rem; line-height: 1.4; color: var(--app-text-muted); }
+.nfg-mixpreview b{ display: block; color: var(--app-text); font-size: .92rem; }
 .nfg-session-go{ width: 100%; margin-top: .9rem; }
 .nfg-session-go:disabled{
   background: var(--app-surface-inset);
@@ -3881,7 +3881,7 @@ a.nfg-mchip.is-primary:hover{ color: var(--on-color); }
 }
 .nfg-pick small{ font-weight: 600; color: var(--app-text-soft); }
 .nfg-pick.is-on{ background: var(--group-color); border-color: var(--group-color); color: var(--on-color); }
-.nfg-pick.is-on small{ color: rgba(255,255,255,.75); }
+.nfg-pick.is-on small{ color: inherit; }
 .nfg-pick.is-empty{ opacity: .5; }
 @media (max-width: 420px){
   .nfg-seg.is-env .nfg-seg-opt{ padding: 0 .5rem; font-size: .72rem; }
@@ -3917,10 +3917,9 @@ h2.nfg-results-head{ font-size: 1rem; font-weight: 800; margin: 0 0 .7rem; }
 
 .nfg-pill.is-solid{
   border-color: transparent;
-  background: linear-gradient(180deg, var(--gold-a), var(--gold-b));
+  background: var(--bar-gold);
   color: var(--on-gold);
   font-weight: 800;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.35);
 }
 
 .nfg-pill.is-solid:hover,
@@ -4734,6 +4733,7 @@ body:has(.offcanvas.showing) .mobile-swipe-rail{ z-index: 1030; }
 /* Today card on Recipes, and the invite */
 .nfg-macro-card{
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: .6rem;
   padding: .9rem 1rem 1rem;
   border-radius: var(--radius-lg);
@@ -4782,6 +4782,20 @@ body:has(.offcanvas.showing) .mobile-swipe-rail{ z-index: 1030; }
 .nfg-ring-center{ position: absolute; top: 0; left: 0; right: 0; display: grid; place-content: center; justify-items: center; line-height: 1.05; pointer-events: none; }
 .nfg-ring:not(.is-big) .nfg-ring-center{ height: 76px; display: flex; align-items: baseline; justify-content: center; padding-top: 30px; }
 .nfg-ring.is-big .nfg-ring-center{ height: 108px; }
+/* The Today card on phones: four rings on one row that fits, two rows on the smallest. */
+@media (max-width: 430px){
+  .nfg-macro-card-rings{ gap: .5rem; }
+  .nfg-macro-card .nfg-ring.is-big svg{ width: 102px; height: 102px; }
+  .nfg-macro-card .nfg-ring.is-big .nfg-ring-center{ height: 102px; }
+  .nfg-macro-card .nfg-ring:not(.is-big) svg{ width: 66px; height: 66px; }
+  .nfg-macro-card .nfg-ring:not(.is-big) .nfg-ring-center{ height: 66px; padding-top: 25px; }
+  .nfg-macro-card .nfg-ring:not(.is-big) .nfg-ring-center b{ font-size: .82rem; }
+  .nfg-macro-card .nfg-ring:not(.is-big) .nfg-ring-center small{ font-size: .62rem; }
+}
+@media (max-width: 379px){
+  .nfg-macro-card-rings{ flex-wrap: wrap; justify-content: center; }
+  .nfg-macro-card-small{ width: 100%; justify-content: space-around; }
+}
 .nfg-ring-center b{ font-size: .95rem; font-weight: 850; color: var(--app-text); }
 .nfg-ring-center small{ font-size: .7rem; font-weight: 700; color: var(--app-text-soft); }
 .nfg-ring.is-big .nfg-ring-center b{ font-size: 1.45rem; letter-spacing: -.02em; }
@@ -5341,6 +5355,9 @@ body:has(.offcanvas.showing) .mobile-swipe-rail{ z-index: 1030; }
 .nfg-train-head{ display: flex; align-items: flex-start; justify-content: space-between; gap: .8rem; }
 .nfg-train-id{ min-width: 0; }
 .nfg-train-id .nfg-page-title{ margin: 0; }
+/* The title opens the page the workout came from; the sets stay put. */
+.nfg-train-id .nfg-page-title a{ color: inherit; text-decoration: none; }
+.nfg-train-id .nfg-page-title .nfg-icon{ width: .62em; height: .62em; margin-left: .18em; vertical-align: .04em; color: var(--app-text-soft); }
 .nfg-train-id .app-page-kicker [data-elapsed]{ display: inline-flex; align-items: center; gap: .25rem; }
 .nfg-train-id .app-page-kicker .nfg-icon{ width: .95em; height: .95em; }
 .nfg-train-finish-top{ flex: none; }
@@ -5807,3 +5824,84 @@ body.nfg-offline button{ font-family: inherit; cursor: pointer; }
   .nfg-speed td[data-label]::before{ content: attr(data-label); display: block; font-size: .68rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--app-text-muted); }
 }
 .nfg-speed-err{ margin-left: .3rem; padding: .05rem .4rem; border-radius: 999px; background: var(--app-danger-soft); font-size: .7rem; font-weight: 800; }
+
+/* =====================================================================
+   The new look, dark theme first (Nate, 2026-12-23: dark approved, light still being
+   designed). Flat neutral surfaces, one gold, colour only where it says which muscle.
+   When light is approved: its colours go in :root and these rules lose their prefix.
+   The drawings are backgrounds set here, so light doesn't download them.
+   ===================================================================== */
+.nfg-split-fig, .nfg-group-fig{ display: none; }
+
+[data-theme="dark"] .nfg-program-card,
+[data-theme="dark"] .nfg-program-card[style*="--accent"],
+[data-theme="dark"] .nfg-prog-next,
+[data-theme="dark"] .nfg-prog-card,
+[data-theme="dark"] .nfg-macro-invite,
+[data-theme="dark"] .nfg-acct-card,
+[data-theme="dark"] .nfg-acct-plan{ background: var(--app-surface-strong); border: 1px solid var(--app-border); }
+[data-theme="dark"] .nfg-act.is-primary{ box-shadow: none; }
+
+/* Sessions: the muscles they train instead of a block of colour. */
+[data-theme="dark"] .nfg-split-card{
+  width: 158px;
+  height: 196px;
+  padding: .85rem .9rem .8rem;
+  border: 1px solid var(--app-border);
+  background: var(--app-surface-inset);
+  color: var(--app-text);
+  box-shadow: none;
+}
+[data-theme="dark"] .nfg-split-card::after,
+[data-theme="dark"] .nfg-split-covers,
+[data-theme="dark"] .nfg-split-focus{ display: none; }
+[data-theme="dark"] .nfg-split-card:hover{ color: var(--app-text); border-color: var(--app-border-strong); }
+[data-theme="dark"] .nfg-split-name{ font-size: 1.2rem; letter-spacing: -.02em; }
+[data-theme="dark"] .nfg-split-fig,
+[data-theme="dark"] .nfg-group-fig{ display: block; position: absolute; background: var(--fig) center / contain no-repeat; filter: brightness(1.28); }
+[data-theme="dark"] .nfg-split-fig{ left: calc(50% - 58px); bottom: 38px; width: 116px; height: 116px; }
+[data-theme="dark"] .nfg-split-count{ align-self: stretch; padding: 0; border-radius: 0; background: none; font-size: .76rem; font-weight: 650; color: var(--app-text-muted); }
+
+/* Muscle groups on Exercises: same idea, smaller. */
+[data-theme="dark"] .nfg-group-card{
+  justify-content: flex-start;
+  gap: .1rem;
+  min-height: 104px;
+  border: 1px solid var(--app-border);
+  background: var(--app-surface-strong);
+  color: var(--app-text);
+}
+[data-theme="dark"] .nfg-group-card::after,
+[data-theme="dark"] .nfg-group-blurb{ display: none; }
+[data-theme="dark"] .nfg-group-count{ color: var(--app-text-muted); opacity: 1; }
+[data-theme="dark"] .nfg-group-fig{ right: -14px; bottom: -6px; width: 94px; height: 94px; }
+
+/* Mixer: a dot says which muscle, white says picked. */
+[data-theme="dark"] .nfg-mixchip span{ gap: .45rem; height: 40px; padding: 0 .85rem; border: 1px solid var(--app-border-strong); background: transparent; color: var(--app-text); font-weight: 700; }
+[data-theme="dark"] .nfg-mixchip span::before,
+[data-theme="dark"] .nfg-mixchip input:checked + span::before{ content: ""; flex: none; width: 9px; height: 9px; margin: 0; border-radius: 50%; background: color-mix(in srgb, var(--group-color) 80%, #fff); }
+[data-theme="dark"] .nfg-mixchip input:checked + span{ background: var(--solid-bg); border-color: var(--solid-bg); color: var(--solid-fg); }
+[data-theme="dark"] .nfg-mixchip input:checked + span::before{ background: var(--group-color); }
+[data-theme="dark"] .nfg-bodypick{ background: #17181a; border: 1px solid var(--app-border); }
+[data-theme="dark"] .nfg-focus.is-active{ background: var(--solid-bg); border-color: var(--solid-bg); color: var(--solid-fg); }
+
+/* Recipes: a tint of the meal's colour. */
+[data-theme="dark"] .nfg-rcard-tile,
+[data-theme="dark"] .nfg-recipe-hero{ background: color-mix(in srgb, var(--meal) 20%, var(--app-surface-strong)); color: var(--app-text); }
+[data-theme="dark"] .nfg-rcard-meal,
+[data-theme="dark"] .nfg-recipe-kicker{ color: color-mix(in srgb, var(--meal) 55%, #fff); opacity: 1; }
+[data-theme="dark"] .nfg-rcard-kcal{ background: rgba(0,0,0,.3); }
+
+/* Small text that was hard to read on dark. */
+[data-theme="dark"] .nfg-srow-n{ color: color-mix(in srgb, var(--split-color, var(--app-text)) 60%, #fff); }
+[data-theme="dark"] .nfg-eq-label{ color: color-mix(in srgb, var(--tile-accent) 50%, #fff); }
+[data-theme="dark"] .nfg-bodypick-fig figcaption{ color: rgba(255,255,255,.66); }
+[data-theme="dark"] .nfg-menu{ background: #232527; }
+
+/* The narrowest phones (320 px). */
+@media (max-width: 359.98px){
+  .nfg-today-set .nfg-env-option{ font-size: .8rem; }
+  .nfg-rcard-meal{ font-size: .6rem; letter-spacing: 0; }
+  .nfg-rcard-kcal{ right: .4rem; padding: .1rem .4rem; font-size: .64rem; }
+  [data-theme="dark"] .nfg-group-fig{ right: -20px; width: 76px; height: 76px; }
+}

@@ -15,10 +15,20 @@ const ICONS: Record<string, IconName> = {
   exercises: 'grid-fill',
   programs: 'calendar-week-fill',
   food: 'egg-fried',
-  history: 'clock-history',
 };
+const BAR = 64;
+const RESUME = 50;
+const GAP = 8;
 
-/** Five places, and the workout in progress on top of them so it's one tap from anywhere. */
+/** How much a tab screen leaves free at its end so nothing hides behind the floating bar
+    (on top of the phone's own edge, which every page leaves already). */
+export function useTabBarSpace(): number {
+  const { workout } = useWorkout();
+  return BAR + GAP + (workout ? RESUME + GAP : 0);
+}
+
+/** Four places on a floating bar like the website's, and the workout in progress above
+    them so it's one tap from anywhere. */
 export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const s = useStyles(make);
   const { c } = useTheme();
@@ -26,13 +36,13 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
   const router = useRouter();
   const { workout } = useWorkout();
   return (
-    <View style={[s.wrap, { paddingBottom: Math.max(edge.bottom, 10) }]}>
+    <View pointerEvents="box-none" style={[s.wrap, { bottom: Math.max(edge.bottom, 12) }]}>
       {workout ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Resume ${workout.title}`}
           onPress={() => router.push('/train')}
-          style={s.resume}
+          style={[s.float, s.resume]}
         >
           <Icon name="stopwatch" size={18} color={c.onGold} />
           <T kind="strong" color={c.onGold} numberOfLines={1} style={{ flex: 1 }}>
@@ -44,7 +54,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
           <Icon name="chevron-right" size={14} color={c.onGold} />
         </Pressable>
       ) : null}
-      <View style={s.bar} accessibilityRole="tablist">
+      <View style={[s.float, s.bar]} accessibilityRole="tablist">
         {state.routes.map((route, i) => {
           const on = state.index === i;
           const press = () => {
@@ -78,27 +88,31 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
 }
 
 const make = (c: Colors) => ({
-  wrap: {
-    backgroundColor: c.surface,
-    borderTopWidth: 1,
-    borderTopColor: c.border,
+  wrap: { position: 'absolute', left: 12, right: 12, gap: GAP } as ViewStyle,
+  float: {
+    borderRadius: radius.lg + 2,
+    boxShadow: '0 6px 20px rgba(0,0,0,.22)',
   } as ViewStyle,
   resume: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    minHeight: 48,
-    marginHorizontal: 12,
-    marginTop: 10,
-    paddingHorizontal: 14,
-    borderRadius: radius.md,
+    height: RESUME,
+    paddingHorizontal: 16,
     backgroundColor: c.gold,
   } as ViewStyle,
-  bar: { flexDirection: 'row', paddingTop: 8 } as ViewStyle,
-  tab: { flex: 1, alignItems: 'center', gap: 3, minHeight: 50 } as ViewStyle,
+  bar: {
+    flexDirection: 'row',
+    height: BAR,
+    paddingHorizontal: 6,
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.surface,
+  } as ViewStyle,
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 } as ViewStyle,
   pill: {
     width: 56,
-    height: 30,
+    height: 28,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',

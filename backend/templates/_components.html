@@ -12,11 +12,11 @@
 {% endmacro %}
 
 {# Where-are-you-training switch. `extra` keeps other query params (e.g. selected groups). #}
-{% macro env_switch(current, environments, endpoint, extra={}) %}
-  <div class="nfg-env-switch" role="group" aria-label="Where are you training?">
-    {% for key, env in environments.items() %}
+{% macro env_switch(current, options, endpoint, param="env", label="Where are you training?") %}
+  <div class="nfg-env-switch" role="group" aria-label="{{ label }}">
+    {% for key, env in options.items() %}
       <a class="nfg-env-option{% if key == current %} is-active{% endif %}"
-         href="{{ url_for(endpoint, env=key, **extra) }}"
+         href="{{ url_for(endpoint, **{param: key}) }}"
          {% if key == current %}aria-current="true"{% endif %}>{{ env.label }}</a>
     {% endfor %}
   </div>
@@ -26,6 +26,7 @@
 {% macro group_card(group, href) %}
   <a class="nfg-group-card{% if not group.count %} is-empty{% endif %}" href="{{ href }}"
      style="--group-color: {{ group.color }};">
+    {% if group.key not in ('cardio', 'mobility') %}<span class="nfg-group-fig" style="--fig: url({{ url_for('static', filename='img/body/g-' ~ group.key ~ '.svg') }});"></span>{% endif %}
     <span class="nfg-group-label">{{ group.label }}</span>
     {% if group.blurb %}<span class="nfg-group-blurb">{{ group.blurb }}</span>{% endif %}
     <span class="nfg-group-count">

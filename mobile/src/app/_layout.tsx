@@ -165,6 +165,7 @@ function Screens() {
           <Stack.Screen name="session/[key]" />
           <Stack.Screen name="exercise/[slug]" />
           <Stack.Screen name="train" options={{ headerShown: false }} />
+          <Stack.Screen name="history" options={{ title: 'History' }} />
           <Stack.Screen name="workout/[id]" options={{ title: 'Workout' }} />
           <Stack.Screen name="program/[slug]/index" />
           <Stack.Screen name="program/[slug]/day" />

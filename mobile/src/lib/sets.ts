@@ -1,5 +1,5 @@
 /* What a set asks for, and the numbers it logs when you just tick it. */
-import type { Field, Kind, Numbers, Row, WorkoutItem } from './types.ts';
+import type { Field, Kind, Numbers, Row, Source, WorkoutItem } from './types.ts';
 
 export const FIELDS: Record<Kind, Field[]> = {
   weight_reps: ['weight', 'reps'],
@@ -20,8 +20,8 @@ const logged = (row: Row, field: Field) => {
   return value === null || value === undefined ? '' : String(value);
 };
 
-/** The gray number in each box: this workout's last weight first, then what the server
-    suggests (last time's numbers, or the middle of the range). */
+/** What a tick logs for an empty box: this workout's last weight first, then what the
+    server suggests (last time's weight, the middle of the range). */
 export function hints(item: WorkoutItem, index: number, typed: Typed): Numbers {
   const out = { ...item.rows[index].suggested };
   for (let i = index - 1; i >= 0; i--) {
@@ -30,6 +30,25 @@ export function hints(item: WorkoutItem, index: number, typed: Typed): Numbers {
     if (weight) return { ...out, weight };
   }
   return out;
+}
+
+/** The gray text in an empty box: the weight a tick would log, and the range to aim for. */
+export function placeholder(item: WorkoutItem, index: number, field: Field, typed: Typed): string {
+  if (field === 'weight') return hints(item, index, typed).weight || '–';
+  const row = item.rows[index];
+  return row.hint || row.suggested[field] || '–';
+}
+
+/** The screen a workout came from, to go back to it from its title. */
+export function sourcePath(source: Source): string | null {
+  const [kind, id] = (source.key ?? '').split(':');
+  if (kind === 'session' && id) return `/session/${id}`;
+  if (kind === 'exercise' && id) return `/exercise/${id}`;
+  if (kind === 'program' && source.hub && source.week && source.day) {
+    const at = `week=${source.week}&day=${source.day}`;
+    return `/program/${source.hub}/day?${at}&level=${source.level ?? ''}&env=${source.env ?? ''}`;
+  }
+  return null;
 }
 
 export function shown(item: WorkoutItem, index: number, field: Field, typed: Typed): string {

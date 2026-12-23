@@ -68,7 +68,10 @@
 
   {# Build today's session: where you train, then a session type or your own muscle mix. #}
   <section class="nfg-today" aria-label="Build a session">
-    {{ ui.env_switch(env, environments, "home") }}
+    <div class="nfg-today-set">
+      {{ ui.env_switch(env, environments, "home") }}
+      {{ ui.env_switch(level, levels, "home", param="level", label="Your level") }}
+    </div>
 
     {% if splits %}
       <div>
@@ -76,6 +79,7 @@
         {% call ui.rail() %}
           {% for sp in splits %}
             <a class="nfg-split-card" href="{{ sp.href }}" style="--split-color: {{ sp.color }};">
+              <span class="nfg-split-fig" style="--fig: url({{ url_for('static', filename='img/body/' ~ sp.key ~ '.svg', v=asset_v) }});"></span>
               <span class="nfg-split-name">{{ sp.label }}</span>
               <span class="nfg-split-covers">{{ sp.covers }}</span>
               {% if sp.focus %}<span class="nfg-split-focus">Focus: {{ sp.focus | join(' · ') }}</span>{% endif %}
@@ -87,19 +91,20 @@
     {% endif %}
 
     {% if mix_chips %}
-      <form class="nfg-session-form" action="{{ url_for('workouts_mix') }}" method="get" data-mix-max="{{ mix_max }}">
+      <form class="nfg-session-form" action="{{ url_for('workouts_mix') }}" method="get" data-mix-max="{{ mix_max }}"
+            data-preview="{{ url_for('workouts_mix_preview', level=level, env=env) }}">
         <h2 class="nfg-today-label">Or mix muscles</h2>
         <div class="nfg-session-chips">
           {% for c in mix_chips %}
             <label class="nfg-mixchip" style="--group-color: {{ c.color }};">
-              <input type="checkbox" name="g" value="{{ c.key }}">
+              <input type="checkbox" name="g" value="{{ c.key }}"{% if not c.available %} disabled data-none{% endif %}>
               <span>{{ c.label }}</span>
             </label>
           {% endfor %}
         </div>
+        <p class="nfg-mixpreview" data-mix-preview aria-live="polite" hidden></p>
         <button class="nfg-btn nfg-session-go" type="submit">Build a workout</button>
       </form>
-      <script type="application/json" id="sessionIndex">{{ session_index | tojson }}</script>
     {% endif %}
   </section>
 
@@ -138,31 +143,84 @@
 
 {% block overlays %}
 <script>
-  /* Live count on the mix button. Without JS the form still submits normally. */
+  /* Build a session, live: changing where you train or your level redraws the card in place
+     (picked muscles stay picked), and the Mixer shows the workout it would build as you tap.
+     Without JS the switches are links and the form still submits. */
   (function () {
-    var form = document.querySelector('.nfg-session-form');
-    var data = document.getElementById('sessionIndex');
-    if (!form || !data) return;
-    var index = JSON.parse(data.textContent || '[]');
-    var max = parseInt(form.dataset.mixMax || '6', 10);
-    var button = form.querySelector('.nfg-session-go');
-    var boxes = Array.prototype.slice.call(form.querySelectorAll('input[name="g"]'));
-    function update() {
-      var picked = boxes.filter(function (b) { return b.checked; }).map(function (b) { return b.value; });
-      boxes.forEach(function (b) { b.disabled = !b.checked && picked.length >= max; });
-      if (!picked.length) {
-        button.textContent = 'Pick one or more muscles';
-        button.disabled = true;
-        return;
-      }
-      var n = index.filter(function (groups) {
-        return groups.some(function (g) { return picked.indexOf(g) !== -1; });
-      }).length;
-      button.disabled = n === 0;
-      button.textContent = n ? 'Build a workout' : 'Nothing here for these yet';
+    var card = document.querySelector('.nfg-today');
+    if (!card || !window.fetch) return;
+    var asked = 0;
+
+    function picked(form) {
+      return Array.prototype.filter.call(form.querySelectorAll('input[name="g"]'), function (b) { return b.checked; })
+        .map(function (b) { return b.value; });
     }
-    form.addEventListener('change', update);
-    update();
+    function preview() {
+      var form = card.querySelector('.nfg-session-form');
+      if (!form) return;
+      var line = form.querySelector('[data-mix-preview]');
+      var button = form.querySelector('.nfg-session-go');
+      var max = parseInt(form.dataset.mixMax || '6', 10);
+      var keys = picked(form), n = ++asked;
+      form.querySelectorAll('input[name="g"]').forEach(function (b) {
+        b.disabled = b.hasAttribute('data-none') || (!b.checked && keys.length >= max);
+      });
+      button.disabled = !keys.length;
+      button.textContent = keys.length ? 'Build a workout' : 'Pick one or more muscles';
+      if (!keys.length) { line.hidden = true; return; }
+      var url = form.dataset.preview + keys.map(function (k) { return '&g=' + encodeURIComponent(k); }).join('');
+      fetch(url, { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (w) {
+        if (!w || n !== asked) return;
+        button.disabled = !w.count;
+        line.textContent = '';
+        if (w.count) {
+          var b = document.createElement('b');
+          b.textContent = w.count + (w.count === 1 ? ' exercise' : ' exercises') + ' · ' + w.minutes + ' min';
+          line.appendChild(b);
+          line.appendChild(document.createTextNode(w.names.join(', ')));
+        } else line.textContent = 'Nothing here for these at this level yet.';
+        line.hidden = false;
+      }).catch(function () { if (n === asked) line.hidden = true; });
+    }
+
+    /* Pages fetched ahead were made for the old setting: drop them. */
+    function refetchAhead() {
+      document.querySelectorAll('script[type="speculationrules"]').forEach(function (old) {
+        var s = document.createElement('script');
+        s.type = old.type; s.nonce = old.nonce; s.textContent = old.textContent;
+        var at = old.parentNode, next = old.nextSibling;
+        old.remove();
+        setTimeout(function () { at.insertBefore(s, next); }, 50);
+      });
+    }
+    card.addEventListener('click', function (e) {
+      var a = e.target.closest('.nfg-env-option');
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+      e.preventDefault();
+      if (a.classList.contains('is-active') || card.classList.contains('is-loading')) return;
+      a.parentNode.querySelectorAll('.nfg-env-option').forEach(function (o) { o.classList.toggle('is-active', o === a); });
+      card.classList.add('is-loading');
+      fetch(a.href, { credentials: 'same-origin' }).then(function (r) {
+        if (!r.ok) throw new Error(r.status);
+        return r.text();
+      }).then(function (html) {
+        var fresh = new DOMParser().parseFromString(html, 'text/html').querySelector('.nfg-today');
+        if (!fresh) throw new Error('no card');
+        var form = card.querySelector('.nfg-session-form');
+        var keys = form ? picked(form) : [];
+        var rail = card.querySelector('.nfg-rail'), left = rail ? rail.scrollLeft : 0;
+        card.replaceChildren.apply(card, Array.prototype.slice.call(fresh.childNodes));
+        card.querySelectorAll('input[name="g"]').forEach(function (b) { b.checked = !b.disabled && keys.indexOf(b.value) !== -1; });
+        rail = card.querySelector('.nfg-rail');
+        if (rail) rail.scrollLeft = left;
+        card.classList.remove('is-loading');
+        refetchAhead();
+        preview();
+      }).catch(function () { location.href = a.href; });
+    });
+    card.addEventListener('change', preview);
+    window.addEventListener('pageshow', preview);  /* Back brings the ticks back too */
+    preview();
   })();
 </script>
 {% endblock %}
