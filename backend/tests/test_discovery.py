@@ -138,6 +138,24 @@ def test_mixer_tiers_put_exercises_hitting_every_group_first(nfg_app, library):
     assert "Cable Row" not in names and "Hidden Press" not in names
 
 
+def test_home_mixer_preview_follows_level_and_setting(client, library):
+    def look(**args):
+        return client.get("/workouts/mix/preview", query_string=args).get_json()
+
+    gym = look(g=["chest", "triceps"], level="intermediate", env="gym")
+    assert gym["count"] == len(gym["names"]) and gym["minutes"] > 0
+    assert "Bar Press" in gym["names"] and "Hidden Press" not in gym["names"]
+    assert "Bar Press" not in look(g="chest", level="intermediate", env="home")["names"]
+    easier = look(g=["chest", "triceps"], level="beginner", env="gym")
+    assert easier["minutes"] < gym["minutes"]
+    assert look(level="beginner", env="gym") == {"count": 0, "minutes": 0, "names": []}
+    # Looking doesn't change the saved setting; the switches on Home do.
+    resp = client.get("/workouts/mix/preview?g=chest&level=advanced&env=home")
+    assert not [c for c in resp.headers.getlist("Set-Cookie") if c.startswith("nfg_")]
+    html = client.get("/?level=advanced").get_data(as_text=True)
+    assert "level=advanced&amp;env=gym" in html and 'href="/?level=beginner"' in html
+
+
 def test_mixer_page_filters_by_environment(client, library):
     html = client.get("/workouts/mix?g=chest&env=home").get_data(as_text=True)
     assert "BW Press" in html and "Bar Press" not in html

@@ -1,6 +1,7 @@
 """Session builder: counts by level, secondary lifts, Add options, variety, Mixer tiers."""
 
 import content_sync as cs
+import popularity
 import pytest
 import session_builder as sb
 import taxonomy as tx
@@ -100,3 +101,35 @@ def test_mixer_single_group_has_no_tier_labels(library):
     built = sb.build_mix(_pool(library, "gym"), ["glutes"], "beginner")
     assert len(built["tiers"]) == 1 and built["tiers"][0]["label"] == ""
     assert all(d["level"] != "Advanced" for d in built["tiers"][0]["items"])
+
+
+def _mix(library, groups, level, env="gym"):
+    built = sb.build_mix(_pool(library, env), groups, level, popularity.RANK)
+    return [d for t in built["tiers"] for d in t["items"]]
+
+
+@pytest.mark.parametrize("groups", [["chest"], ["back"], ["biceps"], ["quads", "glutes"], ["core"]])
+def test_mixer_changes_with_the_level(library, groups):
+    """Changing the difficulty always changes the workout: the exercises or the sets."""
+    seen = {lv: [(d["slug"], d["scheme"]) for d in _mix(library, groups, lv)] for lv in sb.LEVELS}
+    assert seen["beginner"] != seen["intermediate"] != seen["advanced"]
+    # Advanced moves are for Advanced.
+    assert all(d["level"] != "Advanced" for d in _mix(library, groups, "beginner"))
+    assert all(d["level"] != "Advanced" for d in _mix(library, groups, "intermediate"))
+
+
+def test_mixer_leads_with_the_lifts_people_know(library):
+    assert _mix(library, ["chest"], "beginner")[0]["slug"] == "dumbbell-bench-press"
+    assert _mix(library, ["chest"], "intermediate")[0]["slug"] == "barbell-bench-press"
+    assert _mix(library, ["back"], "beginner")[0]["slug"] == "lat-pulldown"
+    assert len(_mix(library, ["biceps"], "advanced")) > len(_mix(library, ["biceps"], "beginner"))
+
+
+@pytest.mark.parametrize("level", sb.LEVELS)
+def test_mixer_group_counts_match_what_it_builds(library, level):
+    pool = _pool(library, "home")
+    counts = sb.mix_counts(pool, level)
+    for g in ("chest", "back", "hamstrings", "cardio", "mobility"):
+        built = sb.build_mix(pool, [g], level)
+        assert bool(counts.get(g)) == bool(built["count"]), g
+        assert built["count"] <= counts.get(g, 0), g

@@ -401,10 +401,10 @@ TARGET_RANGE_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:[-–—]|to)\s*(\d+(?:[.,
 
 
 def suggested_value(target: str, kind: str) -> str:
-    """What a blank tick logs on an exercise with no last time: the middle of the suggested
-    range ('8–12' -> '10', '8–10' -> '9', '30–45 s' -> '40', '15–20 min' -> '18'), or the
-    number itself ('5' -> '5'). Empty when the target has no number ('AMRAP') or is in the
-    wrong unit for the exercise (a time on a reps exercise)."""
+    """What a blank tick logs: the middle of the suggested range ('8–12' -> '10', '8–10' ->
+    '9', '30–45 s' -> '40', '15–20 min' -> '18'), or the number itself ('5'). Empty
+    when the target has no number ('AMRAP') or is in the wrong unit for the exercise (a time
+    on a reps exercise)."""
     text = (target or "").replace(" each side", "").strip().lower()
     if kind in ("reps", "weight_reps") and is_timed(text):
         return ""
@@ -426,32 +426,45 @@ def suggested_value(target: str, kind: str) -> str:
     return str(int(mid))  # reps: the lower middle (8–11 -> 9), never more than suggested
 
 
+COUNT_WORDS = {"reps": "reps", "seconds": "sec", "minutes": "min"}
+
+
+def count_hint(target: str, kind: str) -> str:
+    """The gray text in an empty count box: the range to aim for, without its unit
+    ('8–10', '30–45'), or '' when the target has no usable number."""
+    if not suggested_value(target, kind):
+        return ""
+    m = TARGET_RANGE_RE.search(target)
+    return f"{m.group(1)}–{m.group(2)}" if m else TARGET_NUMBER_RE.search(target).group(0)
+
+
 def placeholders(item: dict, last: Optional[List[dict]], units: str) -> List[dict]:
-    """Per row: the greyed number in each field, which is also what a blank tick logs
-    (`fallback`): last time's numbers, else the middle of the suggested range."""
+    """Per row: what a blank tick logs, and `hint`, the gray text in the empty count box.
+
+    The box shows the range ('8–10') and a tick logs its middle (9). With no range to go by
+    (AMRAP, an exercise they added) it shows and logs last time's number. The weight is the
+    last one logged in this workout, else last time's; it's never guessed."""
     target = (item.get("reps") or "").replace(" each side", "")
     kind = item.get("kind") or "weight_reps"
+    count = COUNT_FIELD[kind]
     suggested = suggested_value(target, kind)
+    hint = count_hint(target, kind)
+    today = None
     out = []
-    for i, _ in enumerate(item.get("rows") or []):
-        prev = (last[i] if i < len(last) else last[-1]) if last else None
-        if prev and prev.get(COUNT_FIELD[kind]):
-            out.append(
-                {
-                    "weight": show_weight(prev.get("weight_kg"), units),
-                    "reps": str(prev.get("reps") or ""),
-                    "seconds": str(prev.get("seconds") or ""),
-                    "minutes": show_number(prev.get("minutes")),
-                    "from_history": True,
-                    "fallback": True,
-                }
-            )
-        else:
-            row = {"weight": "", "reps": "", "seconds": "", "minutes": "", "from_history": False}
-            row[COUNT_FIELD[kind]] = suggested
-            row["fallback"] = bool(suggested)
-            out.append(row)
-        out[-1]["target"] = target
+    for i, done in enumerate(item.get("rows") or []):
+        prev = (last[i] if i < len(last) else last[-1]) if last else {}
+        prev = prev if prev.get(count) else {}
+        row = {"weight": "", "reps": "", "seconds": "", "minutes": ""}
+        if kind in WEIGHTED_KINDS:
+            kg = today if today is not None else prev.get("weight_kg")
+            row["weight"] = show_weight(kg, units)
+        row[count] = suggested or show_number(prev.get(count))
+        row["hint"] = hint or row[count] or ("" if is_timed(target) else target)
+        row["hint"] = row["hint"] or COUNT_WORDS[count]
+        row["from_history"] = bool(prev)
+        out.append(row)
+        if done.get("done") and done.get("weight_kg") is not None:
+            today = done["weight_kg"]
     return out
 
 

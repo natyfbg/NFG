@@ -97,7 +97,7 @@
 
   {% if groups %}
     <section class="nfg-section nfg-session-block">
-      <h2 class="nfg-results-head">Your workout <span class="nfg-results-n">{{ workout_count }}</span>
+      <h2 class="nfg-results-head">Your workout <span class="nfg-results-n">{{ workout_count }}{% if workout_minutes %} · {{ workout_minutes }} min{% endif %}</span>
         {% if groups|length > 1 %}<span class="nfg-results-key"><span class="nfg-hit is-primary">Main target</span> <span class="nfg-hit">Also works</span></span>{% endif %}
       </h2>
       {% if tiers %}

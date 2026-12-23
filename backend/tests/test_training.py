@@ -140,12 +140,20 @@ def test_last_rows_and_placeholders():
 
     item = tr.make_item(BENCH, sets=3, reps="8–10")
     ph = tr.placeholders(item, last["barbell-bench-press"], "metric")
-    assert [p["reps"] for p in ph] == ["8", "7", "7"]  # the last set repeats
-    assert ph[0]["weight"] == "60" and ph[0]["from_history"] and ph[0]["target"] == "8–10"
+    # The box shows the range; a blank tick logs its middle, with last time's weight.
+    assert [(p["hint"], p["reps"], p["weight"]) for p in ph] == [("8–10", "9", "60")] * 3
+    assert ph[0]["from_history"]
     fresh = tr.placeholders(item, None, "metric")
-    # First time: a blank tick logs the middle of the suggested range.
-    assert fresh[0]["reps"] == "9" and fresh[0]["fallback"] and not fresh[0]["from_history"]
-    assert fresh[0]["weight"] == ""  # weight is never guessed
+    assert (fresh[0]["hint"], fresh[0]["reps"]) == ("8–10", "9")
+    assert fresh[0]["weight"] == "" and not fresh[0]["from_history"]  # weight is never guessed
+    # The weight just lifted is the one suggested for the sets still to do.
+    item["rows"][0] = {"done": True, "weight_kg": 65, "reps": 9}
+    now = tr.placeholders(item, last["barbell-bench-press"], "metric")
+    assert [p["weight"] for p in now] == ["60", "65", "65"]
+    # No range to go by: last time's own numbers.
+    amrap = tr.make_item(BENCH, sets=3, reps="AMRAP")
+    ph = tr.placeholders(amrap, last["barbell-bench-press"], "metric")
+    assert [(p["hint"], p["reps"]) for p in ph] == [("8", "8"), ("7", "7"), ("7", "7")]
     assert tr.last_time_text(item, last["barbell-bench-press"], "metric") == "60 kg × 8, 7"
     mixed = [
         {"done": True, "weight_kg": 60, "reps": 8},
@@ -391,6 +399,17 @@ def test_suggested_value_is_the_middle_of_the_range():
     for target, kind, want in cases:
         assert tr.suggested_value(target, kind) == want, (target, kind)
     hold = tr.placeholders({"kind": "seconds", "reps": "30–45 s", "rows": [{}]}, None, "metric")
-    assert hold[0]["seconds"] == "40" and hold[0]["reps"] == "" and hold[0]["fallback"]
+    assert (hold[0]["hint"], hold[0]["seconds"], hold[0]["reps"]) == ("30–45", "40", "")
     amrap = tr.placeholders({"kind": "reps", "reps": "AMRAP", "rows": [{}]}, None, "metric")
-    assert not amrap[0]["fallback"]  # nothing to fall back on: they type it
+    assert (amrap[0]["hint"], amrap[0]["reps"]) == ("AMRAP", "")  # nothing to log: they type it
+    hints = [
+        ("8-10", "weight_reps", "8–10"),
+        ("12 each side", "reps", "12"),
+        ("15–20 min", "minutes", "15–20"),
+        ("", "reps", "reps"),
+        ("30 s", "reps", "reps"),
+        ("", "seconds", "sec"),
+    ]
+    for target, kind, want in hints:
+        row = tr.placeholders({"kind": kind, "reps": target, "rows": [{}]}, None, "metric")[0]
+        assert row["hint"] == want, (target, kind)
