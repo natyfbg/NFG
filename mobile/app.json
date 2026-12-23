@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "Qiltsim",
+    "slug": "qiltsim",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "qiltsim",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#f6f5f1",
+    "ios": { "bundleIdentifier": "com.qiltsim.app", "supportsTablet": false },
+    "android": {
+      "package": "com.qiltsim.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#f7b718",
+        "foregroundImage": "./assets/adaptive-foreground.png",
+        "monochromeImage": "./assets/adaptive-monochrome.png"
+      }
+    },
+    "web": { "output": "single", "favicon": "./assets/favicon.png" },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#f7b718",
+          "image": "./assets/splash.png",
+          "imageWidth": 120
+        }
+      ]
+    ],
+    "experiments": { "typedRoutes": true, "reactCompiler": true }
+  }
+}

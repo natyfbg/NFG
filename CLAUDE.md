@@ -296,6 +296,11 @@ as committer, so GitHub shows them as Verified.
   never a cookie; the day is the phone's `date` (`nutrition.local_today(given)`, within a
   day of UTC). Blank numbers log the suggested ones; anything typed that isn't a number is
   400. App sign-ups: 5 an hour per network address (`via: "register"` on the token).
+  **Part 3** (sessions for the app): `GET /sessions`, `GET /sessions/<key>`, `POST
+  /sessions/<key>/swap`, `GET /library`, `POST /me/profile`. They call the same helpers as
+  the pages (`_home_splits`, `_build_session`, `_swap_in_session`), so a rule changed there
+  changes both. Exercises carry `works` (primary / secondary muscle keys): the app draws the
+  body itself, since a phone can't show our SVG pictures.
   **Google Play readiness:** `GET /api/v1` carries `links` (privacy, terms,
   delete_account, feedback, support) for the app; `POST /me/delete` (member: password,
   the website's throttle via `_password_problem`; guest: its data and token) and
@@ -409,6 +414,21 @@ as committer, so GitHub shows them as Verified.
   `/static/img/*` is cached for a day with stale-while-revalidate; versioned links keep
   the one-year immutable cache. Dead CSS was removed on 2026-11-16 (171 rules): check
   `templates/` + `static/js` for a class before deleting a rule.
+
+## The phone app (`mobile/`)
+
+Expo SDK 58 + TypeScript, one codebase for Android (first) and iPhone; how to run it and
+where things are: `mobile/README.md`. Rules that aren't obvious from the code:
+- Expo changes its APIs every release: read the SDK 58 docs (or the installed types) first.
+- Every colour comes from `src/lib/theme.ts`; the body drawings and icons are written by
+  `mobile/scripts/make_art.py` from the website's files, never edited by hand.
+- Ticked sets go through `src/lib/outbox.ts` (kept on the phone, sent in order, retried),
+  never straight to the API. Requests use `networkMode: 'always'`: a tap with no signal says
+  so at once instead of firing later on its own.
+- The server is the source of truth for workouts; the app only lays unsent ticks on top.
+- Endpoints ship before the app version that needs them; never remove or rename a field an
+  installed app reads (old versions stay on phones).
+- Render deploys only `backend/`, so changes in `mobile/` never touch the website.
 
 ## Decisions log
 
@@ -770,6 +790,15 @@ as committer, so GitHub shows them as Verified.
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-22 — **App API, part 3, and the app's first version** (Nate: "full autonomy ...
+  for phase 1"): Expo app in `mobile/` with welcome (guest first), Home, sessions with
+  swaps, exercises (search, muscle filter, how-to, your history), the workout logger with a
+  rest timer and offline ticks, summary, history, account (level, setting, units, theme,
+  sign out, delete). Four tabs: Home, Exercises, History, Account, with the workout in
+  progress as a bar above them. It wears the look proposed for the website (flat paper,
+  one gold, muscle colours only on the body), waiting for Nate's yes on the website itself.
+  Phase 2: programs, food log and recipes, starting a workout offline, a rest alert when
+  the phone is locked, then the Play Store build.
 - 2026-12-02 — **Responsiveness pass** (Nate: "general responsiveness ... deep assessment"):
   25 pages × 9 screen sizes, Lighthouse (phone profile) and CPU-throttled tap timings.
   Already good: Lighthouse 92–99, taps 16–104 ms on a 4× slower CPU, instant Back
