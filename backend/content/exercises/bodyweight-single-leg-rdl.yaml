@@ -1,0 +1,44 @@
+slug: bodyweight-single-leg-rdl
+name: Bodyweight Single-Leg RDL
+status: draft
+level: intermediate
+category: strength
+movement: hinge
+mechanics: compound
+laterality: unilateral
+muscles:
+  primary: [hamstrings, glutes]
+  secondary: [lower_back, abductors]
+equipment: []
+lists: [lower]
+summary: >-
+  Hinging forward on one leg while the other reaches back, with no weight. It trains
+  the hamstrings, glutes and balance.
+setup:
+  - Stand tall on one leg with that knee slightly bent.
+  - Let the other leg rest lightly behind you.
+  - Stand near a wall if you need it for balance.
+steps:
+  - Push your hips back and lean forward while the free leg reaches straight behind
+    you.
+  - Stop when your body is close to parallel to the floor, or when your back starts to
+    round.
+  - Drive through the standing heel to come back up. Finish one side, then switch.
+cues:
+  - Hips stay level, both pointing at the floor.
+  - Reach long through the back heel.
+  - Hold a loaded backpack to make it harder.
+mistakes:
+  - Opening the hip to the side.
+  - Rounding the back to reach lower.
+  - Rushing and losing balance.
+safety:
+  - Keep a wall or chair within reach until you're steady.
+breathing: Breathe in as you lower, out as you stand.
+regressions: [bodyweight-good-morning]
+progressions: [single-leg-romanian-deadlift]
+videos:
+  youtube: https://www.youtube.com/watch?v=DPFnfAUCvTA
+tags: [hinge, hamstrings, glutes, balance, bodyweight, home]
+notes: >-
+  The home version of the dumbbell single-leg RDL. Added for the 2026-12-22 sessions.

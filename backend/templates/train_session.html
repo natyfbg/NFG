@@ -37,9 +37,21 @@
   <p class="nfg-train-offline" data-offline-note hidden role="status">{{ ui.icon('wifi-off') }} <span data-offline-text></span></p>
   </div>
 
+  {% if workout.source and workout.source.warmup %}
+    <details class="nfg-warmup is-logger">
+      <summary>{{ ui.icon('stopwatch') }}<span class="nfg-warmup-head"><b>Warm-up</b> <span>{{ workout.source.warmup|map(attribute='name')|join(' · ') }}</span></span>{{ ui.icon('chevron-down') }}</summary>
+      <ul>
+        {% for w in workout.source.warmup %}<li><a href="{{ url_for('workout_detail', slug=w.slug) }}">{{ w.name }}</a><span>{{ w.reps }}</span></li>{% endfor %}
+      </ul>
+    </details>
+  {% endif %}
+
   <ol class="nfg-train-list">
     {% for it in items %}
       {% set complete = it.total and it.done >= it.total %}
+      {% if it.role == 'secondary' and loop.index0 and items[loop.index0 - 1].role != 'secondary' and workout.source and workout.source.kind == 'session' %}
+        <li class="nfg-train-optional">Secondary <span>Optional: keep going, or finish here</span></li>
+      {% endif %}
       <li class="nfg-tex{% if complete %} is-complete{% endif %}" id="ex-{{ it.key }}" style="--row: {{ it.color }};" data-ex data-rest-seconds="{{ it.rest_seconds or 0 }}">
         <details{% if loop.index0 == current %} open{% endif %}>
           <summary class="nfg-tex-head">
@@ -66,6 +78,7 @@
               <div class="nfg-tset-head" aria-hidden="true">
                 <span>Set</span>
                 {% if it.kind == 'weight_reps' %}<span>{{ unit }}</span><span>Reps</span>
+                {% elif it.kind == 'weight_seconds' %}<span>{{ unit }}</span><span>Seconds</span>
                 {% elif it.kind == 'reps' %}<span>Reps</span>
                 {% elif it.kind == 'seconds' %}<span>Seconds</span>
                 {% else %}<span>Minutes</span>{% endif %}
@@ -91,7 +104,8 @@
                     {{ field('reps', it, i, ph.reps or ph.target or 'reps', shown.reps, row.done, 'Reps') }}
                   {% elif it.kind == 'reps' %}
                     {{ field('reps', it, i, ph.reps or ph.target or 'reps', shown.reps, row.done, 'Reps') }}
-                  {% elif it.kind == 'seconds' %}
+                  {% elif it.kind in ('seconds', 'weight_seconds') %}
+                    {% if it.kind == 'weight_seconds' %}{{ field('weight', it, i, ph.weight, shown.weight, row.done, unit, 'decimal') }}{% endif %}
                     {{ field('seconds', it, i, ph.seconds or (ph.target|replace(' s', '')) or 'sec', shown.seconds, row.done, 'Seconds') }}
                   {% else %}
                     {{ field('minutes', it, i, ph.minutes or (ph.target|replace(' min', '')) or 'min', shown.minutes, row.done, 'Minutes', 'decimal') }}
@@ -353,7 +367,7 @@
     ex.classList.toggle("is-complete", total > 0 && done >= total);
     var n = ex.querySelector(".nfg-tex-n");
     if (n && total > 0) {
-      var idx = Array.prototype.indexOf.call(ex.parentNode.children, ex) + 1;
+      var idx = Array.prototype.indexOf.call(root.querySelectorAll("[data-ex]"), ex) + 1;
       n.innerHTML = done >= total ? '<span class="nfg-icon">' + root.querySelector(".nfg-tset-tick .nfg-icon").innerHTML + "</span>" : String(idx);
     }
     root.querySelector("[data-sets-done]").textContent = data.sets.done;

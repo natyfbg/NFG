@@ -32,6 +32,7 @@ import popularity
 import program_content
 import pwa
 import session_builder as sb
+import session_content
 import taxonomy as tx
 import training as tr
 import training_routes
@@ -905,6 +906,15 @@ def _migrate_guest_state_to_member(guest_viewer_id: str, member_key: str) -> Non
             upsert=True,
         )
     db.favorites.delete_many({"viewer_id": guest})
+
+    # Swapped exercises: the member's own picks win where both changed the same session.
+    for row in list(db.session_swaps.find({"viewer_id": guest})):
+        db.session_swaps.update_one(
+            {"viewer_id": member_key, "list": row.get("list")},
+            {"$setOnInsert": {"swaps": row.get("swaps"), "updated_at": row.get("updated_at")}},
+            upsert=True,
+        )
+    db.session_swaps.delete_many({"viewer_id": guest})
 
 
 # Failed logins are stored in Mongo (TTL-expired) so every Gunicorn worker and
@@ -3197,6 +3207,8 @@ def _ensure_indexes() -> None:
         db.program_favorites.create_index([("viewer_id", 1), ("program_slug", 1)], unique=True)
         db.program_favorites.create_index([("viewer_id", 1), ("created_at", -1)])
 
+        db.session_swaps.create_index([("viewer_id", 1), ("list", 1)], unique=True)
+
         db.program_day_progress.create_index(
             [("viewer_id", 1), ("track_slug", 1), ("week_number", 1), ("day_key", 1)],
             unique=True,
@@ -3584,12 +3596,6 @@ except curation.CurationError as e:
     app.logger.warning("Curated collections not loaded: %s", e)
     CURATED = {}
 
-ENV_NOTES = {
-    "home": "Showing bodyweight moves, household items and a pull-up bar.",
-    "hybrid": "Showing home moves plus dumbbells, a bench and bands.",
-    "gym": "Showing everything, including barbells, cables and machines.",
-}
-
 
 def _current_env() -> str:
     """Training setting from ?env=, else the remembered cookie, else the default (gym)."""
@@ -3847,7 +3853,6 @@ def workouts_mix():
     body = bodymap.body_groups()
     return render_template(
         "mix.html",
-        preset=None,
         mix_title=" + ".join(p["label"] for p in picked),
         train_key=_train_key("mix", ",".join(groups), level, env) if groups else "",
         train_fields=[("from", "mix"), ("level", level), ("env", env)] + [("g", k) for k in groups],
@@ -3908,12 +3913,40 @@ def _session_title(preset: dict, split: dict) -> str:
     return f"{split['label']} · {preset['label']}"
 
 
+def _saved_swaps(owner: str, list_key: str) -> Dict[str, str]:
+    """The viewer's own exercises in a session: {the list's exercise: their pick}."""
+    if not owner:
+        return {}
+    doc = db.session_swaps.find_one({"viewer_id": owner, "list": list_key}, {"swaps": 1})
+    swaps = (doc or {}).get("swaps")
+    return swaps if isinstance(swaps, dict) else {}
+
+
+def _build_session(
+    preset: dict, env: str, level: str, adds: List[str], *, with_options: bool = False
+) -> dict:
+    """A session as this viewer has it: Nate's list, their saved swaps, their add-ons. The
+    page, Start, Save and the app all come through here."""
+    return session_content.build(
+        preset,
+        level,
+        env,
+        _public_library(),
+        _library_for_env(env),
+        adds=adds,
+        swaps=_saved_swaps(
+            _progress_owner_key(), session_content.list_key(preset["key"], level, env)
+        ),
+        with_options=with_options,
+    )
+
+
 def _render_session(preset: dict, env: str, level: str):
     """A session page, e.g. /workouts/mix?p=pull-vertical&level=intermediate&add=traps."""
     split = next(s for s in tx.SESSION_SPLITS if s["key"] == preset["split"])
     adds = _session_adds(split["key"])
-    built = sb.build_session(_library_for_env(env), preset, level, adds)
-    for key in ("main", "secondary", "more"):
+    built = _build_session(preset, env, level, adds, with_options=True)
+    for key in ("warmup", "main", "secondary"):
         for item in built[key]:
             _with_metadata_fallbacks(item)
 
@@ -3942,65 +3975,123 @@ def _render_session(preset: dict, env: str, level: str):
                 "href": session_url(next_adds=nxt),
             }
         )
-    title = _session_title(preset, split)
+    fields = [("p", preset["key"]), ("level", level), ("env", env)] + [("add", a) for a in adds]
     return render_template(
-        "mix.html",
+        "session.html",
         # Not "session": that name is Flask's session object in every template.
         preset=preset,
-        session_title=title,
+        session_title=_session_title(preset, split),
+        plan=built,
+        purpose=session_content.purpose(preset, level),
         train_key=_train_key("session", preset["key"], level, env, ",".join(adds)),
-        train_fields=[("from", "session"), ("p", preset["key"]), ("level", level), ("env", env)]
-        + [("add", a) for a in adds],
+        train_fields=[("from", "session")] + fields,
+        swap_fields=fields,
         focus_options=focus_options if len(focus_options) > 1 else [],
         add_options=add_options,
-        added=[o for o in add_options if o["on"]],
         env=env,
         level=level,
         level_choices=LEVEL_CHOICES,
         level_urls={k: session_url(level=k) for k, _ in LEVEL_CHOICES},
-        env_note=ENV_NOTES.get(env, ""),
         environments=tx.ENVIRONMENTS,
+        show_env=not session_content.same_everywhere(preset["key"]),
         env_extra={"p": preset["key"], "add": adds},
-        muscle_groups=tx.MUSCLE_GROUPS,
-        main_results=built["main"],
-        secondary_results=built["secondary"],
-        more=built["more"],
-        workout_count=built["count"],
         saved_slugs=set(_favorite_slugs(_progress_owner_key(), "exercise")),
     )
 
 
-def _home_splits(env: str) -> List[dict]:
-    """One card per session split for Home (Push, Pull, Lower, Core, Stretching).
+def _swap_key(preset: dict, env: str, level: str) -> dict:
+    """The `session_swaps` record of the viewer's picks for one session, level and setting."""
+    return {
+        "viewer_id": _progress_owner_key(),
+        "list": session_content.list_key(preset["key"], level, env),
+    }
+
+
+def _swap_in_session(
+    preset: dict, env: str, level: str, adds: List[str], slot: str, wanted: str
+) -> bool:
+    """Save a swap (or, with the original exercise, undo it). False when it isn't one of
+    the choices the session offers. The website and the app's API both use it."""
+    built = _build_session(preset, env, level, adds, with_options=True)
+    pick = session_content.clean_pick(built, slot, wanted)
+    if pick is None:
+        return False
+    key = _swap_key(preset, env, level)
+    swaps = _saved_swaps(key["viewer_id"], key["list"])
+    swaps.pop(slot, None)
+    if pick:
+        swaps[slot] = pick
+    if swaps:
+        db.session_swaps.update_one(
+            key,
+            {"$set": {"swaps": swaps, "updated_at": datetime.datetime.utcnow()}},
+            upsert=True,
+        )
+    else:
+        db.session_swaps.delete_one(key)
+    return True
+
+
+@app.route("/workouts/session/swap", methods=["POST"])
+def session_swap():
+    """Swap an exercise in a session for good (`pick` = "<the list's exercise>|<new one>"),
+    or put the original ones back (`reset`). Saved per person, session, level and setting."""
+    preset = tx.SESSION_PRESETS.get(_norm_choice(request.form.get("p")))
+    if not preset or not _progress_owner_key():
+        abort(404)
+    level = _form_choice(request.form, "level", sb.LEVELS, _current_level())
+    env = _form_choice(request.form, "env", tx.ENVIRONMENTS, _current_env())
+    allowed = sb.add_options_for(preset["split"])
+    adds = [a for a in map(_norm_choice, request.form.getlist("add")) if a in allowed]
+    anchor = None
+    if request.form.get("reset"):
+        db.session_swaps.delete_one(_swap_key(preset, env, level))
+    else:
+        slot, _, wanted = (request.form.get("pick") or "").partition("|")
+        if _swap_in_session(preset, env, level, adds, slot, wanted):
+            anchor = f"x-{slot}"
+        else:
+            flash("That swap isn't available any more. Pick another one.", "warning")
+    args = {"p": preset["key"], "level": level, "env": env}
+    if adds:
+        args["add"] = adds
+    return redirect(url_for("workouts_mix", _anchor=anchor, **args))
+
+
+def _home_splits(env: str, level: Optional[str] = None) -> List[dict]:
+    """One card per session split for Home (Push, Pull, Lower, Arms, Core, Stretching).
 
     The card opens the split's first preset that has exercises (normally the full
-    session); its focus variants are listed on the card and switchable on the session
-    page. Splits with nothing behind them are hidden.
+    session) and says how many exercises it has and how long it takes at the viewer's
+    level; its focus variants are listed on the card and switchable on the session page.
+    Splits with nothing behind them are hidden.
     """
+    level = level or _current_level()
+    library, pool = _public_library(), _library_for_env(env)
     splits = []
     for split in tx.SESSION_SPLITS:
         if split.get("home") is False:
             continue
-        presets = []
-        pool = _library_for_env(env)
-        for preset in split["presets"]:
-            full = tx.SESSION_PRESETS[preset["key"]]
-            n = sum(1 for d in pool if sb.preset_wants(d, full))
-            if n:
-                presets.append(dict(preset, count=n, href=url_for("workouts_mix", p=preset["key"])))
-        if not presets:
+        lead = None
+        for p in split["presets"]:
+            preset = tx.SESSION_PRESETS[p["key"]]
+            built = session_content.build(preset, level, env, library, pool, with_options=False)
+            if built["main"]:
+                lead = (p, built)
+                break
+        if not lead:
             continue
-        lead = presets[0]
+        preset, built = lead
         splits.append(
             {
                 "key": split["key"],
                 "label": split["label"],
                 "color": split["color"],
-                "covers": lead["covers"],
-                "count": lead["count"],
-                "href": lead["href"],
-                "focus": [p["short"] for p in presets if p.get("short")],
-                "presets": presets,
+                "covers": preset["covers"],
+                "count": len(built["main"]),
+                "minutes": built["minutes"],
+                "href": url_for("workouts_mix", p=preset["key"]),
+                "focus": [p["short"] for p in split["presets"] if p.get("short")],
             }
         )
     return splits
@@ -5587,6 +5678,13 @@ def _api_program_cards() -> List[dict]:
     return _program_cards(hubs)
 
 
+def _api_save_profile(user_id, fields: Dict[str, str]) -> None:
+    """The app's level / setting / goal, saved on the account like the website does."""
+    update = {f"training_profile.{k}": v for k, v in fields.items()}
+    update["training_profile.updated_at"] = datetime.datetime.utcnow()
+    db.users.update_one({"_id": user_id}, {"$set": update})
+
+
 def _api_exercise_page() -> dict:
     args = _browse_args()
     return _browse_page(_browse_filters(args), args)
@@ -5618,11 +5716,13 @@ def _training_source(form) -> Optional[Tuple[str, dict, List[dict]]]:
             key = _norm_choice(value)
             if key in allowed and key not in adds:
                 adds.append(key)
-        built = sb.build_session(_library_for_env(env), preset, level, adds)
+        built = _build_session(preset, env, level, adds)
         title = _session_title(preset, split)
         url = url_for("workouts_mix", p=preset["key"], add=adds, level=level, env=env)
         key = _train_key("session", preset["key"], level, env, ",".join(adds))
-        source = {"kind": "session", "key": key, "label": title, "url": url}
+        source = {"kind": "session", "key": key, "label": title, "url": url, "env": env}
+        if built["warmup"]:
+            source["warmup"] = tr.warmup_rows(built)
         return title, source, tr.items_from_session(built)
     if kind == "mix":
         groups: List[str] = []
@@ -5842,6 +5942,19 @@ api.register(
     export_data=lambda owner, user=None: _viewer_export(owner, user),
     delete_viewer_data=lambda owner: _delete_viewer_data(owner),
     legal_links=lambda: _legal_links(),
+    session_cards=lambda env, level: _home_splits(env, level),
+    session_plan=lambda preset, env, level, adds: _build_session(
+        preset, env, level, adds, with_options=True
+    ),
+    session_key=lambda preset, env, level, adds: _train_key(
+        "session", preset["key"], level, env, ",".join(adds)
+    ),
+    swap_exercise=_swap_in_session,
+    reset_swaps=lambda preset, env, level: db.session_swaps.delete_one(
+        _swap_key(preset, env, level)
+    ),
+    group_cards=_group_cards,
+    save_profile=_api_save_profile,
 )
 
 
@@ -6246,6 +6359,7 @@ VIEWER_COLLECTIONS = (
     "weight_log",
     "training_sessions",
     "saved_workouts",
+    "session_swaps",
     "feedback",
 )
 CONTACT_EMAIL = (os.getenv("CONTACT_EMAIL") or "").strip()

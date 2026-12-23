@@ -1,0 +1,43 @@
+slug: incline-pike-push-up
+name: Incline Pike Push-Up
+status: draft
+level: beginner
+category: strength
+movement: vertical_push
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [front_delts]
+  secondary: [triceps, upper_chest]
+equipment: []
+lists: [full_push, shoulder_focus]
+summary: >-
+  A pike push-up with your hands on a sturdy chair or step. Raising the hands takes
+  weight off the shoulders, so it's the easiest way into overhead pressing with no
+  gear.
+setup:
+  - Put your hands on a sturdy chair, step or low table, slightly wider than your
+    shoulders.
+  - Walk your feet in and lift your hips high, so your body makes an upside-down V.
+  - Look back toward your feet, neck relaxed.
+steps:
+  - Bend your elbows and lower the top of your head toward the edge of the chair.
+  - Stop just before your head touches.
+  - Press back up until your arms are straight, hips still high.
+cues:
+  - Hips stay high the whole time.
+  - Elbows point back at an angle, not straight out.
+  - A lower surface makes it harder.
+mistakes:
+  - Dropping the hips, which turns it into a push-up.
+  - Using a chair that slides. Push it against a wall.
+safety:
+  - Check that the chair can't tip or slide before you put weight on it.
+breathing: Breathe in as you lower, out as you press up.
+regressions: [incline-push-up]
+progressions: [pike-push-up]
+videos:
+  youtube: https://www.youtube.com/watch?v=YL0haYsHS84
+tags: [push, shoulders, bodyweight, home]
+notes: >-
+  Nate's "incline pike push up". Added for the 2026-12-22 sessions.

@@ -151,7 +151,10 @@ MUSCLE_GROUPS: Dict[str, dict] = {
 # Where a muscle belongs to several groups, the group it should headline under.
 MUSCLE_HOME_GROUP = {"rear_delts": "shoulders"}
 
-# Session splits on Home. Each split has a "full" preset plus focus variants
+# Session splits on Home. What's in each session (warm-up, main and secondary exercises,
+# swaps) is hand-picked in content/sessions/<preset key>.yaml (session_content.py); the
+# rules below only choose exercises when there's no list (Full body) or most of a list
+# isn't published yet. Each split has a "full" preset plus focus variants
 # (`short` is the variant's name on the Home card: "Focus: Chest · Shoulders").
 # A preset selects exercises by movement pattern (the main lifts) and by target
 # muscles (accessories), e.g. Pull > Vertical pull = pull-ups/pulldowns first, then
@@ -253,16 +256,63 @@ SESSION_SPLITS = [
         ],
     },
     {
+        "key": "arms",
+        "label": "Arms",
+        "color": "#A83E72",
+        "presets": [
+            {
+                "key": "arms",
+                "label": "Full arms",
+                "covers": "Biceps · triceps · forearms",
+                "movements": [],
+                "muscles": ["biceps", "triceps", "forearms"],
+            },
+            {
+                "key": "arms-biceps",
+                "short": "Biceps",
+                "label": "Biceps & forearms",
+                "covers": "Curls · hammer curls · grip",
+                "movements": [],
+                "muscles": ["biceps", "forearms"],
+                "exclude_movements": ["vertical_pull", "horizontal_pull"],
+            },
+            {
+                "key": "arms-triceps",
+                "short": "Triceps",
+                "label": "Triceps",
+                "covers": "Dips · close-grip presses · extensions",
+                "movements": [],
+                "muscles": ["triceps"],
+            },
+        ],
+    },
+    {
         "key": "core",
         "label": "Core",
         "color": "#C79A1E",
         "presets": [
             {
                 "key": "core",
-                "label": "Core",
+                "label": "Full core",
                 "covers": "Abs · obliques · bracing",
                 "movements": ["core"],
                 "muscles": ["abs", "obliques"],
+            },
+            {
+                "key": "core-abs",
+                "short": "Abs",
+                "label": "Abs focus",
+                "covers": "Crunches · leg raises · rollouts",
+                "movements": [],
+                "muscles": ["abs"],
+            },
+            {
+                "key": "core-stability",
+                "short": "Obliques",
+                "label": "Obliques & stability",
+                "covers": "Side planks · anti-rotation · carries",
+                "movements": [],
+                "muscles": ["obliques"],
             },
         ],
     },
@@ -273,8 +323,26 @@ SESSION_SPLITS = [
         "presets": [
             {
                 "key": "stretch",
-                "label": "Stretching",
-                "covers": "Mobility · stretches · warm-ups",
+                "label": "Full body stretch",
+                "covers": "Head to toe · no gear needed",
+                "movements": [],
+                "muscles": [],
+                "categories": ["mobility"],
+            },
+            {
+                "key": "stretch-upper",
+                "short": "Upper",
+                "label": "Upper body stretch",
+                "covers": "Neck · shoulders · chest · wrists",
+                "movements": [],
+                "muscles": [],
+                "categories": ["mobility"],
+            },
+            {
+                "key": "stretch-lower",
+                "short": "Lower & hips",
+                "label": "Lower body & hips",
+                "covers": "Hips · hamstrings · quads · ankles",
                 "movements": [],
                 "muscles": [],
                 "categories": ["mobility"],
@@ -304,9 +372,6 @@ SESSION_PRESETS: Dict[str, dict] = {
     for split in SESSION_SPLITS
     for p in split["presets"]
 }
-
-# Quick add-ons on a session page ("calves can go with any day").
-SESSION_ADDONS = ["calves", "core", "forearms"]
 
 
 def group_blurb(group_key: str) -> str:

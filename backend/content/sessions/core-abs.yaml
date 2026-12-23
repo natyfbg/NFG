@@ -1,0 +1,128 @@
+# Abs focus. One line per exercise; what each key means: content/README.md, "Sessions".
+key: core-abs
+beginner:
+  home:
+    warmup:
+    - {exercise: cat-cow, reps: "10"}
+    - {exercise: inchworm, reps: "10"}
+    main:
+    - {exercise: crunch, sets: 3, reps: 10–12, rest: 45 s}
+    - {exercise: reverse-crunch, sets: 3, reps: 10–12, rest: 45 s}
+    - {exercise: dead-bug, sets: 3, reps: 10–12, rest: 45 s}
+    - {exercise: plank, sets: 3, reps: 20–30 s, rest: 45 s}
+    - {exercise: flutter-kicks, sets: 3, reps: 12–15, rest: 45 s}
+    secondary:
+    - {exercise: bicycle-crunch, sets: 2, reps: 10–12, rest: 45 s}
+    - {exercise: mountain-climber, sets: 2, reps: 12–15, rest: 45 s}
+  hybrid:
+    warmup:
+    - {exercise: cat-cow, reps: "10"}
+    - {exercise: inchworm, reps: "10"}
+    main:
+    - {exercise: crunch, sets: 3, reps: 10–12, rest: 45 s}
+    - {exercise: reverse-crunch, sets: 3, reps: 10–12, rest: 45 s}
+    - {exercise: dead-bug, sets: 3, reps: 10–12, rest: 45 s}
+    - {exercise: plank, sets: 3, reps: 20–30 s, rest: 45 s, harder: [ab-wheel-rollout]}
+    - {exercise: mountain-climber, sets: 3, reps: 12–15, rest: 45 s}
+    secondary:
+    - {exercise: bicycle-crunch, sets: 2, reps: 10–12, rest: 45 s}
+    - {exercise: flutter-kicks, sets: 2, reps: 12–15, rest: 45 s}
+  gym:
+    warmup:
+    - {exercise: cat-cow, reps: "10"}
+    - {exercise: inchworm, reps: "10"}
+    main:
+    - {exercise: ab-crunch-machine, sets: 3, reps: 10–12, rest: 45 s, swaps: [crunch]}
+    - {exercise: reverse-crunch, sets: 3, reps: 10–12, rest: 45 s}
+    - {exercise: dead-bug, sets: 3, reps: 10–12, rest: 45 s}
+    - {exercise: plank, sets: 3, reps: 20–30 s, rest: 45 s}
+    - {exercise: mountain-climber, sets: 3, reps: 12–15, rest: 45 s}
+    secondary:
+    - {exercise: cable-crunch, sets: 2, reps: 10–12, rest: 45 s}
+    - {exercise: flutter-kicks, sets: 2, reps: 12–15, rest: 45 s}
+intermediate:
+  home:
+    warmup:
+    - {exercise: cat-cow, reps: "10"}
+    - {exercise: inchworm, reps: "10"}
+    main:
+    - {exercise: hanging-knee-raise, sets: 3, reps: 12–15, rest: 45 s, easier: [reverse-crunch]}
+    - {exercise: v-up, sets: 3, reps: 12–15, rest: 45 s, easier: [crunch]}
+    - {exercise: hollow-body-hold, sets: 3, reps: 30–45 s, rest: 45 s, easier: [dead-bug]}
+    - {exercise: lying-leg-raise, sets: 3, reps: 12–15, rest: 45 s}
+    - {exercise: bicycle-crunch, sets: 3, reps: 12–15, rest: 45 s}
+    - {exercise: mountain-climber, sets: 3, reps: 15–20, rest: 45 s}
+    secondary:
+    - {exercise: plank, sets: 2, reps: 30–45 s, rest: 45 s}
+    - {exercise: flutter-kicks, sets: 2, reps: 15–20, rest: 45 s}
+  hybrid:
+    warmup:
+    - {exercise: cat-cow, reps: "10"}
+    - {exercise: inchworm, reps: "10"}
+    main:
+    - {exercise: hanging-knee-raise, sets: 3, reps: 12–15, rest: 45 s, easier: [reverse-crunch]}
+    - {exercise: ab-wheel-rollout, sets: 3, reps: 12–15, rest: 45 s, easier: [plank]}
+    - {exercise: v-up, sets: 3, reps: 12–15, rest: 45 s}
+    - {exercise: hollow-body-hold, sets: 3, reps: 30–45 s, rest: 45 s}
+    - {exercise: lying-leg-raise, sets: 3, reps: 12–15, rest: 45 s}
+    - {exercise: bicycle-crunch, sets: 3, reps: 12–15, rest: 45 s}
+    secondary:
+    - {exercise: plank-shoulder-tap, sets: 2, reps: 15–20, rest: 45 s}
+    - {exercise: reverse-crunch, sets: 2, reps: 12–15, rest: 45 s}
+  gym:
+    warmup:
+    - {exercise: cat-cow, reps: "10"}
+    - {exercise: inchworm, reps: "10"}
+    main:
+    - {exercise: cable-crunch, sets: 3, reps: 12–15, rest: 45 s, swaps: [ab-crunch-machine]}
+    - {exercise: hanging-knee-raise, sets: 3, reps: 12–15, rest: 45 s, easier: [reverse-crunch]}
+    - {exercise: ab-wheel-rollout, sets: 3, reps: 12–15, rest: 45 s, easier: [plank]}
+    - {exercise: lying-leg-raise, sets: 3, reps: 12–15, rest: 45 s}
+    - {exercise: hollow-body-hold, sets: 3, reps: 30–45 s, rest: 45 s}
+    - {exercise: v-up, sets: 3, reps: 12–15, rest: 45 s}
+    secondary:
+    - {exercise: bicycle-crunch, sets: 2, reps: 12–15, rest: 45 s}
+    - {exercise: plank, sets: 2, reps: 30–45 s, rest: 45 s}
+advanced:
+  home:
+    warmup:
+    - {exercise: cat-cow, reps: "10"}
+    - {exercise: inchworm, reps: "10"}
+    main:
+    - {exercise: toes-to-bar, sets: 3, reps: 8–12, rest: 45 s, easier: [hanging-knee-raise]}
+    - {exercise: hanging-leg-raise, sets: 3, reps: 8–12, rest: 45 s}
+    - {exercise: l-sit-hold, sets: 4, reps: 10–20 s, rest: 60 s}
+    - {exercise: hollow-body-hold, sets: 3, reps: 45–60 s, rest: 60 s}
+    - {exercise: v-up, sets: 3, reps: 8–12, rest: 45 s}
+    - {exercise: lying-leg-raise, sets: 3, reps: 8–12, rest: 45 s, note: "Slow, lower back pressed down"}
+    secondary:
+    - {exercise: flutter-kicks, sets: 2, reps: 15–20, rest: 45 s}
+    - {exercise: plank, sets: 2, reps: 45–60 s, rest: 60 s, note: "Long holds"}
+  hybrid:
+    warmup:
+    - {exercise: cat-cow, reps: "10"}
+    - {exercise: inchworm, reps: "10"}
+    main:
+    - {exercise: toes-to-bar, sets: 3, reps: 8–12, rest: 45 s, easier: [hanging-knee-raise]}
+    - {exercise: dragon-flag, sets: 3, reps: 5–8, rest: 90 s, easier: [hollow-body-hold]}
+    - {exercise: ab-wheel-rollout, sets: 3, reps: 8–12, rest: 45 s}
+    - {exercise: hanging-leg-raise, sets: 3, reps: 8–12, rest: 45 s}
+    - {exercise: hollow-body-hold, sets: 3, reps: 45–60 s, rest: 60 s}
+    - {exercise: v-up, sets: 3, reps: 8–12, rest: 45 s}
+    secondary:
+    - {exercise: l-sit-hold, sets: 2, reps: 45–60 s, rest: 60 s}
+    - {exercise: bicycle-crunch, sets: 2, reps: 8–12, rest: 45 s}
+  gym:
+    warmup:
+    - {exercise: cat-cow, reps: "10"}
+    - {exercise: inchworm, reps: "10"}
+    main:
+    - {exercise: hanging-leg-raise, sets: 3, reps: 8–12, rest: 45 s}
+    - {exercise: cable-crunch, sets: 3, reps: 8–12, rest: 45 s, note: "Heavy"}
+    - {exercise: dragon-flag, sets: 3, reps: 5–8, rest: 90 s, easier: [hollow-body-hold]}
+    - {exercise: ab-wheel-rollout, sets: 3, reps: 8–12, rest: 45 s}
+    - {exercise: toes-to-bar, sets: 3, reps: 8–12, rest: 45 s}
+    - {exercise: hollow-body-hold, sets: 3, reps: 45–60 s, rest: 60 s}
+    secondary:
+    - {exercise: l-sit-hold, sets: 2, reps: 45–60 s, rest: 60 s}
+    - {exercise: v-up, sets: 2, reps: 8–12, rest: 45 s}

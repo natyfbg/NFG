@@ -1,5 +1,9 @@
-"""Builds the sessions (Push / Pull / Lower / Core / Stretching / Full body) and the
-Muscle Mixer's workout from the exercise library. One builder, two entry points.
+"""Builds the Muscle Mixer's workout, and sessions without a hand-picked list, from the
+exercise library. One builder, two entry points.
+
+Push, Pull, Lower, Arms, Core and Stretching come from Nate's lists in content/sessions/
+(session_content.py). `build_session` still makes the Full body session, and stands in for
+a listed session while most of its exercises aren't published.
 
 Nate's rules (2026-11-16):
 - Main lifts by level: Beginner 6–7, Intermediate 7–9, Advanced 8–9 (sessions);
@@ -19,6 +23,7 @@ No Flask or Mongo imports, on purpose (like taxonomy.py): works on plain dicts.
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 import taxonomy as tx
@@ -44,6 +49,7 @@ SCHEMES = {
     "secondary": {"beginner": "2 × 12–15", "intermediate": "3 × 12–15", "advanced": "3 × 12–15"},
     "hold": {"beginner": "3 × 20–30 s", "intermediate": "3 × 30–45 s", "advanced": "3 × 45–60 s"},
     "core": {"beginner": "3 × 10–12", "intermediate": "3 × 12–15", "advanced": "4 × 12–15"},
+    "carry": {"beginner": "3 × 30 s", "intermediate": "3 × 40 s", "advanced": "3 × 45–60 s"},
     "stretch": {"beginner": "2 × 30 s", "intermediate": "2 × 30–45 s", "advanced": "2 × 45 s"},
     "cardio": {"beginner": "10–15 min", "intermediate": "15–20 min", "advanced": "20–30 min"},
 }
@@ -63,6 +69,7 @@ SPLIT_ADDS = {
     "push": ["forearms", "core", "rotator_cuff"],
     "pull": ["rear_delts", "traps", "forearms"],
     "lower": ["calves", "hips", "core"],
+    "arms": ["core", "calves"],
     "core": ["lower_back", "hips"],
     "full-body": ["core", "calves", "forearms"],
     "stretch": [],
@@ -185,7 +192,8 @@ FULL_BODY_SLOTS = [
 ]
 
 
-def stem(name: str) -> str:
+@lru_cache(maxsize=4096)
+def stem(name: Optional[str]) -> str:
     text = (name or "").lower().replace("iso-lateral", " ").replace("-", " ")
     words = re.findall(r"[a-z]+", text)
     core = [w for w in words if w not in STEM_WORDS]
@@ -245,6 +253,8 @@ def kind(doc: dict) -> str:
 
 def scheme_for(doc: dict, level: str, role: str) -> str:
     k = kind(doc)
+    if doc.get("movement") == "carry":
+        k = "carry"  # carries are timed
     if role == "secondary" and k in ("compound", "isolation"):
         k = "secondary"
     text = SCHEMES[k][level]
@@ -362,6 +372,26 @@ def _target_groups(preset: dict) -> List[str]:
         if g not in out:
             out.append(g)
     return out
+
+
+def add_on(pool: Iterable[dict], key: str, level: str, picker: _Picker) -> Optional[dict]:
+    """The exercise an Add option brings ("+ Calves"): not in the session yet in any
+    version, that muscle first, the level's best fit."""
+    if key not in ADD_OPTIONS:
+        return None
+    muscles = set(ADD_OPTIONS[key]["muscles"])
+    best = None
+    for doc in pool:
+        if doc.get("category") in ("cardio", "mobility") or not (_primary(doc) & muscles):
+            continue
+        fit = _level_fit(doc, level)
+        if fit is None or not picker.fresh(doc):
+            continue
+        lead = ((doc.get("muscles") or {}).get("primary") or [""])[0] in muscles
+        score = (not lead, fit, doc.get("laterality") == "unilateral", doc.get("name") or "")
+        if best is None or score < best[0]:
+            best = (score, doc)
+    return best[1] if best else None
 
 
 def build_session(
@@ -502,21 +532,10 @@ def build_session(
             covered |= _primary(doc)
     added: List[dict] = []
     for key in adds:
-        muscles = set(ADD_OPTIONS[key]["muscles"])
-        best = None
-        for doc in pool:
-            if doc.get("category") in ("cardio", "mobility") or not (_primary(doc) & muscles):
-                continue
-            fit = _level_fit(doc, level)
-            if fit is None or not picker.fresh(doc):
-                continue
-            lead = ((doc.get("muscles") or {}).get("primary") or [""])[0] in muscles
-            score = (not lead, fit, doc.get("laterality") == "unilateral", doc.get("name") or "")
-            if best is None or score < best[0]:
-                best = (score, doc)
-        if best:
-            picker.take(best[1])
-            added.append(_item(best[1], level, "secondary", added_by=key))
+        doc = add_on(pool, key, level, picker)
+        if doc:
+            picker.take(doc)
+            added.append(_item(doc, level, "secondary", added_by=key))
 
     more = [d for d in ranked if d.get("slug") not in picker.slugs][:MORE_LIMIT]
     return {

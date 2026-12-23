@@ -1,0 +1,135 @@
+# Triceps. One line per exercise; what each key means: content/README.md, "Sessions".
+key: arms-triceps
+beginner:
+  home:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: wrist-stretch, reps: 30 s}
+    main:
+    - {exercise: close-grip-push-up, sets: 3, reps: 10–12, rest: 90 s, easier: [incline-push-up], note: "Knees down is fine"}
+    - {exercise: bench-dip, sets: 3, reps: 10–12, rest: 75 s}
+    - {exercise: kneeling-triceps-extension, sets: 3, reps: 12–15, rest: 60 s, note: "Hands on a bench or counter makes it easier"}
+    - {exercise: incline-push-up, sets: 3, reps: 10–12, rest: 75 s, note: "Hands close together"}
+    - {exercise: diamond-push-up, sets: 3, reps: 10–12, rest: 75 s, note: "On your knees"}
+    secondary:
+    - {exercise: wall-push-up, sets: 2, reps: 12–15, rest: 45 s, note: "Hands close together. Finish: as many clean reps as you can"}
+    - {exercise: overhead-triceps-stretch, sets: 2, reps: 20–30 s, rest: 15 s}
+  hybrid:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: wrist-stretch, reps: 30 s}
+    main:
+    - {exercise: bench-dip, sets: 3, reps: 10–12, rest: 90 s}
+    - {exercise: overhead-dumbbell-extension, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: dumbbell-skull-crusher, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: dumbbell-triceps-kickback, sets: 3, reps: 12–15 each side, rest: 60 s}
+    - {exercise: band-triceps-pushdown, sets: 3, reps: 12–15, rest: 60 s}
+    secondary:
+    - {exercise: band-overhead-triceps-extension, sets: 2, reps: 12–15, rest: 60 s}
+    - {exercise: close-grip-push-up, sets: 2, reps: 12–15, rest: 60 s}
+  gym:
+    warmup:
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: wrist-stretch, reps: 30 s}
+    - {exercise: band-pull-apart, reps: "10"}
+    main:
+    - {exercise: assisted-dip, sets: 3, reps: 10–12, rest: 90 s, swaps: [bench-dip]}
+    - {exercise: cable-pushdown, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: cable-overhead-triceps-extension, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: triceps-extension-machine, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: cable-triceps-kickback, sets: 3, reps: 12–15 each side, rest: 60 s, swaps: [dumbbell-triceps-kickback]}
+    secondary:
+    - {exercise: close-grip-push-up, sets: 2, reps: 12–15, rest: 60 s}
+    - {exercise: overhead-dumbbell-extension, sets: 2, reps: 12–15, rest: 60 s}
+intermediate:
+  home:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: wrist-stretch, reps: 30 s}
+    main:
+    - {exercise: counter-dip, sets: 3, reps: 8–10, rest: 2 min, easier: [bench-dip]}
+    - {exercise: diamond-push-up, sets: 3, reps: 8–10, rest: 2 min, easier: [close-grip-push-up]}
+    - {exercise: kneeling-triceps-extension, sets: 3, reps: 10–12, rest: 60 s}
+    - {exercise: close-grip-push-up, sets: 3, reps: 8–10, rest: 90 s, note: "3-second lowering"}
+    - {exercise: bench-dip, sets: 3, reps: 8–10, rest: 90 s, note: "Feet raised on a second chair"}
+    secondary:
+    - {exercise: straight-leg-triceps-extension, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: pike-push-up, sets: 3, reps: 12–15, rest: 60 s}
+  hybrid:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: wrist-stretch, reps: 30 s}
+    main:
+    - {exercise: bench-dip, sets: 3, reps: 8–10, rest: 2 min, note: "A dumbbell on your lap"}
+    - {exercise: dumbbell-skull-crusher, sets: 3, reps: 10–12, rest: 60 s}
+    - {exercise: overhead-dumbbell-extension, sets: 3, reps: 10–12, rest: 60 s}
+    - {exercise: diamond-push-up, sets: 3, reps: 8–10, rest: 2 min}
+    - {exercise: dumbbell-triceps-kickback, sets: 3, reps: 10–12 each side, rest: 60 s}
+    - {exercise: band-triceps-pushdown, sets: 3, reps: 10–12, rest: 60 s}
+    secondary:
+    - {exercise: band-overhead-triceps-extension, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: kneeling-triceps-extension, sets: 3, reps: 12–15, rest: 60 s}
+  gym:
+    warmup:
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: wrist-stretch, reps: 30 s}
+    - {exercise: band-pull-apart, reps: "10"}
+    main:
+    - {exercise: close-grip-bench-press, sets: 3, reps: 8–10, rest: 2 min, swaps: [ez-bar-close-grip-press]}
+    - {exercise: triceps-dip, sets: 3, reps: 8–10, rest: 2 min, easier: [assisted-dip]}
+    - {exercise: ez-bar-skull-crusher, sets: 3, reps: 10–12, rest: 60 s, swaps: [dumbbell-skull-crusher]}
+    - {exercise: cable-overhead-triceps-extension, sets: 3, reps: 10–12, rest: 60 s}
+    - {exercise: cable-pushdown, sets: 3, reps: 10–12, rest: 60 s}
+    - {exercise: cable-triceps-kickback, sets: 3, reps: 10–12 each side, rest: 60 s}
+    secondary:
+    - {exercise: triceps-extension-machine, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: diamond-push-up, sets: 3, reps: 12–15, rest: 60 s}
+advanced:
+  home:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: wrist-stretch, reps: 30 s}
+    main:
+    - {exercise: counter-dip, sets: 3, reps: 6–8, rest: 2–3 min, note: "Weighted: loaded backpack"}
+    - {exercise: straight-leg-triceps-extension, sets: 3, reps: 8–12, rest: 75 s, easier: [kneeling-triceps-extension]}
+    - {exercise: diamond-push-up, sets: 3, reps: 6–8, rest: 2–3 min, note: "Loaded backpack"}
+    - {exercise: close-grip-push-up, sets: 3, reps: 6–8, rest: 2 min, note: "Feet raised; 3-second lowering"}
+    - {exercise: bench-dip, sets: 3, reps: 6–8, rest: 2 min, note: "Feet raised, backpack on your lap"}
+    secondary:
+    - {exercise: kneeling-triceps-extension, sets: 2, reps: max, rest: 60 s, note: "Finish: as many clean reps as you can"}
+    - {exercise: pike-push-up, sets: 3, reps: 10–15, rest: 60 s}
+  hybrid:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: wrist-stretch, reps: 30 s}
+    main:
+    - {exercise: counter-dip, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [bench-dip], note: "Weighted: loaded backpack"}
+    - {exercise: dumbbell-skull-crusher, sets: 3, reps: 8–12, rest: 75 s}
+    - {exercise: overhead-dumbbell-extension, sets: 3, reps: 8–12, rest: 75 s}
+    - {exercise: straight-leg-triceps-extension, sets: 3, reps: 8–12, rest: 75 s}
+    - {exercise: dumbbell-triceps-kickback, sets: 3, reps: 8–12 each side, rest: 75 s}
+    - {exercise: band-triceps-pushdown, sets: 3, reps: 8–12, rest: 75 s}
+    secondary:
+    - {exercise: diamond-push-up, sets: 3, reps: 10–15, rest: 60 s}
+    - {exercise: band-overhead-triceps-extension, sets: 3, reps: 10–15, rest: 60 s}
+  gym:
+    warmup:
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: wrist-stretch, reps: 30 s}
+    - {exercise: band-pull-apart, reps: "10"}
+    main:
+    - {exercise: close-grip-bench-press, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [ez-bar-close-grip-press]}
+    - {exercise: triceps-dip, sets: 3, reps: 6–8, rest: 2–3 min, note: "Add weight with a belt or a dumbbell between the feet"}
+    - {exercise: ez-bar-skull-crusher, sets: 3, reps: 8–12, rest: 75 s}
+    - {exercise: cable-overhead-triceps-extension, sets: 3, reps: 8–12, rest: 75 s}
+    - {exercise: triceps-extension-machine, sets: 3, reps: 8–12, rest: 75 s}
+    - {exercise: cable-pushdown, sets: 3, reps: 8–12, rest: 75 s}
+    secondary:
+    - {exercise: cable-triceps-kickback, sets: 3, reps: 10–15 each side, rest: 60 s}
+    - {exercise: diamond-push-up, sets: 3, reps: 10–15, rest: 60 s}

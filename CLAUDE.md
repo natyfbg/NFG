@@ -166,6 +166,19 @@ as committer, so GitHub shows them as Verified.
   `mx.targets()` applies them on top of `mx.calculated_targets()`, so rings, Home, days on
   target and the projection all follow; per goal; recalculating keeps them; 1,200 kcal
   floor (`CUSTOM_LIMITS`).
+- **Sessions are hand-picked lists** (Push, Pull, Lower, Arms, Core, Stretching and their
+  focuses): `content/sessions/<preset key>.yaml`, read at startup by `session_content.py`
+  (pure; no database sync, format in `content/README.md`). `session_content.build` makes
+  one viewer's session: the list, their saved swaps, their add-ons, what each exercise can
+  be swapped for, and the times (sets × (40 s, or the hold, per side + rest), warm-up on
+  top). `_build_session` in app.py is the only caller for the page, Start, Save and the
+  API, so they always agree. An exercise that isn't published is replaced by its first
+  published listed swap, else left out; under half the main list, `session_builder` fills
+  in (it also makes Full body and the Mixer). Swaps: `session_swaps`
+  `{viewer_id, list: "<preset>:<level>:<setting>", swaps: {listed slug: picked slug}}`,
+  written by `POST /workouts/session/swap`, only ever with a slug the page offered. A pick
+  keeps the slot's sets and rest; reps too unless one is timed and the other isn't
+  (`reps_after_swap`). Page: `session.html` (`mix.html` is only the Mixer).
 - **Session mode lives in its own files:** `training.py` (pure: items from each source,
   set validation, units, last time, summary, stale rules) and `training_routes.py`
   (`/train*` routes, `get_active`, `active_card`, `migrate_guest`). app.py only passes
@@ -178,6 +191,10 @@ as committer, so GitHub shows them as Verified.
   macros profile's units, else lb). A finished program-day workout calls
   `_set_program_day_done` (also used by Mark complete). Exercise docs keep equipment
   keys in `equipment_all`; `equipment` there is a display label.
+  An item's `kind` follows its target (`tr.item_kind`): "30 s" of a loaded carry logs
+  weight and seconds (`weight_seconds`), "10" of a mobility move logs reps. Workouts from
+  a session keep its warm-up (`source.warmup`) and each item's listed swaps (`swaps`, first
+  under "Good swaps"); secondary items sit under an "Optional" line.
   Saved workouts (`saved_workouts`, per viewer, max 50 × 30 exercises) are snapshots
   too (`saved_item_from`); starting one rebuilds items from the current exercise docs
   (`items_from_saved`). `/train/pick` is the one exercise finder (add to the workout in
@@ -279,6 +296,11 @@ as committer, so GitHub shows them as Verified.
   never a cookie; the day is the phone's `date` (`nutrition.local_today(given)`, within a
   day of UTC). Blank numbers log the suggested ones; anything typed that isn't a number is
   400. App sign-ups: 5 an hour per network address (`via: "register"` on the token).
+  **Part 3** (sessions for the app): `GET /sessions`, `GET /sessions/<key>`, `POST
+  /sessions/<key>/swap`, `GET /library`, `POST /me/profile`. They call the same helpers as
+  the pages (`_home_splits`, `_build_session`, `_swap_in_session`), so a rule changed there
+  changes both. Exercises carry `works` (primary / secondary muscle keys): the app draws the
+  body itself, since a phone can't show our SVG pictures.
   **Google Play readiness:** `GET /api/v1` carries `links` (privacy, terms,
   delete_account, feedback, support) for the app; `POST /me/delete` (member: password,
   the website's throttle via `_password_problem`; guest: its data and token) and
@@ -392,6 +414,21 @@ as committer, so GitHub shows them as Verified.
   `/static/img/*` is cached for a day with stale-while-revalidate; versioned links keep
   the one-year immutable cache. Dead CSS was removed on 2026-11-16 (171 rules): check
   `templates/` + `static/js` for a class before deleting a rule.
+
+## The phone app (`mobile/`)
+
+Expo SDK 58 + TypeScript, one codebase for Android (first) and iPhone; how to run it and
+where things are: `mobile/README.md`. Rules that aren't obvious from the code:
+- Expo changes its APIs every release: read the SDK 58 docs (or the installed types) first.
+- Every colour comes from `src/lib/theme.ts`; the body drawings and icons are written by
+  `mobile/scripts/make_art.py` from the website's files, never edited by hand.
+- Ticked sets go through `src/lib/outbox.ts` (kept on the phone, sent in order, retried),
+  never straight to the API. Requests use `networkMode: 'always'`: a tap with no signal says
+  so at once instead of firing later on its own.
+- The server is the source of truth for workouts; the app only lays unsent ticks on top.
+- Endpoints ship before the app version that needs them; never remove or rename a field an
+  installed app reads (old versions stay on phones).
+- Render deploys only `backend/`, so changes in `mobile/` never touch the website.
 
 ## Decisions log
 
@@ -738,6 +775,30 @@ as committer, so GitHub shows them as Verified.
   level in `training_routes.py` so both use one set of rules. Also fixed on the way: food
   servings of "nan"/"inf" are now 1, and website sign-up checks the email's shape. Next:
   the Expo app in `mobile/` (first screens), after Nate's refinement pass.
+- 2026-12-22 — **Sessions redesign** (Nate's design Sheet "Qiltsim Sessions Design"): 144
+  hand-picked sessions replace the automatic ones, with a new Arms split and new Core and
+  Stretching focuses. Every session has a warm-up, main lifts in order, optional secondary
+  lifts and swaps (Easier / Same level / Harder, then the closest library matches, so every
+  lift has at least two or three). A swap is saved at once for that person, session, level
+  and setting; "Reset" undoes them. Levels say what they're for (Form builder / Strength
+  and endurance / Strength-focused muscle) and how many reps to leave in the tank; Home's
+  cards say exercises and minutes. Page: one card per part, a swap button per row, no
+  equipment/level text on rows, no "Session" kicker, Add is chips under Secondary, "More
+  options" is gone (swaps do its job); the first lift starts higher even with the warm-up
+  line above it. Changed from the Sheet: "each side" added to one-sided moves that lacked
+  it (clamshell, donkey kick, fire hydrant, external rotations, leaning and behind-the-back
+  raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
+  exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
+  rest counted as 60 s, timed carries asked for reps.
+- 2026-12-22 — **App API, part 3, and the app's first version** (Nate: "full autonomy ...
+  for phase 1"): Expo app in `mobile/` with welcome (guest first), Home, sessions with
+  swaps, exercises (search, muscle filter, how-to, your history), the workout logger with a
+  rest timer and offline ticks, summary, history, account (level, setting, units, theme,
+  sign out, delete). Four tabs: Home, Exercises, History, Account, with the workout in
+  progress as a bar above them. It wears the look proposed for the website (flat paper,
+  one gold, muscle colours only on the body), waiting for Nate's yes on the website itself.
+  Phase 2: programs, food log and recipes, starting a workout offline, a rest alert when
+  the phone is locked, then the Play Store build.
 - 2026-12-02 — **Responsiveness pass** (Nate: "general responsiveness ... deep assessment"):
   25 pages × 9 screen sizes, Lighthouse (phone profile) and CPU-throttled tap timings.
   Already good: Lighthouse 92–99, taps 16–104 ms on a 4× slower CPU, instant Back

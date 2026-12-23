@@ -1,0 +1,522 @@
+import { useMutation } from '@tanstack/react-query';
+import { useKeepAwake } from 'expo-keep-awake';
+import { useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  ScrollViewInstance,
+  TextInput,
+  TextStyle,
+  View,
+  ViewStyle,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Thumb } from '@/components/BodyFigure';
+import { Icon } from '@/components/Icon';
+import { Button, Card, Footer, IconButton, Page, Sheet, T, Waiting } from '@/components/ui';
+import { clock, nextItem } from '@/lib/outbox';
+import { fieldLabel, FIELDS, hints, rowId, shown, toLog, Typed } from '@/lib/sets';
+import { Colors, font, gutter, radius, useStyles, useTheme } from '@/lib/theme';
+import type { Field, WorkoutItem } from '@/lib/types';
+import { buzz, Rest, useWorkout } from '@/lib/workout';
+
+const GAP = 10;
+
+export default function Train() {
+  useKeepAwake();
+  const s = useStyles(make);
+  const { c } = useTheme();
+  const edge = useSafeAreaInsets();
+  const router = useRouter();
+  const live = useWorkout();
+  const { workout } = live;
+  const [picked, setPicked] = useState<number | null>(null);
+  const [typed, setTyped] = useState<Typed>({});
+  const [missing, setMissing] = useState('');
+  const [ending, setEnding] = useState(false);
+  const [warmOpen, setWarmOpen] = useState(false);
+  const scroller = useRef<ScrollViewInstance>(null);
+  const first = useRef(0);
+  const heights = useRef<number[]>([]);
+
+  const leave = useCallback(() => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  }, [router]);
+
+  const finish = useMutation({
+    mutationFn: live.finish,
+    onSuccess: (done) => {
+      setEnding(false);
+      if (!done) return leave();
+      buzz('done');
+      router.replace({ pathname: '/workout/[id]', params: { id: done.id, fresh: '1' } });
+    },
+  });
+  const discard = useMutation({
+    mutationFn: live.discard,
+    onSuccess: () => {
+      setEnding(false);
+      leave();
+    },
+  });
+  const rows = useMutation({
+    mutationFn: (v: { item: WorkoutItem; action: 'add' | 'remove' }) =>
+      live.changeRows(v.item, v.action),
+  });
+
+  if (!workout) {
+    return (
+      <Page top>
+        {live.loading || finish.isSuccess || discard.isSuccess ? (
+          <Waiting />
+        ) : (
+          <View style={{ gap: 16, paddingTop: 40 }}>
+            <T kind="heading">No workout in progress</T>
+            <Button title="Pick a session" onPress={() => router.replace('/')} />
+          </View>
+        )}
+      </Page>
+    );
+  }
+
+  const open = picked ?? Math.max(0, nextItem(workout));
+  const { done, total } = workout.progress;
+  const complete = done === total && total > 0;
+
+  const show = (index: number) => {
+    setPicked(index);
+    setTimeout(() => {
+      const above = heights.current.slice(0, index).reduce((sum, h) => sum + h + GAP, 0);
+      scroller.current?.scrollTo({ y: first.current + above - GAP });
+    }, 80); // once the one that was open has folded
+  };
+
+  const tick = (item: WorkoutItem, index: number, row: number) => {
+    const id = rowId(item, row);
+    if (item.rows[row].done) {
+      // Undo keeps the numbers in the boxes, ready to correct.
+      const back = Object.fromEntries(
+        FIELDS[item.kind].map((f) => [f, shown(item, row, f, typed)]),
+      );
+      setTyped((old) => ({ ...old, [id]: back }));
+      return live.undo(item, row);
+    }
+    const ready = toLog(item, row, typed);
+    if ('missing' in ready) return setMissing(`${id}:${ready.missing}`);
+    setMissing('');
+    live.log(item, row, ready.values);
+    if (item.done + 1 >= item.rows.length) {
+      const next = nextItem(workout, index);
+      if (next >= 0 && next !== index) show(next);
+    }
+  };
+
+  const type = (item: WorkoutItem, row: number, field: Field, value: string) => {
+    const id = rowId(item, row);
+    setMissing('');
+    setTyped((old) => ({ ...old, [id]: { ...old[id], [field]: value.replace(/[^\d.,]/g, '') } }));
+  };
+
+  return (
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: c.bg }}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <View style={{ paddingTop: edge.top + 4, backgroundColor: c.bg }}>
+        <View style={s.head}>
+          <IconButton icon="chevron-down" label="Back to the app" onPress={leave} />
+          <View style={{ flex: 1 }}>
+            <T kind="strong" numberOfLines={1} accessibilityRole="header">
+              {workout.title}
+            </T>
+            <Elapsed since={workout.started_at} done={done} total={total} />
+          </View>
+          <Button title="Finish" kind="line" small onPress={() => setEnding(true)} />
+        </View>
+        <View style={s.track}>
+          <View style={[s.bar, { width: `${total ? (done / total) * 100 : 0}%` }]} />
+        </View>
+        {live.waiting ? (
+          <View style={s.offline}>
+            <Icon name="wifi-off" size={15} color={c.muted} />
+            <T kind="small" muted style={{ flex: 1 }}>
+              {live.waiting === 1 ? '1 set' : `${live.waiting} sets`} saved on this phone, sending
+              when there’s signal.
+            </T>
+          </View>
+        ) : null}
+      </View>
+
+      <ScrollView
+        ref={scroller}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ padding: gutter, paddingTop: 12, gap: GAP, paddingBottom: 32 }}
+      >
+        {workout.source.warmup?.length ? (
+          <Card style={{ paddingVertical: 2 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: warmOpen }}
+              onPress={() => setWarmOpen(!warmOpen)}
+              style={s.fold}
+            >
+              <T kind="strong" style={{ flex: 1 }}>
+                Warm up first
+              </T>
+              <Icon name={warmOpen ? 'dash-lg' : 'plus-lg'} size={14} color={c.muted} />
+            </Pressable>
+            {warmOpen
+              ? workout.source.warmup.map((w) => (
+                  <View key={w.slug} style={[s.fold, s.warm]}>
+                    <T kind="small" style={{ flex: 1 }}>
+                      {w.name}
+                    </T>
+                    <T kind="small" muted>
+                      {w.reps}
+                    </T>
+                  </View>
+                ))
+              : null}
+          </Card>
+        ) : null}
+
+        {workout.items.map((item, i) => {
+          const on = i === open;
+          const all = item.done === item.rows.length;
+          const fields = FIELDS[item.kind];
+          return (
+            <View
+              key={item.key}
+              onLayout={(e) => {
+                heights.current[i] = e.nativeEvent.layout.height;
+                if (i === 0) first.current = e.nativeEvent.layout.y;
+              }}
+              style={[s.item, on && { borderColor: c.borderStrong }]}
+            >
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: on }}
+                accessibilityLabel={`${item.name}, ${item.done} of ${item.rows.length} sets done`}
+                onPress={() => (on ? undefined : show(i))}
+                style={s.itemHead}
+              >
+                <Thumb works={item.works} color={item.group?.color ?? c.muted} size={48} />
+                <View style={{ flex: 1 }}>
+                  <T kind="strong" numberOfLines={2} muted={all && !on}>
+                    {item.name}
+                  </T>
+                  <T kind="small" muted>
+                    {item.target.sets} × {item.target.reps}
+                    {item.role === 'optional' || item.role === 'secondary'
+                      ? ' · if you have time'
+                      : ''}
+                  </T>
+                </View>
+                {all ? (
+                  <View style={s.allDone}>
+                    <Icon name="check-lg" size={15} color={c.success} />
+                  </View>
+                ) : (
+                  <T kind="label" muted>
+                    {item.done}/{item.rows.length}
+                  </T>
+                )}
+              </Pressable>
+
+              {on ? (
+                <View style={{ gap: 8, paddingTop: 12 }}>
+                  {item.last_time ? (
+                    <T kind="small" muted>
+                      Last time: {item.last_time}
+                    </T>
+                  ) : null}
+                  {item.note ? (
+                    <T kind="small" muted>
+                      {item.note}
+                    </T>
+                  ) : null}
+                  {item.rows.map((row, n) => {
+                    const hint = hints(item, n, typed);
+                    return (
+                      <View key={n} style={s.set}>
+                        <T kind="label" muted style={{ width: 22 }}>
+                          {n + 1}
+                        </T>
+                        {fields.map((f) => (
+                          <View
+                            key={f}
+                            style={[
+                              s.box,
+                              row.done && {
+                                backgroundColor: c.successSoft,
+                                borderColor: 'transparent',
+                              },
+                              missing === `${rowId(item, n)}:${f}` && { borderColor: c.danger },
+                            ]}
+                          >
+                            <TextInput
+                              accessibilityLabel={`Set ${n + 1}, ${fieldLabel(f, workout.unit)}`}
+                              editable={!row.done}
+                              keyboardType="decimal-pad"
+                              inputMode="decimal"
+                              selectTextOnFocus
+                              maxLength={6}
+                              value={shown(item, n, f, typed)}
+                              placeholder={hint[f] || '–'}
+                              placeholderTextColor={c.muted}
+                              onChangeText={(v) => type(item, n, f, v)}
+                              style={s.number}
+                            />
+                            <T kind="label" muted>
+                              {fieldLabel(f, workout.unit)}
+                            </T>
+                          </View>
+                        ))}
+                        <Pressable
+                          accessibilityRole="checkbox"
+                          accessibilityState={{ checked: row.done }}
+                          accessibilityLabel={`Set ${n + 1} done`}
+                          onPress={() => tick(item, i, n)}
+                          hitSlop={4}
+                          style={({ pressed }) => [
+                            s.tick,
+                            row.done && { backgroundColor: c.success, borderColor: c.success },
+                            pressed && { opacity: 0.7 },
+                          ]}
+                        >
+                          <Icon
+                            name="check-lg"
+                            size={20}
+                            color={row.done ? c.surface : c.borderStrong}
+                          />
+                        </Pressable>
+                      </View>
+                    );
+                  })}
+                  <View style={{ flexDirection: 'row', gap: 4, marginLeft: -10 }}>
+                    <Button
+                      title="Add"
+                      icon="plus-lg"
+                      kind="quiet"
+                      small
+                      disabled={rows.isPending}
+                      onPress={() => rows.mutate({ item, action: 'add' })}
+                    />
+                    {item.rows.length > 1 && !item.rows[item.rows.length - 1].done ? (
+                      <Button
+                        title="Remove"
+                        icon="dash-lg"
+                        kind="quiet"
+                        small
+                        disabled={rows.isPending}
+                        onPress={() => rows.mutate({ item, action: 'remove' })}
+                      />
+                    ) : null}
+                    <View style={{ flex: 1 }} />
+                    <Button
+                      title="How to"
+                      kind="quiet"
+                      small
+                      onPress={() =>
+                        router.push({ pathname: '/exercise/[slug]', params: { slug: item.slug } })
+                      }
+                    />
+                  </View>
+                  {rows.error ? (
+                    <T kind="small" color={c.danger}>
+                      {rows.error.message}
+                    </T>
+                  ) : null}
+                </View>
+              ) : null}
+            </View>
+          );
+        })}
+      </ScrollView>
+
+      {live.rest ? (
+        <RestBar key={live.rest.endsAt} rest={live.rest} onChange={live.setRest} />
+      ) : complete ? (
+        <Footer>
+          {finish.error ? (
+            <T kind="small" color={c.danger}>
+              {finish.error.message}
+            </T>
+          ) : null}
+          <Button
+            title="Finish workout"
+            icon="check-lg"
+            busy={finish.isPending}
+            onPress={() => finish.mutate()}
+          />
+        </Footer>
+      ) : null}
+
+      <Sheet open={ending} onClose={() => setEnding(false)} title="Finish this workout?">
+        <T muted>
+          {done
+            ? `${done} of ${total} sets done. What you logged is saved to your history.`
+            : 'Nothing logged yet, so there’s nothing to save.'}
+        </T>
+        {finish.error || discard.error ? (
+          <T kind="small" color={c.danger}>
+            {(finish.error ?? discard.error)?.message}
+          </T>
+        ) : null}
+        {done ? (
+          <Button
+            title="Finish and save"
+            busy={finish.isPending}
+            disabled={discard.isPending}
+            onPress={() => finish.mutate()}
+          />
+        ) : null}
+        <Button title="Keep going" kind="line" onPress={() => setEnding(false)} />
+        <Button
+          title="Throw it away"
+          kind="danger"
+          busy={discard.isPending}
+          disabled={finish.isPending}
+          onPress={() => discard.mutate()}
+        />
+      </Sheet>
+    </KeyboardAvoidingView>
+  );
+}
+
+/** Counts once a second; kept apart so only this line redraws. */
+function useNow(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(timer);
+  }, []);
+  return now;
+}
+
+function Elapsed({ since, done, total }: { since: string; done: number; total: number }) {
+  const now = useNow();
+  return (
+    <T kind="small" muted style={{ fontVariant: ['tabular-nums'] }}>
+      {clock((now - Date.parse(since)) / 1000)} · {done} of {total} sets
+    </T>
+  );
+}
+
+function RestBar({ rest, onChange }: { rest: Rest; onChange: (rest: Rest | null) => void }) {
+  const s = useStyles(make);
+  const { c } = useTheme();
+  const now = useNow();
+  const left = (rest.endsAt - now) / 1000;
+  const over = left <= 0;
+  useEffect(() => {
+    if (!over) return;
+    buzz('done');
+    const timer = setTimeout(() => onChange(null), 4000);
+    return () => clearTimeout(timer);
+  }, [over, onChange]);
+  return (
+    <Footer>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ flex: 1 }} accessibilityLiveRegion="polite">
+          <T kind="label" muted>
+            {over ? 'Rest done' : 'Rest'}
+          </T>
+          <T
+            kind="title"
+            color={over ? c.goldText : c.text}
+            style={{ fontVariant: ['tabular-nums'] }}
+          >
+            {over ? 'Next set' : clock(Math.ceil(left))}
+          </T>
+        </View>
+        {over ? null : (
+          <Button
+            title="+15 s"
+            kind="line"
+            small
+            onPress={() => onChange({ endsAt: rest.endsAt + 15000, total: rest.total + 15 })}
+          />
+        )}
+        <Button title={over ? 'OK' : 'Skip'} small onPress={() => onChange(null)} />
+      </View>
+      <View style={[s.track, { marginHorizontal: 0, backgroundColor: c.inset }]}>
+        <View style={[s.bar, { width: `${Math.max(0, Math.min(1, left / rest.total)) * 100}%` }]} />
+      </View>
+    </Footer>
+  );
+}
+
+const make = (c: Colors) => ({
+  head: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingLeft: 8,
+    paddingRight: gutter,
+    paddingBottom: 8,
+  } as ViewStyle,
+  track: { height: 4, backgroundColor: c.border } as ViewStyle,
+  bar: { height: 4, backgroundColor: c.gold } as ViewStyle,
+  offline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: gutter,
+    paddingVertical: 8,
+    backgroundColor: c.inset,
+  } as ViewStyle,
+  fold: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46 } as ViewStyle,
+  warm: { borderTopWidth: 1, borderTopColor: c.border } as ViewStyle,
+  item: {
+    padding: 12,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.surface,
+  } as ViewStyle,
+  itemHead: { flexDirection: 'row', alignItems: 'center', gap: 12 } as ViewStyle,
+  allDone: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: c.successSoft,
+  } as ViewStyle,
+  set: { flexDirection: 'row', alignItems: 'center', gap: 8 } as ViewStyle,
+  box: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 50,
+    paddingRight: 12,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: c.borderStrong,
+    backgroundColor: c.bg,
+  } as ViewStyle,
+  number: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 48,
+    paddingLeft: 14,
+    color: c.text,
+    fontFamily: font.bold,
+    fontSize: 18,
+  } as TextStyle,
+  tick: {
+    width: 50,
+    height: 50,
+    borderRadius: radius.sm,
+    borderWidth: 1.5,
+    borderColor: c.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+  } as ViewStyle,
+});

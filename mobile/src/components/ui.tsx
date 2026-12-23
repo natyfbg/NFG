@@ -1,0 +1,434 @@
+/* The small set of parts every screen is made of. */
+import { ReactNode, useState } from 'react';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleProp,
+  StyleSheet,
+  Text,
+  TextInput,
+  TextInputProps,
+  TextProps,
+  TextStyle,
+  View,
+  ViewStyle,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import type { IconName } from '@/art/icons';
+import { ApiError } from '@/lib/api';
+import { Colors, font, gutter, radius, useStyles, useTheme } from '@/lib/theme';
+
+import { Icon } from './Icon';
+
+const sizes = {
+  title: { fontFamily: font.heavy, fontSize: 28, lineHeight: 34, letterSpacing: -0.6 },
+  heading: { fontFamily: font.bold, fontSize: 19, lineHeight: 25, letterSpacing: -0.3 },
+  strong: { fontFamily: font.semi, fontSize: 16, lineHeight: 22 },
+  body: { fontFamily: font.medium, fontSize: 16, lineHeight: 24 },
+  small: { fontFamily: font.medium, fontSize: 14, lineHeight: 20 },
+  label: { fontFamily: font.semi, fontSize: 13, lineHeight: 18 },
+} satisfies Record<string, TextStyle>;
+
+type TProps = TextProps & { kind?: keyof typeof sizes; muted?: boolean; color?: string };
+
+export function T({ kind = 'body', muted, color, style, ...rest }: TProps) {
+  const { c } = useTheme();
+  return (
+    <Text
+      maxFontSizeMultiplier={1.5}
+      {...rest}
+      style={[sizes[kind], { color: color ?? (muted ? c.muted : c.text) }, style]}
+    />
+  );
+}
+
+type ButtonProps = {
+  title: string;
+  onPress: () => void;
+  kind?: 'gold' | 'line' | 'quiet' | 'danger';
+  icon?: IconName;
+  busy?: boolean;
+  disabled?: boolean;
+  small?: boolean;
+  style?: StyleProp<ViewStyle>;
+};
+
+export function Button(props: ButtonProps) {
+  const { title, onPress, kind = 'gold', icon, busy, disabled, small, style } = props;
+  const { c } = useTheme();
+  const look = {
+    gold: { bg: c.gold, fg: c.onGold, line: c.gold },
+    line: { bg: c.surface, fg: c.text, line: c.borderStrong },
+    quiet: { bg: 'transparent', fg: c.text, line: 'transparent' },
+    danger: { bg: 'transparent', fg: c.danger, line: c.danger },
+  }[kind];
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled || !!busy, busy }}
+      disabled={disabled || busy}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.button,
+        small && styles.buttonSmall,
+        { backgroundColor: look.bg, borderColor: look.line },
+        (pressed || disabled) && { opacity: disabled ? 0.45 : 0.8 },
+        style,
+      ]}
+    >
+      {busy ? (
+        <ActivityIndicator color={look.fg} />
+      ) : (
+        <>
+          {icon ? <Icon name={icon} size={small ? 15 : 18} color={look.fg} /> : null}
+          <T kind={small ? 'label' : 'strong'} color={look.fg} numberOfLines={1}>
+            {title}
+          </T>
+        </>
+      )}
+    </Pressable>
+  );
+}
+
+export function IconButton(props: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  size?: number;
+  color?: string;
+  bg?: string;
+}) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={props.label}
+      onPress={props.onPress}
+      hitSlop={6}
+      style={({ pressed }) => [
+        styles.iconButton,
+        { backgroundColor: props.bg ?? 'transparent', opacity: pressed ? 0.6 : 1 },
+      ]}
+    >
+      <Icon name={props.icon} size={props.size ?? 18} color={props.color ?? c.text} />
+    </Pressable>
+  );
+}
+
+export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const s = useStyles(themed);
+  return <View style={[s.card, style]}>{children}</View>;
+}
+
+export function Chip(props: { label: string; on?: boolean; dot?: string; onPress?: () => void }) {
+  const { c } = useTheme();
+  const { label, on, dot, onPress } = props;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: !!on }}
+      disabled={!onPress}
+      onPress={onPress}
+      hitSlop={{ top: 4, bottom: 4 }}
+      style={({ pressed }) => [
+        styles.chip,
+        {
+          backgroundColor: on ? c.ink : c.surface,
+          borderColor: on ? c.ink : c.border,
+          opacity: pressed ? 0.7 : 1,
+        },
+      ]}
+    >
+      {dot ? <View style={[styles.dot, { backgroundColor: dot }]} /> : null}
+      <T kind="label" color={on ? c.onInk : c.text}>
+        {label}
+      </T>
+    </Pressable>
+  );
+}
+
+export function Segmented<K extends string>(props: {
+  options: [K, string][];
+  value: K;
+  onChange: (key: K) => void;
+  label: string;
+}) {
+  const s = useStyles(themed);
+  const { c } = useTheme();
+  return (
+    <View style={s.segmented} accessibilityRole="radiogroup" accessibilityLabel={props.label}>
+      {props.options.map(([key, text]) => {
+        const on = key === props.value;
+        return (
+          <Pressable
+            key={key}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            onPress={() => props.onChange(key)}
+            style={[s.segment, on && s.segmentOn]}
+          >
+            <T kind="label" color={on ? c.text : c.muted} numberOfLines={1}>
+              {text}
+            </T>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function Field({
+  label,
+  error,
+  secret,
+  ...rest
+}: TextInputProps & { label: string; error?: string; secret?: boolean }) {
+  const s = useStyles(themed);
+  const { c } = useTheme();
+  const [show, setShow] = useState(false);
+  return (
+    <View style={{ gap: 6 }}>
+      <T kind="label">{label}</T>
+      <View>
+        <TextInput
+          accessibilityLabel={label}
+          placeholderTextColor={c.muted}
+          secureTextEntry={secret && !show}
+          autoCapitalize="none"
+          autoCorrect={false}
+          {...rest}
+          style={[
+            s.input,
+            error ? { borderColor: c.danger } : null,
+            secret && { paddingRight: 64 },
+          ]}
+        />
+        {secret ? (
+          <Pressable onPress={() => setShow(!show)} style={styles.reveal} hitSlop={8}>
+            <T kind="label" muted>
+              {show ? 'Hide' : 'Show'}
+            </T>
+          </Pressable>
+        ) : null}
+      </View>
+      {error ? (
+        <T kind="small" color={c.danger} accessibilityLiveRegion="polite">
+          {error}
+        </T>
+      ) : null}
+    </View>
+  );
+}
+
+/** A page that scrolls, with room for the phone's edges. */
+export function Page(props: {
+  children: ReactNode;
+  top?: boolean;
+  bottom?: number;
+  footer?: ReactNode;
+}) {
+  const { c } = useTheme();
+  const edge = useSafeAreaInsets();
+  return (
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: c.bg }}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{
+          paddingHorizontal: gutter,
+          paddingTop: (props.top ? edge.top : 0) + 12,
+          paddingBottom: (props.footer ? 16 : edge.bottom + 24) + (props.bottom ?? 0),
+          gap: 16,
+        }}
+      >
+        {props.children}
+      </ScrollView>
+      {props.footer}
+    </KeyboardAvoidingView>
+  );
+}
+
+/** The bar under a page that holds its main button. */
+export function Footer({ children }: { children: ReactNode }) {
+  const s = useStyles(themed);
+  const edge = useSafeAreaInsets();
+  return <View style={[s.footer, { paddingBottom: Math.max(edge.bottom, 12) }]}>{children}</View>;
+}
+
+export function Sheet(props: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+}) {
+  const s = useStyles(themed);
+  const { c } = useTheme();
+  const edge = useSafeAreaInsets();
+  return (
+    <Modal
+      visible={props.open}
+      transparent
+      animationType="slide"
+      onRequestClose={props.onClose}
+      statusBarTranslucent
+    >
+      <KeyboardAvoidingView
+        style={{ flex: 1, justifyContent: 'flex-end' }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <Pressable
+          accessibilityLabel="Close"
+          onPress={props.onClose}
+          style={[StyleSheet.absoluteFill, { backgroundColor: c.scrim }]}
+        />
+        <View style={[s.sheet, { paddingBottom: Math.max(edge.bottom, 16) }]}>
+          <View style={s.sheetHead}>
+            <T kind="heading" style={{ flex: 1 }}>
+              {props.title}
+            </T>
+            <IconButton icon="x-lg" label="Close" onPress={props.onClose} size={16} />
+          </View>
+          <ScrollView
+            style={{ flexGrow: 0 }}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ gap: 12, paddingBottom: 4 }}
+          >
+            {props.children}
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+/** What a screen shows while it has nothing to show: loading, or what went wrong. */
+export function Waiting({ error, retry }: { error?: Error | null; retry?: () => void }) {
+  const { c } = useTheme();
+  const offline = error instanceof ApiError && error.offline;
+  if (!error) return <ActivityIndicator color={c.muted} style={{ marginVertical: 48 }} />;
+  return (
+    <View style={styles.empty}>
+      {offline ? <Icon name="wifi-off" size={26} color={c.muted} /> : null}
+      <T muted style={{ textAlign: 'center' }}>
+        {error.message}
+      </T>
+      {retry ? <Button title="Try again" kind="line" small onPress={retry} /> : null}
+    </View>
+  );
+}
+
+export function Empty({
+  title,
+  text,
+  children,
+}: {
+  title: string;
+  text: string;
+  children?: ReactNode;
+}) {
+  return (
+    <View style={styles.empty}>
+      <T kind="heading">{title}</T>
+      <T muted style={{ textAlign: 'center' }}>
+        {text}
+      </T>
+      {children}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: {
+    minHeight: 52,
+    paddingHorizontal: 20,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  buttonSmall: { minHeight: 40, paddingHorizontal: 14, borderRadius: radius.sm },
+  iconButton: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chip: {
+    minHeight: 38,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  reveal: { position: 'absolute', right: 14, top: 0, bottom: 0, justifyContent: 'center' },
+  empty: { alignItems: 'center', gap: 10, paddingVertical: 48, paddingHorizontal: 24 },
+});
+
+const themed = (c: Colors) => ({
+  card: {
+    backgroundColor: c.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: c.border,
+    padding: 16,
+  } as ViewStyle,
+  segmented: {
+    flexDirection: 'row',
+    backgroundColor: c.inset,
+    borderRadius: radius.sm,
+    padding: 3,
+  } as ViewStyle,
+  segment: {
+    flex: 1,
+    minHeight: 40,
+    paddingHorizontal: 4,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
+  } as ViewStyle,
+  segmentOn: { backgroundColor: c.surface, borderColor: c.borderStrong } as ViewStyle,
+  input: {
+    minHeight: 52,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: c.borderStrong,
+    backgroundColor: c.surface,
+    paddingHorizontal: 14,
+    color: c.text,
+    fontFamily: font.medium,
+    fontSize: 16,
+  } as TextStyle,
+  footer: {
+    backgroundColor: c.bg,
+    borderTopWidth: 1,
+    borderTopColor: c.border,
+    paddingHorizontal: gutter,
+    paddingTop: 12,
+    gap: 8,
+  } as ViewStyle,
+  sheet: {
+    backgroundColor: c.surface,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: gutter,
+    paddingTop: 14,
+    maxHeight: '86%',
+    gap: 10,
+  } as ViewStyle,
+  sheetHead: { flexDirection: 'row', alignItems: 'center' } as ViewStyle,
+});

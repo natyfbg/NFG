@@ -1,0 +1,148 @@
+# Quad dominant. One line per exercise; what each key means: content/README.md, "Sessions".
+key: lower-quad
+beginner:
+  home:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: leg-swings, reps: "10"}
+    - {exercise: knee-to-wall-ankle-mobilization, reps: "10"}
+    main:
+    - {exercise: bodyweight-squat, sets: 3, reps: 10–12, rest: 90 s, swaps: [deep-squat]}
+    - {exercise: split-squat, sets: 3, reps: 10–12 each side, rest: 75 s, easier: [reverse-lunge]}
+    - {exercise: forward-lunge, sets: 3, reps: 10–12 each side, rest: 75 s, swaps: [reverse-lunge]}
+    - {exercise: heel-elevated-squat, sets: 3, reps: 10–12, rest: 75 s}
+    - {exercise: wall-sit, sets: 3, reps: 20–30 s, rest: 45 s}
+    - {exercise: standing-calf-raise, sets: 3, reps: 12–15, rest: 45 s, harder: [single-leg-calf-raise]}
+    secondary:
+    - {exercise: squat-pulse, sets: 2, reps: 12–15, rest: 45 s}
+    - {exercise: tibialis-raise, sets: 2, reps: 12–15, rest: 45 s}
+  hybrid:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: leg-swings, reps: "10"}
+    - {exercise: knee-to-wall-ankle-mobilization, reps: "10"}
+    main:
+    - {exercise: goblet-squat, sets: 3, reps: 10–12, rest: 90 s, swaps: [bench-squat]}
+    - {exercise: dumbbell-reverse-lunge, sets: 3, reps: 10–12 each side, rest: 75 s, easier: [split-squat]}
+    - {exercise: dumbbell-step-up, sets: 3, reps: 10–12 each side, rest: 75 s, easier: [reverse-lunge]}
+    - {exercise: dumbbell-sumo-squat, sets: 3, reps: 10–12, rest: 75 s}
+    - {exercise: wall-sit, sets: 3, reps: 20–30 s, rest: 45 s}
+    - {exercise: standing-calf-raise, sets: 3, reps: 12–15, rest: 45 s, note: "Hold a dumbbell when bodyweight is easy"}
+    secondary:
+    - {exercise: squat-pulse, sets: 2, reps: 12–15, rest: 45 s}
+    - {exercise: lateral-lunge, sets: 2, reps: 12–15 each side, rest: 60 s}
+  gym:
+    warmup:
+    - {exercise: stationary-bike, reps: 3 min}
+    - {exercise: leg-swings, reps: "10"}
+    - {exercise: knee-to-wall-ankle-mobilization, reps: "10"}
+    main:
+    - {exercise: leg-press, sets: 3, reps: 10–12, rest: 90 s, swaps: [smith-machine-squat]}
+    - {exercise: goblet-squat, sets: 3, reps: 10–12, rest: 75 s, swaps: [bench-squat]}
+    - {exercise: dumbbell-reverse-lunge, sets: 3, reps: 10–12 each side, rest: 75 s, easier: [split-squat]}
+    - {exercise: leg-extension, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: hip-adduction-machine, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: leg-press-calf-raise, sets: 3, reps: 12–15, rest: 60 s, swaps: [standing-calf-raise]}
+    secondary:
+    - {exercise: wall-sit, sets: 2, reps: 20–30 s, rest: 45 s}
+    - {exercise: seated-calf-raise, sets: 2, reps: 12–15, rest: 60 s}
+intermediate:
+  home:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: leg-swings, reps: "10"}
+    - {exercise: knee-to-wall-ankle-mobilization, reps: "10"}
+    main:
+    - {exercise: jump-squat, sets: 3, reps: 6–8, rest: 90 s, easier: [bodyweight-squat], note: "Land softly; fully reset between reps"}
+    - {exercise: bodyweight-bulgarian-split-squat, sets: 3, reps: 8–10 each side, rest: 2 min, easier: [split-squat], note: "Hold a loaded backpack to make it harder"}
+    - {exercise: cossack-squat, sets: 3, reps: 8–10 each side, rest: 2 min, easier: [lateral-lunge]}
+    - {exercise: sissy-squat, sets: 3, reps: 8–10, rest: 90 s, easier: [heel-elevated-squat]}
+    - {exercise: reverse-nordic-curl, sets: 3, reps: 10–12, rest: 60 s, easier: [wall-sit]}
+    - {exercise: forward-lunge, sets: 3, reps: 8–10 each side, rest: 90 s, note: "Hold a loaded backpack"}
+    - {exercise: single-leg-calf-raise, sets: 3, reps: 15–20 each side, rest: 45 s, easier: [standing-calf-raise]}
+    secondary:
+    - {exercise: wall-sit, sets: 2, reps: 30–45 s, rest: 45 s}
+    - {exercise: squat-pulse, sets: 2, reps: 15–20, rest: 45 s}
+    - {exercise: tibialis-raise, sets: 2, reps: 15–20, rest: 45 s}
+  hybrid:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: leg-swings, reps: "10"}
+    - {exercise: knee-to-wall-ankle-mobilization, reps: "10"}
+    main:
+    - {exercise: goblet-squat, sets: 3, reps: 8–10, rest: 2 min, swaps: [dumbbell-sumo-squat], note: "Heels on a plate for more quads"}
+    - {exercise: bulgarian-split-squat, sets: 3, reps: 8–10 each side, rest: 2 min, swaps: [dumbbell-reverse-lunge]}
+    - {exercise: walking-lunge, sets: 3, reps: 8–10 each side, rest: 90 s, swaps: [dumbbell-reverse-lunge]}
+    - {exercise: dumbbell-step-up, sets: 3, reps: 8–10 each side, rest: 90 s}
+    - {exercise: sissy-squat, sets: 3, reps: 8–10, rest: 90 s, easier: [heel-elevated-squat]}
+    - {exercise: standing-calf-raise, sets: 3, reps: 15–20, rest: 45 s, note: "Hold a dumbbell; one leg at a time when that's easy"}
+    secondary:
+    - {exercise: cossack-squat, sets: 3, reps: 12–15 each side, rest: 60 s}
+    - {exercise: reverse-nordic-curl, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: tibialis-raise, sets: 2, reps: 15–20, rest: 45 s}
+  gym:
+    warmup:
+    - {exercise: stationary-bike, reps: 3 min}
+    - {exercise: leg-swings, reps: "10"}
+    - {exercise: knee-to-wall-ankle-mobilization, reps: "10"}
+    main:
+    - {exercise: barbell-back-squat, sets: 3, reps: 8–10, rest: 2 min, swaps: [hack-squat, smith-machine-squat]}
+    - {exercise: leg-press, sets: 3, reps: 8–10, rest: 2 min, swaps: [hack-squat]}
+    - {exercise: smith-machine-bulgarian-split-squat, sets: 3, reps: 8–10 each side, rest: 90 s, swaps: [bulgarian-split-squat]}
+    - {exercise: walking-lunge, sets: 3, reps: 8–10 each side, rest: 90 s, swaps: [smith-machine-reverse-lunge]}
+    - {exercise: leg-extension, sets: 3, reps: 10–12, rest: 60 s}
+    - {exercise: hip-adduction-machine, sets: 3, reps: 10–12, rest: 60 s}
+    - {exercise: smith-machine-calf-raise, sets: 3, reps: 10–12, rest: 60 s, swaps: [standing-calf-raise]}
+    secondary:
+    - {exercise: sissy-squat, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: seated-calf-raise, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: wall-sit, sets: 2, reps: 30–45 s, rest: 45 s}
+advanced:
+  home:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: leg-swings, reps: "10"}
+    - {exercise: knee-to-wall-ankle-mobilization, reps: "10"}
+    main:
+    - {exercise: jump-squat, sets: 4, reps: "5", rest: 2 min, note: "Land softly; fully reset between reps"}
+    - {exercise: pistol-squat, sets: 3, reps: 6–8 each side, rest: 2–3 min, easier: [bodyweight-bulgarian-split-squat]}
+    - {exercise: bodyweight-bulgarian-split-squat, sets: 3, reps: 6–8 each side, rest: 2–3 min, note: "Loaded backpack; 3-second lowering"}
+    - {exercise: sissy-squat, sets: 3, reps: 6–8, rest: 2 min}
+    - {exercise: cossack-squat, sets: 3, reps: 6–8 each side, rest: 2 min, note: "Deep and slow; hold a backpack to the chest"}
+    - {exercise: single-leg-calf-raise, sets: 3, reps: 15–20 each side, rest: 45 s, note: "Slow, pause at the top and bottom"}
+    secondary:
+    - {exercise: wall-sit, sets: 2, reps: 45–60 s, rest: 60 s, note: "One leg lifted if two is easy"}
+    - {exercise: reverse-nordic-curl, sets: 3, reps: 10–15, rest: 60 s}
+    - {exercise: tibialis-raise, sets: 2, reps: 15–20, rest: 45 s}
+  hybrid:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: leg-swings, reps: "10"}
+    - {exercise: knee-to-wall-ankle-mobilization, reps: "10"}
+    main:
+    - {exercise: box-jump, sets: 4, reps: "5", rest: 2 min, swaps: [jump-squat], note: "Land softly and step down"}
+    - {exercise: bulgarian-split-squat, sets: 3, reps: 6–8 each side, rest: 2–3 min, swaps: [dumbbell-reverse-lunge]}
+    - {exercise: goblet-squat, sets: 3, reps: 6–8, rest: 2–3 min, note: "Heels raised on a plate; 3-second lowering"}
+    - {exercise: walking-lunge, sets: 3, reps: 6–8 each side, rest: 2 min}
+    - {exercise: sissy-squat, sets: 3, reps: 6–8, rest: 2 min}
+    - {exercise: standing-calf-raise, sets: 3, reps: 15–20, rest: 45 s, note: "One leg at a time with a dumbbell"}
+    secondary:
+    - {exercise: reverse-nordic-curl, sets: 3, reps: 10–15, rest: 60 s}
+    - {exercise: cossack-squat, sets: 3, reps: 10–15 each side, rest: 60 s}
+    - {exercise: tibialis-raise, sets: 2, reps: 15–20, rest: 45 s}
+  gym:
+    warmup:
+    - {exercise: stationary-bike, reps: 3 min}
+    - {exercise: leg-swings, reps: "10"}
+    - {exercise: knee-to-wall-ankle-mobilization, reps: "10"}
+    main:
+    - {exercise: barbell-back-squat, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [barbell-front-squat]}
+    - {exercise: hack-squat, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [smith-machine-squat]}
+    - {exercise: smith-machine-bulgarian-split-squat, sets: 3, reps: 6–8 each side, rest: 2 min, swaps: [bulgarian-split-squat]}
+    - {exercise: walking-lunge, sets: 3, reps: 6–8 each side, rest: 2 min, swaps: [smith-machine-reverse-lunge]}
+    - {exercise: leg-extension, sets: 3, reps: 8–12, rest: 75 s}
+    - {exercise: smith-machine-calf-raise, sets: 3, reps: 8–12, rest: 75 s, swaps: [standing-calf-raise]}
+    secondary:
+    - {exercise: sissy-squat, sets: 3, reps: 10–15, rest: 60 s}
+    - {exercise: hip-adduction-machine, sets: 3, reps: 10–15, rest: 60 s}
+    - {exercise: seated-calf-raise, sets: 3, reps: 10–15, rest: 60 s}

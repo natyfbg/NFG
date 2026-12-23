@@ -1,0 +1,152 @@
+# Chest focus. One line per exercise; what each key means: content/README.md, "Sessions".
+key: push-chest
+beginner:
+  home:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: scapular-push-up, reps: "10"}
+    main:
+    - {exercise: incline-push-up, sets: 3, reps: 10–12, rest: 90 s, easier: [wall-push-up], harder: [knee-push-up]}
+    - {exercise: knee-push-up, sets: 3, reps: 10–12, rest: 75 s, easier: [incline-push-up], harder: [push-up]}
+    - {exercise: wide-push-up, sets: 3, reps: 10–12, rest: 75 s, easier: [incline-push-up], note: "Too hard? Do them with your hands on a bench"}
+    - {exercise: bench-dip, sets: 3, reps: 10–12, rest: 75 s, harder: [counter-dip]}
+    - {exercise: close-grip-push-up, sets: 3, reps: 10–12, rest: 75 s, easier: [knee-push-up], note: "Knees down is fine"}
+    - {exercise: wall-push-up, sets: 1, reps: max, rest: 60 s, note: "Finish: as many clean reps as you can"}
+    secondary:
+    - {exercise: prone-t-raise, sets: 2, reps: 12–15, rest: 45 s}
+    - {exercise: plank-shoulder-tap, sets: 2, reps: 12–15, rest: 45 s}
+  hybrid:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: band-shoulder-pass-through, reps: "10"}
+    main:
+    - {exercise: dumbbell-bench-press, sets: 3, reps: 10–12, rest: 90 s, easier: [knee-push-up], swaps: [dumbbell-floor-press]}
+    - {exercise: incline-dumbbell-press, sets: 3, reps: 10–12, rest: 75 s, easier: [incline-push-up]}
+    - {exercise: band-chest-press, sets: 3, reps: 10–12, rest: 75 s, swaps: [push-up]}
+    - {exercise: flat-dumbbell-fly, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: dumbbell-squeeze-press, sets: 3, reps: 10–12, rest: 75 s, swaps: [dumbbell-floor-press]}
+    - {exercise: overhead-dumbbell-extension, sets: 3, reps: 12–15, rest: 60 s, swaps: [bench-dip, dumbbell-triceps-kickback]}
+    secondary:
+    - {exercise: band-pull-apart, sets: 2, reps: 12–15, rest: 45 s}
+    - {exercise: incline-dumbbell-fly, sets: 2, reps: 12–15, rest: 60 s}
+  gym:
+    warmup:
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: band-shoulder-pass-through, reps: "10"}
+    - {exercise: scapular-push-up, reps: "10"}
+    main:
+    - {exercise: barbell-bench-press, sets: 3, reps: 10–12, rest: 90 s, swaps: [machine-chest-press, smith-machine-bench-press, dumbbell-bench-press]}
+    - {exercise: incline-dumbbell-press, sets: 3, reps: 10–12, rest: 75 s, swaps: [incline-iso-lateral-machine-press, smith-machine-incline-press]}
+    - {exercise: iso-lateral-machine-chest-press, sets: 3, reps: 10–12, rest: 75 s, swaps: [standing-cable-chest-press]}
+    - {exercise: pec-deck-fly, sets: 3, reps: 12–15, rest: 60 s, swaps: [cable-fly]}
+    - {exercise: low-to-high-cable-fly, sets: 3, reps: 12–15, rest: 60 s, swaps: [incline-dumbbell-fly]}
+    - {exercise: assisted-dip, sets: 3, reps: 10–12, rest: 75 s, swaps: [bench-dip]}
+    - {exercise: cable-pushdown, sets: 3, reps: 12–15, rest: 60 s, swaps: [triceps-extension-machine]}
+    secondary:
+    - {exercise: high-to-low-cable-fly, sets: 2, reps: 12–15, rest: 60 s}
+    - {exercise: cable-rope-face-pull, sets: 2, reps: 12–15, rest: 45 s}
+intermediate:
+  home:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: scapular-push-up, reps: "10"}
+    main:
+    - {exercise: decline-push-up, sets: 3, reps: 8–10, rest: 2 min, easier: [push-up], harder: [archer-push-up]}
+    - {exercise: deficit-push-up, sets: 3, reps: 8–10, rest: 2 min, easier: [push-up], note: "Hands on books or push-up handles"}
+    - {exercise: counter-dip, sets: 3, reps: 8–10, rest: 90 s, easier: [bench-dip]}
+    - {exercise: wide-push-up, sets: 3, reps: 8–10, rest: 90 s}
+    - {exercise: dive-bomber-push-up, sets: 3, reps: 8–10, rest: 90 s}
+    - {exercise: diamond-push-up, sets: 3, reps: 8–10, rest: 90 s, easier: [close-grip-push-up]}
+    - {exercise: push-up, sets: 1, reps: max, rest: 60 s, note: "Finish: as many clean reps as you can"}
+    secondary:
+    - {exercise: kneeling-triceps-extension, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: prone-t-raise, sets: 2, reps: 15–20, rest: 45 s}
+    - {exercise: plank-shoulder-tap, sets: 2, reps: 15–20, rest: 45 s}
+  hybrid:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: band-shoulder-pass-through, reps: "10"}
+    - {exercise: scapular-push-up, reps: "10"}
+    main:
+    - {exercise: dumbbell-bench-press, sets: 3, reps: 8–10, rest: 2 min, swaps: [dumbbell-floor-press, weighted-push-up]}
+    - {exercise: incline-dumbbell-press, sets: 3, reps: 8–10, rest: 2 min, swaps: [decline-push-up]}
+    - {exercise: deficit-push-up, sets: 3, reps: 8–10, rest: 90 s, easier: [push-up]}
+    - {exercise: flat-dumbbell-fly, sets: 3, reps: 10–12, rest: 60 s}
+    - {exercise: incline-dumbbell-fly, sets: 3, reps: 10–12, rest: 60 s}
+    - {exercise: dumbbell-squeeze-press, sets: 3, reps: 8–10, rest: 90 s, swaps: [dumbbell-floor-press]}
+    - {exercise: dumbbell-skull-crusher, sets: 3, reps: 10–12, rest: 60 s, swaps: [overhead-dumbbell-extension]}
+    secondary:
+    - {exercise: diamond-push-up, sets: 2, reps: max, rest: 60 s, note: "Finish: as many clean reps as you can"}
+    - {exercise: band-chest-press, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: band-pull-apart, sets: 2, reps: 15–20, rest: 45 s}
+  gym:
+    warmup:
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: band-shoulder-pass-through, reps: "10"}
+    - {exercise: scapular-push-up, reps: "10"}
+    main:
+    - {exercise: barbell-bench-press, sets: 3, reps: 8–10, rest: 2 min, swaps: [dumbbell-bench-press, smith-machine-bench-press]}
+    - {exercise: incline-dumbbell-press, sets: 3, reps: 8–10, rest: 2 min, swaps: [incline-barbell-bench-press, smith-machine-incline-press]}
+    - {exercise: chest-dip, sets: 3, reps: 8–10, rest: 90 s, easier: [assisted-dip]}
+    - {exercise: iso-lateral-machine-chest-press, sets: 3, reps: 8–10, rest: 90 s, swaps: [machine-chest-press, standing-cable-chest-press]}
+    - {exercise: cable-fly, sets: 3, reps: 10–12, rest: 60 s, swaps: [pec-deck-fly]}
+    - {exercise: low-to-high-cable-fly, sets: 3, reps: 10–12, rest: 60 s, swaps: [incline-dumbbell-fly]}
+    - {exercise: cable-pushdown, sets: 3, reps: 10–12, rest: 60 s, swaps: [cable-overhead-triceps-extension]}
+    secondary:
+    - {exercise: high-to-low-cable-fly, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: triceps-extension-machine, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: cable-rope-face-pull, sets: 2, reps: 15–20, rest: 45 s}
+advanced:
+  home:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: scapular-push-up, reps: "10"}
+    main:
+    - {exercise: clap-push-up, sets: 4, reps: "5", rest: 2 min, easier: [push-up], note: "Explosive: fully reset between reps"}
+    - {exercise: weighted-push-up, sets: 3, reps: 6–8, rest: 2–3 min, note: "Loaded backpack"}
+    - {exercise: decline-push-up, sets: 3, reps: 6–8, rest: 2–3 min, note: "Wear a loaded backpack"}
+    - {exercise: counter-dip, sets: 3, reps: 6–8, rest: 2 min, note: "Weighted: wear a loaded backpack"}
+    - {exercise: archer-push-up, sets: 3, reps: 6–8, rest: 2 min, swaps: [pseudo-planche-push-up]}
+    - {exercise: straight-leg-triceps-extension, sets: 3, reps: 8–12, rest: 75 s, easier: [kneeling-triceps-extension]}
+    secondary:
+    - {exercise: diamond-push-up, sets: 3, reps: 10–15, rest: 60 s}
+    - {exercise: prone-t-raise, sets: 2, reps: 15–20, rest: 45 s}
+    - {exercise: plank-shoulder-tap, sets: 2, reps: 15–20, rest: 45 s}
+  hybrid:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: band-shoulder-pass-through, reps: "10"}
+    - {exercise: scapular-push-up, reps: "10"}
+    main:
+    - {exercise: dumbbell-bench-press, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [dumbbell-floor-press]}
+    - {exercise: incline-dumbbell-press, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [decline-push-up]}
+    - {exercise: counter-dip, sets: 3, reps: 6–8, rest: 2 min, swaps: [deficit-push-up], note: "Weighted: wear a loaded backpack"}
+    - {exercise: weighted-push-up, sets: 3, reps: 6–8, rest: 2 min, swaps: [archer-push-up]}
+    - {exercise: flat-dumbbell-fly, sets: 3, reps: 8–12, rest: 75 s, swaps: [incline-dumbbell-fly]}
+    - {exercise: dumbbell-pullover, sets: 3, reps: 8–12, rest: 75 s}
+    - {exercise: dumbbell-skull-crusher, sets: 3, reps: 8–12, rest: 75 s, swaps: [overhead-dumbbell-extension]}
+    secondary:
+    - {exercise: dumbbell-squeeze-press, sets: 3, reps: 10–15, rest: 60 s}
+    - {exercise: diamond-push-up, sets: 2, reps: max, rest: 60 s, note: "Finish: as many clean reps as you can"}
+    - {exercise: band-pull-apart, sets: 2, reps: 15–20, rest: 45 s}
+  gym:
+    warmup:
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: band-shoulder-pass-through, reps: "10"}
+    - {exercise: scapular-push-up, reps: "10"}
+    main:
+    - {exercise: barbell-bench-press, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [dumbbell-bench-press, smith-machine-bench-press]}
+    - {exercise: incline-dumbbell-press, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [incline-barbell-bench-press, smith-machine-incline-press]}
+    - {exercise: chest-dip, sets: 3, reps: 6–8, rest: 2 min, note: "Add weight with a belt or a dumbbell between the feet"}
+    - {exercise: iso-lateral-machine-chest-press, sets: 3, reps: 6–8, rest: 2 min, swaps: [machine-chest-press]}
+    - {exercise: pec-deck-fly, sets: 3, reps: 8–12, rest: 75 s, swaps: [cable-fly]}
+    - {exercise: low-to-high-cable-fly, sets: 3, reps: 8–12, rest: 75 s, swaps: [incline-dumbbell-fly]}
+    - {exercise: close-grip-bench-press, sets: 3, reps: 6–8, rest: 2 min, swaps: [ez-bar-skull-crusher, ez-bar-close-grip-press]}
+    secondary:
+    - {exercise: high-to-low-cable-fly, sets: 3, reps: 10–15, rest: 60 s}
+    - {exercise: cable-pushdown, sets: 3, reps: 10–15, rest: 60 s}
+    - {exercise: cable-rope-face-pull, sets: 2, reps: 15–20, rest: 45 s}

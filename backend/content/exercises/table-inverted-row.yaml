@@ -1,0 +1,43 @@
+slug: table-inverted-row
+name: Table Inverted Row
+status: draft
+level: beginner
+category: strength
+movement: horizontal_pull
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [upper_back, lats]
+  secondary: [biceps, rear_delts]
+equipment: []
+lists: [pull]
+summary: >-
+  Lying under a sturdy table and pulling your chest up to its edge. The closest thing
+  to a real row at home with no gear.
+setup:
+  - Lie on your back under a sturdy, heavy table with your chest below its edge.
+  - Hold the edge with both hands, a little wider than your shoulders.
+  - Lift your hips so your body is straight. Bend your knees to make it easier.
+steps:
+  - Pull your shoulder blades together and row your chest up to the edge of the table.
+  - Pause for a moment at the top.
+  - Lower until your arms are straight, under control.
+cues:
+  - Body stays straight like a plank.
+  - Lead with your chest, elbows close to your sides.
+  - Walk your feet out to make it harder.
+mistakes:
+  - Letting the hips sag.
+  - Shrugging the shoulders.
+  - Pulling with the arms only.
+safety:
+  - Use a heavy table that can't tip. Pull on it first with your feet on the floor.
+  - Never use a glass top, a folding table or one with a single central leg.
+breathing: Breathe out as you pull, in as you lower.
+regressions: [doorframe-row]
+progressions: [inverted-row]
+videos:
+  youtube: https://www.youtube.com/watch?v=6NTruShwwKk
+tags: [pull, back, home, household]
+notes: >-
+  Home had no real row. Added for the 2026-12-22 sessions.

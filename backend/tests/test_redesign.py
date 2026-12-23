@@ -408,10 +408,10 @@ def test_add_options_join_the_secondary_lifts(sessions):
 
 def test_session_page_shows_focus_options_and_sections(client, sessions):
     html = client.get("/workouts/mix?p=pull-vertical").get_data(as_text=True)
-    assert '<h1 class="nfg-page-title">Pull · Vertical pull</h1>' in html
+    assert '<h1 class="nfg-page-title">Pull<span class="visually-hidden">: Vertical pull' in html
     assert "Full pull" in html and "Horizontal pull" in html
     assert "Main lifts" in html and "Accessories" not in html
-    assert "/workouts/mix?p=pull-vertical&amp;add=rear_delts" in html  # Add menu
+    assert "/workouts/mix?p=pull-vertical&amp;add=rear_delts#secondary" in html  # Add buttons
     assert "Rear delts" in html and "Traps" in html and "Forearms" in html
     assert 'href="/workouts/mix?p=pull-vertical&amp;level=intermediate"' in html  # level switch
 

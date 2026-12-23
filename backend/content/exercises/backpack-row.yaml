@@ -1,0 +1,42 @@
+slug: backpack-row
+name: Backpack Row
+status: draft
+level: beginner
+category: strength
+movement: horizontal_pull
+mechanics: compound
+laterality: unilateral
+muscles:
+  primary: [lats, upper_back]
+  secondary: [biceps, rear_delts]
+equipment: []
+lists: [pull]
+summary: >-
+  A one-arm row with a loaded backpack: the home version of the dumbbell row. Fill it
+  with books or water bottles until the last few reps are hard.
+setup:
+  - Load a backpack with books or bottles and close it.
+  - Put one hand on a chair or table and step the other foot back.
+  - Lean forward with a flat back and hold the backpack's top handle, arm straight.
+steps:
+  - Pull the backpack up toward your hip.
+  - Pause for a moment at the top.
+  - Lower until your arm is straight. Finish one side, then switch.
+cues:
+  - Pull with your elbow, not your hand.
+  - Back stays flat and still.
+  - Add books when you reach the top of the rep range.
+mistakes:
+  - Twisting the body to lift more.
+  - Pulling to the chest instead of the hip.
+  - Rounding the back.
+safety:
+  - Check the handle and the zips before you load it heavily.
+breathing: Breathe out as you pull, in as you lower.
+regressions: [doorframe-row]
+progressions: [one-arm-dumbbell-row]
+videos:
+  youtube: https://www.youtube.com/watch?v=puaKVJOY8eg
+tags: [pull, back, home, household]
+notes: >-
+  The home one-arm row. Added for the 2026-12-22 sessions.

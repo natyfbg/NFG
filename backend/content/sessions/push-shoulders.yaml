@@ -1,0 +1,153 @@
+# Shoulder focus. One line per exercise; what each key means: content/README.md, "Sessions".
+key: push-shoulders
+beginner:
+  home:
+    warmup:
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: wall-slide, reps: "10"}
+    - {exercise: scapular-push-up, reps: "10"}
+    main:
+    - {exercise: incline-pike-push-up, sets: 3, reps: 10–12, rest: 90 s, harder: [pike-push-up]}
+    - {exercise: knee-push-up, sets: 3, reps: 10–12, rest: 75 s, easier: [incline-push-up], harder: [push-up]}
+    - {exercise: water-bottle-lateral-raise, sets: 3, reps: 12–15, rest: 45 s, note: "No bottles? Do the movement empty-handed, slow"}
+    - {exercise: prone-y-raise, sets: 3, reps: 12–15, rest: 45 s}
+    - {exercise: prone-t-raise, sets: 3, reps: 12–15, rest: 45 s, swaps: [reverse-snow-angel]}
+    - {exercise: plank-shoulder-tap, sets: 3, reps: 12–15, rest: 45 s}
+    secondary:
+    - {exercise: arm-circles, sets: 2, reps: "8", rest: 15 s, note: "Holding bottles: 30 s forward, 30 s back"}
+    - {exercise: butterfly, sets: 2, reps: 12–15, rest: 45 s}
+  hybrid:
+    warmup:
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: band-shoulder-pass-through, reps: "10"}
+    - {exercise: scapular-push-up, reps: "10"}
+    main:
+    - {exercise: dumbbell-shoulder-press, sets: 3, reps: 10–12, rest: 90 s, easier: [incline-pike-push-up], swaps: [alternating-seated-dumbbell-shoulder-press], note: "Seated, back supported"}
+    - {exercise: incline-dumbbell-press, sets: 3, reps: 10–12, rest: 75 s, easier: [knee-push-up]}
+    - {exercise: dumbbell-lateral-raise, sets: 3, reps: 12–15, rest: 60 s, swaps: [band-lateral-raise]}
+    - {exercise: dumbbell-front-raise, sets: 3, reps: 12–15, rest: 60 s, swaps: [alternating-dumbbell-front-raise]}
+    - {exercise: rear-delt-fly, sets: 3, reps: 12–15, rest: 60 s, swaps: [chest-supported-dumbbell-reverse-fly]}
+    - {exercise: band-face-pull, sets: 3, reps: 12–15, rest: 45 s, swaps: [band-pull-apart]}
+    secondary:
+    - {exercise: band-external-rotation, sets: 2, reps: 12–15 each side, rest: 45 s}
+    - {exercise: seated-dumbbell-lateral-raise, sets: 2, reps: 12–15, rest: 60 s}
+  gym:
+    warmup:
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: band-shoulder-pass-through, reps: "10"}
+    - {exercise: scapular-push-up, reps: "10"}
+    main:
+    - {exercise: dumbbell-shoulder-press, sets: 3, reps: 10–12, rest: 90 s, swaps: [machine-shoulder-press, iso-lateral-machine-shoulder-press], note: "Seated, back supported"}
+    - {exercise: incline-dumbbell-press, sets: 3, reps: 10–12, rest: 75 s, swaps: [incline-iso-lateral-machine-press]}
+    - {exercise: cable-lateral-raise, sets: 3, reps: 12–15 each side, rest: 60 s, swaps: [dumbbell-lateral-raise]}
+    - {exercise: machine-lateral-raise, sets: 3, reps: 12–15, rest: 60 s, swaps: [seated-dumbbell-lateral-raise]}
+    - {exercise: cable-front-raise, sets: 3, reps: 12–15, rest: 60 s, swaps: [dumbbell-front-raise]}
+    - {exercise: reverse-pec-deck-fly, sets: 3, reps: 12–15, rest: 60 s, swaps: [chest-supported-dumbbell-reverse-fly]}
+    - {exercise: cable-rope-face-pull, sets: 3, reps: 12–15, rest: 45 s, swaps: [low-cable-face-pull]}
+    secondary:
+    - {exercise: cable-external-rotation, sets: 2, reps: 12–15 each side, rest: 45 s}
+    - {exercise: cable-pushdown, sets: 2, reps: 12–15, rest: 60 s}
+intermediate:
+  home:
+    warmup:
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: wall-slide, reps: "10"}
+    - {exercise: wrist-stretch, reps: 30 s}
+    main:
+    - {exercise: pike-push-up, sets: 3, reps: 8–10, rest: 2 min, easier: [incline-pike-push-up], harder: [feet-elevated-pike-push-up]}
+    - {exercise: wall-handstand-hold, sets: 3, reps: 20–40 s, rest: 60 s, easier: [wall-walk]}
+    - {exercise: decline-push-up, sets: 3, reps: 8–10, rest: 2 min, easier: [push-up]}
+    - {exercise: dive-bomber-push-up, sets: 3, reps: 8–10, rest: 90 s, easier: [pike-push-up]}
+    - {exercise: water-bottle-lateral-raise, sets: 3, reps: 15–20, rest: 45 s, note: "Heavier bottles or two filled jugs"}
+    - {exercise: prone-y-raise, sets: 3, reps: 15–20, rest: 45 s}
+    - {exercise: reverse-snow-angel, sets: 3, reps: 15–20, rest: 45 s, swaps: [prone-t-raise]}
+    secondary:
+    - {exercise: arm-circles, sets: 2, reps: "10", rest: 15 s, note: "Holding bottles: 30 s forward, 30 s back"}
+    - {exercise: butterfly, sets: 2, reps: 15–20, rest: 45 s}
+    - {exercise: plank-shoulder-tap, sets: 2, reps: 15–20, rest: 45 s}
+  hybrid:
+    warmup:
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: band-shoulder-pass-through, reps: "10"}
+    - {exercise: scapular-push-up, reps: "10"}
+    main:
+    - {exercise: standing-dumbbell-shoulder-press, sets: 3, reps: 8–10, rest: 2 min, swaps: [dumbbell-shoulder-press]}
+    - {exercise: arnold-press, sets: 3, reps: 8–10, rest: 2 min, swaps: [neutral-grip-dumbbell-shoulder-press]}
+    - {exercise: dumbbell-lateral-raise, sets: 3, reps: 10–12, rest: 60 s, swaps: [band-lateral-raise]}
+    - {exercise: leaning-dumbbell-lateral-raise, sets: 3, reps: 10–12 each side, rest: 60 s}
+    - {exercise: dumbbell-front-raise, sets: 3, reps: 10–12, rest: 60 s, swaps: [alternating-dumbbell-front-raise]}
+    - {exercise: rear-delt-fly, sets: 3, reps: 10–12, rest: 60 s, swaps: [chest-supported-dumbbell-reverse-fly]}
+    - {exercise: band-face-pull, sets: 3, reps: 15–20, rest: 45 s, swaps: [band-pull-apart]}
+    secondary:
+    - {exercise: band-external-rotation, sets: 2, reps: 15–20 each side, rest: 45 s}
+    - {exercise: pike-push-up, sets: 2, reps: max, rest: 60 s, note: "Finish: as many clean reps as you can"}
+    - {exercise: seated-dumbbell-lateral-raise, sets: 3, reps: 12–15, rest: 60 s}
+  gym:
+    warmup:
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: band-shoulder-pass-through, reps: "10"}
+    - {exercise: scapular-push-up, reps: "10"}
+    main:
+    - {exercise: barbell-overhead-press, sets: 3, reps: 8–10, rest: 2 min, swaps: [seated-barbell-shoulder-press, dumbbell-shoulder-press]}
+    - {exercise: arnold-press, sets: 3, reps: 8–10, rest: 2 min, swaps: [machine-shoulder-press]}
+    - {exercise: cable-lateral-raise, sets: 3, reps: 10–12 each side, rest: 60 s, swaps: [dumbbell-lateral-raise]}
+    - {exercise: cable-rope-upright-row, sets: 3, reps: 10–12, rest: 60 s, swaps: [ez-bar-upright-row]}
+    - {exercise: cable-front-raise, sets: 3, reps: 10–12, rest: 60 s, swaps: [plate-front-raise]}
+    - {exercise: reverse-pec-deck-fly, sets: 3, reps: 10–12, rest: 60 s, swaps: [cable-reverse-fly]}
+    - {exercise: cable-rope-face-pull, sets: 3, reps: 15–20, rest: 45 s, swaps: [low-cable-face-pull]}
+    secondary:
+    - {exercise: machine-lateral-raise, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: cable-external-rotation, sets: 2, reps: 15–20 each side, rest: 45 s}
+    - {exercise: incline-dumbbell-press, sets: 3, reps: 12–15, rest: 60 s}
+advanced:
+  home:
+    warmup:
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: wall-slide, reps: "10"}
+    - {exercise: wrist-stretch, reps: 30 s}
+    main:
+    - {exercise: freestanding-handstand, sets: 5, reps: 10–20 s, rest: 60 s, easier: [wall-handstand-hold], note: "Skill practice: short, clean holds while you're fresh"}
+    - {exercise: wall-handstand-push-up, sets: 3, reps: 6–8, rest: 2–3 min, easier: [feet-elevated-pike-push-up], harder: [freestanding-handstand-push-up]}
+    - {exercise: feet-elevated-pike-push-up, sets: 3, reps: 6–8, rest: 2–3 min, easier: [pike-push-up]}
+    - {exercise: pseudo-planche-push-up, sets: 3, reps: 6–8, rest: 2 min, easier: [pseudo-planche-lean], swaps: [fingers-forward-pseudo-planche-push-up]}
+    - {exercise: water-bottle-lateral-raise, sets: 3, reps: 15–20, rest: 45 s, note: "Heaviest jugs you have; slow 3-second lowering"}
+    - {exercise: prone-y-raise, sets: 3, reps: 15–20, rest: 45 s}
+    - {exercise: reverse-snow-angel, sets: 3, reps: 15–20, rest: 45 s, swaps: [prone-t-raise]}
+    secondary:
+    - {exercise: arm-circles, sets: 2, reps: "12", rest: 15 s, note: "Holding bottles: 30 s forward, 30 s back"}
+    - {exercise: butterfly, sets: 2, reps: 15–20, rest: 45 s}
+    - {exercise: wall-walk, sets: 3, reps: 10–15, rest: 60 s}
+  hybrid:
+    warmup:
+    - {exercise: band-shoulder-pass-through, reps: "10"}
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: scapular-push-up, reps: "10"}
+    main:
+    - {exercise: standing-dumbbell-shoulder-press, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [dumbbell-shoulder-press]}
+    - {exercise: wall-handstand-push-up, sets: 3, reps: 6–8, rest: 2–3 min, easier: [pike-push-up]}
+    - {exercise: arnold-press, sets: 3, reps: 6–8, rest: 2 min, swaps: [neutral-grip-dumbbell-shoulder-press]}
+    - {exercise: dumbbell-lateral-raise, sets: 3, reps: 8–12, rest: 75 s, swaps: [seated-dumbbell-lateral-raise]}
+    - {exercise: leaning-dumbbell-lateral-raise, sets: 3, reps: 8–12 each side, rest: 75 s}
+    - {exercise: chest-supported-dumbbell-reverse-fly, sets: 3, reps: 8–12, rest: 75 s, swaps: [rear-delt-fly]}
+    - {exercise: band-face-pull, sets: 3, reps: 15–20, rest: 45 s, swaps: [band-pull-apart]}
+    secondary:
+    - {exercise: band-external-rotation, sets: 2, reps: 15–20 each side, rest: 45 s}
+    - {exercise: dumbbell-front-raise, sets: 3, reps: 10–15, rest: 60 s}
+    - {exercise: band-lateral-raise, sets: 2, reps: max, rest: 60 s, note: "Finish: as many clean reps as you can"}
+  gym:
+    warmup:
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: band-shoulder-pass-through, reps: "10"}
+    - {exercise: scapular-push-up, reps: "10"}
+    main:
+    - {exercise: barbell-overhead-press, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [standing-ez-bar-shoulder-press, seated-barbell-shoulder-press]}
+    - {exercise: dumbbell-shoulder-press, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [smith-machine-shoulder-press, iso-lateral-machine-shoulder-press]}
+    - {exercise: single-arm-landmine-press, sets: 3, reps: 6–8 each side, rest: 2 min, swaps: [incline-dumbbell-press]}
+    - {exercise: behind-the-back-cable-lateral-raise, sets: 3, reps: 8–12 each side, rest: 75 s, swaps: [cable-lateral-raise]}
+    - {exercise: machine-lateral-raise, sets: 3, reps: 8–12, rest: 75 s, swaps: [leaning-cable-lateral-raise]}
+    - {exercise: cable-x-fly, sets: 3, reps: 8–12, rest: 75 s, swaps: [reverse-pec-deck-fly]}
+    - {exercise: cable-rope-face-pull, sets: 3, reps: 15–20, rest: 45 s, swaps: [low-cable-face-pull]}
+    secondary:
+    - {exercise: cable-rope-upright-row, sets: 3, reps: 10–15, rest: 60 s}
+    - {exercise: cable-front-raise, sets: 3, reps: 10–15, rest: 60 s}
+    - {exercise: cable-external-rotation, sets: 2, reps: 15–20 each side, rest: 45 s}

@@ -141,6 +141,42 @@ never touches weeks built by hand in Admin unless you pass `--force-programs`. P
 is keyed by track + week + day label, so re-syncing keeps everyone's progress — but
 renaming a day label resets that day's ticks.
 
+## Sessions (`sessions/<key>.yaml`)
+
+What's in Push, Pull, Lower, Arms, Core, Stretching and their focuses: one file per focus
+(`push.yaml`, `push-chest.yaml`…; the keys are in `taxonomy.SESSION_SPLITS`). The app reads
+them at startup (no database sync), so an edited session is live after the next deploy.
+The exercises themselves still come from the database: one that isn't published yet is
+replaced by its first published swap, or left out.
+
+Inside a file: level → setting → part, one line per exercise, in the order people do them.
+Stretching has one list per level, under `all` instead of `home` / `hybrid` / `gym`.
+
+```yaml
+key: push                          # must match the file name
+beginner:
+  home:
+    warmup:                        # 2–3 moves, one round each
+    - {exercise: arm-circles, reps: "10"}
+    main:
+    - {exercise: incline-push-up, sets: 3, reps: 10–12, rest: 90 s, easier: [wall-push-up], harder: [knee-push-up]}
+    - {exercise: side-plank, sets: 3, reps: 20–30 s each side, rest: 45 s, swaps: [plank], note: "Stack your feet"}
+    secondary:                     # optional extra work, same format
+    - {exercise: wall-push-up, sets: 2, reps: max, rest: 60 s, note: "Finish: as many clean reps as you can"}
+```
+
+- `reps` is text, so a plain number needs quotes (`"10"`). Use a range (`8–10`), a time
+  (`30–45 s`) or `max`. Add ` each side` for one-sided moves: it also counts double in the
+  session's time.
+- `rest`: `60 s`, `2 min` or `2–3 min`.
+- `easier`, `swaps` (same level) and `harder` are the swaps offered first. The app adds the
+  closest exercises from the library after them, so they're optional.
+- `note` is one short line under the exercise. It's dropped when someone swaps the exercise,
+  unless it starts with "Finish".
+
+`content_sync.py check` fails when an exercise doesn't exist, needs more gear than its
+setting has, is in a session twice, or a `swaps` exercise is already in that session.
+
 ## Recipes (`recipes/<slug>.yaml` + `foods.yaml`)
 
 One file per recipe. The app reads them at startup (no database sync), so an edited

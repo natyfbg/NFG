@@ -1,0 +1,35 @@
+# Upper body stretch. One line per exercise; what each key means: content/README.md, "Sessions".
+key: stretch-upper
+beginner:
+  all:
+    main:
+    - {exercise: neck-side-stretch, sets: 2, reps: 20–30 s, rest: 15 s}
+    - {exercise: cross-body-shoulder-stretch, sets: 2, reps: 20–30 s, rest: 15 s}
+    - {exercise: overhead-triceps-stretch, sets: 2, reps: 20–30 s, rest: 15 s}
+    - {exercise: doorway-chest-stretch, sets: 2, reps: 20–30 s, rest: 15 s}
+    - {exercise: wrist-stretch, sets: 2, reps: 20–30 s, rest: 15 s}
+    - {exercise: cat-cow, sets: 2, reps: "8", rest: 15 s}
+    - {exercise: child-s-pose, sets: 2, reps: 20–30 s, rest: 15 s}
+intermediate:
+  all:
+    main:
+    - {exercise: neck-side-stretch, sets: 2, reps: 30–45 s, rest: 15 s}
+    - {exercise: wall-slide, sets: 2, reps: "10", rest: 15 s}
+    - {exercise: thread-the-needle, sets: 2, reps: "10", rest: 15 s}
+    - {exercise: doorway-chest-stretch, sets: 2, reps: 30–45 s, rest: 15 s}
+    - {exercise: cross-body-shoulder-stretch, sets: 2, reps: 30–45 s, rest: 15 s}
+    - {exercise: overhead-triceps-stretch, sets: 2, reps: 30–45 s, rest: 15 s}
+    - {exercise: wrist-stretch, sets: 2, reps: 30–45 s, rest: 15 s}
+    - {exercise: child-s-pose, sets: 2, reps: 30–45 s, rest: 15 s}
+advanced:
+  all:
+    main:
+    - {exercise: wall-slide, sets: 2, reps: "12", rest: 15 s}
+    - {exercise: thread-the-needle, sets: 2, reps: "12", rest: 15 s}
+    - {exercise: downward-dog, sets: 2, reps: 45 s, rest: 15 s}
+    - {exercise: doorway-chest-stretch, sets: 2, reps: 45 s, rest: 15 s}
+    - {exercise: cross-body-shoulder-stretch, sets: 2, reps: 45 s, rest: 15 s}
+    - {exercise: overhead-triceps-stretch, sets: 2, reps: 45 s, rest: 15 s}
+    - {exercise: wrist-stretch, sets: 2, reps: 45 s, rest: 15 s}
+    - {exercise: neck-side-stretch, sets: 2, reps: 45 s, rest: 15 s}
+    - {exercise: child-s-pose, sets: 2, reps: 45 s, rest: 15 s}

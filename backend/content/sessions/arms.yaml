@@ -1,0 +1,137 @@
+# Full arms. One line per exercise; what each key means: content/README.md, "Sessions".
+key: arms
+beginner:
+  home:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: wrist-stretch, reps: 30 s}
+    main:
+    - {exercise: close-grip-push-up, sets: 3, reps: 10–12, rest: 90 s, easier: [incline-push-up], note: "Knees down is fine"}
+    - {exercise: backpack-curl, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: bench-dip, sets: 3, reps: 10–12, rest: 75 s}
+    - {exercise: isometric-towel-curl, sets: 3, reps: 15–20 s, rest: 45 s}
+    - {exercise: dead-hang, sets: 3, reps: 20–30 s, rest: 45 s}
+    secondary:
+    - {exercise: kneeling-triceps-extension, sets: 2, reps: 12–15, rest: 60 s, note: "Hands on a bench or counter makes it easier"}
+    - {exercise: towel-dead-hang, sets: 2, reps: 20–30 s, rest: 45 s}
+  hybrid:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: wrist-stretch, reps: 30 s}
+    main:
+    - {exercise: dumbbell-curl, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: overhead-dumbbell-extension, sets: 3, reps: 12–15, rest: 60 s, swaps: [band-overhead-triceps-extension]}
+    - {exercise: hammer-curl, sets: 3, reps: 12–15, rest: 60 s, swaps: [cross-body-hammer-curl]}
+    - {exercise: dumbbell-triceps-kickback, sets: 3, reps: 12–15 each side, rest: 60 s}
+    - {exercise: dumbbell-wrist-curl, sets: 3, reps: 12–15, rest: 60 s}
+    secondary:
+    - {exercise: band-curl, sets: 2, reps: max, rest: 60 s, note: "Finish: as many clean reps as you can"}
+    - {exercise: band-triceps-pushdown, sets: 2, reps: max, rest: 60 s, note: "Finish: as many clean reps as you can"}
+  gym:
+    warmup:
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: wrist-stretch, reps: 30 s}
+    - {exercise: band-pull-apart, reps: "10"}
+    main:
+    - {exercise: ez-bar-curl, sets: 3, reps: 12–15, rest: 60 s, swaps: [dumbbell-curl]}
+    - {exercise: cable-pushdown, sets: 3, reps: 12–15, rest: 60 s, swaps: [triceps-extension-machine]}
+    - {exercise: machine-preacher-curl, sets: 3, reps: 12–15, rest: 60 s, swaps: [ez-bar-preacher-curl]}
+    - {exercise: cable-overhead-triceps-extension, sets: 3, reps: 12–15, rest: 60 s, swaps: [overhead-dumbbell-extension]}
+    - {exercise: cable-rope-hammer-curl, sets: 3, reps: 12–15, rest: 60 s, swaps: [hammer-curl]}
+    secondary:
+    - {exercise: dumbbell-wrist-curl, sets: 2, reps: 12–15, rest: 60 s}
+    - {exercise: assisted-dip, sets: 2, reps: 12–15, rest: 60 s}
+intermediate:
+  home:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: wrist-stretch, reps: 30 s}
+    main:
+    - {exercise: chin-up, sets: 3, reps: 6–10, rest: 2 min, easier: [negative-pull-up]}
+    - {exercise: counter-dip, sets: 3, reps: 8–10, rest: 2 min, easier: [bench-dip]}
+    - {exercise: diamond-push-up, sets: 3, reps: 8–10, rest: 90 s, easier: [close-grip-push-up]}
+    - {exercise: backpack-curl, sets: 3, reps: 10–12, rest: 60 s}
+    - {exercise: kneeling-triceps-extension, sets: 3, reps: 10–12, rest: 60 s}
+    - {exercise: towel-dead-hang, sets: 3, reps: 30–45 s, rest: 45 s, easier: [dead-hang]}
+    secondary:
+    - {exercise: isometric-towel-curl, sets: 2, reps: 30–45 s, rest: 45 s}
+    - {exercise: close-grip-push-up, sets: 2, reps: max, rest: 60 s, note: "Finish: as many clean reps as you can"}
+  hybrid:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: wrist-stretch, reps: 30 s}
+    main:
+    - {exercise: bench-dip, sets: 3, reps: 8–10, rest: 2 min, note: "Feet raised on a second bench or chair"}
+    - {exercise: incline-dumbbell-curl, sets: 3, reps: 10–12, rest: 60 s, swaps: [dumbbell-curl]}
+    - {exercise: dumbbell-skull-crusher, sets: 3, reps: 10–12, rest: 60 s}
+    - {exercise: hammer-curl, sets: 3, reps: 10–12, rest: 60 s, swaps: [cross-body-hammer-curl]}
+    - {exercise: overhead-dumbbell-extension, sets: 3, reps: 10–12, rest: 60 s, swaps: [band-overhead-triceps-extension]}
+    - {exercise: zottman-curl, sets: 3, reps: 10–12, rest: 60 s}
+    secondary:
+    - {exercise: concentration-curl, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: dumbbell-triceps-kickback, sets: 3, reps: 12–15 each side, rest: 60 s}
+  gym:
+    warmup:
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: wrist-stretch, reps: 30 s}
+    - {exercise: band-pull-apart, reps: "10"}
+    main:
+    - {exercise: close-grip-bench-press, sets: 3, reps: 8–10, rest: 2 min, swaps: [ez-bar-close-grip-press]}
+    - {exercise: ez-bar-curl, sets: 3, reps: 10–12, rest: 60 s, swaps: [barbell-curl]}
+    - {exercise: cable-overhead-triceps-extension, sets: 3, reps: 10–12, rest: 60 s, swaps: [overhead-dumbbell-extension]}
+    - {exercise: incline-dumbbell-curl, sets: 3, reps: 10–12, rest: 60 s, swaps: [bayesian-cable-curl]}
+    - {exercise: cable-pushdown, sets: 3, reps: 10–12, rest: 60 s}
+    - {exercise: cable-rope-hammer-curl, sets: 3, reps: 10–12, rest: 60 s, swaps: [hammer-curl]}
+    secondary:
+    - {exercise: reverse-curl, sets: 3, reps: 12–15, rest: 60 s}
+    - {exercise: triceps-extension-machine, sets: 3, reps: 12–15, rest: 60 s}
+advanced:
+  home:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: wrist-stretch, reps: 30 s}
+    main:
+    - {exercise: chin-up, sets: 3, reps: 6–8, rest: 2–3 min, note: "Weighted: loaded backpack"}
+    - {exercise: counter-dip, sets: 3, reps: 6–8, rest: 2–3 min, note: "Weighted: loaded backpack"}
+    - {exercise: straight-leg-triceps-extension, sets: 3, reps: 8–12, rest: 75 s, easier: [kneeling-triceps-extension]}
+    - {exercise: backpack-curl, sets: 3, reps: 8–12, rest: 75 s, note: "3-second lowering"}
+    - {exercise: diamond-push-up, sets: 3, reps: 6–8, rest: 2 min, note: "Loaded backpack"}
+    - {exercise: towel-dead-hang, sets: 3, reps: 45–60 s, rest: 60 s}
+    secondary:
+    - {exercise: isometric-towel-curl, sets: 2, reps: 45–60 s, rest: 60 s}
+    - {exercise: close-grip-push-up, sets: 2, reps: max, rest: 60 s, note: "Finish: as many clean reps as you can"}
+  hybrid:
+    warmup:
+    - {exercise: jumping-jacks, reps: 45 s}
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: wrist-stretch, reps: 30 s}
+    main:
+    - {exercise: chin-up, sets: 3, reps: 6–8, rest: 2–3 min, note: "Weighted: a dumbbell held between the feet"}
+    - {exercise: dumbbell-skull-crusher, sets: 3, reps: 8–12, rest: 75 s}
+    - {exercise: incline-dumbbell-curl, sets: 3, reps: 8–12, rest: 75 s}
+    - {exercise: overhead-dumbbell-extension, sets: 3, reps: 8–12, rest: 75 s}
+    - {exercise: spider-curl, sets: 3, reps: 8–12, rest: 75 s, swaps: [concentration-curl]}
+    - {exercise: zottman-curl, sets: 3, reps: 8–12, rest: 75 s, swaps: [cross-body-hammer-curl]}
+    secondary:
+    - {exercise: hammer-curl, sets: 3, reps: 10–15, rest: 60 s}
+    - {exercise: diamond-push-up, sets: 2, reps: max, rest: 60 s, note: "Finish: as many clean reps as you can"}
+  gym:
+    warmup:
+    - {exercise: arm-circles, reps: "10"}
+    - {exercise: wrist-stretch, reps: 30 s}
+    - {exercise: band-pull-apart, reps: "10"}
+    main:
+    - {exercise: close-grip-bench-press, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [ez-bar-close-grip-press]}
+    - {exercise: barbell-curl, sets: 3, reps: 8–12, rest: 75 s, swaps: [ez-bar-curl]}
+    - {exercise: triceps-dip, sets: 3, reps: 6–8, rest: 2–3 min, note: "Add weight with a belt or a dumbbell between the feet"}
+    - {exercise: bayesian-cable-curl, sets: 3, reps: 8–12, rest: 75 s, swaps: [incline-dumbbell-curl]}
+    - {exercise: ez-bar-skull-crusher, sets: 3, reps: 8–12, rest: 75 s, swaps: [cable-overhead-triceps-extension]}
+    - {exercise: high-cable-curl, sets: 3, reps: 8–12, rest: 75 s}
+    secondary:
+    - {exercise: reverse-curl, sets: 3, reps: 10–15, rest: 60 s}
+    - {exercise: cable-pushdown, sets: 3, reps: 10–15, rest: 60 s}

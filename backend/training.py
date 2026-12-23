@@ -12,7 +12,12 @@ exercise is renamed later:
      started_at, updated_at, finished_at, local_date}
 
 `kind` decides what a set asks for: weight_reps (loaded lifts), reps (bodyweight, bands),
-seconds (holds, stretches) or minutes (cardio).
+seconds (holds, stretches), weight_seconds (timed carries) or minutes (cardio). It follows
+the exercise and its target (`item_kind`): "30 s" of a loaded carry asks for weight and
+seconds, "10" of a mobility move asks for reps.
+
+A workout started from a session also keeps its warm-up (`source.warmup`), and its items
+the hand-picked swaps (`swaps`) so the logger offers those first.
 """
 
 from __future__ import annotations
@@ -29,7 +34,16 @@ KG_PER_LB = 0.45359237
 UNITS = ("imperial", "metric")
 DEFAULT_UNITS = "imperial"
 
-KINDS = ("weight_reps", "reps", "seconds", "minutes")
+KINDS = ("weight_reps", "reps", "seconds", "weight_seconds", "minutes")
+# The number a set is counted in (the other field, if any, is the weight).
+COUNT_FIELD = {
+    "weight_reps": "reps",
+    "reps": "reps",
+    "seconds": "seconds",
+    "weight_seconds": "seconds",
+    "minutes": "minutes",
+}
+WEIGHTED_KINDS = ("weight_reps", "weight_seconds")
 LOADED_EQUIPMENT = {"dumbbell", "barbell", "cable", "machine", "smith", "kettlebell"}
 
 # Rest when the source doesn't give one (sessions, the Mixer, a single exercise).
@@ -101,6 +115,29 @@ def input_kind(doc: Optional[dict]) -> str:
     return "reps"
 
 
+TIMED_RE = re.compile(r"\d\s*(s|sec|secs|seconds?|min|mins|minutes?)\b", re.IGNORECASE)
+
+
+def is_timed(reps: Optional[str]) -> bool:
+    """'30–45 s' and '3 min' are; '10–12', 'max' and '40 m' aren't."""
+    return bool(TIMED_RE.search(reps or ""))
+
+
+def item_kind(doc: Optional[dict], reps: Optional[str]) -> str:
+    """What a set asks for, given the exercise and its target."""
+    kind = input_kind(doc)
+    text = reps or ""
+    if is_timed(text):
+        if kind == "weight_reps":
+            return "weight_seconds" if doc else kind
+        if kind == "reps" or (kind == "minutes" and "min" not in text.lower()):
+            return "seconds"
+        return kind
+    if kind == "seconds" and re.search(r"\d", text) and not re.search(r"\d\s*m\b", text):
+        return "reps"
+    return kind
+
+
 def equipment_keys(doc: dict) -> set:
     """Equipment keys: `equipment_all` on synced docs (`equipment` there is a display
     label), `equipment` in content files."""
@@ -155,16 +192,17 @@ def make_item(
     rest: Optional[str] = None,
     role: str = "main",
     note: str = "",
+    swaps: Sequence[str] = (),
 ) -> dict:
     """One exercise of a workout, with `sets` empty rows to fill in."""
     count = max(1, min(MAX_ROWS, int(sets or DEFAULT_SETS)))
     rest_text = default_rest(doc, role) if rest is None else str(rest or "")
-    return {
+    item = {
         "key": new_key(),
         "slug": (doc or {}).get("slug") or "",
         "name": (doc or {}).get("name") or name or "Exercise",
         "group": primary_group(doc),
-        "kind": input_kind(doc),
+        "kind": item_kind(doc, reps),
         "role": role,
         "sets_target": count,
         "reps": str(reps or ""),
@@ -173,19 +211,41 @@ def make_item(
         "note": note or "",
         "rows": [{"done": False} for _ in range(count)],
     }
+    if swaps:
+        item["swaps"] = list(swaps)
+    return item
 
 
 # -----------------------------------------------------------------------------
 # Building a workout from each source
 # -----------------------------------------------------------------------------
 def items_from_session(built: dict) -> List[dict]:
-    """A built session or Mixer mix: main lifts, then secondary lifts (not "more")."""
+    """A built session or Mixer mix: main lifts, then secondary lifts (not "more").
+    Session items bring their own rest, note and swaps (session_content.build)."""
     items = []
     for role in ("main", "secondary"):
         for doc in built.get(role) or []:
             sets, reps = parse_scheme(doc.get("scheme"))
-            items.append(make_item(doc, sets=sets, reps=reps, role=role))
+            items.append(
+                make_item(
+                    doc,
+                    sets=sets,
+                    reps=reps,
+                    rest=doc.get("rest") or None,
+                    role=role,
+                    note=doc.get("note") or "",
+                    swaps=doc.get("swap_slugs") or (),
+                )
+            )
     return items[:MAX_ITEMS]
+
+
+def warmup_rows(built: dict) -> List[dict]:
+    """A session's warm-up as the workout keeps it (shown at the top of the logger)."""
+    return [
+        {"slug": d.get("slug") or "", "name": d.get("name") or "", "reps": d.get("reps") or ""}
+        for d in built.get("warmup") or []
+    ]
 
 
 def items_from_program_day(day_items: Iterable[dict]) -> List[dict]:
@@ -263,17 +323,17 @@ def clean_row(kind: str, form: Dict[str, str], units: str) -> Optional[dict]:
             return None
         row["minutes"] = round(minutes, 1)
         return row
-    if kind == "seconds":
+    if kind in ("seconds", "weight_seconds"):
         seconds = value("seconds")
         if seconds is None or seconds <= 0 or seconds > LIMITS["seconds"]:
             return None
         row["seconds"] = int(seconds)
-        return row
-    reps = value("reps")
-    if reps is None or reps <= 0 or reps > LIMITS["reps"] or reps != int(reps):
-        return None
-    row["reps"] = int(reps)
-    if kind == "weight_reps":
+    else:
+        reps = value("reps")
+        if reps is None or reps <= 0 or reps > LIMITS["reps"] or reps != int(reps):
+            return None
+        row["reps"] = int(reps)
+    if kind in WEIGHTED_KINDS:
         weight = value("weight")
         if weight is not None:
             kg = to_kg(weight, units)
@@ -284,10 +344,13 @@ def clean_row(kind: str, form: Dict[str, str], units: str) -> Optional[dict]:
 
 
 def show_row(row: dict, kind: str, units: str) -> str:
-    """A done set for history: '60 kg × 8', '× 12', '45 s', '20 min'."""
+    """A done set for history: '60 kg × 8', '× 12', '45 s', '24 kg for 40 s', '20 min'."""
     if kind == "minutes":
         return f"{show_number(row.get('minutes'))} min"
-    if kind == "seconds":
+    if kind == "weight_seconds" and row.get("weight_kg") is not None:
+        weight = f"{show_weight(row['weight_kg'], units)} {unit_label(units)}"
+        return f"{weight} for {row.get('seconds')} s"
+    if kind in ("seconds", "weight_seconds"):
         return f"{row.get('seconds')} s"
     reps = row.get("reps")
     if kind == "weight_reps" and row.get("weight_kg") is not None:
@@ -343,8 +406,7 @@ def suggested_value(target: str, kind: str) -> str:
     number itself ('5' -> '5'). Empty when the target has no number ('AMRAP') or is in the
     wrong unit for the exercise (a time on a reps exercise)."""
     text = (target or "").replace(" each side", "").strip().lower()
-    timed = bool(re.search(r"\d\s*(s|sec|secs|seconds|min|mins|minutes)\b", text))
-    if kind in ("reps", "weight_reps") and timed:
+    if kind in ("reps", "weight_reps") and is_timed(text):
         return ""
     m = TARGET_RANGE_RE.search(text)
     if m:
@@ -357,7 +419,7 @@ def suggested_value(target: str, kind: str) -> str:
         mid = float(single.group(0).replace(",", "."))
     if mid <= 0:
         return ""
-    if kind == "seconds":
+    if kind in ("seconds", "weight_seconds"):
         return str(int(5 * round(mid / 5)) if mid >= 20 else int(round(mid)))
     if kind == "minutes":
         return str(int(mid + 0.5))
@@ -373,7 +435,7 @@ def placeholders(item: dict, last: Optional[List[dict]], units: str) -> List[dic
     out = []
     for i, _ in enumerate(item.get("rows") or []):
         prev = (last[i] if i < len(last) else last[-1]) if last else None
-        if prev:
+        if prev and prev.get(COUNT_FIELD[kind]):
             out.append(
                 {
                     "weight": show_weight(prev.get("weight_kg"), units),
@@ -385,24 +447,37 @@ def placeholders(item: dict, last: Optional[List[dict]], units: str) -> List[dic
                 }
             )
         else:
-            count_field = {"seconds": "seconds", "minutes": "minutes"}.get(kind, "reps")
             row = {"weight": "", "reps": "", "seconds": "", "minutes": "", "from_history": False}
-            row[count_field] = suggested
+            row[COUNT_FIELD[kind]] = suggested
             row["fallback"] = bool(suggested)
             out.append(row)
         out[-1]["target"] = target
     return out
 
 
+def kind_of_rows(rows: List[dict], kind: str) -> str:
+    """How these sets were counted when they were logged: `kind`, unless they hold another
+    number (a carry logged in reps before it was timed)."""
+    if not rows or rows[0].get(COUNT_FIELD[kind]):
+        return kind
+    weighted = any(r.get("weight_kg") is not None for r in rows)
+    if rows[0].get("reps"):
+        return "weight_reps" if weighted else "reps"
+    if rows[0].get("seconds"):
+        return "weight_seconds" if weighted else "seconds"
+    return "minutes" if rows[0].get("minutes") else kind
+
+
 def last_time_text(item: dict, last: Optional[List[dict]], units: str) -> str:
     """'135 lb × 10, 9, 8' when every set used the same weight, else each set in full."""
     if not last:
         return ""
-    kind = item.get("kind") or "weight_reps"
+    kind = kind_of_rows(last, item.get("kind") or "weight_reps")
     weights = {r.get("weight_kg") for r in last}
-    if kind == "weight_reps" and len(weights) == 1 and None not in weights and len(last) > 1:
-        reps = ", ".join(str(r.get("reps")) for r in last)
-        return f"{show_weight(last[0]['weight_kg'], units)} {unit_label(units)} × {reps}"
+    if kind in WEIGHTED_KINDS and len(weights) == 1 and None not in weights and len(last) > 1:
+        counts = ", ".join(str(r.get(COUNT_FIELD[kind])) for r in last)
+        weight = f"{show_weight(last[0]['weight_kg'], units)} {unit_label(units)}"
+        return f"{weight} × {counts}" if kind == "weight_reps" else f"{weight} for {counts} s"
     return ", ".join(show_row(r, kind, units) for r in last)
 
 
@@ -583,12 +658,14 @@ def alternatives(
     exclude: Iterable[str] = (),
     level: str = sb.DEFAULT_LEVEL,
     limit: int = 8,
+    at_least: int = 0,
 ) -> List[dict]:
     """Exercises that can stand in for `doc`: same main muscle group and the same kind
     (a lift for a lift, a hold for a hold). Closest first: the same exercise with other
     equipment (any "Bench Press"), then the same movement, the same way of loading it
     (weights for weights), then the best fit for the level. Exercises already in the
-    workout are left out."""
+    workout are left out. With fewer than `at_least` of those, the next best join them:
+    anything that trains the same muscles (a squat for a wall sit)."""
     if not doc:
         return []
     group = primary_group(doc)
@@ -616,7 +693,38 @@ def alternatives(
         )
         picks.append((score, cand.get("name") or "", cand))
     picks.sort(key=lambda p: (p[0], p[1]))
-    return [p[2] for p in picks[:limit]]
+    out = [p[2] for p in picks[:limit]]
+    if len(out) < min(at_least, limit):
+        have = skip | {d.get("slug") for d in out}
+        wider = _same_muscles(doc, [c for c in library if c.get("slug") not in have], level)
+        out += wider[: min(at_least, limit) - len(out)]
+    return out
+
+
+def _same_muscles(doc: dict, library: Iterable[dict], level: str) -> List[dict]:
+    """Exercises that share muscles with `doc`, the most shared first. Stretches only
+    stand in for stretches, and cardio for cardio."""
+    closed = ("stretch", "cardio")
+    family = _kind_family(doc)
+    muscles = doc.get("muscles") or {}
+    primary = set(muscles.get("primary") or [])
+    every = primary | set(muscles.get("secondary") or [])
+    picks = []
+    for cand in library:
+        other = _kind_family(cand)
+        if other != family and (family in closed or other in closed):
+            continue
+        fit = sb.LEVEL_FIT[level].get(cand.get("level") or "Beginner", 1.0)
+        theirs = cand.get("muscles") or {}
+        main = set(theirs.get("primary") or [])
+        shared = len(main & primary)
+        some = len(main & every) + len(set(theirs.get("secondary") or []) & primary)
+        if fit is None or not (shared or some):
+            continue
+        score = (-2 * shared - some, cand.get("movement") != doc.get("movement"), fit)
+        picks.append((score, cand.get("name") or "", cand))
+    picks.sort(key=lambda p: (p[0], p[1]))
+    return [p[2] for p in picks]
 
 
 def swap_items(items: List[dict], index: int, new_item: dict) -> List[dict]:
@@ -649,6 +757,7 @@ METRIC_LABELS = {
     "weight_reps": "Heaviest set",
     "reps": "Most reps in a set",
     "seconds": "Longest hold",
+    "weight_seconds": "Heaviest set",
     "minutes": "Longest",
 }
 CHART_POINTS = 12
@@ -659,24 +768,21 @@ def epley(kg: float, reps: int) -> float:
     return kg * (1 + reps / 30) if reps and reps > 1 else kg
 
 
-def _weighted(rows: Iterable[dict]) -> List[dict]:
-    return [r for r in rows if r.get("weight_kg") is not None and r.get("reps")]
+def _weighted(rows: Iterable[dict], count: str = "reps") -> List[dict]:
+    return [r for r in rows if r.get("weight_kg") is not None and r.get(count)]
 
 
 def best_set(rows: List[dict], kind: str) -> Optional[dict]:
-    """The best done set: heaviest (then more reps) for weighted lifts, else the most
-    reps, the longest hold or the longest cardio."""
+    """The best done set: heaviest (then more reps, or longer) for weighted sets, else the
+    most reps, the longest hold or the longest cardio."""
     rows = [r for r in rows if r.get("done", True)]
     if not rows:
         return None
-    if kind == "minutes":
-        return max(rows, key=lambda r: r.get("minutes") or 0)
-    if kind == "seconds":
-        return max(rows, key=lambda r: r.get("seconds") or 0)
-    weighted = _weighted(rows) if kind == "weight_reps" else []
+    count = COUNT_FIELD[kind]
+    weighted = _weighted(rows, count) if kind in WEIGHTED_KINDS else []
     if weighted:
-        return max(weighted, key=lambda r: (r["weight_kg"], r["reps"]))
-    return max(rows, key=lambda r: r.get("reps") or 0)
+        return max(weighted, key=lambda r: (r["weight_kg"], r[count]))
+    return max(rows, key=lambda r: r.get(count) or 0)
 
 
 def top_value(rows: List[dict], kind: str) -> Optional[float]:
@@ -684,13 +790,9 @@ def top_value(rows: List[dict], kind: str) -> Optional[float]:
     best = best_set(rows, kind)
     if not best:
         return None
-    if kind == "minutes":
-        return float(best.get("minutes") or 0)
-    if kind == "seconds":
-        return float(best.get("seconds") or 0)
-    if best.get("weight_kg") is not None:
+    if kind in WEIGHTED_KINDS and best.get("weight_kg") is not None:
         return float(best["weight_kg"])
-    return float(best.get("reps") or 0)
+    return float(best.get(COUNT_FIELD[kind]) or 0)
 
 
 def exercise_log(sessions: Iterable[dict], slug: str) -> List[dict]:
@@ -737,7 +839,7 @@ def exercise_summary(log: List[dict], units: str) -> Optional[dict]:
     max_e1rm = max((epley(r["weight_kg"], r["reps"]) for r in weighted), default=0)
     points = [(e["date"], top_value(e["rows"], kind)) for e in reversed(same_kind[:CHART_POINTS])]
     points = [(d, v) for d, v in points if v is not None]
-    by_weight = kind == "weight_reps" and bool(weighted)
+    by_weight = kind in WEIGHTED_KINDS and bool(_weighted(every, COUNT_FIELD[kind]))
     to_unit = (lambda kg: from_kg(kg, units)) if by_weight else (lambda v: v)
     return {
         "kind": kind,
@@ -747,11 +849,11 @@ def exercise_summary(log: List[dict], units: str) -> Optional[dict]:
         "best_text": show_row(best, kind, units) if best else "",
         "best_date": _date_label(best_entry["date"]) if best_entry else "",
         "e1rm": (f"{show_weight(max_e1rm, units)} {unit_label(units)}" if max_e1rm else ""),
-        "metric": METRIC_LABELS[
-            "weight_reps" if by_weight else ("reps" if kind == "weight_reps" else kind)
-        ],
+        "metric": METRIC_LABELS["weight_reps" if by_weight else COUNT_FIELD[kind]],
         "unit": (
-            unit_label(units) if by_weight else {"seconds": "s", "minutes": "min"}.get(kind, "reps")
+            unit_label(units)
+            if by_weight
+            else {"seconds": "s", "minutes": "min"}.get(COUNT_FIELD[kind], "reps")
         ),
         "values": [round(to_unit(v), 1) for _, v in points],
         "labels": [_date_label(d, "%d %b") for d, _ in points],
@@ -791,7 +893,15 @@ def personal_bests(items: Iterable[dict], previous: Iterable[dict]) -> List[dict
         if not slug or not rows or not old:
             continue
         pr = None
-        if kind == "weight_reps" and _weighted(rows):
+        if kind == "weight_seconds" and _weighted(rows, "seconds"):
+            old_best = best_set(old, kind)
+            top = best_set(rows, kind)
+            was = (old_best.get("weight_kg") or 0, old_best.get("seconds") or 0)
+            if top["weight_kg"] > was[0] + 1e-6:
+                pr = ("heaviest", top)
+            elif abs(top["weight_kg"] - was[0]) <= 1e-6 and top["seconds"] > was[1]:
+                pr = ("seconds", top)
+        elif kind == "weight_reps" and _weighted(rows):
             cur, prev = _weighted(rows), _weighted(old)
             top = max(cur, key=lambda r: (r["weight_kg"], r["reps"]))
             if not prev or top["weight_kg"] > max(r["weight_kg"] for r in prev) + 1e-6:
@@ -807,10 +917,11 @@ def personal_bests(items: Iterable[dict], previous: Iterable[dict]) -> List[dict
             top = max(rows, key=lambda r: r.get("reps") or 0)
             if (top.get("reps") or 0) > max((r.get("reps") or 0) for r in old):
                 pr = ("reps", top)
-        elif kind in ("seconds", "minutes"):
-            top = max(rows, key=lambda r: r.get(kind) or 0)
-            if (top.get(kind) or 0) > max((r.get(kind) or 0) for r in old):
-                pr = (kind, top)
+        elif kind in ("seconds", "weight_seconds", "minutes"):
+            count = COUNT_FIELD[kind]
+            top = max(rows, key=lambda r: r.get(count) or 0)
+            if (top.get(count) or 0) > max((r.get(count) or 0) for r in old):
+                pr = (count, top)
         if pr:
             row = {
                 k: v for k, v in pr[1].items() if k in ("weight_kg", "reps", "seconds", "minutes")
