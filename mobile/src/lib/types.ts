@@ -132,6 +132,11 @@ export type Workout = {
   items: WorkoutItem[];
 };
 
+/** The website's Start fields: where a workout comes from. */
+export type StartFrom =
+  | { from: 'session'; p: string; level: string; env: string; add: string[] }
+  | { from: 'program'; hub: string; week: number; day: string; level: string; env: string };
+
 export type HistoryEntry = {
   id: string;
   title: string;
@@ -173,3 +178,134 @@ export type Me = {
   email?: string;
   training_profile?: { level?: string | null; env?: string | null };
 };
+
+/* ---- programs ---- */
+export type ProgramCard = {
+  slug: string;
+  title: string;
+  goal: string;
+  summary: string;
+  accent: string;
+  weeks: number | null;
+  days_per_week: number[];
+  session_minutes: number | string | null;
+  progress: { status: string; percent: number; finished: boolean } | null;
+};
+export type DayCard = {
+  key: string;
+  name: string;
+  label: string;
+  focus: string;
+  color: string;
+  minutes: number;
+  exercises: number;
+  done: boolean;
+};
+export type NextDay = (DayCard & { week: number }) | null;
+export type Option = { key: string; label: string; hint?: string };
+export type Program = {
+  slug: string;
+  title: string;
+  goal: string;
+  summary: string;
+  accent: string;
+  level: string;
+  env: string;
+  levels: Option[];
+  envs: Option[];
+  progress: {
+    total_days: number;
+    done_days: number;
+    percent: number;
+    started: boolean;
+    finished: boolean;
+  };
+  next: NextDay;
+  weeks: {
+    number: number;
+    title: string;
+    notes: string;
+    open: boolean;
+    complete: boolean;
+    days: DayCard[];
+  }[];
+};
+export type ProgramDay = {
+  program: { slug: string; title: string; accent: string };
+  level: string;
+  env: string;
+  week: number;
+  week_title: string;
+  week_notes: string;
+  open: boolean;
+  day: DayCard;
+  items: {
+    exercise: Exercise | null;
+    name: string;
+    sets: string;
+    reps: string;
+    rest: string;
+    note: string;
+    role: string;
+    at_home: string;
+  }[];
+  train_key: string;
+  next: NextDay;
+};
+
+/* ---- food ---- */
+export type Macros = { kcal: number; protein: number; carbs: number; fat: number };
+export type Recipe = Macros & {
+  slug: string;
+  name: string;
+  meal: string;
+  meal_label: string;
+  color: string;
+  minutes: number;
+  servings: number;
+  tags: string[];
+  goals: string[];
+};
+export type RecipeList = {
+  items: Recipe[];
+  meals: (Option & { color: string })[];
+  tags: Option[];
+};
+export type RecipeDetail = Recipe & {
+  summary: string;
+  wait: string;
+  steps: string[];
+  tip: string;
+  tag_labels: string[];
+  ingredients: Record<string, { text: string; note: string }[]>;
+};
+export type FoodEntry = Macros & {
+  id: string;
+  name: string;
+  recipe: string | null;
+  servings: number | null;
+};
+export type FoodDay = {
+  date: string;
+  targets: (Macros & { goal: string; custom: boolean }) | null;
+  totals: Macros;
+  remaining: Macros | null;
+  entries: FoodEntry[];
+};
+export type Calculator = {
+  options: { sexes: Option[]; activity: Option[]; goals: Option[] };
+  profile: {
+    units: Units;
+    sex: string;
+    age: number;
+    activity: string;
+    goal: string;
+    height_cm: number;
+    weight_kg: number;
+    height_ft: number;
+    height_in: number;
+    weight_lb: number;
+  } | null;
+  targets: (Macros & { goal: string; custom: boolean; tdee: number; calculated: Macros }) | null;
+};
+type Units = 'imperial' | 'metric';

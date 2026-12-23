@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Thumb } from '@/components/BodyFigure';
 import { Icon } from '@/components/Icon';
+import { RestAlertOffer } from '@/components/RestAlerts';
 import { Button, Card, Footer, IconButton, Page, Sheet, T, Waiting } from '@/components/ui';
 import { clock, nextItem } from '@/lib/outbox';
 import { fieldLabel, FIELDS, hints, rowId, shown, toLog, Typed } from '@/lib/sets';
@@ -141,12 +142,13 @@ export default function Train() {
         <View style={s.track}>
           <View style={[s.bar, { width: `${total ? (done / total) * 100 : 0}%` }]} />
         </View>
-        {live.waiting ? (
+        {live.waiting || workout.id.startsWith('phone-') ? (
           <View style={s.offline}>
             <Icon name="wifi-off" size={15} color={c.muted} />
             <T kind="small" muted style={{ flex: 1 }}>
-              {live.waiting === 1 ? '1 set' : `${live.waiting} sets`} saved on this phone, sending
-              when there’s signal.
+              {live.waiting
+                ? `${live.waiting === 1 ? '1 set' : `${live.waiting} sets`} saved on this phone, sending when there’s signal.`
+                : 'Started with no signal. It’s saved on this phone and joins your history later.'}
             </T>
           </View>
         ) : null}
@@ -448,6 +450,7 @@ function RestBar({ rest, onChange }: { rest: Rest; onChange: (rest: Rest | null)
       <View style={[s.track, { marginHorizontal: 0, backgroundColor: c.inset }]}>
         <View style={[s.bar, { width: `${Math.max(0, Math.min(1, left / rest.total)) * 100}%` }]} />
       </View>
+      <RestAlertOffer rest={rest} />
     </Footer>
   );
 }

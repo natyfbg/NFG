@@ -1,0 +1,89 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
+import { ReactNode, useState } from 'react';
+
+import { api } from '@/lib/api';
+import { localDay } from '@/lib/outbox';
+import { usePrefs } from '@/lib/prefs';
+import { useTheme } from '@/lib/theme';
+import type { StartFrom, Workout } from '@/lib/types';
+import { useWorkout } from '@/lib/workout';
+
+import { Button, Footer, Sheet, T } from './ui';
+
+type Props = {
+  from: StartFrom;
+  /** The key a workout started from here has: the same one in progress means "Resume". */
+  trainKey: string;
+  disabled?: boolean;
+  children?: ReactNode;
+};
+
+/** The bar with "Start workout". It fetches the workout ahead, so Start works in a gym
+    basement: once a session has been opened with signal, it can start without. */
+export function StartWorkout({ from, trainKey, disabled, children }: Props) {
+  const { c } = useTheme();
+  const router = useRouter();
+  const { units } = usePrefs();
+  const { workout, start } = useWorkout();
+  const [conflict, setConflict] = useState(false);
+  const preview = useQuery({
+    queryKey: ['preview', from, units],
+    enabled: !disabled,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () =>
+      (
+        await api<{ workout: Workout }>('/workout/start', {
+          body: { ...from, preview: true, units, date: localDay(new Date()) },
+        })
+      ).workout,
+  });
+  const begin = useMutation({
+    mutationFn: (replace: boolean) => start(from, preview.data, replace),
+    onSuccess: (how) => {
+      setConflict(how === 'conflict');
+      if (how === 'started') router.push('/train');
+    },
+  });
+  const here = !!workout && workout.source.key === trainKey;
+  return (
+    <>
+      <Footer>
+        {begin.error ? (
+          <T kind="small" color={c.danger}>
+            {begin.error.message}
+          </T>
+        ) : null}
+        <Button
+          title={here ? 'Resume workout' : 'Start workout'}
+          icon="play-fill"
+          busy={begin.isPending}
+          disabled={disabled}
+          onPress={() => (here ? router.push('/train') : begin.mutate(false))}
+        />
+        {children}
+      </Footer>
+      <Sheet open={conflict} onClose={() => setConflict(false)} title="You have a workout going">
+        <T muted>
+          {workout?.title}: {workout?.progress.done} of {workout?.progress.total} sets done.
+          {workout?.progress.done
+            ? ' Starting this one finishes it; what you logged is saved.'
+            : ' Nothing is logged in it yet, so starting this one removes it.'}
+        </T>
+        <Button
+          title="Go back to it"
+          onPress={() => {
+            setConflict(false);
+            router.push('/train');
+          }}
+        />
+        <Button
+          title="Start this one instead"
+          kind="line"
+          busy={begin.isPending}
+          onPress={() => begin.mutate(true)}
+        />
+      </Sheet>
+    </>
+  );
+}

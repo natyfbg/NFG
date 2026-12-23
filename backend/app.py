@@ -5690,6 +5690,61 @@ def _api_program_cards() -> List[dict]:
     return _program_cards(hubs)
 
 
+def _api_program(hub_slug: str, level: str, env: str, prefer: Tuple[str, str]) -> Optional[dict]:
+    """A program as this caller has it, for the app: the setup, every week and day, and
+    where they are. The setup is what they asked for, else where they last trained in this
+    program, else what they usually pick (`prefer`: level, setting)."""
+    hub = db.programs.find_one(_public_program_query({"slug": slugify(hub_slug), "kind": "hub"}))
+    if not hub:
+        return None
+    owner_key = _progress_owner_key()
+    last = {}
+    if owner_key and not (level and env):
+        last = (
+            db.program_day_progress.find_one(
+                {"viewer_id": owner_key, "hub_slug": hub["slug"]},
+                {"level": 1, "env": 1},
+                sort=[("completed_at", -1)],
+            )
+            or {}
+        )
+    levels = _levels_for_hub(hub["slug"])
+    options = [_norm_choice(v) for v in (level, last.get("level"), prefer[0])]
+    level = next((v for v in options if v in levels), levels[0])
+    level, env, track = _program_choice(
+        hub["slug"], level, _norm_choice(env) or last.get("env") or prefer[1]
+    )
+    if not track:
+        return None
+    duration = _week_count_from_duration_label(
+        track.get("duration_label") or hub.get("duration_label")
+    )
+    plan = _track_plan(track, duration)
+    return {
+        "hub": hub,
+        "track": track,
+        "level": level,
+        "env": env,
+        "levels": levels,
+        "envs": _program_envs(hub["slug"], level),
+        "plan": plan,
+        "progress": _plan_progress(owner_key, track, plan),
+    }
+
+
+def _api_program_day_done(view: dict, week_number: int, day_key: str, done: bool) -> None:
+    _set_program_day_done(
+        _progress_owner_key(),
+        view["hub"]["slug"],
+        view["level"],
+        view["env"],
+        view["track"],
+        week_number,
+        day_key,
+        done=done,
+    )
+
+
 def _api_save_profile(user_id, fields: Dict[str, str]) -> None:
     """The app's level / setting / goal, saved on the account like the website does."""
     update = {f"training_profile.{k}": v for k, v in fields.items()}
@@ -5967,6 +6022,11 @@ api.register(
     ),
     group_cards=_group_cards,
     save_profile=_api_save_profile,
+    program_view=_api_program,
+    program_day_done=_api_program_day_done,
+    program_day_key=lambda view, week, day: _train_key(
+        "program", view["track"].get("slug"), week, day
+    ),
 )
 
 

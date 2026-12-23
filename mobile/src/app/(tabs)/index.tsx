@@ -4,12 +4,13 @@ import { Pressable, View, ViewStyle } from 'react-native';
 
 import { SplitFigure } from '@/components/BodyFigure';
 import { Icon } from '@/components/Icon';
+import { ProgressBar } from '@/components/ProgressBar';
 import { Setup } from '@/components/Setup';
-import { Page, T, Waiting } from '@/components/ui';
+import { IconButton, Page, T, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { usePrefs } from '@/lib/prefs';
 import { Colors, radius, useStyles, useTheme } from '@/lib/theme';
-import type { SessionCard } from '@/lib/types';
+import type { ProgramCard, SessionCard } from '@/lib/types';
 
 export default function Home() {
   const s = useStyles(make);
@@ -22,17 +23,47 @@ export default function Home() {
     placeholderData: keepPreviousData,
   });
 
+  const programs = useQuery({
+    queryKey: ['programs'],
+    queryFn: () => api<{ items: ProgramCard[] }>('/programs'),
+  });
+  const going = programs.data?.items.find((p) => p.progress && !p.progress.finished);
+
   return (
     <Page top>
       <View style={s.brand}>
         <View style={s.mark}>
           <Icon name="mark" size={20} color={c.onGold} />
         </View>
-        <T kind="heading">Qiltsim</T>
+        <T kind="heading" style={{ flex: 1 }}>
+          Qiltsim
+        </T>
+        <IconButton
+          icon="person-circle"
+          label="Account and settings"
+          size={24}
+          onPress={() => router.push('/account')}
+        />
       </View>
       <T kind="title" accessibilityRole="header">
         What are you training?
       </T>
+      {going?.progress ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push({ pathname: '/program/[slug]', params: { slug: going.slug } })}
+          style={({ pressed }) => [s.going, pressed && { opacity: 0.8 }]}
+        >
+          <View style={{ flex: 1, gap: 6 }}>
+            <T kind="label" muted numberOfLines={1}>
+              {going.title}
+            </T>
+            <T kind="strong">Next: {going.progress.status}</T>
+            <ProgressBar percent={going.progress.percent} />
+          </View>
+          <Icon name="chevron-right" size={14} color={c.muted} />
+        </Pressable>
+      ) : null}
       <Setup />
       {data ? (
         <View style={s.grid}>
@@ -73,6 +104,16 @@ const make = (c: Colors) => ({
     backgroundColor: c.gold,
     alignItems: 'center',
     justifyContent: 'center',
+  } as ViewStyle,
+  going: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 14,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.surface,
   } as ViewStyle,
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 } as ViewStyle,
   card: {

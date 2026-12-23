@@ -6,12 +6,12 @@ import { Pressable, ScrollView, View, ViewStyle } from 'react-native';
 import { SplitFigure, Thumb } from '@/components/BodyFigure';
 import { Icon } from '@/components/Icon';
 import { Setup } from '@/components/Setup';
-import { Button, Card, Chip, Footer, IconButton, Page, Sheet, T, Waiting } from '@/components/ui';
+import { StartWorkout } from '@/components/StartWorkout';
+import { Button, Card, Chip, IconButton, Page, Sheet, T, Waiting } from '@/components/ui';
 import { api, queryString } from '@/lib/api';
 import { ENVS, LEVELS, usePrefs } from '@/lib/prefs';
 import { Colors, gutter, radius, useStyles, useTheme } from '@/lib/theme';
 import type { Session, SessionItem, SwapOption } from '@/lib/types';
-import { useWorkout } from '@/lib/workout';
 
 const TIERS: [SwapOption['tier'], string][] = [
   ['original', 'From the plan'],
@@ -28,13 +28,11 @@ export default function SessionScreen() {
   const queries = useQueryClient();
   const params = useLocalSearchParams<{ key: string }>();
   const { level, env } = usePrefs();
-  const { workout, start } = useWorkout();
   const [focus, setFocus] = useState(params.key);
   const [adds, setAdds] = useState<string[]>([]);
   const [swapping, setSwapping] = useState<SessionItem | null>(null);
   const [setupOpen, setSetupOpen] = useState(false);
   const [warmOpen, setWarmOpen] = useState(false);
-  const [conflict, setConflict] = useState(false);
 
   const path = `/sessions/${focus}`;
   const key = ['session', focus, level, env, adds];
@@ -52,18 +50,10 @@ export default function SessionScreen() {
     onSuccess: (next) => {
       queries.setQueryData(key, next);
       void queries.invalidateQueries({ queryKey: ['session', focus], refetchType: 'none' });
+      void queries.invalidateQueries({ queryKey: ['preview'] });
       setSwapping(null);
     },
   });
-  const begin = useMutation({
-    mutationFn: (replace: boolean) => start({ p: focus, level, env, add: adds }, replace),
-    onSuccess: (how) => {
-      if (how === 'conflict') return setConflict(true);
-      setConflict(false);
-      router.push('/train');
-    },
-  });
-
   if (!data) {
     return (
       <Page>
@@ -72,7 +62,6 @@ export default function SessionScreen() {
     );
   }
 
-  const here = !!workout && workout.source.key === data.train_key;
   const levelName = LEVELS.find(([k]) => k === level)?.[1];
   const envName = ENVS.find(([k]) => k === env)?.[1];
   const count = data.main.length;
@@ -117,20 +106,11 @@ export default function SessionScreen() {
       <Stack.Screen options={{ title: data.split.label }} />
       <Page
         footer={
-          <Footer>
-            {begin.error ? (
-              <T kind="small" color={c.danger}>
-                {begin.error.message}
-              </T>
-            ) : null}
-            <Button
-              title={here ? 'Resume workout' : 'Start workout'}
-              icon="play-fill"
-              busy={begin.isPending}
-              disabled={!count || isPlaceholderData}
-              onPress={() => (here ? router.push('/train') : begin.mutate(false))}
-            />
-          </Footer>
+          <StartWorkout
+            from={{ from: 'session', p: focus, level, env, add: adds }}
+            trainKey={data.train_key}
+            disabled={!count || isPlaceholderData}
+          />
         }
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -309,26 +289,6 @@ export default function SessionScreen() {
       <Sheet open={setupOpen} onClose={() => setSetupOpen(false)} title="Level and setting">
         <Setup labels />
         <Button title="Done" onPress={() => setSetupOpen(false)} style={{ marginTop: 4 }} />
-      </Sheet>
-
-      <Sheet open={conflict} onClose={() => setConflict(false)} title="You have a workout going">
-        <T muted>
-          {workout?.title}: {workout?.progress.done} of {workout?.progress.total} sets done.
-          Starting this one removes it.
-        </T>
-        <Button
-          title="Go back to it"
-          onPress={() => {
-            setConflict(false);
-            router.push('/train');
-          }}
-        />
-        <Button
-          title="Start this one instead"
-          kind="danger"
-          busy={begin.isPending}
-          onPress={() => begin.mutate(true)}
-        />
       </Sheet>
     </>
   );

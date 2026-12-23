@@ -1,8 +1,24 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { applyPending, clock, enqueue, nextItem } from './outbox.ts';
-import type { SetOp } from './outbox.ts';
+import {
+  applyPending,
+  clock,
+  current,
+  EMPTY,
+  endOp,
+  enqueue,
+  heard,
+  importBody,
+  isOlder,
+  nextItem,
+  over,
+  readBox,
+  rescue,
+  summary,
+  withRows,
+} from './outbox.ts';
+import type { Box, EndOp, SetOp } from './outbox.ts';
 import type { Row, Workout } from './types.ts';
 
 const row = (done = false): Row => ({
@@ -74,4 +90,145 @@ test('clock', () => {
   assert.equal(clock(65), '1:05');
   assert.equal(clock(3725), '1:02:05');
   assert.equal(clock(-3), '0:00');
+});
+
+const T0 = '2026-12-22T10:00:00.000Z';
+const NOW = '2026-12-22T12:00:00.000Z';
+const full = (...rows: Row[][]): Workout => {
+  const w = workout(...rows);
+  return {
+    ...w,
+    title: 'Push',
+    started_at: T0,
+    units: 'imperial',
+    unit: 'lb',
+    items: w.items.map((i, n) => ({
+      ...i,
+      slug: `lift-${n}`,
+      name: `Lift ${n}`,
+      group: null,
+      note: '',
+      role: 'main',
+      target: { sets: i.rows.length, reps: '8-10' },
+    })),
+  } as Workout;
+};
+const end = (over: Partial<EndOp> = {}): EndOp => ({
+  id: 'e',
+  wid: 'w',
+  action: 'finish',
+  at: '2026-12-22T10:45:00.000Z',
+  ...over,
+});
+
+test('finishing here hides the workout but keeps its unsent sets in line first', () => {
+  const ops = endOp([op()], end());
+  assert.deepEqual(
+    ops.map((o) => o.action),
+    ['log', 'finish'],
+  );
+  assert.equal(applyPending(full([row()]), ops), null);
+  assert.deepEqual(
+    endOp([op(), op({ wid: 'other' })], end({ action: 'discard' })).map((o) => o.wid),
+    ['other', 'w'],
+  );
+});
+
+test('a workout started with no signal is the one in progress', () => {
+  const mine = { ...full([row()]), id: 'phone-1' };
+  const base = { workout: full([row()]), start: null, date: '2026-12-22' };
+  const local = { workout: mine, start: null as never, date: '2026-12-22' };
+  assert.equal(current({ ...EMPTY, base, local })?.id, 'phone-1');
+  assert.equal(current({ ...EMPTY, base })?.id, 'w');
+  assert.equal(current(EMPTY), null);
+});
+
+test('what the server says replaces its copy, unless sets for it are still waiting', () => {
+  const start = { from: 'session', p: 'push', level: 'beginner', env: 'gym', add: [] } as const;
+  const base = { workout: full([row()]), start: { ...start, add: [] }, date: '2026-12-22' };
+  const newer = full([row(true)]);
+  const same = heard({ ...EMPTY, base }, newer, '2026-12-23');
+  assert.equal(same.base?.workout, newer);
+  assert.deepEqual([same.base?.start?.from, same.base?.date], ['session', '2026-12-22']);
+  assert.equal(heard({ ...EMPTY, base }, null, '2026-12-23').base, null);
+  const waiting = { ...EMPTY, base, ops: [op()] };
+  assert.equal(heard(waiting, null, '2026-12-23'), waiting);
+  assert.equal(heard(waiting, { ...newer, id: 'other' }, '2026-12-23'), waiting);
+  assert.equal(over({ ...EMPTY, base }, 'w').base, null);
+  assert.equal(over({ ...EMPTY, base }, 'other').base, base);
+});
+
+test('a workout the server closed is sent whole, with its own times', () => {
+  const base = { workout: full([row(true), row()], [row()]), start: null, date: '2026-12-22' };
+  const box: Box = { ...EMPTY, base, ops: endOp([op({ row: 1 })], end()) };
+  const out = rescue(box, 'w', NOW);
+  assert.deepEqual(out.ops, []);
+  assert.equal(out.uploads[0].client_id, 'w');
+  assert.equal(out.uploads[0].finished_at, '2026-12-22T10:45:00.000Z');
+  assert.equal(out.uploads[0].workout.progress.done, 2);
+  // Not finished here: it ended with its last set.
+  const left = rescue({ ...box, ops: [op({ row: 1, done_at: NOW })] }, 'w', '2026-12-23T00:00:00Z');
+  assert.equal(left.uploads[0].finished_at, NOW);
+});
+
+test('nothing is made up when there is nothing to rescue', () => {
+  const base = { workout: full([row()]), start: null, date: '2026-12-22' };
+  assert.deepEqual(rescue({ ...EMPTY, base, ops: [end()] }, 'w', NOW).uploads, []);
+  assert.deepEqual(rescue({ ...EMPTY, ops: [op()] }, 'w', NOW), EMPTY);
+  const thrown = { ...EMPTY, base, ops: endOp([op()], end({ action: 'discard' })) };
+  assert.deepEqual(rescue(thrown, 'w', NOW).uploads, []);
+});
+
+test('what is sent names every set, done or not', () => {
+  const w = applyPending(full([row(), row()]), [op({ values: { reps: '8' } })])!;
+  const start = { from: 'session', p: 'push', level: 'beginner', env: 'gym', add: [] } as const;
+  const body = importBody({
+    client_id: 'phone-1',
+    start: { ...start, add: [] },
+    workout: w,
+    finished_at: NOW,
+    date: '2026-12-22',
+  }) as { p: string; items: { slug: string; rows: object[] }[] };
+  assert.equal(body.p, 'push');
+  assert.deepEqual(body.items[0].rows, [
+    { done: true, weight: '50', reps: 8, seconds: null, minutes: null, done_at: op().done_at },
+    { done: false },
+  ]);
+});
+
+test("the summary made here reads like the server's", () => {
+  const w = applyPending(full([row(), row()], [row()]), [
+    op({ values: { weight: '135', reps: '10' } }),
+    op({ row: 1, values: { weight: '135', reps: '8' } }),
+  ])!;
+  const s = summary(w, 'phone-1', '2026-12-22T10:45:00.000Z');
+  assert.equal(s.volume, '2,430 lb');
+  assert.equal(s.minutes, 45);
+  assert.deepEqual(
+    s.items[0].sets.map((x) => x.text),
+    ['135 lb × 10', '135 lb × 8'],
+  );
+  assert.deepEqual(s.skipped, ['Lift 1']);
+});
+
+test('adding and removing sets', () => {
+  const w = full([row(true)]);
+  const more = withRows(w, 'k0', 'add');
+  assert.deepEqual(more.progress, { done: 1, total: 2 });
+  assert.equal(more.items[0].rows[1].suggested.weight, '50');
+  assert.equal(withRows(more, 'k0', 'remove').items[0].rows.length, 1);
+  assert.equal(withRows(w, 'k0', 'remove').items[0].rows.length, 1); // never the last one
+});
+
+test('what an older version of the app saved still reads', () => {
+  assert.equal(readBox(JSON.stringify([op()])).ops.length, 1);
+  assert.deepEqual(readBox('not json'), EMPTY);
+  assert.deepEqual(readBox(null), EMPTY);
+});
+
+test('versions', () => {
+  assert.ok(isOlder('0.1.0', '0.2'));
+  assert.ok(isOlder('0.9.1', '0.10.0'));
+  assert.ok(!isOlder('0.2.0', '0.2'));
+  assert.ok(!isOlder('1.0', '0.9.9'));
 });
