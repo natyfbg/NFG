@@ -26,6 +26,7 @@ phone can reach it and set the address first (PowerShell):
 | `src/lib/workout.tsx`, `outbox.ts` | The workout in progress. Ticks, finishes and whole workouts are kept on the phone and sent in order, so a gym with no signal loses nothing. |
 | `src/lib/alerts.ts`                | "Rest is over" as a notification on a locked phone. Off until someone turns it on.                                                          |
 | `src/art/`                         | Body drawings and icons, written by `scripts/make_art.py` from the website's. Don't edit.                                                   |
+| `store/`                           | The Google Play icon, feature graphic and description.                                                                                      |
 
 ## Rules
 
@@ -34,3 +35,5 @@ phone can reach it and set the address first (PowerShell):
 - Before a commit: `npm run typecheck`, `npm test`, `npx prettier --check src`.
 - `outbox.ts` decides what's lost and what isn't: change it with a test in `outbox.test.ts`.
 - A new endpoint must be live on qiltsim.com before an app version that needs it.
+- The app sends something new off the phone (or adds an SDK that does)? The privacy page and
+  the Google Play Data safety answers change with it, before the release.

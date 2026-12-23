@@ -78,6 +78,7 @@ def test_the_public_deletion_page(client, nfg_app):
     html = page.get_data(as_text=True)
     assert "Delete my account" in html and f"{nfg_app.BACKUP_KEEP_DAYS} days" in html
     assert "Forget this device" in html
+    assert "Only some of it?" in html  # Play's form asks how to delete part of the data
     assert "/delete-account" in client.get("/sitemap.xml").get_data(as_text=True)
 
 

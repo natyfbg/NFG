@@ -13,12 +13,17 @@
   <section class="nfg-legal-section">
     <h2>How</h2>
     <ul>
-      <li><b>In the app:</b> Account, then Delete my account, and type your password.</li>
+      <li><b>In the app:</b> Account, then Delete account, and type your password.</li>
       <li><b>On the website:</b> sign in, open <a href="{{ url_for('account_profile') }}#your-data">your account</a>, then Delete my account, and type your password.</li>
       <li><b>Forgot your password?</b> <a href="{{ url_for('account_forgot') }}">Reset it</a> first, then delete.{% if contact_email %} Or email <a href="mailto:{{ contact_email }}?subject=Delete%20my%20account">{{ contact_email }}</a> from the address on your account and we'll delete it for you.{% endif %}</li>
       <li><b>No account?</b> Everything is kept against your device. Use Forget this device on the <a href="{{ url_for('privacy_page') }}">privacy page</a> (or Delete my data in the app).</li>
     </ul>
-    <p>Want a copy first? Download my data is right above Delete my account.</p>
+    <p>Want a copy first? Sign in on the website: Download my data is right above Delete my account.</p>
+  </section>
+
+  <section class="nfg-legal-section" id="some">
+    <h2>Only some of it?</h2>
+    <p>You can keep your account and delete single things: open a workout in your history and choose Delete this workout, or remove a food from that day's list. This works in the app and on the website.{% if contact_email %} For anything else, email <a href="mailto:{{ contact_email }}?subject=Delete%20some%20of%20my%20data">{{ contact_email }}</a> from the address on your account.{% endif %}</p>
   </section>
 
   <section class="nfg-legal-section">

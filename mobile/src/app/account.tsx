@@ -105,6 +105,10 @@ export default function Account() {
         onPress={() => setAsking(true)}
       />
       <T kind="small" muted style={{ textAlign: 'center' }}>
+        General fitness and nutrition guidance, not medical advice. Talk to a doctor before you
+        start something new, and stop if it hurts.
+      </T>
+      <T kind="small" muted style={{ textAlign: 'center' }}>
         Qiltsim {Constants.expoConfig?.version}
       </T>
 
@@ -116,7 +120,7 @@ export default function Account() {
         <T muted>
           {member
             ? 'Your account and everything in it is removed: workouts, personal bests, swaps and food log. This can’t be undone.'
-            : 'The workouts and swaps saved from this phone are removed. This can’t be undone.'}
+            : 'The workouts, swaps and food log saved from this phone are removed. This can’t be undone.'}
         </T>
         {member ? (
           <Field

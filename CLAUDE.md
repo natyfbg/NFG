@@ -810,6 +810,11 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-23 — **Google Play answers drafted** (Claude Doc "Qiltsim: Google Play answers"):
+  store text, Data safety, the other declarations, icon and feature graphic
+  (`mobile/store/`). The description must keep the "not a medical device" sentence (Google's
+  health apps rule), the audience is 18+, and the app declares Activity and Fitness plus
+  Nutrition and Weight Management. Health apps may need an organization account; Nate decides.
 - 2026-12-23 — **Nate's list, the dark look, and the app's floating bar.** Empty rep boxes
   show the range, the middle appears on a tick. The Mixer leans on level (`MIX_FIT`:
   Advanced moves only at Advanced, popular lifts first, more picks for one small muscle,
