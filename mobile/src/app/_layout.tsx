@@ -4,19 +4,21 @@ import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { Inter_800ExtraBold } from '@expo-google-fonts/inter/800ExtraBold';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, useQuery } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
+import Constants from 'expo-constants';
 import { useFonts } from 'expo-font';
 import { type ErrorBoundaryProps, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { Button, T } from '@/components/ui';
-import { ApiError } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { isOlder } from '@/lib/outbox';
 import { PrefsProvider, usePrefs } from '@/lib/prefs';
 import { font, useTheme } from '@/lib/theme';
 import { WorkoutProvider } from '@/lib/workout';
@@ -39,13 +41,40 @@ const queries = new QueryClient({
     },
   },
 });
-const persister = createAsyncStoragePersister({ storage: AsyncStorage, key: 'qiltsim.cache' });
+/** Android can't read back a saved value over 2 MB: past this, the oldest screens go. */
+const MOST = 1_500_000;
+const persister = createAsyncStoragePersister({
+  storage: AsyncStorage,
+  key: 'qiltsim.cache',
+  throttleTime: 2000,
+  serialize: (client) => {
+    let list = [...client.clientState.queries].sort(
+      (a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt,
+    );
+    for (;;) {
+      const text = JSON.stringify({
+        ...client,
+        clientState: { ...client.clientState, queries: list },
+      });
+      if (text.length < MOST || !list.length) return text;
+      list = list.slice(0, Math.floor(list.length * 0.75));
+    }
+  },
+});
 
 export default function RootLayout() {
   return (
     <PersistQueryClientProvider
       client={queries}
-      persistOptions={{ persister, maxAge: WEEK, buster: '1' }}
+      persistOptions={{
+        persister,
+        maxAge: WEEK,
+        buster: '2',
+        dehydrateOptions: {
+          // The workout in progress has its own, safer place (outbox.ts).
+          shouldDehydrateQuery: (q) => q.state.status === 'success' && q.queryKey[0] !== 'workout',
+        },
+      }}
     >
       <PrefsProvider>
         <AuthProvider>
@@ -72,6 +101,21 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   );
 }
 
+const STORE_PAGE = 'https://play.google.com/store/apps/details?id=com.qiltsim.app';
+
+function UpdateNeeded() {
+  const { c } = useTheme();
+  return (
+    <View
+      style={{ flex: 1, justifyContent: 'center', gap: 16, padding: 24, backgroundColor: c.bg }}
+    >
+      <T kind="title">Time to update</T>
+      <T muted>This version of the app is too old to work with Qiltsim. Your workouts are safe.</T>
+      <Button title="Get the update" onPress={() => void Linking.openURL(STORE_PAGE)} />
+    </View>
+  );
+}
+
 function Screens() {
   const { c, dark } = useTheme();
   const auth = useAuth();
@@ -91,7 +135,17 @@ function Screens() {
     void SystemUI.setBackgroundColorAsync(c.bg);
   }, [c.bg]);
 
+  // The oldest version the server still talks to. No signal: nothing to say about it.
+  const server = useQuery({
+    queryKey: ['version'],
+    staleTime: 60 * 60 * 1000,
+    queryFn: () => api<{ min_app_version: string }>(''),
+  });
+  const mine = Constants.expoConfig?.version ?? '';
+  const old = !!mine && !!server.data && isOlder(mine, server.data.min_app_version);
+
   if (!ready) return null;
+  if (old) return <UpdateNeeded />;
   return (
     <>
       <StatusBar style={dark ? 'light' : 'dark'} />
@@ -112,6 +166,11 @@ function Screens() {
           <Stack.Screen name="exercise/[slug]" />
           <Stack.Screen name="train" options={{ headerShown: false }} />
           <Stack.Screen name="workout/[id]" options={{ title: 'Workout' }} />
+          <Stack.Screen name="program/[slug]/index" />
+          <Stack.Screen name="program/[slug]/day" />
+          <Stack.Screen name="recipe/[slug]" />
+          <Stack.Screen name="targets" options={{ title: 'Your targets' }} />
+          <Stack.Screen name="account" options={{ title: 'Account' }} />
         </Stack.Protected>
         <Stack.Protected guard={!auth.signedIn} redirectTo="(tabs)">
           <Stack.Screen name="welcome" options={{ headerShown: false }} />

@@ -305,6 +305,9 @@ as committer, so GitHub shows them as Verified.
   the pages (`_home_splits`, `_build_session`, `_swap_in_session`), so a rule changed there
   changes both. Exercises carry `works` (primary / secondary muscle keys): the app draws the
   body itself, since a phone can't show our SVG pictures.
+  **Part 4**: `/programs/<slug>` and its days, `/recipes`, `/macros/profile` and
+  `/macros/targets`, start `preview`, finish `finished_at`, `/workouts/import` (idempotent
+  by `client_id`; a `wid` as client_id merges late sets into a workout the server closed).
   **Google Play readiness:** `GET /api/v1` carries `links` (privacy, terms,
   delete_account, feedback, support) for the app; `POST /me/delete` (member: password,
   the website's throttle via `_password_problem`; guest: its data and token) and
@@ -429,10 +432,15 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
 - Expo changes its APIs every release: read the SDK 58 docs (or the installed types) first.
 - Every colour comes from `src/lib/theme.ts`; the body drawings and icons are written by
   `mobile/scripts/make_art.py` from the website's files, never edited by hand.
-- Ticked sets go through `src/lib/outbox.ts` (kept on the phone, sent in order, retried),
-  never straight to the API. Requests use `networkMode: 'always'`: a tap with no signal says
+- Whatever someone logs goes through `src/lib/outbox.ts` (kept on the phone, sent in
+  order, retried), never straight to the API: ticks, a finish, or a whole workout started
+  with no signal (`/workouts/import`). Its `base` is the one record of the workout in
+  progress; the query cache never holds it (a stale copy once showed a set as missing).
+  The session and day pages fetch the workout ahead (`preview`) so Start works offline. Requests use `networkMode: 'always'`: a tap with no signal says
   so at once instead of firing later on its own.
 - The server is the source of truth for workouts; the app only lays unsent ticks on top.
+- `APP_MIN_VERSION` (Render env) makes older apps show "Time to update": only for a change
+  they can't live with.
 - Endpoints ship before the app version that needs them; never remove or rename a field an
   installed app reads (old versions stay on phones).
 - Render deploys only `backend/`, so changes in `mobile/` never touch the website.
@@ -797,6 +805,15 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-22 — **The phone app, phase 2** (Nate: "let's keep going forward"): Programs
+  (setup, weeks, days, tick or train a day), Food (calories and macros left, add food,
+  recipes for 1–8 servings, the calculator and targets by hand), workouts that start, log
+  and finish with no signal, an optional alert when rest ends on a locked phone, and a
+  "Time to update" screen for versions too old. Five tabs now (Home, Exercises, Programs,
+  Food, History), in the website's order; Account moved to the icon on Home. Decided:
+  a workout started offline stays on the phone until it's finished (then it's sent whole),
+  the rest alert asks once under the first timer and stays off otherwise, and food needs
+  signal for now. Fixed from phase 1: opening the app could drop sets not sent yet.
 - 2026-12-22 — **Outage: the site ran out of database** (Nate: slow, then "service
   unavailable"). Cause: every worker downloaded the whole exercise library (0.6 MB) again
   each minute, admin pages up to 4 times per view, "All exercises" on every view. The free

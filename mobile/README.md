@@ -5,7 +5,7 @@ Expo SDK 58, React Native, TypeScript. It talks to the website's JSON API (`back
 
 ## Try it on a phone
 
-1. Install Node LTS (nodejs.org) on the computer and **Expo Go** on the phone.
+1. Install Node LTS (nodejs.org, 22.13 or newer) on the computer and **Expo Go** on the phone.
 2. In this folder: `npm install`, then `npx expo start`.
 3. Scan the QR code (Expo Go on Android, the Camera app on iPhone). Phone and computer need
    the same Wi-Fi; if that doesn't work, `npx expo start --tunnel`.
@@ -16,19 +16,21 @@ phone can reach it and set the address first (PowerShell):
 
 ## Where things are
 
-| Path                               | What                                                                                                           |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `src/app/`                         | The screens. The file name is the address (Expo Router).                                                       |
-| `src/components/ui.tsx`            | Text, buttons, cards, chips, sheets: every screen is made of these.                                            |
-| `src/lib/theme.ts`                 | Every colour, light and dark.                                                                                  |
-| `src/lib/api.ts`, `types.ts`       | The one place that calls the server, and what it answers.                                                      |
-| `src/lib/auth.tsx`                 | Guest, member, sign in, sign out. The token lives in the phone's keychain.                                     |
-| `src/lib/workout.tsx`, `outbox.ts` | The workout in progress. Ticks are kept on the phone and sent in order, so a gym with no signal loses nothing. |
-| `src/art/`                         | Body drawings and icons, written by `scripts/make_art.py` from the website's. Don't edit.                      |
+| Path                               | What                                                                                                                                        |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/`                         | The screens. The file name is the address (Expo Router).                                                                                    |
+| `src/components/ui.tsx`            | Text, buttons, cards, chips, sheets: every screen is made of these.                                                                         |
+| `src/lib/theme.ts`                 | Every colour, light and dark.                                                                                                               |
+| `src/lib/api.ts`, `types.ts`       | The one place that calls the server, and what it answers.                                                                                   |
+| `src/lib/auth.tsx`                 | Guest, member, sign in, sign out. The token lives in the phone's keychain.                                                                  |
+| `src/lib/workout.tsx`, `outbox.ts` | The workout in progress. Ticks, finishes and whole workouts are kept on the phone and sent in order, so a gym with no signal loses nothing. |
+| `src/lib/alerts.ts`                | "Rest is over" as a notification on a locked phone. Off until someone turns it on.                                                          |
+| `src/art/`                         | Body drawings and icons, written by `scripts/make_art.py` from the website's. Don't edit.                                                   |
 
 ## Rules
 
 - Look up the Expo docs for SDK 58 before using an API; it changes every release.
 - Add packages with `npx expo install <name>` so the versions match the SDK.
 - Before a commit: `npm run typecheck`, `npm test`, `npx prettier --check src`.
+- `outbox.ts` decides what's lost and what isn't: change it with a test in `outbox.test.ts`.
 - A new endpoint must be live on qiltsim.com before an app version that needs it.

@@ -9,7 +9,9 @@ import { api } from '@/lib/api';
 import { month, shortDay } from '@/lib/dates';
 import { usePrefs } from '@/lib/prefs';
 import { Colors, gutter, radius, useStyles, useTheme } from '@/lib/theme';
+import { summary } from '@/lib/outbox';
 import type { HistoryEntry, HistoryPage } from '@/lib/types';
+import { useWorkout } from '@/lib/workout';
 
 export default function History() {
   const s = useStyles(make);
@@ -17,6 +19,7 @@ export default function History() {
   const edge = useSafeAreaInsets();
   const router = useRouter();
   const { units } = usePrefs();
+  const { unsent } = useWorkout();
   const list = useInfiniteQuery({
     queryKey: ['history', 'list', units],
     queryFn: ({ pageParam }) =>
@@ -26,7 +29,8 @@ export default function History() {
   });
 
   const sections: { title: string; data: HistoryEntry[] }[] = [];
-  for (const entry of list.data?.pages.flatMap((p) => p.items) ?? []) {
+  const here = unsent.map((u) => summary(u.workout, u.client_id, u.finished_at)).reverse();
+  for (const entry of [...here, ...(list.data?.pages.flatMap((p) => p.items) ?? [])]) {
     const title = month(entry.date);
     if (sections.at(-1)?.title !== title) sections.push({ title, data: [] });
     sections.at(-1)?.data.push(entry);
@@ -92,6 +96,7 @@ export default function History() {
               </T>
               <T kind="small" muted>
                 {[
+                  here.includes(item as (typeof here)[number]) ? 'Waiting for signal' : '',
                   `${item.minutes || '<1'} min`,
                   `${item.sets} ${item.sets === 1 ? 'set' : 'sets'}`,
                   item.volume,

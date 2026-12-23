@@ -8,7 +8,14 @@ export type Env = 'home' | 'hybrid' | 'gym';
 export type Units = 'imperial' | 'metric';
 export type ThemeChoice = 'system' | 'light' | 'dark';
 
-export type Prefs = { level: Level; env: Env; units: Units; theme: ThemeChoice };
+export type Prefs = {
+  level: Level;
+  env: Env;
+  units: Units;
+  theme: ThemeChoice;
+  /** A notification when rest ends (alerts.ts). */
+  restAlerts: boolean;
+};
 
 export const LEVELS: [Level, string][] = [
   ['beginner', 'Beginner'],
@@ -22,7 +29,13 @@ export const ENVS: [Env, string][] = [
 ];
 
 const KEY = 'qiltsim.prefs';
-const DEFAULTS: Prefs = { level: 'beginner', env: 'gym', units: 'imperial', theme: 'system' };
+const DEFAULTS: Prefs = {
+  level: 'beginner',
+  env: 'gym',
+  units: 'imperial',
+  theme: 'system',
+  restAlerts: false,
+};
 
 type Value = Prefs & { ready: boolean; set: (next: Partial<Prefs>) => void };
 

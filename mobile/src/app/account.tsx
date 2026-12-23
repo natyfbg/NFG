@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
+import { RestAlertSetting } from '@/components/RestAlerts';
 import { Setup } from '@/components/Setup';
 import { Button, Card, Field, Page, Segmented, Sheet, T } from '@/components/ui';
 import { SITE } from '@/lib/api';
@@ -45,10 +46,10 @@ export default function Account() {
   );
 
   return (
-    <Page top>
+    <Page>
       <View>
         <T kind="title" accessibilityRole="header">
-          {member ? me?.username : 'Account'}
+          {member ? me?.username : 'You’re a guest'}
         </T>
         {member ? <T muted>{me?.email}</T> : null}
       </View>
@@ -87,7 +88,10 @@ export default function Account() {
         </View>
       </Card>
 
+      <RestAlertSetting />
+
       <Card style={{ paddingVertical: 4 }}>
+        {link('Send feedback', '/feedback')}
         {link('Privacy policy', '/privacy')}
         {link('Terms', '/terms')}
       </Card>

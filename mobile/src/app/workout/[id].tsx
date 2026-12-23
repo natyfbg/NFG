@@ -7,9 +7,11 @@ import { Icon } from '@/components/Icon';
 import { Button, Card, Page, Sheet, T, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { longDay } from '@/lib/dates';
+import { summary } from '@/lib/outbox';
 import { usePrefs } from '@/lib/prefs';
 import { tint, useTheme } from '@/lib/theme';
 import type { FinishedWorkout } from '@/lib/types';
+import { useWorkout } from '@/lib/workout';
 
 /** One finished workout: right after finishing it, or opened from History. */
 export default function WorkoutScreen() {
@@ -19,8 +21,13 @@ export default function WorkoutScreen() {
   const router = useRouter();
   const queries = useQueryClient();
   const [asking, setAsking] = useState(false);
+  // Done with no signal: it's on this phone, and the server gets it later.
+  const here = id.startsWith('phone-');
+  const kept = useWorkout().unsent.find((u) => u.client_id === id);
   const { data, error, refetch } = useQuery({
     queryKey: ['history', id, units],
+    enabled: !here,
+    initialData: () => (kept ? summary(kept.workout, kept.client_id, kept.finished_at) : undefined),
     queryFn: () => api<FinishedWorkout>(`/workouts/history/${id}`, { query: { units } }),
   });
   const remove = useMutation({
@@ -52,7 +59,9 @@ export default function WorkoutScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Icon name="check-lg" size={16} color={c.success} />
             <T kind="label" color={c.success}>
-              Saved to your history
+              {here
+                ? 'Saved on this phone. It joins your history when there’s signal.'
+                : 'Saved to your history'}
             </T>
           </View>
         ) : null}
@@ -119,7 +128,7 @@ export default function WorkoutScreen() {
 
       {fresh ? (
         <Button title="Done" onPress={() => router.dismissTo('/')} />
-      ) : (
+      ) : here ? null : (
         <Button title="Delete this workout" kind="danger" onPress={() => setAsking(true)} />
       )}
       <Sheet open={asking} onClose={() => setAsking(false)} title="Delete this workout?">

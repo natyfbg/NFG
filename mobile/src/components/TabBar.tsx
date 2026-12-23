@@ -13,11 +13,12 @@ import { T } from './ui';
 const ICONS: Record<string, IconName> = {
   index: 'house-door-fill',
   exercises: 'grid-fill',
+  programs: 'calendar-week-fill',
+  food: 'egg-fried',
   history: 'clock-history',
-  account: 'person-circle',
 };
 
-/** Four places, and the workout in progress on top of them so it's one tap from anywhere. */
+/** Five places, and the workout in progress on top of them so it's one tap from anywhere. */
 export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const s = useStyles(make);
   const { c } = useTheme();
