@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { cropFor, drawn, layers, pickView, SPLIT_MUSCLES, View as Side, WHOLE } from '@/lib/figure';
-import { radius, useTheme, vivid } from '@/lib/theme';
+import { radius, useTheme, vivid, wash } from '@/lib/theme';
 
 type Props = {
   primary: string[];
@@ -47,14 +47,14 @@ export function Thumb({
   color: string;
   size?: number;
 }) {
-  const { c } = useTheme();
+  const theme = useTheme();
   return (
     <View
       style={{
         width: size,
         height: size,
         borderRadius: radius.sm,
-        backgroundColor: c.inset,
+        backgroundColor: color.startsWith('#') ? wash(color, theme) : theme.c.inset,
         overflow: 'hidden',
       }}
     >
