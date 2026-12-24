@@ -3,13 +3,14 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View, ViewStyle } from 'react-native';
 
-import { SplitFigure, Thumb } from '@/components/BodyFigure';
+import { SplitFigure } from '@/components/BodyFigure';
+import { ExerciseRow } from '@/components/ExerciseRow';
 import { Icon } from '@/components/Icon';
-import { Setup } from '@/components/Setup';
+import { SetupButton } from '@/components/Setup';
 import { StartWorkout } from '@/components/StartWorkout';
 import { Button, Card, Chip, IconButton, Page, Sheet, T, Waiting } from '@/components/ui';
 import { api, queryString } from '@/lib/api';
-import { ENVS, LEVELS, usePrefs } from '@/lib/prefs';
+import { usePrefs } from '@/lib/prefs';
 import { Colors, gutter, radius, useStyles, useTheme } from '@/lib/theme';
 import type { Session, SessionItem, SwapOption } from '@/lib/types';
 
@@ -31,7 +32,6 @@ export default function SessionScreen() {
   const [focus, setFocus] = useState(params.key);
   const [adds, setAdds] = useState<string[]>([]);
   const [swapping, setSwapping] = useState<SessionItem | null>(null);
-  const [setupOpen, setSetupOpen] = useState(false);
   const [warmOpen, setWarmOpen] = useState(false);
 
   const path = `/sessions/${focus}`;
@@ -62,33 +62,14 @@ export default function SessionScreen() {
     );
   }
 
-  const levelName = LEVELS.find(([k]) => k === level)?.[1];
-  const envName = ENVS.find(([k]) => k === env)?.[1];
   const count = data.main.length;
   const row = (item: SessionItem) => (
-    <View key={item.slot + item.slug} style={s.row}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${item.name}, how to do it`}
-        onPress={() => router.push({ pathname: '/exercise/[slug]', params: { slug: item.slug } })}
-        style={({ pressed }) => [s.rowMain, pressed && { opacity: 0.7 }]}
-      >
-        <Thumb works={item.works} color={item.group?.color ?? data.split.color} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <T kind="strong" numberOfLines={2}>
-            {item.name}
-          </T>
-          <T kind="small" muted>
-            {item.sets} × {item.reps}
-            {item.swapped_from ? ' · your pick' : ''}
-          </T>
-          {item.note ? (
-            <T kind="small" muted numberOfLines={2}>
-              {item.note}
-            </T>
-          ) : null}
-        </View>
-      </Pressable>
+    <ExerciseRow
+      key={item.slot + item.slug}
+      item={item}
+      color={data.split.color}
+      extra={item.swapped_from ? 'your pick' : ''}
+    >
       {item.options.length ? (
         <IconButton
           icon="arrow-left-right"
@@ -98,7 +79,7 @@ export default function SessionScreen() {
           onPress={() => setSwapping(item)}
         />
       ) : null}
-    </View>
+    </ExerciseRow>
   );
 
   return (
@@ -143,12 +124,7 @@ export default function SessionScreen() {
         </ScrollView>
 
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Button
-            title={data.any_setting ? `${levelName}` : `${levelName} · ${envName}`}
-            kind="line"
-            small
-            onPress={() => setSetupOpen(true)}
-          />
+          <SetupButton levelOnly={data.any_setting} />
           {data.swapped ? (
             <Button
               title={`Undo ${data.swapped} ${data.swapped === 1 ? 'swap' : 'swaps'}`}
@@ -285,29 +261,11 @@ export default function SessionScreen() {
           ) : null;
         })}
       </Sheet>
-
-      <Sheet open={setupOpen} onClose={() => setSetupOpen(false)} title="Level and setting">
-        <Setup labels />
-        <Button title="Done" onPress={() => setSetupOpen(false)} style={{ marginTop: 4 }} />
-      </Sheet>
     </>
   );
 }
 
 const make = (c: Colors) => ({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingLeft: 10,
-    paddingRight: 8,
-    paddingVertical: 10,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: c.border,
-    backgroundColor: c.surface,
-  } as ViewStyle,
-  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 } as ViewStyle,
   fold: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 } as ViewStyle,
   warm: {
     flexDirection: 'row',

@@ -1,6 +1,7 @@
 /* Which body drawing shows a set of muscles best, and how close to crop it. Same rules as
    the website: upper body on the man, lower body on the woman, the side that shows more. */
 import { BODY } from '../art/body.ts';
+import { TAPS } from '../art/mixer.ts';
 
 export type View = keyof typeof BODY;
 
@@ -74,3 +75,60 @@ export const SPLIT_MUSCLES: Record<string, { main: string[]; support: string[] }
   stretch: { main: ['chest', 'abs', 'quads', 'biceps', 'traps'], support: [] },
   'full-body': { main: ['chest', 'front_delts', 'abs', 'quads', 'biceps'], support: ['calves'] },
 };
+
+/* ---- the Muscle Mixer's body ---- */
+
+export type Side = keyof typeof TAPS;
+
+/** Each muscle group's shapes on one side, and the parts that aren't muscles (head, hands). */
+export function groupShapes(side: Side): { rest: string; groups: [string, string][] } {
+  const group = new Map(TAPS[side].map((t) => [t.i, t.g]));
+  const found = new Map<string, string>();
+  let rest = '';
+  BODY[side].forEach((region, i) => {
+    const key = group.get(i);
+    if (key) found.set(key, (found.get(key) ?? '') + region.d);
+    else rest += region.d;
+  });
+  return { rest, groups: [...found] };
+}
+
+/** How far a point is from a shape (x, y, x, y...); 0 inside it. */
+function distance(x: number, y: number, shape: number[]): number {
+  let inside = false;
+  let best = Infinity;
+  const n = shape.length;
+  for (let i = 0, j = n - 2; i < n; j = i, i += 2) {
+    const [ax, ay, bx, by] = [shape[j], shape[j + 1], shape[i], shape[i + 1]];
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
+    const [dx, dy] = [bx - ax, by - ay];
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+    best = Math.min(best, Math.hypot(x - ax - t * dx, y - ay - t * dy));
+  }
+  return inside ? 0 : best;
+}
+
+/** The muscle group a tap means: the one under it, else the nearest within `reach`, so a
+    thumb can hit a forearm. In the drawing's own units. */
+export function groupAt(side: Side, x: number, y: number, reach: number): string | null {
+  let best = reach;
+  let key: string | null = null;
+  for (const region of TAPS[side]) {
+    for (const shape of region.p) {
+      const away = distance(x, y, shape);
+      if (away < best) [best, key] = [away, region.g];
+    }
+  }
+  return key;
+}
+
+/** From a spot on the screen's drawing (width x height, whole figure, centred) to its units. */
+export function toFigure(side: Side, x: number, y: number, width: number, height: number) {
+  const [left, top, w, h] = WHOLE[side].split(' ').map(Number);
+  const scale = Math.min(width / w, height / h);
+  return {
+    x: left + (x - (width - w * scale) / 2) / scale,
+    y: top + (y - (height - h * scale) / 2) / scale,
+    scale,
+  };
+}

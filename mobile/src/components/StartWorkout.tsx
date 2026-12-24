@@ -16,12 +16,17 @@ type Props = {
   /** The key a workout started from here has: the same one in progress means "Resume". */
   trainKey: string;
   disabled?: boolean;
+  /** What it would start, above the button: "6 exercises · 38 min". */
+  note?: string;
+  /** False while the choice is still changing: don't fetch the workout ahead yet. */
+  ahead?: boolean;
   children?: ReactNode;
 };
 
 /** The bar with "Start workout". It fetches the workout ahead, so Start works in a gym
     basement: once a session has been opened with signal, it can start without. */
-export function StartWorkout({ from, trainKey, disabled, children }: Props) {
+export function StartWorkout(props: Props) {
+  const { from, trainKey, disabled, note, ahead = true, children } = props;
   const { c } = useTheme();
   const router = useRouter();
   const { units } = usePrefs();
@@ -29,7 +34,7 @@ export function StartWorkout({ from, trainKey, disabled, children }: Props) {
   const [conflict, setConflict] = useState(false);
   const preview = useQuery({
     queryKey: ['preview', from, units],
-    enabled: !disabled,
+    enabled: !disabled && ahead,
     staleTime: 5 * 60 * 1000,
     queryFn: async () =>
       (
@@ -52,6 +57,11 @@ export function StartWorkout({ from, trainKey, disabled, children }: Props) {
         {begin.error ? (
           <T kind="small" color={c.danger}>
             {begin.error.message}
+          </T>
+        ) : null}
+        {note ? (
+          <T kind="label" muted style={{ textAlign: 'center' }}>
+            {note}
           </T>
         ) : null}
         <Button

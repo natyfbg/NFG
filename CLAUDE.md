@@ -111,8 +111,8 @@ as committer, so GitHub shows them as Verified.
   (or `.swipe-block`) — use the `ui.rail()` macro, which already does.
   Smoothness: the page follows the finger, neighbouring tabs are prefetched
   (`<script type="speculationrules">`), and cross-document View Transitions slide the
-  next page in (`@view-transition` + `html[data-nav-dir]` in app.css). The top bar,
-  bottom nav and swipe rail have their own `view-transition-name` so they stay still —
+  next page in (`@view-transition` + `html[data-nav-dir]` in app.css). The top bar
+  and bottom nav have their own `view-transition-name` so they stay still —
   keep those names unique on the page.
 - **UI components** live in `templates/_components.html` (`{% import "_components.html"
   as ui %}`). Full-width pages override `{% block page %}` in `base.html`.
@@ -810,6 +810,14 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-23 — **New gold on the bottom bar, no page dots, Muscle Mixer in the app** (Nate:
+  "implement it and if i like it we can keep it"): same floating shape, `--bottom-nav-*`
+  hold its colours; swiping between pages stays. The app's Mixer (`src/app/mix.tsx`, a card
+  under the sessions on Home) reads `GET /api/v1/mix`, which builds with the page's own
+  `build_mix`. A tap on the body picks the nearest muscle within a thumb's width
+  (`groupAt` in `src/lib/figure.ts`), so thin ones can be hit. Fixed on the way: Full Body
+  in the Mixer gave one exercise at the gym and none at home; it now takes one lift per
+  movement (`_full_body_mix`), on the site too.
 - 2026-12-23 — **Light look A, on the site and in the app** (Nate: "Lets go with A"): light
   gray page, white cards, session and muscle cards with a breath of their own colour, the
   brighter gold; the site's icons are the mark on gold, like the app's. The bottom bar is
