@@ -9,6 +9,8 @@ type Props = {
   primary: string[];
   secondary?: string[];
   color: string;
+  /** The helping muscles' own colour, instead of a lighter `color`. */
+  help?: string;
   width: number;
   height?: number;
   /** Force a side, or the whole figure instead of a crop around the muscles. */
@@ -31,7 +33,9 @@ export const BodyFigure = memo(function BodyFigure(props: Props) {
       viewBox={props.whole ? WHOLE[view] : cropFor(view, primary)}
     >
       <Path d={shape.base} fill={c.body} />
-      {shape.support ? <Path d={shape.support} fill={color} fillOpacity={0.42} /> : null}
+      {shape.support ? (
+        <Path d={shape.support} fill={props.help ?? color} fillOpacity={props.help ? 1 : 0.42} />
+      ) : null}
       {shape.main ? <Path d={shape.main} fill={color} /> : null}
     </Svg>
   );

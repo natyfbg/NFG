@@ -69,6 +69,65 @@ const dark: Colors = {
   scrim: 'rgba(0,0,0,.6)',
 };
 
+/** The floating bar: gold with a dark tile where you are, in both themes, like the site's. */
+export const BAR = {
+  top: '#ffd466',
+  gold: '#ffc22d',
+  edge: '#ffe9ac',
+  ink: '#3f3920',
+  tile: '#262521',
+  onTile: '#ffffff',
+  mark: '#ffc21f',
+};
+
+/** Muscles on an exercise's page: the ones it works, and the ones that help. */
+export const MAP = {
+  light: { main: '#e23327', help: '#f0a91c' },
+  dark: { main: '#f0453a', help: '#f5b731' },
+};
+
+/** The moving figure (the site's --ff- colours); its shirt is the muscle's colour. */
+const everyday = {
+  skin: '#d8a07a',
+  'skin-far': '#b5805e',
+  hair: '#2a1e18',
+  shorts: '#2f3431',
+  'shorts-far': '#1f2321',
+  shoe: '#4a4f4c',
+  'shoe-far': '#353937',
+  metal: '#8b918d',
+  iron: '#3f4542',
+  'iron-far': '#2f3431',
+  'iron-rim': '#737a76',
+  pad: '#7b827e',
+  frame: '#a3a9a5',
+  cable: '#858c88',
+  wall: 'rgba(20,20,19,.16)',
+  wood: '#c9b18f',
+  'wood-top': '#b0956f',
+  floor: 'rgba(20,20,19,.2)',
+};
+export const FIGURE = {
+  light: everyday,
+  dark: {
+    ...everyday,
+    shorts: '#4b524e',
+    'shorts-far': '#353b38',
+    shoe: '#e9e5da',
+    'shoe-far': '#b9b5ab',
+    metal: '#c4c8c5',
+    iron: '#565d59',
+    'iron-far': '#3e4441',
+    'iron-rim': '#8a918d',
+    frame: '#7c837f',
+    cable: '#9aa19d',
+    wall: 'rgba(255,255,255,.16)',
+    wood: '#6b5b45',
+    'wood-top': '#857257',
+    floor: 'rgba(255,255,255,.22)',
+  },
+};
+
 export const font = {
   medium: 'Inter_500Medium',
   semi: 'Inter_600SemiBold',
@@ -102,10 +161,44 @@ export function vivid(hex: string, isDark: boolean): string {
   return `rgb(${up(n >> 16)},${up((n >> 8) & 255)},${up(n & 255)})`;
 }
 
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+const luminance = (parts: number[]) => {
+  const [r, g, b] = parts.map((v) => {
+    const x = v / 255;
+    return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+/** Text on a block of colour: white, or ink when white would be hard to read. */
+export const on = (hex: string) =>
+  1.05 / (luminance(rgb(hex)) + 0.05) >= 4.5 ? '#ffffff' : '#141413';
+
+/** The same for food: the meals' colours are paler, so they need more of it. */
+export const meal = (hex: string, theme: Theme) => wash(hex, theme, theme.dark ? 0.24 : 0.26);
+
+/** A colour as small text on a card: darkened (or lightened on dark) until it reads well. */
+export function legible(hex: string, { c, dark }: Theme): string {
+  const under = luminance(rgb(c.surface));
+  const toward = dark ? 255 : 0;
+  let parts = rgb(hex);
+  for (let k = 0.06; k < 1; k += 0.06) {
+    const [a, b] = [luminance(parts), under].sort((x, y) => y - x);
+    if ((a + 0.05) / (b + 0.05) >= 4.6) break;
+    parts = rgb(hex).map((v) => Math.round(v + (toward - v) * k));
+  }
+  return `rgb(${parts.join(',')})`;
+}
+
+/** A darker step of a colour: 0.26 is a quarter of the way to black. */
+export const shade = (hex: string, share: number) =>
+  `rgb(${rgb(hex)
+    .map((v) => Math.round(v * (1 - share)))
+    .join(',')})`;
+
 /** A card's background in its own colour, as strong as the website's (`--tint-split`). */
-export function wash(hex: string, { c, dark }: Theme): string {
-  const share = dark ? 0.16 : 0.19;
-  const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+export function wash(hex: string, { c, dark }: Theme, share = dark ? 0.16 : 0.19): string {
   const under = rgb(c.surface);
   const mixed = rgb(hex).map((v, i) => Math.round(under[i] + (v - under[i]) * share));
   return `rgb(${mixed.join(',')})`;

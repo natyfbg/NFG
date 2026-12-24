@@ -177,3 +177,19 @@ def test_exercise_page_uses_form_photos_once_all_three_exist(client, db, monkeyp
     html = client.get("/workouts/push-up").get_data(as_text=True)
     assert 'class="nfg-ff"' not in html
     assert all(f'src="/static/img/exercises/push-up/step-{n}.jpg"' in html for n in there)
+
+
+def test_the_app_gets_the_same_figure_as_numbers():
+    """Every shape is a path; a moving one has its numbers at every drawn pose."""
+    exercises = cs.load_exercises()[0]
+    for ex in exercises:
+        fig = ff.figure_data(ex)
+        assert fig["shapes"], ex["slug"]
+        for shape in fig["shapes"]:
+            assert shape["d"][0] == "M" and ("fill" in shape or "stroke" in shape)
+            assert "var(" not in str(shape)
+            if "n" in shape:
+                assert len(shape["n"]) == ff.STEPS + 1
+                assert {len(n) for n in shape["n"]} == {shape["d"].count("%")}
+    bench = ff.figure_data(next(e for e in exercises if e["slug"] == "barbell-bench-press"))
+    assert any("n" in s for s in bench["shapes"]) and not bench["hold"]

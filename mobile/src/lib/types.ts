@@ -24,9 +24,25 @@ export type ExerciseDetail = Exercise & {
   cues: string[];
   mistakes: string[];
   safety: string[];
+  /** Missing in what an older server or the phone's saved copy gives. */
+  guide?: GuideCard[];
+  figure?: Figure;
   videos: { key: string; label: string; url: string }[];
   variations: { slug: string; name: string; kind: 'easier' | 'harder' }[];
 };
+
+/** One card of "How to do it". */
+export type GuideCard = { title: string; lines: string[]; tip: string };
+/** Someone moving, as numbers. `n`: what goes in the %s of `d` at every drawn pose. */
+export type FigureShape = {
+  d: string;
+  n?: number[][];
+  fill?: string;
+  stroke?: string;
+  width?: number;
+  round?: boolean;
+};
+export type Figure = { box: number[]; step: number; hold: boolean; shapes: FigureShape[] };
 
 export type ExercisePage = { items: Exercise[]; total: number; page: number; pages: number };
 
@@ -161,6 +177,7 @@ export type Workout = {
 /** The website's Start fields: where a workout comes from. */
 export type StartFrom =
   | { from: 'session'; p: string; level: string; env: string; add: string[] }
+  | { from: 'exercise'; slug: string }
   | { from: 'mix'; g: string[]; level: string; env: string }
   | { from: 'program'; hub: string; week: number; day: string; level: string; env: string };
 

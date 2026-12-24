@@ -57,8 +57,8 @@ export default function Home() {
           onPress={() => router.push('/account')}
         />
       </View>
-      <T kind="title" accessibilityRole="header">
-        What are you training?
+      <T kind="title" accessibilityRole="header" style={{ fontSize: 25 }}>
+        What are we training today?
       </T>
       {going?.progress ? (
         <Pressable

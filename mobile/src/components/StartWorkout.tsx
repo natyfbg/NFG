@@ -15,6 +15,8 @@ type Props = {
   from: StartFrom;
   /** The key a workout started from here has: the same one in progress means "Resume". */
   trainKey: string;
+  /** The button's words, when it isn't a whole session. */
+  title?: string;
   disabled?: boolean;
   /** What it would start, above the button: "6 exercises · 38 min". */
   note?: string;
@@ -26,7 +28,7 @@ type Props = {
 /** The bar with "Start workout". It fetches the workout ahead, so Start works in a gym
     basement: once a session has been opened with signal, it can start without. */
 export function StartWorkout(props: Props) {
-  const { from, trainKey, disabled, note, ahead = true, children } = props;
+  const { from, trainKey, title = 'Start workout', disabled, note, ahead = true, children } = props;
   const { c } = useTheme();
   const router = useRouter();
   const { units } = usePrefs();
@@ -65,7 +67,7 @@ export function StartWorkout(props: Props) {
           </T>
         ) : null}
         <Button
-          title={here ? 'Resume workout' : 'Start workout'}
+          title={here ? 'Resume workout' : title}
           icon="play-fill"
           busy={begin.isPending}
           disabled={disabled}

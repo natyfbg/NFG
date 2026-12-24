@@ -23,21 +23,21 @@ export function Setup({ labels }: { labels?: boolean }) {
   return (
     <View style={{ gap: labels ? 16 : 8 }}>
       <View style={{ gap: 6 }}>
-        {labels ? <T kind="label">Your level</T> : null}
-        <Segmented
-          label="Your level"
-          options={LEVELS}
-          value={level}
-          onChange={(v) => change({ level: v })}
-        />
-      </View>
-      <View style={{ gap: 6 }}>
         {labels ? <T kind="label">Where you train</T> : null}
         <Segmented
           label="Where you train"
           options={ENVS}
           value={env}
           onChange={(v) => change({ env: v })}
+        />
+      </View>
+      <View style={{ gap: 6 }}>
+        {labels ? <T kind="label">Your level</T> : null}
+        <Segmented
+          label="Your level"
+          options={LEVELS}
+          value={level}
+          onChange={(v) => change({ level: v })}
         />
       </View>
     </View>

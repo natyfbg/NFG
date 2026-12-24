@@ -185,7 +185,7 @@ export function Segmented<K extends string>(props: {
             onPress={() => props.onChange(key)}
             style={[s.segment, on && s.segmentOn]}
           >
-            <T kind="label" color={on ? c.text : c.muted} numberOfLines={1}>
+            <T kind="label" color={on ? c.onInk : c.muted} numberOfLines={1}>
               {text}
             </T>
           </Pressable>
@@ -401,20 +401,20 @@ const themed = (c: Colors) => ({
   segmented: {
     flexDirection: 'row',
     backgroundColor: c.inset,
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: c.border,
     padding: 3,
   } as ViewStyle,
   segment: {
     flex: 1,
     minHeight: 40,
     paddingHorizontal: 4,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: 'transparent',
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,
-  segmentOn: { backgroundColor: c.surface, borderColor: c.borderStrong } as ViewStyle,
+  segmentOn: { backgroundColor: c.ink } as ViewStyle,
   input: {
     minHeight: 52,
     borderRadius: radius.sm,
