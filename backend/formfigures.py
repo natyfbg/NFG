@@ -2509,48 +2509,6 @@ def figure_for(ex: dict) -> str:
     return moving_svg(*_who(ex))
 
 
-# A still for cards, as a file: its colours are its own, picked to work on light and dark.
-STILL = {
-    "skin": "#d8a07a",
-    "skin-far": "#b5805e",
-    "hair": "#4a362b",
-    "shorts": "#4b524e",
-    "shorts-far": "#373d3a",
-    "shoe": "#8b918d",
-    "shoe-far": "#6f7571",
-    "metal": "#a9afab",
-    "iron": "#5a615d",
-    "iron-far": "#474d4a",
-    "iron-rim": "#8b918d",
-    "pad": "#7b827e",
-    "frame": "#949a96",
-    "cable": "#949a96",
-    "wall": "#9a9f9c",
-    "wood": "#a68d6a",
-    "wood-top": "#8f7755",
-    "floor": "#9a9f9c",
-}
-
-
-def still_name(ex: dict, color: str) -> str:
-    fam, sex, implement = _who(ex)
-    return f"{fam}-{sex[0]}-{implement or 'none'}-{color.lstrip('#').lower()}.svg"
-
-
-def still_svg(ex: dict, color: str) -> str:
-    """One moment of the exercise: near the end of the movement, or near its start when
-    that's where the body is most bent (a deadlift ends just standing there)."""
-    fam, sex, implement = _who(ex)
-    heads = [j["head"][1] for j in place(F[fam], sex, implement)[0]]
-    frames, top = _frames(fam, sex, implement)
-    art = frames[1 if heads[0] > heads[1] + 24 and F[fam].get("anchor") != "hands" else -2]
-    colors = dict(STILL, shirt=color, accent=color)
-    colors["shirt-far"] = color
-    art = re.sub(r"var\(--ff-([\w-]+)\)", lambda m: colors[m[1]], art)
-    lift = top / 2  # in the middle of the card
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 {lift:.0f} {W} {H}">{art}</svg>\n'
-
-
 # -----------------------------------------------------------------------------
 # The cards' text: the exercise's own instructions
 # -----------------------------------------------------------------------------

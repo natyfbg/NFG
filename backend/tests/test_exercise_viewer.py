@@ -2,6 +2,7 @@
 
 import re
 
+import bodyglyphs
 import content_sync as cs
 import placeholders
 import pytest
@@ -125,8 +126,8 @@ def test_exercise_without_muscles_gets_the_generic_image(client, db):
 
 
 def test_small_pictures_are_photos_or_drawings_that_exist(nfg_app, client):
-    """Every exercise has its muscles (rows) and its movement (cards) as a file; run
-    `python bodyglyphs.py` after adding one."""
+    """Every exercise has its muscles as a file; run `python bodyglyphs.py` after adding
+    one. A bigger card shows the movement instead when it's drawn (tools/figures)."""
     import app as nfg
 
     with nfg_app.app.test_request_context():
@@ -135,9 +136,20 @@ def test_small_pictures_are_photos_or_drawings_that_exist(nfg_app, client):
             for move in (False, True):
                 t = nfg.exercise_thumb(doc, move)
                 assert t["color"] and "/img/body/" in t["src"], ex["slug"]
+                drawn = move and nfg._has_figure(f"img/body/m/{ex['slug']}.svg")
+                assert ("/body/m/" in t["src"]) == drawn
         photo = nfg.exercise_thumb({**doc, "images": ["/static/uploads/a.jpg"]})
         assert photo == {"src": "/static/uploads/a.jpg", "color": ""}
         assert "placeholder" in nfg.exercise_thumb({"muscles": {"primary": ["nope"]}})["src"]
+
+
+def test_movement_drawings_belong_to_an_exercise_and_wear_its_colour():
+    exercises = {ex["slug"]: cs.build_doc(ex) for ex in cs.load_exercises()[0]}
+    drawings = list((bodyglyphs.OUT / "m").glob("*.svg"))
+    assert drawings
+    for file in drawings:
+        color = bodyglyphs.exercise_args(exercises[file.stem])[2]
+        assert f'fill="{color}" d=' in file.read_text(encoding="utf-8"), file.stem
 
 
 def test_question_mark_is_the_only_how_to_button(client, db):

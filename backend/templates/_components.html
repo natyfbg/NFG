@@ -46,7 +46,7 @@
    what goes on top (a number). #}
 {% macro thumb(w, cls, eager=false, priority=false, move=false) -%}
   {% set t = exercise_thumb(w, move) if w else {} %}
-  <span class="{{ cls }}{% if t.color %} is-fig{% if move %} is-move{% endif %}{% endif %}"{% if t.color %} style="--group-color: {{ t.color }};"{% endif %}>{% if t %}<img src="{{ t.src }}" alt=""{% if priority %} fetchpriority="high"{% endif %}{% if not eager %} loading="lazy"{% endif %} decoding="async">{% endif %}{% if caller %}{{ caller() }}{% endif %}</span>
+  <span class="{{ cls }}{% if t.color %} is-fig{% endif %}"{% if t.color %} style="--group-color: {{ t.color }};"{% endif %}>{% if t %}<img src="{{ t.src }}" alt=""{% if priority %} fetchpriority="high"{% endif %}{% if not eager %} loading="lazy"{% endif %} decoding="async">{% endif %}{% if caller %}{{ caller() }}{% endif %}</span>
 {%- endmacro %}
 
 {# Compact portrait card for rails. #}

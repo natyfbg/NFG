@@ -26,8 +26,6 @@ type Props = {
   /** The shirt: the exercise's muscle colour. */
   color: string;
   playing?: boolean;
-  /** Standing still, which drawn pose (0 is the start). */
-  still?: number;
   width?: number | string;
   height?: number | string;
 };
@@ -35,9 +33,9 @@ type Props = {
 /** Someone doing the exercise, from start to end and back. The website plays the same
     drawing; here the phone moves the numbers itself, off the JavaScript thread. */
 export const FormFigure = memo(function FormFigure(props: Props) {
-  const { figure, playing = false, still = 0, width = '100%', height = '100%' } = props;
+  const { figure, playing = false, width = '100%', height = '100%' } = props;
   const { dark } = useTheme();
-  const at = useSharedValue(still);
+  const at = useSharedValue(0);
   const last = Math.max(1, ...figure.shapes.map((s) => (s.n?.length ?? 1) - 1));
 
   useEffect(() => {

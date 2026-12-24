@@ -1,6 +1,7 @@
 """Small body drawings: `static/img/body/<key>.svg` for the session and muscle-group cards,
-`static/img/body/x/<key>.svg` for the picture beside an exercise's name (`m/` for the
-bigger cards: the movement itself, from formfigures.py).
+`static/img/body/x/<key>.svg` for the picture beside an exercise's name. The bigger cards
+show the movement in the same style when there's a drawing of it, `m/<slug>.svg`; those,
+g-cardio and g-mobility come from `tools/figures`, not from here.
 
 A plain gray figure with only the muscles that matter in colour, cropped to that part of
 the body. The gray is see-through, so one file works on light and dark. Men for upper-body
@@ -18,7 +19,6 @@ from typing import Dict, Iterable, List, Sequence, Tuple
 
 import bodymap
 import bodymap_paths as art
-import formfigures
 import musclecard
 import taxonomy as tx
 
@@ -67,10 +67,6 @@ CARDS: Dict[str, Tuple[tuple, List[str], List[str]]] = {
     "g-calves": (CALF_B, ["calves"], []),
     "g-full_body": (FULL_F, ["chest", "shoulders", "core", "quads", "biceps", "forearms"], []),
 }
-
-
-# These aren't about one muscle: someone doing it instead (formfigures.F).
-MOVES = {"g-cardio": "run", "g-mobility": "lunge_stretch"}
 
 
 def color_of(key: str) -> str:
@@ -163,22 +159,17 @@ def exercise_args(doc: dict) -> Tuple[Tuple[str, ...], Tuple[str, ...], str]:
 
 
 def write_exercises(docs: Iterable[dict]) -> int:
-    """The exercises' pictures, one per set of muscles (x/) and one per movement (m/), and
-    none that no exercise uses."""
+    """The exercises' muscles, one picture per set (x/), and none that no exercise uses."""
     wanted: Dict[Path, str] = {}
     for doc in docs:
         args = exercise_args(doc)
         muscles = OUT / "x" / f"{exercise_key(*args)}.svg"
         if muscles not in wanted:
             wanted[muscles] = exercise_svg(*args)
-        move = OUT / "m" / formfigures.still_name(doc, args[2])
-        if move not in wanted:
-            wanted[move] = formfigures.still_svg(doc, args[2])
-    for folder in ("x", "m"):
-        (OUT / folder).mkdir(parents=True, exist_ok=True)
-        for old in (OUT / folder).glob("*.svg"):
-            if old not in wanted:
-                old.unlink()
+    (OUT / "x").mkdir(parents=True, exist_ok=True)
+    for old in (OUT / "x").glob("*.svg"):
+        if old not in wanted:
+            old.unlink()
     for path, svg in wanted.items():
         path.write_text(svg, encoding="utf-8")
     return len(wanted)
@@ -190,13 +181,8 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for key in CARDS:
         (OUT / f"{key}.svg").write_text(render(key), encoding="utf-8")
-    for key, move in MOVES.items():
-        svg = formfigures.still_svg({"form_pose": move}, color_of(key))
-        (OUT / f"{key}.svg").write_text(svg, encoding="utf-8")
     docs = [content_sync.build_doc(ex) for ex in content_sync.load_exercises()[0]]
-    print(
-        f"{len(CARDS) + len(MOVES)} card drawings and {write_exercises(docs)} exercise pictures in {OUT}"
-    )
+    print(f"{len(CARDS)} card drawings and {write_exercises(docs)} exercise pictures in {OUT}")
 
 
 if __name__ == "__main__":

@@ -1942,7 +1942,7 @@ html[data-nav-dir="prev"]::view-transition-new(root){ animation: nfgInLeft 190ms
 
 /* An exercise's muscles (bodyglyphs.py) on a tint of their colour */
 span.is-fig{ background: color-mix(in srgb, var(--group-color) var(--tint-group), var(--app-surface-strong)); }
-.is-fig:not(.is-move) > img{ filter: var(--fig-filter); }
+.is-fig > img{ filter: var(--fig-filter); }
 
 /* Body drawings (bodyglyphs.py) on session and muscle cards */
 .nfg-split-fig, .nfg-group-fig{

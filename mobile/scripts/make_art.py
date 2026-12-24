@@ -21,7 +21,6 @@ sys.path.insert(0, str(ROOT / "backend"))
 import bodyglyphs  # noqa: E402
 import bodymap  # noqa: E402
 import bodymap_paths as art  # noqa: E402
-import formfigures  # noqa: E402
 import taxonomy as tx  # noqa: E402
 from svgelements import Path as SvgPath  # noqa: E402
 
@@ -101,14 +100,24 @@ def mixer() -> str:
 
 
 def moves() -> str:
+    """The website's Cardio and Mobility drawings (tools/figures)."""
     data = {}
-    for key, name in bodyglyphs.MOVES.items():
-        figure = formfigures.figure_data({"form_pose": name})
-        shapes = [s for s in figure["shapes"] if s.get("stroke") != "floor"]
-        data[key[2:]] = {**figure, "shapes": shapes}
+    for key in ("cardio", "mobility"):
+        file = ROOT / "backend" / "static" / "img" / "body" / f"g-{key}.svg"
+        svg = file.read_text(encoding="utf-8")
+        color = tx.MUSCLE_GROUPS[key]["color"].lower()
+        paths = re.findall(r'<path fill="([^"]+)"(?: fill-opacity="([^"]+)")? d="([^"]+)"', svg)
+        data[key] = {
+            "box": re.search(r'viewBox="([^"]+)"', svg).group(1),
+            "paths": [
+                {"d": d, "o": float(o or 1), **({} if fill.lower() == color else {"fill": fill})}
+                for fill, o, d in paths
+            ],
+        }
+    kind = "{ box: string; paths: { d: string; o: number; fill?: string }[] }"
     return (
-        f"{HEAD}import type {{ Figure }} from '../lib/types';\n\n"
-        f"export const MOVES: Record<string, Figure> = "
+        f"{HEAD}/** Paths without a fill are the muscles, in the group's colour. */\n"
+        f"export const MOVES: Record<string, {kind}> = "
         f"{json.dumps(data, separators=(',', ':'))};\n"
     )
 

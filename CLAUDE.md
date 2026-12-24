@@ -418,8 +418,10 @@ as committer, so GitHub shows them as Verified.
   Card drawings: `python bodyglyphs.py`. Icons: `mobile/scripts/make_icons.py`.
 - **Exercise pictures** (2026-12-23, all follow the theme): `ui.thumb(w, cls)` in
   templates, never `w.images[0]`. Rows show the muscles (`static/img/body/x/`), bigger cards
-  show someone doing it (`move=true`, `static/img/body/m/`); both are transparent SVGs on a
-  `--tint-group` of the muscle's colour. **After adding an exercise run `python
+  (`move=true`) show someone doing it when `static/img/body/m/<slug>.svg` exists, else the
+  same muscles. All are transparent SVGs in the muscle map's style on a `--tint-group` of the
+  muscle's colour. The movement drawings are made by `tools/figures` (Blender, not part of
+  the site; its README says how): add a pose, run it, commit the SVG. **After adding an exercise run `python
   bodyglyphs.py`** (or `content_sync.py placeholders`); `test_exercise_viewer.py` fails until
   you do. The exercise page draws its muscle map inline (`musclecard.body_map`). The dark
   `static/img/exercises/<slug>.svg` files stay for the API's `image` and old links.
@@ -832,6 +834,13 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   moves and a card per step (the old Movement card skipped steps: the bench press never
   said "lower it"). Agents: work stays in one session unless parts are big and independent
   (e.g. content batches) or a large change needs a fresh review.
+- 2026-12-23 — **Exercise pictures in the muscle map's style** (Nate: the cartoon figures on
+  the cards were "cartonish and cheap... exactly what i didn't lke"; wants the muscle map's
+  figure "doing the exedcise", same palette). A 3D render was turned down as "too 3d"; flat
+  gray muscle shapes with gaps, solid colour for the working muscle, was what he meant. First
+  11 exercises plus Cardio and Mobility; the rest show the muscle picture until drawn. **Never
+  put the cartoon figures (`formfigures.py`) anywhere new**; they stay in How to do it only
+  until that gets the same style.
 - 2026-12-23 — **The app looks like the site** (Nate: "it looks different now... we will end up
   with a 1 to 1 with the web app right"): gold bar, dark selectors, muscle group cards,
   exercise page with the two-colour muscle map and How to do it, coloured programs and
