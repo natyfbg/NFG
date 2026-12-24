@@ -28,6 +28,7 @@ import {
   heard,
   importBody,
   isEnd,
+  isSet,
   lastSet,
   localDay,
   over,
@@ -39,9 +40,18 @@ import {
   Upload,
   withRow,
   withRows,
+  withSwap,
 } from './outbox';
 import { usePrefs } from './prefs';
-import type { FinishedWorkout, Numbers, Row, StartFrom, Workout, WorkoutItem } from './types';
+import type {
+  FinishedWorkout,
+  Numbers,
+  Row,
+  StartFrom,
+  SwapChoice,
+  Workout,
+  WorkoutItem,
+} from './types';
 
 const STORE = 'qiltsim.outbox';
 const RETRY = 8000;
@@ -66,6 +76,8 @@ type Value = {
   log: (item: WorkoutItem, row: number, values: Partial<Numbers>) => void;
   undo: (item: WorkoutItem, row: number) => void;
   changeRows: (item: WorkoutItem, action: 'add' | 'remove') => Promise<void>;
+  /** Another exercise in its place, now and with no signal needed. */
+  swap: (item: WorkoutItem, pick: SwapChoice) => void;
   finish: () => Promise<FinishedWorkout | null>;
   discard: () => Promise<void>;
 };
@@ -147,6 +159,14 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
             if (got.workout) answers.current.set(op.wid, got.workout);
             keep((b) => over(drop(b), op.wid));
             historyChanged();
+            continue;
+          }
+          if (!isSet(op)) {
+            const { wid, key, new_key, pick } = op;
+            const got = await api<{ workout: Workout }>('/workout/swap', {
+              body: { wid, key, new_key, slug: pick.slug, units },
+            });
+            keep((b) => heard(drop(b), got.workout, localDay(new Date())));
             continue;
           }
           const sent = await api<{ row: Row }>('/workout/sets', {
@@ -302,7 +322,7 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
     () => ({
       workout,
       loading: (query.isLoading && !workout) || !loaded,
-      waiting: stopped ? box.ops.filter((o) => !isEnd(o)).length : 0,
+      waiting: stopped ? box.ops.filter(isSet).length : 0,
       unsent: box.uploads,
       rest,
       setRest,
@@ -373,6 +393,29 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
           body: { wid: workout?.id, key: item.key, action, units },
         });
         keep((b) => heard(b, got.workout, localDay(new Date())));
+      },
+      swap: (item, pick) => {
+        if (!workout) return;
+        const new_key = `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+        keep((b) =>
+          b.local
+            ? {
+                ...b,
+                local: {
+                  ...b.local,
+                  workout: withSwap(b.local.workout, item.key, pick, new_key),
+                },
+              }
+            : {
+                ...b,
+                ops: [
+                  ...b.ops,
+                  { id: newId(), wid: workout.id, key: item.key, action: 'swap', pick, new_key },
+                ],
+              },
+        );
+        buzz('tick');
+        void flush();
       },
       finish: async () => {
         setRest(null);

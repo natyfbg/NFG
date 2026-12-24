@@ -87,6 +87,11 @@ with any request, else the macros profile's, else lb); `weight_kg` is always the
                               (it ended) is 409 workout_ended, so an offline queue never
                               lands in a newer workout
     POST /workout/rows        {wid, key, action=add|remove}
+    POST /workout/swap        {wid, key, slug, new_key}: another exercise in its place, one of
+                              the item's `swaps` or any other -> {"workout"}. Logged sets stay
+                              with the old one. `new_key` (letters and digits) is the phone's
+                              name for the new item, so sets done offline can follow; sent
+                              twice, it's swapped once
     POST /workout/finish      {wid} -> {"workout": the finished one, with personal bests},
                               or {"discarded": true} when nothing was logged
                               `finished_at` for one finished with no signal
@@ -249,6 +254,7 @@ def register(
     swap_exercise: Callable[..., bool] = lambda *args: False,
     reset_swaps: Callable[..., object] = lambda preset, env, level: None,
     mix_plan: Callable[..., dict] = lambda groups, env, level: {},
+    library_for_env: Callable[[str], List[dict]] = lambda env: [],
     group_cards: Callable[[str], List[dict]] = lambda env: [],
     save_profile: Callable[[object, dict], None] = lambda user_id, fields: None,
     program_view: Callable[..., Optional[dict]] = lambda slug, level, env, prefer: None,
@@ -981,7 +987,29 @@ def register(
         items = doc.get("items") or []
         slugs = [it.get("slug") for it in items if it.get("slug")]
         last = trr.last_rows(db, owner, slugs)
-        docs = exercise_lookup(slugs)
+        docs = exercise_lookup(slugs + [x for it in items for x in it.get("swaps") or []])
+        level, env = training_choice()
+        env = (doc.get("source") or {}).get("env") or env
+        pool = library_for_env(env)
+
+        def swap_json(item: dict, d: dict) -> dict:
+            """All the phone needs to put it in the workout with no signal."""
+            new = trr.standard_item(d, level)
+            new["reps"] = trr.swapped_reps(item, d, level)
+            ph = tr.placeholders(new, None, u)[0]
+            muscles = d.get("muscles") or {}
+            return {
+                "slug": d.get("slug"),
+                "name": d.get("name"),
+                "equipment": d.get("equipment_label") or d.get("equipment") or "",
+                "group": group_json(new.get("group")),
+                "kind": new["kind"],
+                "reps": new["reps"],
+                "works": {k: list(muscles.get(k) or []) for k in ("primary", "secondary")},
+                "suggested": {k: ph[k] for k in ("weight", "reps", "seconds", "minutes")},
+                "hint": ph["hint"],
+            }
+
         out_items = []
         for item in items:
             prev = last.get(item.get("slug"))
@@ -1006,6 +1034,14 @@ def register(
                     "done": done,
                     "total": total,
                     "last_time": tr.last_time_text(item, prev, u),
+                    "swaps": (
+                        [
+                            swap_json(item, d)
+                            for d in trr.swap_choices(item, items, pool, lambda _: docs, level)
+                        ]
+                        if doc.get("status") == "active"
+                        else []
+                    ),
                     "rows": [
                         dict(
                             row_json(r, u),
@@ -1162,6 +1198,23 @@ def register(
             return err(400, "invalid", "action is add or remove.")
         item = trr.change_rows(db, doc, form.get("key") or "", action, now())
         if item is None:
+            return err(404, "not_found", trr.NOT_IN_WORKOUT)
+        return jsonify({"workout": workout_json(doc, units())})
+
+    @bp.post("/workout/swap")
+    @need_token
+    def workout_swap():
+        doc, problem = active_or_error()
+        if problem:
+            return problem
+        form = form_data()
+        slug, new_key = form.get("slug") or "", form.get("new_key") or ""
+        exercise = exercise_lookup([slug]).get(slug)
+        if not exercise or (new_key and not KEY_RE.match(new_key)):
+            return err(404, "not_found", "That exercise isn't available any more.")
+        level, _ = training_choice()
+        key = form.get("key") or ""
+        if not trr.swap_exercise(db, doc, key, exercise, level, now(), new_key):
             return err(404, "not_found", trr.NOT_IN_WORKOUT)
         return jsonify({"workout": workout_json(doc, units())})
 

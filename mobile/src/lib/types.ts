@@ -120,6 +120,20 @@ export type WorkoutItem = {
   total: number;
   last_time: string;
   rows: Row[];
+  /** What can take its place, closest first (missing in a workout an older app saved). */
+  swaps?: SwapChoice[];
+};
+/** Another exercise with all it takes to join the workout, so a swap needs no signal. */
+export type SwapChoice = {
+  slug: string;
+  name: string;
+  equipment: string;
+  group: Group | null;
+  kind: Kind;
+  reps: string;
+  works: Works;
+  suggested: Numbers;
+  hint: string;
 };
 export type Source = {
   kind?: string;

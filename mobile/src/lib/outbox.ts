@@ -2,13 +2,22 @@
    tick, every finish and even a whole workout is written here first, shown at once, and
    sent in order when it can be. Pure functions; `workout.tsx` stores and sends.
 
-   - `ops`: ticks, undos, and the finish (or discard) of a workout the server knows.
+   - `ops`: ticks, undos, swaps, and the finish (or discard) of a workout the server knows.
    - `base`: the server's copy of that workout as last heard. What shows after the app is
      closed and opened with no signal, and what rebuilds the workout if the server closes it
      before the ops arrive (it does after hours without a word).
    - `local`: a workout started with no signal. It stays on the phone until it's finished.
    - `uploads`: finished workouts to send whole. */
-import type { Field, FinishedWorkout, Numbers, Row, StartFrom, Workout } from './types.ts';
+import type {
+  Field,
+  FinishedWorkout,
+  Numbers,
+  Row,
+  StartFrom,
+  SwapChoice,
+  Workout,
+  WorkoutItem,
+} from './types.ts';
 
 export type SetOp = {
   id: string;
@@ -20,8 +29,18 @@ export type SetOp = {
   units: string;
   done_at: string;
 };
+/** Another exercise in place of `key`. `new_key` is what this phone calls it, so the sets
+    ticked after the swap can follow it to the server. */
+export type SwapOp = {
+  id: string;
+  wid: string;
+  key: string;
+  action: 'swap';
+  pick: SwapChoice;
+  new_key: string;
+};
 export type EndOp = { id: string; wid: string; action: 'finish' | 'discard'; at: string };
-export type Op = SetOp | EndOp;
+export type Op = SetOp | SwapOp | EndOp;
 export type Local = { workout: Workout; start: StartFrom; date: string };
 export type Upload = {
   client_id: string;
@@ -51,16 +70,19 @@ export function readBox(raw: string | null): Box {
 }
 
 export const isEnd = (op: Op): op is EndOp => op.action === 'finish' || op.action === 'discard';
+export const isSet = (op: Op): op is SetOp => op.action === 'log' || op.action === 'undo';
 const FIELDS: Field[] = ['weight', 'reps', 'seconds', 'minutes'];
 const number = (raw: string | undefined) => {
   const n = parseFloat((raw ?? '').replace(',', '.'));
   return Number.isFinite(n) ? n : null;
 };
 
-/** The newest tick or undo for a set replaces an older one that hasn't been sent. */
+/** The newest tick or undo for a set replaces an older one that hasn't been sent. Not one
+    from before a swap: a swap keeps the sets done until then, so their order matters. */
 export function enqueue(ops: Op[], op: SetOp): Op[] {
-  const same = (o: Op) => !isEnd(o) && o.wid === op.wid && o.key === op.key && o.row === op.row;
-  return [...ops.filter((o) => !same(o)), op];
+  const swapped = ops.findLastIndex((o) => o.action === 'swap' && o.key === op.key);
+  const same = (o: Op) => isSet(o) && o.wid === op.wid && o.key === op.key && o.row === op.row;
+  return [...ops.filter((o, i) => i < swapped || !same(o)), op];
 }
 
 /** Ending a workout. A discard also drops its unsent sets. */
@@ -140,6 +162,55 @@ export function withRows(workout: Workout, key: string, action: 'add' | 'remove'
   });
 }
 
+/** `pick` in place of an exercise. Sets already done stay with the old one, which keeps just
+    those; the new one gets the sets that were left. (The server does the same.) */
+export function withSwap(
+  workout: Workout,
+  key: string,
+  pick: SwapChoice,
+  new_key: string,
+): Workout {
+  const at = workout.items.findIndex((i) => i.key === key);
+  if (at < 0 || workout.items.some((i) => i.key === new_key)) return workout;
+  const old = workout.items[at];
+  const done = old.rows.filter((r) => r.done);
+  const left = Math.max(1, old.rows.length - done.length);
+  const { slug, name, group, kind, reps, works, suggested, hint } = pick;
+  const blank = { done: false, weight: '', weight_kg: null, reps: null, seconds: null };
+  const first = old.rows[0];
+  const back: SwapChoice = {
+    slug: old.slug,
+    name: old.name,
+    equipment: '',
+    group: old.group,
+    kind: old.kind,
+    reps: old.target.reps,
+    works: old.works,
+    suggested: first.suggested,
+    hint: first.hint ?? '',
+  };
+  const others = (old.swaps ?? []).filter((x) => x.slug !== slug);
+  const item: WorkoutItem = {
+    ...{ key: new_key, slug, name, group, kind, works },
+    role: old.role,
+    target: { sets: left, reps },
+    rest_seconds: old.rest_seconds,
+    note: '',
+    done: 0,
+    total: left,
+    last_time: '',
+    rows: Array.from({ length: left }, () => ({
+      ...blank,
+      ...{ minutes: null, at: null, suggested, hint },
+    })),
+    swaps: done.length ? others : [back, ...others],
+  };
+  const kept = { ...old, rows: done, target: { ...old.target, sets: done.length } };
+  const items = [...workout.items];
+  items.splice(at, 1, ...(done.length ? [kept, item] : [item]));
+  return recount({ ...workout, items });
+}
+
 /** The server's workout with everything still waiting on this phone put back on top.
     Null once it was finished or thrown away here. */
 export function applyPending(workout: Workout | null, ops: Op[]): Workout | null {
@@ -148,7 +219,9 @@ export function applyPending(workout: Workout | null, ops: Op[]): Workout | null
   for (const op of ops) {
     if (op.wid !== workout.id) continue;
     if (isEnd(op)) return null;
-    out = withRow(out, op.key, op.row, (r) => patchRow(r, op));
+    out = isSet(op)
+      ? withRow(out, op.key, op.row, (r) => patchRow(r, op))
+      : withSwap(out, op.key, op.pick, op.new_key);
   }
   return out;
 }
@@ -182,8 +255,8 @@ export function rescue(box: Box, wid: string, now: string): Box {
   const rest = { ...box, ops: box.ops.filter((o) => o.wid !== wid) };
   const end = mine.find(isEnd);
   if (end?.action === 'discard' || box.base?.workout.id !== wid) return rest;
-  const sets = mine.filter((o): o is SetOp => !isEnd(o));
-  const workout = applyPending(box.base.workout, sets);
+  const changes = mine.filter((o) => !isEnd(o));
+  const workout = applyPending(box.base.workout, changes);
   if (!workout?.progress.done) return rest;
   const finished_at = end?.at ?? lastSet(workout) ?? now;
   const { start, date } = box.base;

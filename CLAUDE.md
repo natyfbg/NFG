@@ -827,6 +827,12 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   moves and a card per step (the old Movement card skipped steps: the bench press never
   said "lower it"). Agents: work stays in one session unless parts are big and independent
   (e.g. content batches) or a large change needs a fresh review.
+- 2026-12-23 — **Swap mid-workout in the app** (`POST /workout/swap`): each exercise of the
+  workout carries up to 8 `swaps` with all the phone needs, so it works with no signal. A
+  swap is an op in `outbox.ts` like a tick, named by the phone (`new_key`) so later sets can
+  follow it; order matters (sets done before it stay with the old exercise). One rule for
+  site and app: `training_routes.swap_exercise` / `swap_choices`. It's for this workout only
+  (saving a swap for next time is on the session page).
 - 2026-12-23 — **New gold on the bottom bar, no page dots, Muscle Mixer in the app** (Nate:
   "implement it and if i like it we can keep it"): same floating shape, `--bottom-nav-*`
   hold its colours; swiping between pages stays. The app's Mixer (`src/app/mix.tsx`, a card

@@ -359,3 +359,45 @@ def test_website_sign_up_still_checks_everything(client, nfg_app):
         },
     )
     assert ok.status_code == 302 and nfg_app.db.users.count_documents({"username": "webby"}) == 1
+
+
+def test_swap_an_exercise_in_the_middle_of_a_workout(synced, client):
+    h = _guest(client)
+    start = {"from": "session", "p": "push", "level": "beginner", "env": "gym"}
+    w = client.post("/api/v1/workout/start", json=start, headers=h).get_json()["workout"]
+    bench = w["items"][0]
+    here = {i["slug"] for i in w["items"]}
+    assert len(bench["swaps"]) >= 3 and not here & {s["slug"] for s in bench["swaps"]}
+    pick = bench["swaps"][0]
+    assert pick["reps"] == bench["target"]["reps"] and pick["works"]["primary"]
+    # The app builds the new exercise's rows from these when there's no signal.
+    assert set(pick["suggested"]) == {"weight", "reps", "seconds", "minutes"}
+    assert pick["suggested"]["reps"] and pick["hint"] and pick["kind"] == bench["kind"]
+
+    log = {"wid": w["id"], "key": bench["key"], "row": 0, "weight": 100, "reps": 8}
+    client.post("/api/v1/workout/sets", json=log, headers=h)
+    body = {"wid": w["id"], "key": bench["key"], "slug": pick["slug"], "new_key": "phone1"}
+    for _ in range(2):  # sent again after a lost answer: swapped once
+        after = client.post("/api/v1/workout/swap", json=body, headers=h).get_json()["workout"]
+        assert [i["key"] for i in after["items"][:2]] == [bench["key"], "phone1"]
+        assert len(after["items"]) == len(w["items"]) + 1
+    old, new = after["items"][:2]
+    assert (old["done"], old["total"], new["done"], new["total"]) == (1, 1, 0, 2)
+    assert new["slug"] == pick["slug"] and new["target"]["reps"] == bench["target"]["reps"]
+    log = {"wid": w["id"], "key": "phone1", "row": 0, "weight": 90, "reps": 8}
+    assert client.post("/api/v1/workout/sets", json=log, headers=h).status_code == 200
+
+    def status(**change):
+        return client.post("/api/v1/workout/swap", json={**body, **change}, headers=h).status_code
+
+    assert status(slug="nope") == 404 and status(new_key="no spaces!") == 404
+    assert status(key="gone", new_key="phone2") == 404 and status(wid="0" * 24) == 409
+
+
+def test_mixer_swaps_stay_in_the_setting(synced, client):
+    h = _guest(client)
+    start = {"from": "mix", "g": ["chest"], "level": "beginner", "env": "home", "preview": True}
+    w = client.post("/api/v1/workout/start", json=start, headers=h).get_json()["workout"]
+    slugs = {s["slug"] for i in w["items"] for s in i["swaps"]}
+    docs = synced.db.workouts.find({"slug": {"$in": list(slugs)}})
+    assert slugs and all("home" in d["environments"] for d in docs)

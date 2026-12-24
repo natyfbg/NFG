@@ -55,11 +55,13 @@ type ButtonProps = {
   busy?: boolean;
   disabled?: boolean;
   small?: boolean;
+  /** For screen readers, when the title alone isn't clear. */
+  label?: string;
   style?: StyleProp<ViewStyle>;
 };
 
 export function Button(props: ButtonProps) {
-  const { title, onPress, kind = 'gold', icon, busy, disabled, small, style } = props;
+  const { title, onPress, kind = 'gold', icon, busy, disabled, small, label, style } = props;
   const { c } = useTheme();
   const look = {
     gold: { bg: c.gold, fg: c.onGold, line: c.gold },
@@ -70,6 +72,7 @@ export function Button(props: ButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled || !!busy, busy }}
       disabled={disabled || busy}
       onPress={onPress}

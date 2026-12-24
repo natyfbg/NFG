@@ -5847,7 +5847,7 @@ def _training_source(form) -> Optional[Tuple[str, dict, List[dict]]]:
         title = _mix_title(groups)
         url = url_for("workouts_mix", g=groups, level=level, env=env)
         key = _train_key("mix", ",".join(groups), level, env)
-        source = {"kind": "mix", "key": key, "label": "Muscle Mixer", "url": url}
+        source = {"kind": "mix", "key": key, "label": "Muscle Mixer", "url": url, "env": env}
         return title, source, tr.items_from_session({"main": main})
     if kind == "program":
         hub_slug = slugify(form.get("hub") or "")
@@ -6063,6 +6063,7 @@ api.register(
         _swap_key(preset, env, level)
     ),
     mix_plan=_api_mix,
+    library_for_env=_library_for_env,
     group_cards=_group_cards,
     save_profile=_api_save_profile,
     program_view=_api_program,
