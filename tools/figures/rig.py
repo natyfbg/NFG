@@ -72,6 +72,11 @@ class Body:
                 weights[point, i] = weight
         self.weights = weights / weights.sum(1, keepdims=True)
 
+    def fingers(self, side):
+        """Which points are fingers."""
+        names = [n.startswith("finger") and n.endswith(f".{side}") for n in self.names]
+        return self.weights[:, names].sum(1) > 0.5
+
     def rest(self, bone):
         return self.bones[bone]["head"]
 
@@ -86,7 +91,12 @@ class Body:
         return np.stack([fingers, palm, thumb], 1)
 
     def pose(self, want):
-        """The body's points in a pose. `want`, all in world coordinates, everything optional:
+        """The body's points in a pose (see place)."""
+        self.place(want)
+        return self._skin()
+
+    def place(self, want):
+        """Turns every bone. `want`, all in world coordinates, everything optional:
         hip (point), pelvis, chest, head (rotations), grip (degrees the fingers curl), and per
         side L / R: hand (the wrist's place), elbow (which way it points), palm (`hand()`),
         foot (the ankle's place), knee (which way), toe (direction), sole (its up)."""
@@ -110,7 +120,16 @@ class Body:
                 while parent not in self.turns:
                     parent = self.bones[parent]["parent"]
                 self.turns[bone], self.moves[bone] = self.turns[parent], self.moves[parent]
-        return self._skin()
+
+    def joint(self, name, side):
+        """Where a shoulder, elbow, hip or knee is in the current pose."""
+        bone, held_by = {
+            "shoulder": ("upperarm01", "shoulder01"),
+            "elbow": ("lowerarm01", "upperarm02"),
+            "hip": ("upperleg01", "pelvis"),
+            "knee": ("lowerleg01", "upperleg02"),
+        }[name]
+        return self.where(f"{held_by}.{side}", self.rest(f"{bone}.{side}"))
 
     def _put(self, bone, rotation):
         head = self.rest(bone)

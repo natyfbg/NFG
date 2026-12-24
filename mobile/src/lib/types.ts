@@ -27,6 +27,7 @@ export type ExerciseDetail = Exercise & {
   /** Missing in what an older server or the phone's saved copy gives. */
   guide?: GuideCard[];
   figure?: Figure;
+  drawing?: Drawing | null;
   videos: { key: string; label: string; url: string }[];
   variations: { slug: string; name: string; kind: 'easier' | 'harder' }[];
 };
@@ -43,6 +44,9 @@ export type FigureShape = {
   round?: boolean;
 };
 export type Figure = { box: number[]; step: number; hold: boolean; shapes: FigureShape[] };
+
+/** Someone doing it, as paths; one without a fill is a muscle, in the group's colour. */
+export type Drawing = { box: string; paths: { d: string; o: number; fill?: string }[] };
 
 export type ExercisePage = { items: Exercise[]; total: number; page: number; pages: number };
 

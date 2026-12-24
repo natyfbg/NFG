@@ -59,8 +59,9 @@
     </header>
 
     <div class="nfg-ex-media-col">
-      {# Form photos in order (9:16), the muscle map last. Swipe, tap a bar, or use the arrows. #}
-      <div class="nfg-ex-media{% if slides|length > 1 %} has-steps{% elif slides[0].kind == 'map' %} is-map{% endif %}" data-gallery>
+      {# Form photos in order (9:16), or someone doing it as a drawing; the muscle map last.
+         Swipe, tap a bar, or use the arrows. #}
+      <div class="nfg-ex-media{% if slides[0].kind == 'move' %} is-drawn{% endif %}{% if slides|length > 1 %} has-steps{% elif slides[0].kind == 'map' %} is-map{% endif %}" data-gallery>
         <div class="nfg-gallery" data-track data-no-page-swipe tabindex="0"
              aria-label="{{ w.name }} images{% if slides|length > 1 %}, {{ slides|length }} in all{% endif %}">
           {% for s in slides %}
@@ -74,6 +75,8 @@
                 </div>
                 <p class="nfg-map-key"><span class="is-primary">Primary</span>{% if s.also %}<span class="is-secondary">Secondary</span>{% endif %}</p>
               </figure>
+            {% elif s.kind == 'move' %}
+              <img class="nfg-move" src="{{ s.src }}" alt="{{ w.name }}" fetchpriority="high" draggable="false">
             {% else %}
               <img src="{{ s.src }}" alt="{{ w.name }} form, photo {{ loop.index }}"{% if not loop.first %} loading="lazy"{% endif %} draggable="false">
             {% endif %}
@@ -85,7 +88,7 @@
           <div class="nfg-gallery-steps">
             {% for s in slides %}
               <button class="nfg-gallery-step{% if loop.first %} is-active{% endif %}" type="button" data-gallery-to="{{ loop.index0 }}"
-                      aria-label="{% if s.kind == 'map' %}Muscles worked{% else %}Photo {{ loop.index }}{% endif %}"
+                      aria-label="{% if s.kind == 'map' %}Muscles worked{% elif s.kind == 'move' %}The exercise{% else %}Photo {{ loop.index }}{% endif %}"
                       {% if loop.first %}aria-current="true"{% endif %}></button>
             {% endfor %}
           </div>

@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { Pressable, useWindowDimensions, View, ViewStyle } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 
 import { GROUPS } from '@/art/mixer';
 import { MOVES } from '@/art/moves';
 import { SPLIT_MUSCLES } from '@/lib/figure';
-import { radius, useTheme, vivid, wash } from '@/lib/theme';
+import { radius, useTheme, wash } from '@/lib/theme';
 import type { Library } from '@/lib/types';
 
 import { BodyFigure } from './BodyFigure';
+import { MovePicture } from './MovePicture';
 import { Button, T } from './ui';
 
 /** The ones to see first, like on the website; the rest are behind "Show all". */
@@ -47,17 +47,7 @@ export function GroupGrid(props: { groups: Library['groups']; onPick: (key: stri
                 pointerEvents="none"
               >
                 {MOVES[g.key] ? (
-                  <Svg width={size} height={size} viewBox={MOVES[g.key].box}>
-                    {MOVES[g.key].paths.map((p, i) => (
-                      <Path
-                        key={i}
-                        d={p.d}
-                        fill={vivid(p.fill ?? color, theme.dark)}
-                        fillOpacity={p.o}
-                        fillRule="evenodd"
-                      />
-                    ))}
-                  </Svg>
+                  <MovePicture drawing={MOVES[g.key]} color={color} width={size} height={size} />
                 ) : (
                   <BodyFigure
                     primary={g.key === 'full_body' ? muscles : muscles.slice(0, 4)}

@@ -114,10 +114,9 @@ def moves() -> str:
                 for fill, o, d in paths
             ],
         }
-    kind = "{ box: string; paths: { d: string; o: number; fill?: string }[] }"
     return (
-        f"{HEAD}/** Paths without a fill are the muscles, in the group's colour. */\n"
-        f"export const MOVES: Record<string, {kind}> = "
+        f"{HEAD}import type {{ Drawing }} from '@/lib/types';\n\n"
+        "export const MOVES: Record<string, Drawing> = "
         f"{json.dumps(data, separators=(',', ':'))};\n"
     )
 

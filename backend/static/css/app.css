@@ -2978,6 +2978,22 @@ legend.nfg-fsec-name{ margin: 0 0 .55rem; padding: 0; font-size: .98rem; line-he
 @media (min-width: 992px){
   .nfg-ex-media.is-map, .nfg-ex-media.is-map + .nfg-video-links{ width: 400px; }
 }
+/* Someone doing the exercise, drawn (tools/figures), then the muscle map. */
+.nfg-ex-media.is-drawn{ aspect-ratio: 4 / 5; max-height: 56svh; width: min(100%, 430px); background: none; box-shadow: none; }
+.nfg-ex-media.is-drawn + .nfg-video-links{ width: min(100%, 430px); }
+@media (min-width: 992px){
+  .nfg-ex-media.is-drawn, .nfg-ex-media.is-drawn + .nfg-video-links{ width: 400px; }
+  .nfg-ex-media.is-drawn{ max-height: none; }
+}
+.nfg-ex-media.is-drawn::before{ display: none; }
+.nfg-ex-media.is-drawn .nfg-gallery{
+  background: color-mix(in srgb, var(--accent) var(--tint-group), var(--app-surface-strong));
+}
+.nfg-move{ padding: 1.6rem 0 0; object-fit: contain; filter: var(--fig-filter); }
+.is-drawn .nfg-map{ background: none; }
+.is-drawn .nfg-map svg{ max-height: min(270px, 32svh); }
+.is-drawn .nfg-gallery-step::before{ background: color-mix(in srgb, var(--app-text) 22%, transparent); }
+.is-drawn .nfg-gallery-step.is-active::before{ background: var(--app-text); }
 .nfg-map{
   display: flex;
   flex-direction: column;

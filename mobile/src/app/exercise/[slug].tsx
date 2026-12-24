@@ -3,22 +3,20 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
-import { BodyFigure } from '@/components/BodyFigure';
+import { ExerciseViewer } from '@/components/ExerciseViewer';
 import { HowTo } from '@/components/HowTo';
 import { Icon } from '@/components/Icon';
 import { StartWorkout } from '@/components/StartWorkout';
 import { Button, Card, Page, T, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
-import { drawn, pickView } from '@/lib/figure';
 import { usePrefs } from '@/lib/prefs';
-import { MAP, on, radius, tint, useTheme, vivid, wash } from '@/lib/theme';
+import { on, radius, tint, useTheme } from '@/lib/theme';
 import type { ExerciseDetail, ExerciseHistory } from '@/lib/types';
 import { useWorkout } from '@/lib/workout';
 
 export default function ExerciseScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
-  const theme = useTheme();
-  const { c, dark } = theme;
+  const { c, dark } = useTheme();
   const [more, setMore] = useState(false);
   const { workout } = useWorkout();
   // Opened from a workout ("How to"), a button to start another would be in the way.
@@ -45,8 +43,6 @@ export default function ExerciseScreen() {
   }
 
   const color = data.group?.color ?? c.muted;
-  const female = pickView(drawn(data.works.primary), drawn(data.works.secondary)).startsWith('f');
-  const sides = female ? (['ff', 'fb'] as const) : (['mf', 'mb'] as const);
   const history = past.data;
 
   return (
@@ -79,28 +75,7 @@ export default function ExerciseScreen() {
           ))}
         </View>
 
-        <View style={{ borderRadius: radius.lg, padding: 14, backgroundColor: wash(color, theme) }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 20 }}>
-            {sides.map((view) => (
-              <BodyFigure
-                key={view}
-                {...data.works}
-                view={view}
-                whole
-                color={MAP.light.main}
-                help={MAP[dark ? 'dark' : 'light'].help}
-                width={122}
-                height={240}
-              />
-            ))}
-          </View>
-          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 18, paddingTop: 10 }}>
-            <Legend color={vivid(MAP.light.main, dark)} label="Works" />
-            {data.works.secondary.length ? (
-              <Legend color={MAP[dark ? 'dark' : 'light'].help} label="Helps" />
-            ) : null}
-          </View>
-        </View>
+        <ExerciseViewer data={data} color={color} />
 
         <T style={{ borderLeftWidth: 3, borderLeftColor: tint(color, dark), paddingLeft: 13 }}>
           {data.summary}
@@ -256,15 +231,6 @@ function Tag({ label, fill, edge }: { label: string; fill?: string; edge?: strin
       <T kind="label" color={fill ? on(fill) : c.text}>
         {label}
       </T>
-    </View>
-  );
-}
-
-function Legend({ color, label }: { color: string; label: string }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color }} />
-      <T kind="label">{label}</T>
     </View>
   );
 }

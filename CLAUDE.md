@@ -40,6 +40,9 @@ migrate this app to Next.js/React or that project's architecture.
 6. Keep guest progress, favorites, member progress, guest→member migration and the
    admin CMS working.
 7. Small, reviewable changes. Run lint and tests before handing work back.
+8. If Nate has to look at something before a push, say so first and leave the promote prompt
+   out until he says yes (a question that stood next to one was missed, 2026-12-23).
+   Otherwise say "nothing needs your check first".
 
 ## Commands (from `backend/`)
 
@@ -418,8 +421,9 @@ as committer, so GitHub shows them as Verified.
   Card drawings: `python bodyglyphs.py`. Icons: `mobile/scripts/make_icons.py`.
 - **Exercise pictures** (2026-12-23, all follow the theme): `ui.thumb(w, cls)` in
   templates, never `w.images[0]`. Rows show the muscles (`static/img/body/x/`), bigger cards
-  (`move=true`) show someone doing it when `static/img/body/m/<slug>.svg` exists, else the
-  same muscles. All are transparent SVGs in the muscle map's style on a `--tint-group` of the
+  (`move=true`) and the exercise page show someone doing it when
+  `static/img/body/m/<slug>.svg` exists (all 325 do), else the same muscles. The app gets it
+  as paths (`drawing` in `GET /exercises/<slug>`). All are transparent SVGs in the muscle map's style on a `--tint-group` of the
   muscle's colour. The movement drawings are made by `tools/figures` (Blender, not part of
   the site; its README says how): add a pose, run it, commit the SVG. **After adding an exercise run `python
   bodyglyphs.py`** (or `content_sync.py placeholders`); `test_exercise_viewer.py` fails until
@@ -837,8 +841,10 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
 - 2026-12-23 — **Exercise pictures in the muscle map's style** (Nate: the cartoon figures on
   the cards were "cartonish and cheap... exactly what i didn't lke"; wants the muscle map's
   figure "doing the exedcise", same palette). A 3D render was turned down as "too 3d"; flat
-  gray muscle shapes with gaps, solid colour for the working muscle, was what he meant. First
-  11 exercises plus Cardio and Mobility; the rest show the muscle picture until drawn. **Never
+  gray muscle shapes with gaps, solid colour for the working muscle, was what he meant. The
+  first 11 had too many small shapes and hands that held things wrong; he wants them "a
+  little more abstract" so that there are "no visible errors": one solid body, few big
+  shapes, wrists in line, and now all 325 exercises plus Cardio and Mobility. **Never
   put the cartoon figures (`formfigures.py`) anywhere new**; they stay in How to do it only
   until that gets the same style.
 - 2026-12-23 — **The app looks like the site** (Nate: "it looks different now... we will end up

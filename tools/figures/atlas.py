@@ -19,7 +19,8 @@ SIZE = 4096
 LEVEL = 3  # how often the body's faces are split
 KEYS = list(MUSCLES)
 COUNT = len(KEYS)  # the right side's muscles come after the left's
-HEAD, SKIN = 253, 254
+HANDS, FEET = (210, 211), (212, 213)  # left, right
+HEAD, SKIN = 253, 254  # the head with the neck; joints and whatever else isn't a muscle
 REACH = 0.27  # further than this from any muscle: joint, hand, foot
 PARTS = ("arm", "leg", "torso")
 BONES = {
@@ -53,13 +54,14 @@ def clear():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
-def smooth_mesh(body, points, extra=None):
-    """The body with its faces split and rounded: points, faces, skin layout, extra values."""
+def smooth_mesh(body, points, extra=None, without=None):
+    """The body with its faces split and rounded; `without`: points whose faces to leave out."""
+    keep = range(len(body.faces))
+    if without is not None:
+        keep = [i for i in keep if not without[body.faces[i]].all()]
     mesh = bpy.data.meshes.new("body")
-    mesh.from_pydata([(x, -z, y) for x, y, z in points], [], body.faces)
-    layout = np.array(
-        [body.uvs[c] for corners in body.face_uvs for c in corners], np.float32
-    ).ravel()
+    mesh.from_pydata([(x, -z, y) for x, y, z in points], [], [body.faces[i] for i in keep])
+    layout = np.array([body.uvs[c] for i in keep for c in body.face_uvs[i]], np.float32).ravel()
     mesh.uv_layers.new(name="skin").data.foreach_set("uv", layout)
     for name, values in (extra or {}).items():
         attribute = mesh.attributes.new(name, "FLOAT", "POINT")
@@ -201,8 +203,13 @@ def make():
         table = scores(piece[:, :3], dict(zip(PARTS, piece[:, 3:].T)), strands)
         best = table.argmin(1)
         free = table.min(1) > REACH
-        head = free & (piece[:, 1] > 7.12 - 0.24 * piece[:, 2])
-        owner[where[start : start + 600000]] = np.where(head, HEAD, np.where(free, SKIN, best))
+        best[free] = SKIN
+        side = (piece[:, 0] < 0).astype(int)
+        arm, leg, torso = piece[:, 3] > 0.5, piece[:, 4] > 0.5, piece[:, 5] > 0.5
+        for limb, names in ((arm & (piece[:, 1] < 1.2), HANDS), (leg & (piece[:, 1] < -6.9), FEET)):
+            best[limb] = np.array(names)[side[limb]]
+        best[free & torso & (piece[:, 1] > 5.9)] = HEAD
+        owner[where[start : start + 600000]] = best
     owner = owner.reshape(SIZE, SIZE)
 
     # Stray specks go to the muscle around them; the layout's edges spill over a little.
