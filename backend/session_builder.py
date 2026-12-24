@@ -593,7 +593,75 @@ def mix_counts(pool: Iterable[dict], level: str = DEFAULT_LEVEL) -> Dict[str, in
             groups = [cat]
         for g in groups:
             cands.setdefault(g, []).append((doc, [g], [], 1, _mix_fit(doc, level)))
+        if "full_body" not in groups and any(doc.get("movement") in x for x in FULL_BODY_SLOTS):
+            cands.setdefault("full_body", []).append((doc, [], [], 1, _mix_fit(doc, level)))
     return {g: len(_mix_level(c, level)) for g, c in cands.items()}
+
+
+def _full_body_mix(
+    pool: Iterable[dict], groups: Sequence[str], level: str, popular: Dict[str, int]
+) -> dict:
+    """Full Body picked in the Mixer: one lift per movement (FULL_BODY_SLOTS), leaning
+    toward the other picked muscles, which get at least one lift each."""
+    others = [g for g in groups if g != "full_body"]
+    cands = []
+    for doc in pool:
+        cat = doc.get("category")
+        if cat in ("cardio", "mobility"):
+            hit, also = ([cat], []) if cat in others else ([], [])
+            if not hit:
+                continue
+        else:
+            hit, also = _groups_hit(doc, others)
+        cands.append((doc, hit, also, 1, _mix_fit(doc, level)))
+    cands = _mix_level(cands, level)
+    cands.sort(
+        key=lambda c: (
+            -len(c[1]),
+            -((1.5 if is_staple(c[0]) else 0) - c[4]),
+            c[0].get("laterality") == "unilateral",
+            popular.get(c[0].get("slug"), len(popular)),
+            c[0].get("name") or "",
+        )
+    )
+    target = MIXER_COUNTS[level][1]
+    picker = _Picker(single=True)
+    chosen: List[tuple] = []
+    for slot in FULL_BODY_SLOTS[:target]:
+        fits = (
+            c
+            for c in cands
+            if c[0].get("movement") in slot
+            and (kind(c[0]) == "compound" or "core" in slot and kind(c[0]) in ("core", "hold"))
+            and picker.ok(c[0])
+        )
+        best = min(fits, key=lambda c: slot.index(c[0].get("movement")), default=None)
+        if best:
+            picker.take(best[0])
+            chosen.append(best)
+    for g in others:
+        if any(g in c[1] for c in chosen):
+            continue
+        extra = next((c for c in cands if g in c[1] and picker.fresh(c[0])), None)
+        if extra:
+            if len(chosen) >= target:
+                last = [i for i, c in enumerate(chosen) if not c[1]]
+                if last:
+                    chosen.pop(last[-1])
+            picker.take(extra[0])
+            chosen.append(extra)
+
+    def item(c: tuple, role: str) -> dict:
+        main = c[1] or list(c[0].get("primary_groups") or [])[:2]
+        return _item(c[0], level, role, mix_primary=main, mix_secondary=c[2])
+
+    more = [c for c in cands if c[0].get("slug") not in picker.slugs and kind(c[0]) == "compound"]
+    tiers = [{"hits": 1, "label": "", "items": [item(c, "main") for c in chosen]}]
+    return {
+        "tiers": tiers if chosen else [],
+        "more": [item(c, "secondary") for c in more[:MORE_LIMIT]],
+        "count": len(chosen),
+    }
 
 
 def build_mix(
@@ -613,6 +681,8 @@ def build_mix(
     groups = [g for g in groups if g in tx.MUSCLE_GROUPS]
     if not groups:
         return {"tiers": [], "more": [], "count": 0}
+    if "full_body" in groups:
+        return _full_body_mix(pool, groups, level, popular)
     special = {"cardio", "mobility"} & set(groups)
     cands = []
     for doc in pool:

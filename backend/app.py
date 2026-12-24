@@ -3757,13 +3757,14 @@ def _group_cards(env: str) -> List[dict]:
     ]
 
 
+def _clean_groups(values: List[str]) -> List[str]:
+    """The muscles picked in the Mixer (`g`, repeated), in the order they were tapped."""
+    keys = [_norm_choice(v) for v in values]
+    return [k for k in dict.fromkeys(keys) if k in tx.MUSCLE_GROUPS][:MIX_MAX_GROUPS]
+
+
 def _selected_groups() -> List[str]:
-    selected: List[str] = []
-    for raw in request.args.getlist("g"):
-        key = _norm_choice(raw)
-        if key in tx.MUSCLE_GROUPS and key not in selected:
-            selected.append(key)
-    return selected[:MIX_MAX_GROUPS]
+    return _clean_groups(request.args.getlist("g"))
 
 
 def _favorite_slugs(owner_key: str, item_type: str, limit: int = 0) -> List[str]:
@@ -3855,7 +3856,7 @@ def workouts_mix():
     body = bodymap.body_groups()
     return render_template(
         "mix.html",
-        mix_title=" + ".join(p["label"] for p in picked),
+        mix_title=_mix_title(groups),
         train_key=_train_key("mix", ",".join(groups), level, env) if groups else "",
         train_fields=[("from", "mix"), ("level", level), ("env", env)] + [("g", k) for k in groups],
         env=env,
@@ -3886,6 +3887,10 @@ def workouts_mix():
         max_groups=MIX_MAX_GROUPS,
         saved_slugs=set(_favorite_slugs(_progress_owner_key(), "exercise")),
     )
+
+
+def _mix_title(groups: List[str]) -> str:
+    return " + ".join(tx.MUSCLE_GROUPS[k]["label"] for k in groups)
 
 
 def _mix_minutes(built: dict) -> int:
@@ -5776,6 +5781,20 @@ def _api_save_profile(user_id, fields: Dict[str, str]) -> None:
     db.users.update_one({"_id": user_id}, {"$set": update})
 
 
+def _api_mix(values: List[str], env: str, level: str) -> dict:
+    """What the Mixer builds from these muscles, and how many exercises each one has."""
+    groups, pool = _clean_groups(values), _library_for_env(env)
+    built = sb.build_mix(pool, groups, level, popularity.RANK)
+    return {
+        "groups": groups,
+        "counts": sb.mix_counts(pool, level),
+        "tiers": built["tiers"],
+        "minutes": _mix_minutes(built),
+        "title": _mix_title(groups),
+        "train_key": _train_key("mix", ",".join(groups), level, env) if groups else "",
+    }
+
+
 def _api_exercise_page() -> dict:
     args = _browse_args()
     return _browse_page(_browse_filters(args), args)
@@ -5816,17 +5835,12 @@ def _training_source(form) -> Optional[Tuple[str, dict, List[dict]]]:
             source["warmup"] = tr.warmup_rows(built)
         return title, source, tr.items_from_session(built)
     if kind == "mix":
-        groups: List[str] = []
-        for value in form.getlist("g"):
-            key = _norm_choice(value)
-            if key in tx.MUSCLE_GROUPS and key not in groups:
-                groups.append(key)
-        groups = groups[:MIX_MAX_GROUPS]
+        groups = _clean_groups(form.getlist("g"))
         if not groups:
             return None
         built = sb.build_mix(_library_for_env(env), groups, level, popularity.RANK)
         main = [item for tier in built["tiers"] for item in tier["items"]]
-        title = " + ".join(tx.MUSCLE_GROUPS[k]["label"] for k in groups)
+        title = _mix_title(groups)
         url = url_for("workouts_mix", g=groups, level=level, env=env)
         key = _train_key("mix", ",".join(groups), level, env)
         source = {"kind": "mix", "key": key, "label": "Muscle Mixer", "url": url}
@@ -6044,6 +6058,7 @@ api.register(
     reset_swaps=lambda preset, env, level: db.session_swaps.delete_one(
         _swap_key(preset, env, level)
     ),
+    mix_plan=_api_mix,
     group_cards=_group_cards,
     save_profile=_api_save_profile,
     program_view=_api_program,

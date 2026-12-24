@@ -33,7 +33,7 @@ def _swap(client, h, **body):
 
 
 def test_every_new_route_needs_a_token(client, site):
-    for url in ("/sessions", "/sessions/push", "/library"):
+    for url in ("/sessions", "/sessions/push", "/mix", "/library"):
         assert client.get(API + url).status_code == 401
     assert client.post(f"{API}/sessions/push/swap", json={}).status_code == 401
     assert client.post(f"{API}/me/profile", json={}).status_code == 401
@@ -121,3 +121,25 @@ def test_exercise_variations_have_names(client, guest):
     d = client.get(f"{API}/exercises/pike-push-up", headers=guest).get_json()
     assert all(v["name"] and v["kind"] in ("easier", "harder") for v in d["variations"])
     assert d["variations"]
+
+
+def test_the_mixer_builds_what_the_start_button_starts(client, guest):
+    url = f"{API}/mix?level=intermediate&env=gym"
+    empty = client.get(url, headers=guest).get_json()
+    assert (empty["tiers"], empty["minutes"], empty["train_key"]) == ([], 0, "")
+    assert empty["counts"]["chest"] > 10 and empty["counts"]["mobility"]
+
+    mix = client.get(url + "&g=chest&g=triceps&g=chest&g=nope", headers=guest).get_json()
+    assert (mix["groups"], mix["title"]) == (["chest", "triceps"], "Chest + Triceps")
+    assert [t["label"] for t in mix["tiers"]] == ["Hits both", "One at a time"]
+    items = [i for t in mix["tiers"] for i in t["items"]]
+    assert 6 <= len(items) <= 7 and mix["minutes"] > 20
+    assert all(i["hits"]["main"] and i["works"]["primary"] and i["reps"] for i in items)
+
+    start = {"from": "mix", "g": mix["groups"], "level": "intermediate", "env": "gym"}
+    r = client.post(f"{API}/workout/start", json=start, headers=guest)
+    workout = r.get_json()["workout"]
+    assert r.status_code == 201 and workout["source"]["key"] == mix["train_key"]
+    assert [i["slug"] for i in workout["items"]] == [i["slug"] for i in items]
+    assert [i["target"]["sets"] for i in workout["items"]] == [i["sets"] for i in items]
+    assert [i["target"]["reps"] for i in workout["items"]] == [i["reps"] for i in items]

@@ -61,6 +61,10 @@ body, else the account's, else beginner / gym)
     POST /sessions/<key>/swap {slot, pick} saves a swap (pick = one of the options' slugs;
                               the original undoes it), {reset: true} undoes them all ->
                               the session again
+    GET  /mix                 the Muscle Mixer (?g=chest&g=triceps, up to 6): the workout it
+                              builds, in `tiers` (all the picked muscles first), each
+                              exercise with the picked muscles it trains (`main`, `also`);
+                              `counts` is how many exercises each muscle has here
     `train_key` is the source key a workout started from it gets: the same key on the
     workout in progress means "Resume".
 
@@ -244,6 +248,7 @@ def register(
     session_key: Callable[..., str] = lambda preset, env, level, adds: "",
     swap_exercise: Callable[..., bool] = lambda *args: False,
     reset_swaps: Callable[..., object] = lambda preset, env, level: None,
+    mix_plan: Callable[..., dict] = lambda groups, env, level: {},
     group_cards: Callable[[str], List[dict]] = lambda env: [],
     save_profile: Callable[[object, dict], None] = lambda user_id, fields: None,
     program_view: Callable[..., Optional[dict]] = lambda slug, level, env, prefer: None,
@@ -728,6 +733,23 @@ def register(
         ):
             return err(409, "not_offered", "That swap isn't available any more.")
         return jsonify(session_json(preset, level, env))
+
+    @bp.get("/mix")
+    @need_token
+    def mix():
+        level, env = training_choice()
+        plan = mix_plan(request.args.getlist("g"), env, level)
+
+        def item_json(item: dict) -> dict:
+            sets, reps = tr.parse_scheme(item.get("scheme"))
+            hits = {"main": item["mix_primary"], "also": item["mix_secondary"]}
+            return dict(session_item(dict(item, sets=sets, reps=reps)), hits=hits)
+
+        tiers = [
+            {"label": tier["label"], "items": [item_json(i) for i in tier["items"]]}
+            for tier in plan["tiers"]
+        ]
+        return jsonify(dict(plan, level=level, env=env, tiers=tiers))
 
     # ---- programs -----------------------------------------------------------------
     def days_list(value) -> List[int]:
