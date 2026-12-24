@@ -34,18 +34,17 @@
   /* bottom nav (floating pill) */
   --bottom-nav-h: 64px;
   --bottom-nav-gap: 12px;
-  --swipe-rail-h: 34px;
   /* Mustard like the Join pill (--gold-a → --gold-b), slightly see-through; dark ink on it.
      The active tab is a warm gray pill, lighter at the top (Nate, 2026-11-18: black was too
      heavy, near-white too light). Same in both themes. */
-  --bottom-nav-bg-top: rgba(214,184,90,.9);
-  --bottom-nav-bg: rgba(184,149,47,.9);
-  --bottom-nav-border: rgba(255,246,214,.38);
-  --bottom-nav-muted: rgba(23,23,20,.78);
-  --bottom-nav-active-top: #85827a;   /* gray pill: light at the top ... */
-  --bottom-nav-active: #5a5751;       /* ... darker at the bottom (cream text 4.9:1 mid-pill) */
-  --bottom-nav-active-fg: #fbf8ef;
-  --bottom-nav-indicator: #E2C76C;
+  --bottom-nav-bg-top: rgba(255,212,102,.95);
+  --bottom-nav-bg: rgba(255,194,45,.95);
+  --bottom-nav-border: rgba(255,240,196,.6);
+  --bottom-nav-muted: rgba(23,23,20,.8);
+  --bottom-nav-active-top: #34332f;
+  --bottom-nav-active: #1d1c1a;
+  --bottom-nav-active-fg: #ffffff;
+  --bottom-nav-indicator: #ffc21f;
   --bottom-nav-ink: #121512;
   --bottom-nav-accent: #9de84d;   /* green highlight on dark cards (workout in progress) */
   /* Floating dark bars over the page (rest timer) */
@@ -1068,70 +1067,10 @@ body{
   body{
     padding-bottom: calc(var(--bottom-nav-h) + var(--bottom-nav-gap) + 1rem + env(safe-area-inset-bottom));
   }
-  body.has-mobile-swipe-rail{
-    padding-bottom: calc(var(--bottom-nav-h) + var(--bottom-nav-gap) + var(--swipe-rail-h) + 1rem + env(safe-area-inset-bottom));
-  }
   body.has-top-level-swipe .top-level-swipe-zone{
     touch-action: pan-y pinch-zoom;
     overscroll-behavior-x: contain;
   }
-}
-
-.mobile-swipe-rail{
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: calc(var(--bottom-nav-h) + var(--bottom-nav-gap) + 6px + env(safe-area-inset-bottom));
-  height: var(--swipe-rail-h);
-  z-index: 1085;
-  display: none;
-  justify-content: center;
-  align-items: center;
-  pointer-events: none;
-}
-
-@media (max-width: 991.98px){
-  .mobile-swipe-rail{
-    display: flex;
-  }
-}
-
-.mobile-swipe-rail .rail-hit{
-  pointer-events: auto;
-  width: min(240px, calc(100% - 72px));
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  touch-action: pan-y;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.mobile-swipe-rail .rail-track{
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  align-items: center;
-  gap: 8px;
-  width: min(116px, 70%);
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--app-text) 16%, transparent);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-}
-
-.mobile-swipe-rail .rail-dot{
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--app-text) 24%, transparent);
-  transition: width .16s ease, background .16s ease, opacity .16s ease;
-}
-
-.mobile-swipe-rail .rail-dot.active{
-  width: 18px;
-  background: var(--gold-b);
 }
 
 .bottom-nav{
@@ -1272,7 +1211,6 @@ body{
 
 .nfg-topbar{ view-transition-name: nfg-topbar; }
 .bottom-nav{ view-transition-name: nfg-bottomnav; }
-.mobile-swipe-rail{ view-transition-name: nfg-swiperail; }
 
 /* Kept short (2026-12-01): the new page is already there, the animation only says where
    it came from. Longer slides read as slowness. */
@@ -4036,11 +3974,8 @@ h2.nfg-results-head{ font-size: 1rem; font-weight: 800; margin: 0 0 .7rem; }
 
 /* Overlays sit above the bottom nav. */
 body.modal-open .bottom-nav,
-body.modal-open .mobile-swipe-rail,
 body:has(.offcanvas.show) .bottom-nav,
-body:has(.offcanvas.show) .mobile-swipe-rail,
-body:has(.offcanvas.showing) .bottom-nav,
-body:has(.offcanvas.showing) .mobile-swipe-rail{ z-index: 1030; }
+body:has(.offcanvas.showing) .bottom-nav{ z-index: 1030; }
 
 /* =====================================================================
    How-to popup (exercise page)
