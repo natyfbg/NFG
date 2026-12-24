@@ -413,9 +413,9 @@ as committer, so GitHub shows them as Verified.
   mode so tints go lighter instead of darker. Never write a literal colour into a
   component rule for a light surface. Check new pages in both themes (the preview
   screenshot scripts take a `nfg_theme` cookie).
-  Exception since 2026-12-23: the new look is live in dark only, as `[data-theme="dark"]`
-  component rules at the end of `app.css`. When Nate approves light, its colours go in
-  `:root` and those rules lose the prefix. Card drawings: `python bodyglyphs.py`.
+  Both themes share every rule (a test checks it): a colour that differs is a token, e.g.
+  `--tint-*` (card washes), `--card-quiet`, `--fig-filter` and `--body-*` (body drawings).
+  Card drawings: `python bodyglyphs.py`. Icons: `mobile/scripts/make_icons.py`.
 - **Swipe back:** every sub-page declares `{% block back_url %}` (where one step back
   goes). `base.html` puts it in `data-back-url` on `<body>`, and a right-swipe (or a
   `.nfg-back` link) slides the page out and goes there, via the browser's history when
@@ -810,6 +810,16 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-23 — **Light look A, on the site and in the app** (Nate: "Lets go with A"): light
+  gray page, white cards, session and muscle cards with a breath of their own colour, the
+  brighter gold; the site's icons are the mark on gold, like the app's. The bottom bar is
+  unchanged. Also his: the 39 session exercises are published (313 of 325), and the Play
+  banner is softer. Registering his business is on his list, not urgent.
+- 2026-12-23 — **Google Play answers drafted** (Claude Doc "Qiltsim: Google Play answers"):
+  store text, Data safety, the other declarations, icon and feature graphic
+  (`mobile/store/`). The description must keep the "not a medical device" sentence (Google's
+  health apps rule), the audience is 18+, and the app declares Activity and Fitness plus
+  Nutrition and Weight Management. Health apps may need an organization account; Nate decides.
 - 2026-12-23 — **Nate's list, the dark look, and the app's floating bar.** Empty rep boxes
   show the range, the middle appears on a tick. The Mixer leans on level (`MIX_FIT`:
   Advanced moves only at Advanced, popular lifts first, more picks for one small muscle,

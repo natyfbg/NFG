@@ -28,7 +28,6 @@
      style="--group-color: {{ group.color }};">
     {% if group.key not in ('cardio', 'mobility') %}<span class="nfg-group-fig" style="--fig: url({{ url_for('static', filename='img/body/g-' ~ group.key ~ '.svg') }});"></span>{% endif %}
     <span class="nfg-group-label">{{ group.label }}</span>
-    {% if group.blurb %}<span class="nfg-group-blurb">{{ group.blurb }}</span>{% endif %}
     <span class="nfg-group-count">
       {% if group.count %}{{ group.count }} exercise{{ 's' if group.count != 1 }}{% else %}Coming soon{% endif %}
     </span>

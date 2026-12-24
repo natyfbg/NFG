@@ -1,5 +1,7 @@
 """Exercises landing, browse filters, global search, exercise page and app shell."""
 
+import re
+
 import content_sync as cs
 import pytest
 
@@ -544,3 +546,17 @@ def test_every_card_has_its_body_drawing(client):
     for key in splits + groups:
         assert key in bodyglyphs.CARDS, key
         assert client.get(f"/static/img/body/{key}.svg").status_code == 200, key
+
+
+def test_dark_is_only_a_block_of_colours(client):
+    """Both themes share every rule; dark swaps the variables and nothing else."""
+    css = client.get("/static/css/app.css").get_data(as_text=True)
+    assert css.count('data-theme="dark"') == 1
+    light, dark = (
+        re.findall(r"(?m)^  (--[\w-]+):", css[css.index(start) :].split("\n}")[0])
+        for start in (":root{", ':root[data-theme="dark"]{')
+    )
+    assert set(dark) <= set(light)  # nothing exists in dark only
+    client.set_cookie("nfg_theme", "dark")
+    page = client.get("/").get_data(as_text=True)
+    assert '<meta name="theme-color" content="#101112">' in page
