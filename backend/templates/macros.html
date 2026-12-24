@@ -195,6 +195,58 @@
           </tbody>
         </table>
       </details>
+    {% elif view == 'weight' %}
+      {{ ui.seg_links(period_links, period, "Period", "is-env nfg-progress-sub") }}
+      {% if weight.count %}
+        <p class="nfg-progress-big">
+          <b>{{ weight.trend }} {{ unit }}</b>
+          <small>{{ weight.moved }}</small>
+        </p>
+      {% endif %}
+      <form class="nfg-weighin" method="post" action="{{ url_for('macros_weight') }}">
+        {{ add_hidden() }}
+        <label class="nfg-field">
+          <span>Today's weight</span>
+          <span class="nfg-field-unit"><input type="number" name="weight" inputmode="decimal" step="0.1" min="0" required placeholder="{{ weight.latest or start_weight.split(' ')[0] }}"><i>{{ unit }}</i></span>
+        </label>
+        <button class="nfg-act is-ghost" type="submit">Log weight</button>
+      </form>
+      {% if weight.chart %}
+        {% set c = weight.chart %}
+        <div class="nfg-chart-legend">
+          <span><i class="is-target"></i>Trend</span>
+          <span><i class="is-spot"></i>Weigh-ins</span>
+        </div>
+        <svg class="nfg-chart" viewBox="0 0 {{ c.width }} {{ c.height }}" role="img" aria-label="Your weight: trend now {{ weight.trend }} {{ unit }}">
+          {% for t in c.ticks %}
+            <line class="nfg-chart-grid" x1="{{ c.left }}" x2="{{ c.right }}" y1="{{ t.y }}" y2="{{ t.y }}"></line>
+            <text class="nfg-chart-tick" x="{{ c.left - 6 }}" y="{{ t.y + 3 }}" text-anchor="end">{{ t.label }}</text>
+          {% endfor %}
+          {% for pt in c.lines[1].points %}
+            <g class="nfg-chart-pt"><circle class="nfg-chart-spot" cx="{{ pt.x }}" cy="{{ pt.y }}" r="2.6"></circle><circle class="nfg-chart-hitdot" cx="{{ pt.x }}" cy="{{ pt.y }}" r="8"></circle><title>{{ pt.label }}: {{ pt.value }} {{ unit }} (trend {{ c.lines[0].points[loop.index0].value }})</title></g>
+          {% endfor %}
+          <path class="nfg-chart-line" d="{{ c.lines[0].path }}"></path>
+          <circle class="nfg-chart-dot" cx="{{ c.lines[0].last.x }}" cy="{{ c.lines[0].last.y }}" r="4.5"></circle>
+          <text class="nfg-chart-end" x="{{ c.lines[0].last.x + 8 }}" y="{{ c.lines[0].last.y + 4 }}">{{ c.lines[0].last.value }} {{ unit }}</text>
+          {% for xl in c.x_labels %}
+            <text class="nfg-chart-x" x="{{ xl.x }}" y="{{ c.label_y }}" text-anchor="{{ xl.anchor }}">{{ xl.label }}</text>
+          {% endfor %}
+        </svg>
+      {% endif %}
+      <p class="nfg-prog-note">Weight jumps around from day to day with water and salt. The trend evens that out, so go by the line. Your targets follow your latest weight.</p>
+      {% if weight.rows %}
+        <details class="nfg-chart-table"{% if weight.count == 1 %} open{% endif %}>
+          <summary>Your weigh-ins</summary>
+          <table>
+            <thead><tr><th>Day</th><th>{{ unit }}</th><th><span class="visually-hidden">Remove</span></th></tr></thead>
+            <tbody>
+              {% for r in weight.rows %}
+                <tr><td>{{ r.label }}</td><td>{{ r.weight }}</td><td class="nfg-weighin-x"><form method="post" action="{{ url_for('macros_weight_delete', day=r.date) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" aria-label="Remove {{ r.label }}">{{ ui.icon('x-lg') }}</button></form></td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </details>
+      {% endif %}
     {% else %}
       {{ ui.seg_links(horizon_links, weeks, "Horizon", "is-env nfg-progress-sub") }}
       <p class="nfg-progress-big">
@@ -240,14 +292,7 @@
       {% else %}
         <p class="nfg-prog-note">Add a waist and neck measurement in <a href="{{ url_for('macros', edit=1) }}">Recalculate</a> to see a body-fat line too.</p>
       {% endif %}
-      <form class="nfg-weighin" method="post" action="{{ url_for('macros_weight') }}">
-        {{ add_hidden() }}
-        <label class="nfg-field">
-          <span>Today's weight</span>
-          <span class="nfg-field-unit"><input type="number" name="weight" inputmode="decimal" step="0.1" placeholder="{{ start_weight.split(' ')[0] }}"><i>{{ unit }}</i></span>
-        </label>
-        <button class="nfg-act is-ghost" type="submit">Log weight</button>
-      </form>
+      <p class="nfg-prog-note">Weigh yourself now and then and <a href="{{ url_for('macros', view='weight') }}#progress">log it</a>: this line starts from your latest weight.</p>
     {% endif %}
   </section>
 

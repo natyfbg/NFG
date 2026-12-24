@@ -2,6 +2,7 @@
 
 import copy
 import datetime as dt
+import re
 
 import macros as mx
 import nutrition
@@ -203,10 +204,10 @@ def test_recipes_page_lists_and_filters(guest):
     html = guest.get("/recipes").get_data(as_text=True)
     assert "Work out your macros" in html
     assert html.count('class="nfg-rcard"') == len(nutrition.RECIPES)
-    dinner = guest.get("/recipes?meal=dinner").get_data(as_text=True)
-    assert "Sheet-Pan Chicken Fajitas" in dinner and "Protein Overnight Oats" not in dinner
-    veg = guest.get("/recipes?tag=vegetarian").get_data(as_text=True)
-    assert "Peanut Tofu Noodles" in veg and "Turkey Black Bean Chili" not in veg
+    dinner = _cards(guest.get("/recipes?meal=dinner").get_data(as_text=True))
+    assert "sheet-pan-chicken-fajitas" in dinner and "protein-overnight-oats" not in dinner
+    veg = _cards(guest.get("/recipes?tag=vegetarian").get_data(as_text=True))
+    assert "peanut-tofu-noodles" in veg and "turkey-black-bean-chili" not in veg
 
 
 def test_recipe_page_scales_servings(guest):
@@ -435,3 +436,120 @@ def test_edit_targets_needs_a_profile(guest):
         "/macros/targets", data={"kcal": "2000", "protein": "150", "carbs": "200", "fat": "60"}
     )
     assert resp.status_code == 302 and resp.headers["Location"].endswith("/macros")
+
+
+def _cards(html):
+    """The recipes on the page, in order; those left out are there but hidden."""
+    cards = re.findall(r'<a class="nfg-rcard" href="/recipes/([^"]+)"(.*?)>', html, re.S)
+    return [slug for slug, rest in cards if not rest.rstrip().endswith("hidden")]
+
+
+def _numbers(slugs, by):
+    return [nutrition.BY_SLUG[s]["numbers"][by] for s in slugs]
+
+
+def test_recipes_sort_by_any_number_and_show_it(guest):
+    every = {r["slug"] for r in nutrition.RECIPES}
+    for key, how in rc.SORTS.items():
+        html = guest.get(f"/recipes?sort={key}").get_data(as_text=True)
+        slugs = _cards(html)
+        assert set(slugs) == every
+        numbers = _numbers(slugs, how["by"])
+        assert numbers == sorted(numbers, reverse=how["down"]), key
+        assert f">{numbers[0]}</b><small data-unit>{rc.UNITS[how['by']]}<" in html
+        assert f'<option value="{key}" selected>' in html
+    lean = nutrition.BY_SLUG[_cards(guest.get("/recipes?sort=lean").get_data(as_text=True))[0]]
+    per = lean["macros"]["protein"] * 100 / lean["macros"]["kcal"]
+    assert lean["numbers"]["lean"] == round(per, 1)
+    # nothing asked, or nonsense: by meal
+    assert _cards(guest.get("/recipes?sort=nope").get_data(as_text=True)) == [
+        r["slug"] for r in nutrition.RECIPES
+    ]
+
+
+def test_recipes_search_and_filters_add_up(guest):
+    eggs = _cards(guest.get("/recipes?q=eggs").get_data(as_text=True))
+    assert eggs == _cards(guest.get("/recipes?q=EGG").get_data(as_text=True)) and eggs
+    both = _cards(guest.get("/recipes?q=eggs&meal=breakfast&sort=kcal").get_data(as_text=True))
+    assert both and set(both) < set(eggs)
+    assert {nutrition.BY_SLUG[s]["meal"] for s in both} == {"breakfast"}
+    none = guest.get("/recipes?q=zzz").get_data(as_text=True)
+    assert _cards(none) == [] and "data-none>" in none
+    # every link and the form keep what's on
+    html = guest.get("/recipes?q=eggs&meal=breakfast&sort=kcal").get_data(as_text=True)
+    assert "/recipes?q=eggs&amp;meal=dinner&amp;sort=kcal" in html
+    assert '<input type="hidden" name="meal" value="breakfast">' in html
+
+
+def test_what_fits_today_needs_targets_and_calories_left(guest):
+    assert 'value="fits"' not in guest.get("/recipes").get_data(as_text=True)
+    guest.post("/macros/profile", data=PROFILE_FORM)
+    html = guest.get("/recipes?sort=fits").get_data(as_text=True)
+    assert "kcal left today" in html
+    left = int(re.search(r"Fits the ([\d,]+) kcal left", html)[1].replace(",", ""))
+    ate = {"name": "Lunch", "kcal": str(left - 450), "date": _today().isoformat()}
+    guest.post("/macros/log", data=ate)
+    html = guest.get("/recipes?sort=fits").get_data(as_text=True)
+    slugs = _cards(html)
+    assert "Fits the 450 kcal left today" in html and slugs
+    assert max(_numbers(slugs, "kcal")) <= 450
+    assert _numbers(slugs, "protein") == sorted(_numbers(slugs, "protein"), reverse=True)
+    guest.post("/macros/log", data=dict(ate, kcal="400"))
+    assert 'value="fits"' not in guest.get("/recipes").get_data(as_text=True)
+
+
+# --------------------------------------------------------------------------
+# Weigh-ins
+# --------------------------------------------------------------------------
+def _weigh(db, days):
+    """{days ago: kg}"""
+    db.weight_log.delete_many({"viewer_id": GUEST})
+    db.weight_log.insert_many(
+        {
+            "viewer_id": GUEST,
+            "date": (_today() - dt.timedelta(days=ago)).isoformat(),
+            "weight_kg": kg,
+        }
+        for ago, kg in days.items()
+    )
+
+
+def test_the_trend_smooths_the_daily_ups_and_downs():
+    day = dt.date(2026, 12, 1)
+    rows = [
+        {"date": (day + dt.timedelta(days=i)).isoformat(), "weight_kg": 80 + (1 if i % 2 else -1)}
+        for i in range(30)
+    ]
+    points = mx.weight_trend(rows[::-1])  # any order
+    assert [p["date"] for p in points] == [r["date"] for r in rows]
+    assert points[0]["trend"] == points[0]["kg"] == 79
+    late = [p["trend"] for p in points[-6:]]
+    assert max(late) - min(late) < 0.25 and abs(sum(late) / 6 - 80) < 0.15
+    # after a long gap the new weight counts for nearly everything
+    gap = mx.weight_trend([rows[0], {"date": "2027-06-01", "weight_kg": 70}])
+    assert gap[-1]["trend"] == pytest.approx(70, abs=0.01)
+    assert mx.weight_change(points[:1], day, 30) is None
+    week = mx.weight_change(gap, dt.date(2027, 6, 1), 365)
+    assert week["kg"] == pytest.approx(-9, abs=0.01) and week["per_week"] < 0
+
+
+def test_the_weight_view_shows_logs_and_removes(with_profile, nfg_app):
+    page = with_profile.get("/macros?view=weight").get_data(as_text=True)
+    assert "Weigh in a few more times" in page and "185.0" in page  # from the calculator
+    _weigh(nfg_app.db, {60: 86.0, 40: 85.0, 20: 84.0, 1: 83.0})
+    page = with_profile.get("/macros?view=weight").get_data(as_text=True)
+    assert "in 59 days, about 0." in page and "Down" in page and "nfg-chart-spot" in page
+    assert page.count('class="nfg-chart-spot"') == 4
+    month = with_profile.get("/macros?view=weight&period=month").get_data(as_text=True)
+    assert month.count('class="nfg-chart-spot"') == 2
+    resp = with_profile.post("/macros/weight", data={"weight": "181.4"})
+    assert "view=weight" in resp.headers["Location"]
+    profile = nfg_app.db.macro_profiles.find_one({"viewer_id": GUEST})
+    assert profile["weight_kg"] == pytest.approx(82.28, abs=0.01)
+    today = _today().isoformat()
+    with_profile.post(f"/macros/weight/{today}/delete")
+    assert nfg_app.db.weight_log.count_documents({"viewer_id": GUEST, "date": today}) == 0
+    profile = nfg_app.db.macro_profiles.find_one({"viewer_id": GUEST})
+    assert profile["weight_kg"] == 83.0  # targets go back to the weigh-in before
+    with_profile.post("/macros/weight", data={"weight": "7"})
+    assert nfg_app.db.weight_log.count_documents({"viewer_id": GUEST}) == 4

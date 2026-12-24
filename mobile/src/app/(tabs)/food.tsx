@@ -3,8 +3,10 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View, ViewStyle } from 'react-native';
 
+import { Choice, FilterButton } from '@/components/Finder';
 import { Icon } from '@/components/Icon';
 import { ProgressBar } from '@/components/ProgressBar';
+import { SearchBox } from '@/components/SearchBox';
 import { useTabBarSpace } from '@/components/TabBar';
 import {
   Button,
@@ -22,8 +24,9 @@ import {
 import { api } from '@/lib/api';
 import { thousands } from '@/lib/format';
 import { localDay } from '@/lib/outbox';
+import { ALL, caloriesLeft, FITS, pick, type RecipeFilter, sortOf } from '@/lib/recipes';
 import { Colors, gutter, radius, tint, useStyles, useTheme, meal as mealWash } from '@/lib/theme';
-import type { FoodDay, FoodEntry, Macros, Recipe, RecipeList } from '@/lib/types';
+import type { FoodDay, FoodEntry, Macros, Option, RecipeList } from '@/lib/types';
 
 const GOAL: Record<string, string> = { cut: 'Cut', maintain: 'Maintain', bulk: 'Bulk' };
 const MACROS: [keyof Macros, string][] = [
@@ -92,7 +95,7 @@ function Today({ onRecipes }: { onRecipes: () => void }) {
           ) : null}
         </View>
         {targets ? <ProgressBar percent={(totals.kcal / targets.kcal) * 100} /> : null}
-        <View style={{ flexDirection: 'row', gap: 14 }}>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
           {MACROS.map(([k, label]) => (
             <View key={k} style={{ flex: 1, gap: 5 }}>
               <T kind="label" muted>
@@ -106,27 +109,24 @@ function Today({ onRecipes }: { onRecipes: () => void }) {
             </View>
           ))}
         </View>
-        {targets ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push('/targets')}
-            style={s.link}
-          >
-            <T kind="label" style={{ flex: 1 }}>
-              {GOAL[targets.goal] ?? 'Goal'} targets{targets.custom ? ', set by you' : ''}
-            </T>
-            <T kind="label" color={c.goldText}>
-              Change
-            </T>
-          </Pressable>
-        ) : (
-          <Button
-            title="Work out my targets"
-            kind="line"
-            icon="pie-chart"
-            onPress={() => router.push('/targets')}
-          />
-        )}
+        <View style={{ marginBottom: -8 }}>
+          {targets ? (
+            <Go
+              title={`${GOAL[targets.goal] ?? 'Goal'} targets${targets.custom ? ', set by you' : ''}`}
+              action="Change"
+              onPress={() => router.push('/targets')}
+            />
+          ) : (
+            <Button
+              title="Work out my targets"
+              kind="line"
+              icon="pie-chart"
+              style={{ marginBottom: 12 }}
+              onPress={() => router.push('/targets')}
+            />
+          )}
+          <Go title="Weight and progress" action="Open" onPress={() => router.push('/progress')} />
+        </View>
       </Card>
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -178,6 +178,22 @@ function Today({ onRecipes }: { onRecipes: () => void }) {
       )}
       <AddFood open={adding} onClose={() => setAdding(false)} date={date} />
     </>
+  );
+}
+
+/** A line in a card that leads somewhere. */
+function Go(props: { title: string; action: string; onPress: () => void }) {
+  const s = useStyles(make);
+  const { c } = useTheme();
+  return (
+    <Pressable accessibilityRole="button" onPress={props.onPress} style={s.link}>
+      <T kind="label" style={{ flex: 1 }}>
+        {props.title}
+      </T>
+      <T kind="label" color={c.goldText}>
+        {props.action}
+      </T>
+    </Pressable>
   );
 }
 
@@ -242,45 +258,80 @@ function Recipes() {
   const theme = useTheme();
   const { c, dark } = theme;
   const router = useRouter();
-  const [meal, setMeal] = useState('');
-  const [tag, setTag] = useState('');
+  const [filter, setFilter] = useState(ALL);
+  const [open, setOpen] = useState(false);
+  const change = (next: Partial<RecipeFilter>) => setFilter((old) => ({ ...old, ...next }));
   const { data, error, refetch } = useQuery({
     queryKey: ['recipes'],
     staleTime: 60 * 60 * 1000,
     queryFn: () => api<RecipeList>('/recipes'),
   });
+  const date = localDay(new Date());
+  const today = useQuery({
+    queryKey: ['food', date],
+    queryFn: () => api<FoodDay>('/macros/today', { query: { date } }),
+  });
   if (!data) return <Waiting error={error} retry={refetch} />;
-  const shown = data.items.filter(
-    (r: Recipe) => (!meal || r.meal === meal) && (!tag || r.tags.includes(tag)),
-  );
+  const left = caloriesLeft(data, today.data);
+  const shown = pick(data, filter, left);
+  const lead = sortOf(data, filter.sort);
+  const { meal, tag, goal, sort } = filter;
+  const sorts: [string, string][] = [
+    ['', 'By meal'],
+    ...(left === null ? [] : [[FITS, `Fits the ${thousands(left)} kcal left today`] as const]),
+    ...(data.sorts ?? []).map((x) => [x.key, x.label] as const),
+  ].map(([k, label]) => [k, label]);
+  const goals = data.goals ?? [];
+  const on = [sort, goal].filter(Boolean).length;
+  const drop = (label: string | undefined, next: Partial<RecipeFilter>) =>
+    label ? (
+      <Chip label={label} icon="x-lg" hint={`Remove ${label}`} on onPress={() => change(next)} />
+    ) : null;
   return (
     <>
       <View style={{ gap: 8 }}>
+        <View style={{ flexDirection: 'row', gap: 8, marginBottom: 2 }}>
+          <View style={{ flex: 1 }}>
+            <SearchBox
+              label="Search recipes or ingredients"
+              value={filter.q}
+              onChange={(q) => change({ q })}
+            />
+          </View>
+          <FilterButton on={on} onPress={() => setOpen(true)} />
+        </View>
         <Row>
-          <Chip label="All" on={!meal} onPress={() => setMeal('')} />
+          <Chip label="All" on={!meal} onPress={() => change({ meal: '' })} />
           {data.meals.map((m) => (
             <Chip
               key={m.key}
               label={m.label}
               dot={tint(m.color, dark)}
               on={meal === m.key}
-              onPress={() => setMeal(meal === m.key ? '' : m.key)}
+              onPress={() => change({ meal: meal === m.key ? '' : m.key })}
             />
           ))}
         </Row>
         <Row>
+          {drop(sorts.find(([k]) => k && k === sort)?.[1], { sort: '' })}
+          {drop(goalLabel(goals.find((g) => g.key === goal)), { goal: '' })}
           {data.tags.map((t) => (
             <Chip
               key={t.key}
               label={t.label}
               on={tag === t.key}
-              onPress={() => setTag(tag === t.key ? '' : t.key)}
+              onPress={() => change({ tag: tag === t.key ? '' : t.key })}
             />
           ))}
         </Row>
       </View>
       {shown.length ? (
         <View style={{ gap: 8 }}>
+          {shown.length < data.items.length ? (
+            <T kind="label" muted accessibilityLiveRegion="polite">
+              {shown.length === 1 ? '1 recipe' : `${shown.length} recipes`}
+            </T>
+          ) : null}
           {shown.map((r) => (
             <Pressable
               key={r.slug}
@@ -291,10 +342,10 @@ function Recipes() {
             >
               <View style={[s.protein, { backgroundColor: mealWash(r.color, theme) }]}>
                 <T kind="title" style={{ fontSize: 22, lineHeight: 26 }}>
-                  {r.protein}
+                  {r[lead.by]}
                 </T>
                 <T kind="label" style={{ fontSize: 11, lineHeight: 14 }}>
-                  g protein
+                  {lead.by === 'lean' ? 'g / 100 kcal' : lead.unit}
                 </T>
               </View>
               <View style={{ flex: 1, gap: 2 }}>
@@ -302,7 +353,13 @@ function Recipes() {
                   {r.name}
                 </T>
                 <T kind="small" muted>
-                  {r.minutes} min · {thousands(r.kcal)} kcal
+                  {[
+                    lead.by === 'minutes' ? '' : `${r.minutes} min`,
+                    lead.by === 'kcal' ? '' : `${thousands(r.kcal)} kcal`,
+                    lead.by === 'protein' ? '' : `${r.protein} g protein`,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </T>
               </View>
               <Icon name="chevron-right" size={13} color={c.muted} />
@@ -310,11 +367,48 @@ function Recipes() {
           ))}
         </View>
       ) : (
-        <Empty title="No recipe for that yet" text="Try another meal or turn off a filter." />
+        <Empty title="No recipe for that" text="Try another word, or fewer filters.">
+          <Button title="Show all recipes" kind="line" small onPress={() => setFilter(ALL)} />
+        </Empty>
       )}
+      <Sheet
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Sort and filter"
+        footer={
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Button
+              title="Clear all"
+              kind="line"
+              disabled={!on}
+              onPress={() => change({ sort: '', goal: '' })}
+            />
+            <Button
+              title={`Show ${shown.length}`}
+              label={`Show ${shown.length} recipes`}
+              style={{ flex: 1 }}
+              onPress={() => setOpen(false)}
+            />
+          </View>
+        }
+      >
+        <Choice title="Sort" options={sorts} value={sort} onChange={(x) => change({ sort: x })} />
+        {goals.length ? (
+          <Choice
+            title="Good for"
+            options={[['', 'Any goal'], ...goals.map((g) => [g.key, g.label] as const)]}
+            value={goal}
+            onChange={(x) => change({ goal: x })}
+          />
+        ) : null}
+      </Sheet>
     </>
   );
 }
+
+/** As the website says it. */
+const goalLabel = (g: Option | undefined) =>
+  g && (g.key === 'maintain' ? 'Good to maintain' : `Good for a ${g.label.toLowerCase()}`);
 
 /** Chips that scroll sideways to the edge of the screen. */
 function Row({ children }: { children: React.ReactNode }) {
@@ -334,11 +428,9 @@ const make = (c: Colors) => ({
   link: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 40,
-    marginBottom: -8,
+    minHeight: 46,
     borderTopWidth: 1,
     borderTopColor: c.border,
-    paddingTop: 6,
   } as ViewStyle,
   recipe: { padding: 8, paddingRight: 14 } as ViewStyle,
   protein: {

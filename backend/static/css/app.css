@@ -4746,8 +4746,36 @@ body:has(.offcanvas.showing) .bottom-nav{ z-index: 1030; }
 .nfg-ring.is-over .nfg-ring-fill{ stroke-dasharray: none; }
 .nfg-ring.is-kcal.is-over .nfg-ring-label{ color: var(--danger-text, #b3261e); }
 
-/* Recipe filters */
-.nfg-rfilters{ display: grid; gap: .35rem; }
+/* Recipe search, filters and sort */
+.nfg-page-sub{ margin: .2rem 0 0; font-size: .9rem; color: var(--app-text-muted); }
+.nfg-rfind{ display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+.nfg-rfilters{ display: grid; grid-template-columns: minmax(0, 1fr); gap: .35rem; }
+.nfg-rfilters .nfg-searchbar{ margin-bottom: .35rem; }
+@media (min-width: 720px){ .nfg-rfilters .nfg-searchbar{ max-width: 560px; } }
+.nfg-rbar{ display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-top: .35rem; }
+.nfg-rcount [data-clear]{ margin-left: .7rem; padding: .5rem 0; text-decoration: underline; }
+.nfg-rsort{ position: relative; display: inline-flex; min-width: 0; }
+.nfg-rsort select{
+  appearance: none;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 38px;
+  padding: 0 2.1rem 0 .95rem;
+  border: 1px solid var(--app-border);
+  border-radius: 999px;
+  background: var(--app-surface-strong);
+  color: var(--app-text);
+  font-size: .84rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.nfg-rsort option{ background: var(--app-surface-strong); color: var(--app-text); }
+.nfg-rsort > :last-child{ position: absolute; right: .85rem; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.nfg-rsort svg{ width: .75rem; height: .75rem; }
+.nfg-rsort.is-on select{ background: var(--solid-bg); border-color: var(--solid-bg); color: var(--solid-fg); }
+.nfg-rsort.is-on svg{ color: var(--solid-fg); }
+.nfg-rcard[hidden], .nfg-rfind [data-none][hidden], .nfg-rcount [hidden]{ display: none; }
 .nfg-rchip{
   flex: none;
   display: inline-flex;
@@ -4767,7 +4795,7 @@ body:has(.offcanvas.showing) .bottom-nav{ z-index: 1030; }
 .nfg-rchip.is-meal:not(:first-child)::before{ content: ""; width: .5rem; height: .5rem; margin-right: .4rem; border-radius: 50%; background: var(--meal); }
 .nfg-rchip.is-on{ background: var(--solid-bg); border-color: var(--solid-bg); color: var(--solid-fg); }
 @media (min-width: 720px){ .nfg-rfilters .nfg-rail{ flex-wrap: wrap; overflow: visible; } }
-.nfg-rcount{ margin: 0; font-size: .82rem; color: var(--app-text-muted); }
+.nfg-rcount{ margin: 0; flex: none; font-size: .82rem; color: var(--app-text-muted); }
 .nfg-rcount a{ color: var(--app-text); font-weight: 700; }
 
 /* Recipe cards: colour tile by meal with the protein up front */
@@ -5027,7 +5055,18 @@ body:has(.offcanvas.showing) .bottom-nav{ z-index: 1030; }
 .nfg-chart-legend > span{ display: inline-flex; align-items: center; gap: .4rem; }
 .nfg-chart-legend i{ display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--chart); }
 .nfg-chart-legend i.is-logged{ border-top: 2px dashed var(--app-text-muted); }
+.nfg-chart-legend i.is-spot{ width: 7px; height: 7px; border: 0; border-radius: 50%; background: var(--app-text-soft); }
+.nfg-chart-spot{ fill: var(--app-text-soft); opacity: .75; }
 .nfg-chart-legend i.is-goal{ border-top: 2px dashed var(--app-text); opacity: .75; }
+/* The drawing is 340 wide and grows with the card; past a phone its words and marks don't. */
+@media (min-width: 700px){
+  .nfg-chart-tick, .nfg-chart-x, .nfg-chart-end{ font-size: 6.9px; }
+  .nfg-chart-hitmark{ font-size: 6px; }
+  .nfg-chart-line, .nfg-chart-target, .nfg-chart-grid{ vector-effect: non-scaling-stroke; }
+  .nfg-chart-dot{ r: 2.8px; stroke-width: 1.2; }
+  .nfg-chart-dot.is-pt{ r: 1.9px; stroke-width: 1; }
+  .nfg-chart-spot{ r: 1.6px; }
+}
 .nfg-chart-key{ margin-top: .5rem; font-size: .8rem; }
 .nfg-chart-key b{ color: var(--app-text); font-weight: 850; }
 .nfg-chart-key em{ font-style: normal; color: var(--app-text); }
@@ -5040,6 +5079,9 @@ body:has(.offcanvas.showing) .bottom-nav{ z-index: 1030; }
 .nfg-chart-table td:nth-child(2){ font-variant-numeric: tabular-nums; }
 .nfg-weighin{ display: flex; align-items: flex-end; gap: .5rem; flex-wrap: wrap; margin-top: .2rem; }
 .nfg-weighin .nfg-field{ flex: 1 1 10rem; }
+.nfg-chart-table td.nfg-weighin-x{ width: 2.4rem; padding: 0; text-align: right; }
+.nfg-weighin-x button{ width: 2.2rem; height: 2.2rem; border: 0; background: none; color: var(--app-text-muted); }
+.nfg-weighin-x svg{ width: .75rem; height: .75rem; }
 .nfg-numbers-table{ width: 100%; margin-top: .5rem; border-collapse: separate; border-spacing: 0; font-size: .88rem; }
 .nfg-numbers-table th, .nfg-numbers-table td{ padding: .5rem .45rem; border-bottom: 1px solid var(--app-border); text-align: right; font-variant-numeric: tabular-nums; }
 .nfg-numbers-table thead th{ font-size: .72rem; font-weight: 800; color: var(--app-text-soft); }

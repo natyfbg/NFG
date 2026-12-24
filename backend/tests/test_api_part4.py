@@ -144,6 +144,52 @@ def test_goal_and_targets_by_hand(client, live):
     assert post({"reset": True}).get_json()["targets"]["kcal"] == bulk["kcal"]
 
 
+def test_recipes_come_with_their_sorts(client, live):
+    got = client.get("/api/v1/recipes", headers=_guest(client)).get_json()
+    assert {g["key"] for g in got["goals"]} == {"cut", "maintain", "bulk"}
+    assert {"protein", "kcal", "lean"} <= {s["key"] for s in got["sorts"]}
+    for sort in got["sorts"]:
+        assert sort["unit"] and all(sort["by"] in item for item in got["items"])
+    assert all(item["name"].lower() in item["find"] for item in got["items"])
+
+
+def test_weigh_ins_and_progress(client, live):
+    h = _guest(client)
+    today = dt.datetime.utcnow().date()
+    empty = client.get("/api/v1/macros/progress?units=lb", headers=h).get_json()
+    assert (empty["weight"], empty["intake"], empty["projection"]) == ([], None, None)
+
+    def weigh(ago, weight, units="lb"):
+        day = (today - dt.timedelta(days=ago)).isoformat()
+        body = {"weight": weight, "date": day, "units": units}
+        return client.post("/api/v1/macros/weight", json=body, headers=h)
+
+    assert weigh(1, "190").status_code == 201  # no calculator needed
+    got = weigh(0, "188").get_json()
+    assert [p["weight"] for p in got["weight"]] == [190, 188] and got["unit"] == "lb"
+    assert 188 < got["weight"][1]["trend"] < 190
+    assert got["moved"]["month"] == "Down 0.2 lb in 1 day"
+    assert weigh(0, "86", "kg").get_json()["weight"][-1]["weight"] == 86  # the day's last counts
+    for bad in ("", "abc", "9", "9999"):
+        assert weigh(0, bad).status_code == 400
+
+    client.post("/api/v1/macros/profile", json=PROFILE_FORM, headers=h)
+    client.post("/api/v1/macros/log", json={"name": "Rice", "kcal": 700}, headers=h)
+    query = "/api/v1/macros/progress?units=lb&period=month&weeks=26"
+    got = client.get(query, headers=h).get_json()
+    assert len(got["intake"]["bars"]) == 30 and got["intake"]["bars"][-1]["kcal"] == 700
+    way = got["projection"]
+    assert way["weeks"] == 26 and len(way["target"]["points"]) == 27 and way["logged"] is None
+    assert way["target"]["points"][0] > way["target"]["points"][-1]  # a cut
+    day = got["weight"][-1]["date"]
+    left = client.delete(f"/api/v1/macros/weight/{day}?units=lb", headers=h).get_json()["weight"]
+    assert [p["weight"] for p in left] == [190]
+    assert client.delete(f"/api/v1/macros/weight/{day}", headers=h).status_code == 404
+    other = _guest(client)
+    assert client.get("/api/v1/macros/progress", headers=other).get_json()["weight"] == []
+    assert client.get("/api/v1/macros/progress").status_code == 401
+
+
 # --------------------------------------------------------------------------
 # No signal
 # --------------------------------------------------------------------------

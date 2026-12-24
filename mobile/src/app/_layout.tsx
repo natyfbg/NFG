@@ -173,6 +173,7 @@ function Screens() {
           <Stack.Screen name="program/[slug]/day" />
           <Stack.Screen name="recipe/[slug]" />
           <Stack.Screen name="targets" options={{ title: 'Your targets' }} />
+          <Stack.Screen name="progress" options={{ title: 'Progress' }} />
           <Stack.Screen name="account" options={{ title: 'Account' }} />
         </Stack.Protected>
         <Stack.Protected guard={!auth.signedIn} redirectTo="(tabs)">

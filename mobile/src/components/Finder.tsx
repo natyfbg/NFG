@@ -33,8 +33,7 @@ export type Finder = ReturnType<typeof useFinder>;
 /** The search box with the filter button beside it, and under them what's on: the filters
     (tap one to drop it) and the muscles to pick from. */
 export function FinderBar({ finder, muscles }: { finder: Finder; muscles: boolean }) {
-  const s = useStyles(make);
-  const { c, dark } = useTheme();
+  const { dark } = useTheme();
   const { filter, change, catalog } = finder;
   const [open, setOpen] = useState(false);
   const chips = useRef<ScrollViewInstance>(null);
@@ -65,23 +64,7 @@ export function FinderBar({ finder, muscles }: { finder: Finder; muscles: boolea
         <View style={{ flex: 1 }}>
           <SearchBox value={finder.typed} onChange={finder.setTyped} />
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={on ? `Filters, ${on} on` : 'Filters'}
-          onPress={() => setOpen(true)}
-          style={({ pressed }) => [
-            s.button,
-            on ? { backgroundColor: c.ink, borderColor: c.ink } : null,
-            pressed && { opacity: 0.7 },
-          ]}
-        >
-          <Icon name="sliders" size={18} color={on ? c.onInk : c.text} />
-          {on ? (
-            <T kind="label" color={c.onInk}>
-              {on}
-            </T>
-          ) : null}
-        </Pressable>
+        <FilterButton on={on} onPress={() => setOpen(true)} />
       </View>
       {muscles || on ? (
         <ScrollView
@@ -164,7 +147,33 @@ export function FinderBar({ finder, muscles }: { finder: Finder; muscles: boolea
 
 const pair = (x: { key: string; label: string }): [string, string] => [x.key, x.label];
 
-function Choice<K extends string>(props: {
+/** The button beside a search box; says how many filters are on. */
+export function FilterButton({ on, onPress }: { on: number; onPress: () => void }) {
+  const s = useStyles(make);
+  const { c } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={on ? `Filters, ${on} on` : 'Filters'}
+      onPress={onPress}
+      style={({ pressed }) => [
+        s.button,
+        on ? { backgroundColor: c.ink, borderColor: c.ink } : null,
+        pressed && { opacity: 0.7 },
+      ]}
+    >
+      <Icon name="sliders" size={18} color={on ? c.onInk : c.text} />
+      {on ? (
+        <T kind="label" color={c.onInk}>
+          {on}
+        </T>
+      ) : null}
+    </Pressable>
+  );
+}
+
+/** One question of a filter sheet, its answers as chips. */
+export function Choice<K extends string>(props: {
   title: string;
   options: readonly (readonly [K, string])[];
   value: K;

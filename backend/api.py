@@ -49,7 +49,9 @@ Routes (all under /api/v1):
     GET  /programs/<slug>/weeks/<n>/days/<key>    one day: its exercises, `train_key`;
                               POST {level, env, done: true|false} ticks it by hand
                               (409 locked: an earlier week isn't finished)
-    GET  /recipes             all of them, with calories and macros a serving
+    GET  /recipes             all of them, with calories and macros a serving, `lean` (protein
+                              per 100 kcal) and `find` (words to search); the filters
+                              (`meals`, `tags`, `goals`) and the `sorts` the page offers
     GET  /recipes/<slug>      steps, tip, and the ingredients for 1 to 8 servings
     POST /auth/register       {username, email, password} -> member token (5 an hour per
                               network address); a guest token in the header brings the
@@ -142,6 +144,13 @@ Macros (the day is the phone's: send `date` as YYYY-MM-DD, within a day of UTC)
     POST /macros/log          {date, name, kcal, protein, carbs, fat} or {date, recipe,
                               servings} -> 201 the entry
     DELETE /macros/log/<id>
+    GET  /macros/progress     ?period=week|month|year&weeks=12|26|52: `weight` (a year of
+                              weigh-ins with their trend), `moved` (in words, for a month,
+                              a quarter, a year), `intake` (calories a day, or a
+                              week's average, against the target) and `projection` (weight by
+                              week at the target, and at what they log); null without targets
+    POST /macros/weight       {date, weight}: one a day, the last one counts; targets follow
+    DELETE /macros/weight/<date>
     GET  /macros/profile      the calculator's questions, this caller's answers and targets
     POST /macros/profile      {units, sex, age, height_ft + height_in + weight_lb (or
                               height_cm + weight_kg), activity, goal}; 400 has `fields`
@@ -1012,7 +1021,7 @@ def register(
     # ---- recipes --------------------------------------------------------------------
     def recipe_card(rec: dict) -> dict:
         keep = ("slug", "name", "meal", "meal_label", "color", "minutes", "servings", "tags")
-        return {**{k: rec[k] for k in keep}, "goals": rec["goals"], **rec["macros"]}
+        return {**{k: rec[k] for k in keep}, "goals": rec["goals"], **rec["numbers"]}
 
     @bp.get("/recipes")
     @need_token
@@ -1021,12 +1030,18 @@ def register(
         names = {**rc.TAGS, **rc.DERIVED_TAGS}
         return jsonify(
             {
-                "items": [recipe_card(rec) for rec in nutrition.RECIPES],
+                "items": [
+                    dict(recipe_card(rec), find=rec["search_text"]) for rec in nutrition.RECIPES
+                ],
                 "meals": [
                     {"key": k, "label": m["label"], "color": m["color"]}
                     for k, m in rc.MEALS.items()
                 ],
                 "tags": [{"key": t, "label": names[t]} for t in nutrition.FILTER_TAGS],
+                "goals": [{"key": k, "label": label} for k, label in rc.GOALS.items()],
+                "sorts": [
+                    dict(how, key=k, unit=rc.UNITS[how["by"]]) for k, how in rc.SORTS.items()
+                ],
             }
         )
 
@@ -1697,6 +1712,82 @@ def register(
                 "entries": [entry_json(e) for e in entries],
             }
         )
+
+    def in_units(kg: float, u: str) -> float:
+        return round(mx.kg_to_lb(kg) if u == "imperial" else kg, 1)
+
+    def progress_json() -> dict:
+        key, u, profile = owner_key(), units(), my_macros()
+        today = dt.date.fromisoformat(phone_day())
+        since = (today - dt.timedelta(days=mx.WEIGHT_PERIODS["year"])).isoformat()
+        points = nutrition.weigh_ins(db, key)
+
+        out = {
+            "unit": tr.unit_label(u),
+            "today": today.isoformat(),
+            "weight": [
+                {
+                    "date": p["date"],
+                    "weight": in_units(p["kg"], u),
+                    "trend": in_units(p["trend"], u),
+                }
+                for p in points
+                if p["date"] >= since
+            ],
+            "moved": {p: nutrition.weight_moved(points, u, p, today) for p in mx.WEIGHT_PERIODS},
+            "intake": None,
+            "projection": None,
+        }
+        if not profile:
+            return out
+        target = mx.targets(profile)
+        eaten = nutrition.totals_by_date(db, key, today - dt.timedelta(days=371))
+        period = request.args.get("period") or "week"
+        out["intake"] = mx.history(eaten, target, today, period)
+        weeks = request.args.get("weeks") or ""
+        weeks = int(weeks) if weeks in map(str, nutrition.HORIZONS) else nutrition.HORIZONS[0]
+        start = points[-1]["kg"] if points else profile["weight_kg"]
+        average = mx.recent_intake(eaten, today)
+
+        def path(kcal: Optional[float]) -> dict:
+            goal = target["goal"]
+            way = mx.projection(profile, goal, weeks, intake_kcal=kcal, start_weight_kg=start)
+            line = [in_units(p["weight_kg"], u) for p in way["points"]]
+            fat = [p["body_fat"] for p in way["points"] if p.get("body_fat") is not None]
+            return {
+                "kcal": way["intake"],
+                "points": line,
+                "fat": fat or None,
+                "stopped": way["floor_reached"],
+            }
+
+        out["projection"] = {
+            "weeks": weeks,
+            "goal": target["goal"],
+            "target": path(None),
+            "logged": path(average) if average else None,
+        }
+        return out
+
+    @bp.get("/macros/progress")
+    @need_token
+    def macros_progress():
+        return jsonify(progress_json())
+
+    @bp.post("/macros/weight")
+    @need_token
+    def macros_weight():
+        raw = form_data().get("weight")
+        if nutrition.log_weight(db, owner_key(), raw, units(), phone_day()) is None:
+            return err(400, "invalid", "Enter your weight as a number.")
+        return jsonify(progress_json()), 201
+
+    @bp.delete("/macros/weight/<day>")
+    @need_token
+    def macros_weight_delete(day):
+        if not nutrition.delete_weight(db, owner_key(), day):
+            return err(404, "not_found", "Nothing was weighed that day.")
+        return jsonify(progress_json())
 
     def calculator_json(profile: Optional[dict]) -> dict:
         """The calculator's questions and this caller's answers (null: not filled in yet)."""

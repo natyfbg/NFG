@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
 import { AddToWorkout } from '@/components/AddToWorkout';
+import { LineChart } from '@/components/Chart';
 import { ExerciseViewer } from '@/components/ExerciseViewer';
 import { Heart } from '@/components/Heart';
 import { HowTo } from '@/components/HowTo';
@@ -128,6 +129,7 @@ export default function ExerciseScreen() {
                 </T>
               </View>
             </View>
+            <Past history={history} />
           </Card>
         ) : null}
 
@@ -194,6 +196,72 @@ export default function ExerciseScreen() {
           </View>
         ) : null}
       </Page>
+    </>
+  );
+}
+
+/** How it went over the last workouts, and those workouts. */
+function Past({ history }: { history: NonNullable<ExerciseHistory> }) {
+  const { c } = useTheme();
+  const router = useRouter();
+  const [all, setAll] = useState(false);
+  const { values, labels } = history.chart;
+  const amount = (v: number) => `${Number(v.toFixed(1))} ${history.unit}`;
+  const rows = all ? history.recent : history.recent.slice(0, 3);
+  return (
+    <>
+      {values.length > 1 ? (
+        <View style={{ gap: 4, marginTop: 6 }}>
+          <T kind="strong">{history.metric}</T>
+          <LineChart
+            values={values}
+            ends={[labels[0], labels[labels.length - 1]]}
+            height={150}
+            label={`${history.metric} in the last ${values.length} workouts, from ${amount(values[0])} to ${amount(values[values.length - 1])}.`}
+            readout={(i) => `${labels[i]}: ${amount(values[i])}`}
+          />
+        </View>
+      ) : null}
+      {history.e1rm ? (
+        <T kind="small" muted>
+          Estimated one-rep max: {history.e1rm}
+        </T>
+      ) : null}
+      <View style={{ marginBottom: -8 }}>
+        {rows.map((r) => (
+          <Pressable
+            key={r.session_id}
+            accessibilityRole="button"
+            onPress={() => router.push({ pathname: '/workout/[id]', params: { id: r.session_id } })}
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              minHeight: 52,
+              paddingVertical: 6,
+              borderTopWidth: 1,
+              borderTopColor: c.border,
+              opacity: pressed ? 0.6 : 1,
+            })}
+          >
+            <View style={{ flex: 1 }}>
+              <T kind="label" muted>
+                {r.date}
+              </T>
+              <T kind="small">{r.sets}</T>
+            </View>
+            <Icon name="chevron-right" size={12} color={c.muted} />
+          </Pressable>
+        ))}
+        {history.recent.length > 3 && !all ? (
+          <Button
+            title={`Show ${history.recent.length} workouts`}
+            kind="quiet"
+            small
+            onPress={() => setAll(true)}
+          />
+        ) : null}
+      </View>
     </>
   );
 }

@@ -5,15 +5,22 @@ import { Colors, font, radius, useStyles, useTheme } from '@/lib/theme';
 import { Icon } from './Icon';
 import { IconButton } from './ui';
 
-export function SearchBox(props: { value: string; onChange: (text: string) => void }) {
+type Props = {
+  value: string;
+  onChange: (text: string) => void;
+  /** What it searches. */
+  label?: string;
+};
+
+export function SearchBox({ label = 'Search exercises', ...props }: Props) {
   const s = useStyles(make);
   const { c } = useTheme();
   return (
     <View style={s.search}>
       <Icon name="search" size={17} color={c.muted} />
       <TextInput
-        accessibilityLabel="Search exercises"
-        placeholder="Search exercises"
+        accessibilityLabel={label}
+        placeholder={label}
         placeholderTextColor={c.muted}
         value={props.value}
         onChangeText={props.onChange}

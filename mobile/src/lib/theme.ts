@@ -86,6 +86,12 @@ export const MAP = {
   dark: { main: '#f0453a', help: '#f5b731' },
 };
 
+/** Lines and bars in charts: a gold that reads on the card, like the site's. */
+export const CHART = {
+  light: { line: '#c98a00', wash: 'rgba(255,194,31,.2)' },
+  dark: { line: '#ffc233', wash: 'rgba(255,194,51,.12)' },
+};
+
 export const font = {
   medium: 'Inter_500Medium',
   semi: 'Inter_600SemiBold',

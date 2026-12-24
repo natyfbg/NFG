@@ -12,7 +12,7 @@ function muscles(q: string, words: Catalog['words']): string[] {
 }
 
 /** What was typed, and without its plural ("curls", "presses"). */
-const forms = (word: string) => [
+export const forms = (word: string) => [
   word,
   ...['s', 'es']
     .filter((end) => word.endsWith(end) && word.length - end.length >= 2)
