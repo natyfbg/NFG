@@ -10,7 +10,8 @@ Men demonstrate upper-body exercises, women lower-body ones (same rule as the mu
 cards). Equipment is drawn from the exercise's own equipment list (barbell, dumbbells,
 cable, band, bench, bar...). A content file can force a family with `form_pose:`.
 
-Pure functions, no Flask or Mongo, like taxonomy.py. Output is a small inline SVG.
+Pure functions, no Flask or Mongo, like taxonomy.py. Output is a small inline SVG, or the
+same drawing as numbers for the phone app (`figure_data`).
 """
 
 from __future__ import annotations
@@ -2411,6 +2412,10 @@ def _animate(frames: List[str], order: List[int]) -> str:
     return "".join(out)
 
 
+def _on_floor(family: str) -> bool:
+    return F[family].get("anchor") not in ("hands", "center") or family == "dip"
+
+
 @lru_cache(maxsize=1024)
 def moving_svg(family: str, sex: str, implement: Optional[str]) -> str:
     """The exercise from start to end and back, over and over, as an inline SVG. Without
@@ -2420,7 +2425,7 @@ def moving_svg(family: str, sex: str, implement: Optional[str]) -> str:
     rest = 14 if spec.get("hold") else 1
     order = [0] + there + [STEPS] * rest + there[::-1][1:-1]
     floor = ""
-    if spec.get("anchor") not in ("hands", "center") or family == "dip":
+    if _on_floor(family):
         y = FLOOR + 1
         floor = _line((0, y), (W, y), FLOOR_LINE, 1.5)
     frames, top = _frames(family, sex, implement)
@@ -2429,6 +2434,69 @@ def moving_svg(family: str, sex: str, implement: Optional[str]) -> str:
         f'xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
         f"{floor}{_animate(frames, order)}</svg>"
     )
+
+
+NUM_RE = re.compile(r"-?\d+(?:\.\d+)?")
+
+
+def _as_path(tag: str, a: Dict[str, str]) -> str:
+    """Any of the figures' shapes as path data."""
+    if tag == "path":
+        return a["d"]
+    if tag == "line":
+        return f"M{a['x1']} {a['y1']}L{a['x2']} {a['y2']}"
+    if tag == "polygon":
+        return "M" + "L".join(p.replace(",", " ") for p in a["points"].split()) + "Z"
+    if tag == "circle":
+        x, y, r = (float(a[k]) for k in ("cx", "cy", "r"))
+        half = f"{_f(r)} {_f(r)} 0 1 0"
+        return f"M{_f(x - r)} {_f(y)}a{half} {_f(2 * r)} 0a{half} {_f(-2 * r)} 0Z"
+    x, y, w, h = (float(a[k]) for k in ("x", "y", "width", "height"))
+    r = min(float(a.get("rx") or 0), w / 2, h / 2)
+    x1, x2, y1, y2 = _f(x), _f(x + w), _f(y), _f(y + h)
+    left, right, top, bottom = _f(x + r), _f(x + w - r), _f(y + r), _f(y + h - r)
+    return (
+        f"M{left} {y1}L{right} {y1}Q{x2} {y1} {x2} {top}L{x2} {bottom}Q{x2} {y2} {right} {y2}"
+        f"L{left} {y2}Q{x1} {y2} {x1} {bottom}L{x1} {top}Q{x1} {y1} {left} {y1}Z"
+    )
+
+
+@lru_cache(maxsize=1024)
+def _figure_data(family: str, sex: str, implement: Optional[str]) -> dict:
+    frames, top = _frames(family, sex, implement)
+    shapes = []
+    if _on_floor(family):
+        y = FLOOR + 1
+        line = {"d": f"M0 {y}L{W} {y}", "stroke": "floor", "width": 1.5, "round": False}
+        shapes.append(line)
+    for row in zip(*(TAG_RE.findall(f) for f in frames)):
+        attrs = [dict(ATTR_RE.findall(a)) for _, a in row]
+        paths = [_as_path(row[0][0], a) for a in attrs]
+        shape = {"d": paths[0]}
+        if any(p != paths[0] for p in paths):
+            shape["d"] = NUM_RE.sub("%", paths[0])
+            shape["n"] = [[float(n) for n in NUM_RE.findall(p)] for p in paths]
+        for key in ("fill", "stroke"):
+            colour = attrs[0].get(key, "none")
+            if colour != "none":
+                shape[key] = colour.replace("var(--ff-", "").rstrip(")")
+        if "stroke" in shape:
+            shape["width"] = float(attrs[0].get("stroke-width") or 1)
+            shape["round"] = attrs[0].get("stroke-linecap") == "round"
+        shapes.append(shape)
+    return {
+        "box": [0, round(top), W, H - round(top)],
+        "step": SECONDS,
+        "hold": bool(F[family].get("hold")),
+        "shapes": shapes,
+    }
+
+
+def figure_data(ex: dict) -> dict:
+    """The moving figure as plain numbers, for the phone app (which can't play an animated
+    SVG). Every shape is a path: `d` as it is, or, when it moves, with % for each number and
+    `n`, those numbers at every drawn pose. Colours are names (skin, shirt, iron...)."""
+    return _figure_data(*_who(ex))
 
 
 def _who(ex: dict) -> Tuple[str, str, Optional[str]]:

@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Thumb } from '@/components/BodyFigure';
+import { GroupGrid } from '@/components/GroupGrid';
 import { Icon } from '@/components/Icon';
 import { useTabBarSpace } from '@/components/TabBar';
 import { Chip, Empty, IconButton, T, Waiting } from '@/components/ui';
@@ -41,6 +42,7 @@ export default function Exercises() {
     placeholderData: keepPreviousData,
   });
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const landing = !q && !group;
 
   const row = ({ item }: { item: Exercise }) => (
     <Pressable
@@ -71,7 +73,7 @@ export default function Exercises() {
           <Icon name="search" size={17} color={c.muted} />
           <TextInput
             accessibilityLabel="Search exercises"
-            placeholder="Bench press, curls, squats"
+            placeholder="Search exercises"
             placeholderTextColor={c.muted}
             value={typed}
             onChangeText={setTyped}
@@ -84,24 +86,28 @@ export default function Exercises() {
           ) : null}
         </View>
       </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        style={{ flexGrow: 0, flexShrink: 0 }}
-        contentContainerStyle={{ gap: 8, paddingHorizontal: gutter, paddingVertical: 12 }}
-      >
-        <Chip label="All" on={!group} onPress={() => setGroup('')} />
-        {library.data?.groups.map((g) => (
-          <Chip
-            key={g.key}
-            label={g.label}
-            dot={tint(g.color, dark)}
-            on={g.key === group}
-            onPress={() => setGroup(g.key === group ? '' : g.key)}
-          />
-        ))}
-      </ScrollView>
+      {landing ? (
+        <View style={{ height: 12 }} />
+      ) : (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          style={{ flexGrow: 0, flexShrink: 0 }}
+          contentContainerStyle={{ gap: 8, paddingHorizontal: gutter, paddingVertical: 12 }}
+        >
+          <Chip label="All" on={!group} onPress={() => setGroup('')} />
+          {library.data?.groups.map((g) => (
+            <Chip
+              key={g.key}
+              label={g.label}
+              dot={tint(g.color, dark)}
+              on={g.key === group}
+              onPress={() => setGroup(g.key === group ? '' : g.key)}
+            />
+          ))}
+        </ScrollView>
+      )}
       <FlatList
         data={items}
         keyExtractor={(x) => x.slug}
@@ -113,6 +119,11 @@ export default function Exercises() {
           paddingBottom: edge.bottom + 24 + space,
           gap: 8,
         }}
+        ListHeaderComponent={
+          landing && library.data ? (
+            <GroupGrid groups={library.data.groups} onPick={setGroup} />
+          ) : undefined
+        }
         onEndReachedThreshold={0.8}
         onEndReached={() => list.hasNextPage && !list.isFetching && list.fetchNextPage()}
         ListEmptyComponent={

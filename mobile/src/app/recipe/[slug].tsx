@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { Button, Card, Chip, Footer, IconButton, Page, Sheet, T, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { localDay } from '@/lib/outbox';
-import { useTheme } from '@/lib/theme';
+import { meal as mealWash, radius, useTheme } from '@/lib/theme';
 import type { RecipeDetail } from '@/lib/types';
 
 const AMOUNTS: [number, string][] = [
@@ -19,7 +19,8 @@ const AMOUNTS: [number, string][] = [
 
 export default function RecipeScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
-  const { c } = useTheme();
+  const theme = useTheme();
+  const { c } = theme;
   const router = useRouter();
   const queries = useQueryClient();
   const [cooking, setCooking] = useState<number | null>(null);
@@ -64,15 +65,22 @@ export default function RecipeScreen() {
           </Footer>
         }
       >
-        <View style={{ gap: 6 }}>
+        <View
+          style={{
+            gap: 6,
+            padding: 16,
+            borderRadius: radius.lg,
+            backgroundColor: mealWash(data.color, theme),
+          }}
+        >
           <T kind="title" accessibilityRole="header">
             {data.name}
           </T>
-          <T muted>
+          {data.summary ? <T>{data.summary}</T> : null}
+          <T kind="label">
             {[`${data.minutes} min`, data.wait, ...data.tag_labels].filter(Boolean).join(' · ')}
           </T>
         </View>
-        {data.summary ? <T>{data.summary}</T> : null}
 
         <Card style={{ gap: 8 }}>
           <View style={{ flexDirection: 'row', gap: 8 }}>

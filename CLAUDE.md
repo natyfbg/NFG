@@ -446,6 +446,11 @@ as committer, so GitHub shows them as Verified.
 
 Expo SDK 58 + TypeScript, one codebase for Android (first) and iPhone; how to run it and
 where things are: `mobile/README.md`. Rules that aren't obvious from the code:
+- **Site and app stay in step** (Nate, 2026-12-23): a decision about look, wording or how
+  something works is made in both in the same round, or the gap goes on the list in
+  `claude/qiltsim-todo.md` ("App vs website"). Content and accounts are shared already; the
+  screens are written twice. Not copied: admin, About, and layouts that only make sense
+  with a mouse or a browser's bars.
 - Expo changes its APIs every release: read the SDK 58 docs (or the installed types) first.
 - Every colour comes from `src/lib/theme.ts`; the body drawings and icons are written by
   `mobile/scripts/make_art.py` from the website's files, never edited by hand.
@@ -827,6 +832,13 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   moves and a card per step (the old Movement card skipped steps: the bench press never
   said "lower it"). Agents: work stays in one session unless parts are big and independent
   (e.g. content batches) or a large change needs a fresh review.
+- 2026-12-23 — **The app looks like the site** (Nate: "it looks different now... we will end up
+  with a 1 to 1 with the web app right"): gold bar, dark selectors, muscle group cards,
+  exercise page with the two-colour muscle map and How to do it, coloured programs and
+  recipes, "Log your sets" on an exercise. The moving figure reaches the app as numbers
+  (`formfigures.figure_data`, in `GET /exercises/<slug>` with `guide`); `FormFigure.tsx`
+  animates them with Reanimated (react-native-svg can't play SVG animation). To compare the
+  two, screenshot the same screens side by side at 390 px.
 - 2026-12-23 — **Swap mid-workout in the app** (`POST /workout/swap`): each exercise of the
   workout carries up to 8 `swaps` with all the phone needs, so it works with no signal. A
   swap is an op in `outbox.ts` like a tick, named by the phone (`new_key`) so later sets can

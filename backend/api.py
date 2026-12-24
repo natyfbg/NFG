@@ -38,7 +38,8 @@ Routes (all under /api/v1):
                               level, env, sort=popular|name|recent, page, per_page)
     GET  /exercises/<slug>    detail: summary, setup, steps, breathing, cues, mistakes,
                               safety, muscles, equipment, videos, images (absolute URLs;
-                              placeholders are SVG)
+                              placeholders are SVG), `guide` (the website's How to do it
+                              cards) and `figure` (its moving figure: formfigures.figure_data)
     GET  /programs            published programs, with the caller's progress if started
     GET  /programs/<slug>     every week and day, the setup (?level&env; none: where they
                               last trained in it, else ?prefer_level&prefer_env, else the
@@ -131,6 +132,7 @@ import uuid
 from functools import wraps
 from typing import Callable, Dict, List, Optional
 
+import formfigures
 import macros as mx
 import nutrition
 import onboarding
@@ -565,6 +567,12 @@ def register(
                 "safety": list(doc.get("safety") or []),
                 "videos": video_links(doc),
                 "images": [absolute(u) for u in doc.get("images") or []],
+                # "How to do it": the website's step cards and its moving figure
+                "guide": [
+                    {k: card[k] for k in ("title", "lines", "tip")}
+                    for card in formfigures.guide(doc)
+                ],
+                "figure": formfigures.figure_data(doc),
                 "easier": list(doc.get("regressions") or []),
                 "variations": variations(doc),
             }

@@ -4,6 +4,7 @@
   each region with the muscles it stands for, so the app can colour any muscle itself.
 - src/art/mixer.ts: the muscle groups (backend/taxonomy.py) and, for the Muscle Mixer, a
   simple outline of each muscle on the man's front and back, to tell what a tap landed on.
+- src/art/moves.ts: someone moving, for the Cardio and Mobility cards (they have no muscles).
 - src/art/icons.ts: the icons listed below, from backend/templates/icons, plus the logo mark.
 
 Run it again after changing those files or adding an icon here (needs: pip install svgelements).
@@ -17,8 +18,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
 
+import bodyglyphs  # noqa: E402
 import bodymap  # noqa: E402
 import bodymap_paths as art  # noqa: E402
+import formfigures  # noqa: E402
 import taxonomy as tx  # noqa: E402
 from svgelements import Path as SvgPath  # noqa: E402
 
@@ -27,7 +30,7 @@ ICONS = """arrow-counterclockwise arrow-left-right arrow-right box-arrow-right c
 chevron-left chevron-right clock-history grid grid-fill house-door house-door-fill journal-check
 person-circle play-fill plus-lg dash-lg search stopwatch trophy x-lg youtube wifi-off
 box-arrow-up lock trash3 circle-half calendar-week-fill egg-fried pie-chart pencil clock eye
-volume-up""".split()
+volume-up pause-fill lightbulb calendar-week""".split()
 HEAD = "// Written by scripts/make_art.py. Don't edit by hand.\n"
 
 
@@ -71,7 +74,9 @@ def mixer() -> str:
         {
             "key": key,
             "label": group["label"],
-            "color": group["color"],
+            # Full Body's own colour is ink, which a drawing on the dark theme can't use.
+            "color": bodyglyphs.color_of(f"g-{key}"),
+            "muscles": group["muscles"],
             "onBody": key not in bodymap.NON_BODY_GROUPS,
         }
         for key, group in tx.MUSCLE_GROUPS.items()
@@ -87,11 +92,24 @@ def mixer() -> str:
     dump = {"separators": (",", ":"), "ensure_ascii": False}
     return (
         f"{HEAD}export type MuscleGroup = "
-        "{ key: string; label: string; color: string; onBody: boolean };\n"
+        "{ key: string; label: string; color: string; muscles: string[]; onBody: boolean };\n"
         f"export const GROUPS: MuscleGroup[] = {json.dumps(groups, **dump)};\n"
         "/** i: the region's place in BODY, g: its group, p: its shapes as x, y, x, y... */\n"
         "export const TAPS: Record<'mf' | 'mb', { i: number; g: string; p: number[][] }[]> = "
         f"{json.dumps(taps, **dump)};\n"
+    )
+
+
+def moves() -> str:
+    data = {}
+    for key, name in bodyglyphs.MOVES.items():
+        figure = formfigures.figure_data({"form_pose": name})
+        shapes = [s for s in figure["shapes"] if s.get("stroke") != "floor"]
+        data[key[2:]] = {**figure, "shapes": shapes}
+    return (
+        f"{HEAD}import type {{ Figure }} from '../lib/types';\n\n"
+        f"export const MOVES: Record<string, Figure> = "
+        f"{json.dumps(data, separators=(',', ':'))};\n"
     )
 
 
@@ -119,6 +137,11 @@ def icons() -> str:
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, text in (("body", body()), ("mixer", mixer()), ("icons", icons())):
+    for name, text in (
+        ("body", body()),
+        ("mixer", mixer()),
+        ("moves", moves()),
+        ("icons", icons()),
+    ):
         (OUT / f"{name}.ts").write_text(text, encoding="utf-8")
         print(f"{name}.ts", len(text))

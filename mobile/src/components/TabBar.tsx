@@ -2,19 +2,21 @@ import { useRouter } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { Pressable, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import type { IconName } from '@/art/icons';
-import { Colors, radius, useStyles, useTheme } from '@/lib/theme';
+import { BAR as LOOK, Colors, radius, useStyles } from '@/lib/theme';
 import { useWorkout } from '@/lib/workout';
 
 import { Icon } from './Icon';
 import { T } from './ui';
 
-const ICONS: Record<string, IconName> = {
-  index: 'house-door-fill',
-  exercises: 'grid-fill',
-  programs: 'calendar-week-fill',
-  food: 'egg-fried',
+/** Each tab's icon: outlined, and filled in where you are. */
+const ICONS: Record<string, [IconName, IconName]> = {
+  index: ['house-door', 'house-door-fill'],
+  exercises: ['grid', 'grid-fill'],
+  programs: ['calendar-week', 'calendar-week-fill'],
+  food: ['egg-fried', 'egg-fried'],
 };
 const BAR = 64;
 const RESUME = 50;
@@ -31,7 +33,6 @@ export function useTabBarSpace(): number {
     them so it's one tap from anywhere. */
 export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const s = useStyles(make);
-  const { c } = useTheme();
   const edge = useSafeAreaInsets();
   const router = useRouter();
   const { workout } = useWorkout();
@@ -44,17 +45,26 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
           onPress={() => router.push('/train')}
           style={[s.float, s.resume]}
         >
-          <Icon name="stopwatch" size={18} color={c.onGold} />
-          <T kind="strong" color={c.onGold} numberOfLines={1} style={{ flex: 1 }}>
+          <Icon name="stopwatch" size={18} color={LOOK.mark} />
+          <T kind="strong" color={LOOK.onTile} numberOfLines={1} style={{ flex: 1 }}>
             {workout.title}
           </T>
-          <T kind="label" color={c.onGold}>
+          <T kind="label" color={LOOK.onTile}>
             {workout.progress.done} of {workout.progress.total} sets
           </T>
-          <Icon name="chevron-right" size={14} color={c.onGold} />
+          <Icon name="chevron-right" size={14} color={LOOK.onTile} />
         </Pressable>
       ) : null}
       <View style={[s.float, s.bar]} accessibilityRole="tablist">
+        <Svg style={s.back} width="100%" height="100%" pointerEvents="none">
+          <Defs>
+            <LinearGradient id="bar" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={LOOK.top} />
+              <Stop offset="1" stopColor={LOOK.gold} />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" rx={radius.lg + 1} fill="url(#bar)" />
+        </Svg>
         {state.routes.map((route, i) => {
           const on = state.index === i;
           const press = () => {
@@ -71,12 +81,15 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
               onPress={press}
-              style={s.tab}
+              style={({ pressed }) => [s.tab, on && s.on, pressed && !on && s.pressed]}
             >
-              <View style={[s.pill, on && { backgroundColor: c.gold }]}>
-                <Icon name={ICONS[route.name]} size={20} color={on ? c.onGold : c.muted} />
-              </View>
-              <T kind="label" color={on ? c.text : c.muted} style={s.name} numberOfLines={1}>
+              {on ? <View style={s.mark} /> : null}
+              <Icon
+                name={ICONS[route.name][on ? 1 : 0]}
+                size={20}
+                color={on ? LOOK.onTile : LOOK.ink}
+              />
+              <T kind="label" color={on ? LOOK.onTile : LOOK.ink} style={s.name} numberOfLines={1}>
                 {descriptors[route.key].options.title}
               </T>
             </Pressable>
@@ -87,11 +100,11 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
   );
 }
 
-const make = (c: Colors) => ({
-  wrap: { position: 'absolute', left: 12, right: 12, gap: GAP } as ViewStyle,
+const make = (_: Colors) => ({
+  wrap: { position: 'absolute', left: 10, right: 10, gap: GAP } as ViewStyle,
   float: {
     borderRadius: radius.lg + 2,
-    boxShadow: '0 6px 20px rgba(0,0,0,.22)',
+    boxShadow: '0 8px 24px rgba(0,0,0,.26)',
   } as ViewStyle,
   resume: {
     flexDirection: 'row',
@@ -99,23 +112,35 @@ const make = (c: Colors) => ({
     gap: 10,
     height: RESUME,
     paddingHorizontal: 16,
-    backgroundColor: c.gold,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,.16)',
+    backgroundColor: LOOK.tile,
   } as ViewStyle,
   bar: {
     flexDirection: 'row',
+    gap: 6,
     height: BAR,
-    paddingHorizontal: 6,
+    padding: 6,
     borderWidth: 1,
-    borderColor: c.border,
-    backgroundColor: c.surface,
+    borderColor: LOOK.edge,
   } as ViewStyle,
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 } as ViewStyle,
-  pill: {
-    width: 56,
-    height: 28,
-    borderRadius: radius.pill,
+  back: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 } as ViewStyle,
+  tab: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 2,
+    borderRadius: 14,
+  } as ViewStyle,
+  on: { backgroundColor: LOOK.tile } as ViewStyle,
+  pressed: { backgroundColor: 'rgba(23,23,20,.12)' } as ViewStyle,
+  mark: {
+    position: 'absolute',
+    top: 3,
+    width: 18,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: LOOK.mark,
   } as ViewStyle,
   name: { fontSize: 12, lineHeight: 16 },
 });

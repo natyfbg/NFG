@@ -22,7 +22,7 @@ import {
 import { api } from '@/lib/api';
 import { thousands } from '@/lib/format';
 import { localDay } from '@/lib/outbox';
-import { Colors, gutter, radius, tint, useStyles, useTheme } from '@/lib/theme';
+import { Colors, gutter, radius, tint, useStyles, useTheme, meal as mealWash } from '@/lib/theme';
 import type { FoodDay, FoodEntry, Macros, Recipe, RecipeList } from '@/lib/types';
 
 const GOAL: Record<string, string> = { cut: 'Cut', maintain: 'Maintain', bulk: 'Bulk' };
@@ -239,7 +239,8 @@ function AddFood({ open, onClose, date }: { open: boolean; onClose: () => void; 
 
 function Recipes() {
   const s = useStyles(make);
-  const { c, dark } = useTheme();
+  const theme = useTheme();
+  const { c, dark } = theme;
   const router = useRouter();
   const [meal, setMeal] = useState('');
   const [tag, setTag] = useState('');
@@ -285,14 +286,23 @@ function Recipes() {
               key={r.slug}
               accessibilityRole="button"
               onPress={() => router.push({ pathname: '/recipe/[slug]', params: { slug: r.slug } })}
-              style={({ pressed }) => [s.entry, pressed && { opacity: 0.7 }]}
+              accessibilityLabel={`${r.name}, ${r.protein} g protein, ${thousands(r.kcal)} kcal`}
+              style={({ pressed }) => [s.entry, s.recipe, pressed && { opacity: 0.7 }]}
             >
+              <View style={[s.protein, { backgroundColor: mealWash(r.color, theme) }]}>
+                <T kind="title" style={{ fontSize: 22, lineHeight: 26 }}>
+                  {r.protein}
+                </T>
+                <T kind="label" style={{ fontSize: 11, lineHeight: 14 }}>
+                  g protein
+                </T>
+              </View>
               <View style={{ flex: 1, gap: 2 }}>
                 <T kind="strong" numberOfLines={2}>
                   {r.name}
                 </T>
                 <T kind="small" muted>
-                  {r.minutes} min · {thousands(r.kcal)} kcal · {r.protein} g protein
+                  {r.minutes} min · {thousands(r.kcal)} kcal
                 </T>
               </View>
               <Icon name="chevron-right" size={13} color={c.muted} />
@@ -329,6 +339,14 @@ const make = (c: Colors) => ({
     borderTopWidth: 1,
     borderTopColor: c.border,
     paddingTop: 6,
+  } as ViewStyle,
+  recipe: { padding: 8, paddingRight: 14 } as ViewStyle,
+  protein: {
+    width: 74,
+    height: 66,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
   } as ViewStyle,
   entry: {
     flexDirection: 'row',
