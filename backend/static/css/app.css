@@ -72,9 +72,9 @@
   --mix-base: #fff;
   /* Colour as a tint: how much of the muscle or meal colour a card, a number or a drawing
      carries on this background */
-  --tint-split: 9%;
-  --tint-group: 10%;
-  --tint-meal: 18%;
+  --tint-split: 19%;
+  --tint-group: 20%;
+  --tint-meal: 26%;
   --tint-text: 82%;
   --card-quiet: #ffffff;
   --card-line: transparent;
@@ -88,6 +88,27 @@
   --body-gap: #ffffff;
   --body-none: #dfded9;
   --fig-filter: brightness(.88) saturate(1.35);
+  --map-primary: #e23327;       /* the exercise page's muscles: worked, and helping */
+  --map-secondary: #f0a91c;
+  /* The moving figure in "How to do it" (formfigures.py) */
+  --ff-skin: #d8a07a;
+  --ff-skin-far: #b5805e;
+  --ff-hair: #2a1e18;
+  --ff-shorts: #2f3431;
+  --ff-shorts-far: #1f2321;
+  --ff-shoe: #4a4f4c;
+  --ff-shoe-far: #353937;
+  --ff-metal: #8b918d;
+  --ff-iron: #3f4542;
+  --ff-iron-far: #2f3431;
+  --ff-iron-rim: #737a76;
+  --ff-pad: #7b827e;
+  --ff-frame: #a3a9a5;
+  --ff-cable: #858c88;
+  --ff-wall: rgba(20,20,19,.16);
+  --ff-wood: #c9b18f;
+  --ff-wood-top: #b0956f;
+  --ff-floor: rgba(20,20,19,.2);
   /* Macros: identity colours for protein / carbs / fat (validated for CVD + contrast
      on the light surface); calories use the ink colour. Bars and lines use --chart. */
   --macro-protein: #C8402F;
@@ -166,9 +187,9 @@
   --bar-field-focus: rgba(255,255,255,.15);
   --bar-active-bg: #f7fbf2;
   --bar-active-fg: #121512;
-  --tint-split: 0%;
-  --tint-group: 0%;
-  --tint-meal: 20%;
+  --tint-split: 14%;
+  --tint-group: 16%;
+  --tint-meal: 24%;
   --tint-text: 60%;
   --card-quiet: rgba(255,255,255,.07);
   --card-line: rgba(255,255,255,.12);
@@ -182,6 +203,22 @@
   --body-gap: #101211;
   --body-none: #2d312f;
   --fig-filter: brightness(1.28);
+  --map-primary: #f0453a;
+  --map-secondary: #f5b731;
+  --ff-shorts: #4b524e;
+  --ff-shorts-far: #353b38;
+  --ff-shoe: #e9e5da;
+  --ff-shoe-far: #b9b5ab;
+  --ff-metal: #c4c8c5;
+  --ff-iron: #565d59;
+  --ff-iron-far: #3e4441;
+  --ff-iron-rim: #8a918d;
+  --ff-frame: #7c837f;
+  --ff-cable: #9aa19d;
+  --ff-wall: rgba(255,255,255,.16);
+  --ff-wood: #6b5b45;
+  --ff-wood-top: #857257;
+  --ff-floor: rgba(255,255,255,.22);
   --danger-text: #e07a7a;
   --success-text: #7cc072;
   --warn-text: #d9b24a;
@@ -1903,6 +1940,10 @@ html[data-nav-dir="prev"]::view-transition-new(root){ animation: nfgInLeft 190ms
 .nfg-group-label{ position: relative; font-weight: 800; font-size: 1.05rem; }
 .nfg-group-count{ position: relative; font-size: .78rem; color: var(--app-text-muted); }
 
+/* An exercise's muscles (bodyglyphs.py) on a tint of their colour */
+span.is-fig{ background: color-mix(in srgb, var(--group-color) var(--tint-group), var(--app-surface-strong)); }
+.is-fig:not(.is-move) > img{ filter: var(--fig-filter); }
+
 /* Body drawings (bodyglyphs.py) on session and muscle cards */
 .nfg-split-fig, .nfg-group-fig{
   position: absolute;
@@ -2920,7 +2961,7 @@ legend.nfg-fsec-name{ margin: 0 0 .55rem; padding: 0; font-size: .98rem; line-he
 .nfg-gallery::-webkit-scrollbar{ display: none; }
 .nfg-gallery:focus-visible{ outline: 3px solid var(--accent); outline-offset: -3px; }
 
-.nfg-gallery img{
+.nfg-gallery > *{
   flex: 0 0 100%;
   width: 100%;
   height: 100%;
@@ -2929,6 +2970,36 @@ legend.nfg-fsec-name{ margin: 0 0 .55rem; padding: 0; font-size: .98rem; line-he
   scroll-snap-stop: always;
   user-select: none;
 }
+
+/* The muscle map: front and back on a tint of the exercise's colour. On its own it's as
+   tall as it needs to be; beside form photos it fills their 9:16 frame. */
+.nfg-ex-media.is-map{ aspect-ratio: auto; width: min(100%, 430px); background: none; box-shadow: none; }
+.nfg-ex-media.is-map + .nfg-video-links{ width: min(100%, 430px); }
+@media (min-width: 992px){
+  .nfg-ex-media.is-map, .nfg-ex-media.is-map + .nfg-video-links{ width: 400px; }
+}
+.nfg-map{
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: .8rem;
+  margin: 0;
+  padding: 1rem;
+  background: color-mix(in srgb, var(--accent) var(--tint-group), var(--app-surface-strong));
+}
+.nfg-map figcaption, .nfg-map small{ font-size: .82rem; font-weight: 650; color: var(--app-text-muted); }
+.nfg-map-figs{ display: flex; gap: .5rem; text-align: center; }
+.nfg-map-figs > div{ flex: 1; min-width: 0; }
+.nfg-map svg{ display: block; width: 100%; max-height: 52vh; }
+.nfg-map path{ fill: var(--body-muscle); stroke: var(--body-gap); stroke-width: 2.2; stroke-linejoin: round; }
+.nfg-map .is-body{ fill: var(--body-base); }
+.nfg-map .is-decor{ fill: var(--body-deco); }
+.nfg-map .is-primary{ --role: var(--map-primary); }
+.nfg-map .is-secondary{ --role: var(--map-secondary); }
+.nfg-map path.is-primary, .nfg-map path.is-secondary{ fill: var(--role); }
+.nfg-map-key{ display: flex; justify-content: center; gap: 1.2rem; margin: 0; font-size: .82rem; font-weight: 650; }
+.nfg-map-key span{ display: inline-flex; align-items: center; gap: .4rem; }
+.nfg-map-key span::before{ content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--role); }
 
 /* Story-style steps along the top: visible straight away (the bottom of a tall
    frame can sit under the phone nav), and the number of bars says how many images. */
@@ -2994,7 +3065,7 @@ legend.nfg-fsec-name{ margin: 0 0 .55rem; padding: 0; font-size: .98rem; line-he
 
 @media (hover: hover) and (pointer: fine){
   .nfg-gallery-arrow{ display: grid; }
-  .nfg-gallery-arrow[hidden]{ display: none; }
+  .nfg-gallery-arrow:disabled{ display: none; }
 }
 
 .nfg-help-btn{
@@ -3101,91 +3172,72 @@ a.nfg-mchip.is-primary:hover{ color: var(--on-color); }
 
 .nfg-ex-variations{ display: grid; gap: .45rem; margin-top: 1.1rem; }
 
-/* How to do it: Start · Movement · Finish. Illustrated figures (formfigures.py) or
-   Nate's step photos; a swipeable rail on phones, three columns from 576px. */
+/* How to do it: the moving figure (formfigures.py) stays, the setup and every step slide
+   by beside it. The row is as tall as the longest card, so nothing jumps. */
 .nfg-form{ margin-top: 1.35rem; }
 .nfg-form-title{ margin: 0 0 .65rem; font-size: 1.05rem; font-weight: 800; letter-spacing: -.01em; }
-.nfg-form-steps{
-  list-style: none;
-  margin: 0 calc(-1 * var(--page-gutter));
-  padding: 0 var(--page-gutter) .25rem;
+.nfg-how{
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 66%;
-  gap: .75rem;
+  grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-md);
+  background: var(--app-surface-strong);
+}
+@media (min-width: 576px){ .nfg-how{ grid-template-columns: 220px minmax(0, 1fr); } }
+.nfg-how-pic{
+  position: relative;
+  display: grid;
+  min-height: 180px;
+  background: color-mix(in srgb, var(--accent) var(--tint-group), var(--app-surface-strong));
+}
+.nfg-ff, .nfg-how-pic img{ position: absolute; inset: 0; width: 100%; height: 100%; }
+.nfg-ff{ --ff-shirt: var(--accent); --ff-shirt-far: color-mix(in srgb, var(--accent) 74%, #000); --ff-accent: var(--accent); padding: .6rem .3rem; }
+.nfg-how-pic img{ object-fit: cover; }
+.nfg-how-pause{
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--app-text-muted);
+}
+.nfg-how-pause .nfg-icon:last-child, .nfg-how-pause.is-off .nfg-icon:first-child{ display: none; }
+.nfg-how-pause.is-off .nfg-icon:last-child{ display: inline; }
+.nfg-how-side{ display: flex; flex-direction: column; min-width: 0; }
+.nfg-how-cards{
+  flex: 1;
+  display: flex;
+  margin: 0;
+  padding: 0;
   overflow-x: auto;
+  list-style: none;
   scroll-snap-type: x mandatory;
-  scroll-padding-inline: var(--page-gutter);
   scrollbar-width: none;
   overscroll-behavior-x: contain;
 }
-.nfg-form-steps::-webkit-scrollbar{ display: none; }
-@media (min-width: 576px){
-  .nfg-form-steps{
-    margin: 0;
-    padding: 0;
-    grid-auto-flow: row;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    overflow: visible;
-  }
-}
-.nfg-form-step{
+.nfg-how-cards::-webkit-scrollbar{ display: none; }
+.nfg-how-cards:focus-visible{ outline: 3px solid var(--accent); outline-offset: -3px; }
+.nfg-how-cards li{
+  flex: 0 0 100%;
+  padding: .85rem .9rem .4rem;
   scroll-snap-align: start;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  background: var(--app-surface-strong);
-  border: 1px solid var(--app-border);
-  border-radius: var(--radius-md);
-  overflow: hidden;
+  scroll-snap-stop: always;
 }
-.nfg-form-media{
-  position: relative;
-  aspect-ratio: 4 / 5;
-  background: #121514;
-  border-bottom: 3px solid var(--accent);
-}
-.nfg-form-media > svg,
-.nfg-form-media > img{ display: block; width: 100%; height: 100%; object-fit: cover; }
-.nfg-form-badge{
-  position: absolute;
-  top: .5rem;
-  left: .5rem;
-  display: inline-flex;
-  align-items: center;
-  gap: .4rem;
-  padding: .2rem .65rem .2rem .22rem;
-  border-radius: 999px;
-  background: rgba(0,0,0,.58);
-  color: #fff;
-  font-size: .76rem;
-  font-weight: 700;
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
-}
-.nfg-form-badge b{
-  display: inline-grid;
-  place-items: center;
-  width: 1.35rem;
-  height: 1.35rem;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--on-color);
-  font-size: .72rem;
-}
-.nfg-form-caption{ margin: .65rem .75rem .4rem; font-size: .9rem; line-height: 1.42; color: var(--app-text); }
-.nfg-form-tip{
-  display: flex;
-  gap: .42rem;
-  margin: auto .75rem .75rem;
-  padding-top: .45rem;
-  border-top: 1px dashed var(--app-border);
-  font-size: .8rem;
-  line-height: 1.38;
-  color: var(--app-text-muted);
-}
-.nfg-form-tip > .nfg-icon{ flex: none; width: .95rem; height: .95rem; margin-top: .05rem; color: var(--accent); }
-.nfg-form-tip > .nfg-icon svg{ width: 100%; height: 100%; display: block; }
+.nfg-how-cards b{ font-size: .78rem; font-weight: 800; color: color-mix(in srgb, var(--accent) var(--tint-text), var(--mix-deep)); }
+.nfg-how-cards p{ margin: .3rem 0 0; font-size: .95rem; line-height: 1.4; }
+.nfg-how-cards .nfg-how-tip{ display: flex; gap: .4rem; margin-top: .6rem; font-size: .82rem; line-height: 1.38; color: var(--app-text-muted); }
+.nfg-how-tip > .nfg-icon{ flex: none; margin-top: .1rem; color: color-mix(in srgb, var(--accent) var(--tint-text), var(--mix-deep)); }
+.nfg-how-nav{ display: flex; align-items: center; justify-content: space-between; }
+.nfg-how-nav button{ width: 44px; height: 40px; padding: 0; border: 0; background: none; color: var(--app-text); }
+.nfg-how-nav button:disabled{ opacity: .25; }
+.nfg-how-nav button:focus-visible, .nfg-how-pause:focus-visible{ outline: 3px solid var(--accent); outline-offset: -3px; border-radius: 12px; }
+.nfg-how-nav > span{ display: flex; gap: 5px; }
+.nfg-how-nav i{ width: 6px; height: 6px; border-radius: 999px; background: var(--app-border-strong); transition: width .16s ease, background-color .16s ease; }
+.nfg-how-nav i.is-active{ width: 18px; background: var(--accent); }
 
 .nfg-variation{
   display: flex;

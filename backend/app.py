@@ -19,6 +19,7 @@ from xml.sax.saxutils import escape as xml_escape
 
 import api
 import assets
+import bodyglyphs
 import bodymap
 import content_admin
 import curation
@@ -26,6 +27,7 @@ import feedback
 import formfigures
 import library_cache
 import mailer
+import musclecard
 import nutrition
 import onboarding
 import perf
@@ -5460,16 +5462,6 @@ def _is_placeholder_image(url: str) -> bool:
     )
 
 
-_MUSCLE_MAP_FILES: Dict[str, bool] = {}
-
-
-def _has_muscle_map(slug: str) -> bool:
-    if slug not in _MUSCLE_MAP_FILES:
-        path = os.path.join(app.static_folder, "img", "exercises", f"{slug}.svg")
-        _MUSCLE_MAP_FILES[slug] = bool(slug) and os.path.isfile(path)
-    return _MUSCLE_MAP_FILES[slug]
-
-
 FORM_IMAGE_EXTS = ("webp", "jpg", "jpeg", "png")
 _FORM_IMAGE_FILES: Dict[Tuple[str, int], Optional[str]] = {}
 
@@ -5489,42 +5481,52 @@ def _form_image(slug: str, n: int) -> Optional[str]:
     return url_for("static", filename=rel) if rel else None
 
 
-def _form_steps(w: dict, accent: str) -> List[dict]:
-    """Start · Movement · Finish: caption + tip each, with Nate's photo for the step when
-    there is one, otherwise the illustrated figure."""
-    texts = formfigures.step_texts(w)
-    figures = None
-    steps = []
-    for i, text in enumerate(texts):
-        step = dict(text, n=i + 1)
-        src = _form_image(w.get("slug") or "", i + 1)
-        if src:
-            step["img"] = src
-        else:
-            if figures is None:
-                figures = formfigures.figures_for(w, formfigures.lighten(accent))
-            step["svg"] = figures[i]
-        steps.append(step)
-    return steps
+def _form_photos(slug: str) -> List[str]:
+    """Nate's start, movement and finish photos; [] until all three are there."""
+    photos = [_form_image(slug, n) for n in (1, 2, 3)]
+    return photos if all(photos) else []
 
 
 def _exercise_slides(w: dict) -> List[dict]:
-    """The exercise viewer: real photos first (form, in order), the muscle map last."""
+    """The exercise viewer: real photos first (form, in order), the muscle map last (drawn
+    in the page, so it follows light and dark)."""
     slides = [
         {"src": u, "kind": "photo"}
         for u in (w.get("images") or [])
         if isinstance(u, str) and not _is_placeholder_image(u)
     ]
-    slug = w.get("slug") or ""
-    if _has_muscle_map(slug):
-        slides.append(
-            {"src": url_for("static", filename=f"img/exercises/{slug}.svg"), "kind": "map"}
-        )
+    muscles = w.get("muscles") or {}
+    if muscles.get("primary"):
+        views = musclecard.body_map(muscles["primary"], muscles.get("secondary") or [])
+        slides.append({"kind": "map", "views": views, "also": bool(muscles.get("secondary"))})
     if not slides:
         slides.append(
-            {"src": url_for("static", filename="img/exercise-placeholder.svg"), "kind": "map"}
+            {"src": url_for("static", filename="img/exercise-placeholder.svg"), "kind": "photo"}
         )
     return slides
+
+
+_FIGURE_FILES: Dict[str, bool] = {}
+
+
+@app.template_global()
+def exercise_thumb(w: dict, move: bool = False) -> dict:
+    """The small picture of an exercise: Nate's photo if there is one, else the muscles it
+    works on a body, or (`move`, for the bigger cards) someone doing it. Both are drawings
+    from bodyglyphs.py that sit on a tint of `color` in light and dark."""
+    photo = next((u for u in w.get("images") or [] if not _is_placeholder_image(u)), None)
+    if photo:
+        return {"src": photo, "color": ""}
+    primary, secondary, color = bodyglyphs.exercise_args(w)
+    if move:
+        rel = f"img/body/m/{formfigures.still_name(w, color)}"
+    else:
+        rel = f"img/body/x/{bodyglyphs.exercise_key(primary, secondary, color)}.svg"
+    if rel not in _FIGURE_FILES:
+        _FIGURE_FILES[rel] = os.path.isfile(os.path.join(app.static_folder, rel))
+    if not _FIGURE_FILES[rel]:  # an exercise made in Admin that no content file is like
+        rel, color = "img/exercise-placeholder.svg", ""
+    return {"src": url_for("static", filename=rel), "color": color}
 
 
 def _is_safe_video_url(url: str) -> bool:
@@ -5626,7 +5628,9 @@ def workout_detail(slug):
         "workout_detail.html",
         w=w,
         accent=accent,
-        form_steps=_form_steps(w, accent["color"]),
+        guide=formfigures.guide(w),
+        form_photos=_form_photos(w.get("slug") or ""),
+        form_figure=formfigures.figure_for(w),
         muscle_chips=_muscle_chips(w),
         slides=_exercise_slides(w),
         video_links=_video_links(w),

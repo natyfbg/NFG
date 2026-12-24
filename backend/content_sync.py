@@ -73,7 +73,6 @@ OPTIONAL_KEYS = (
         "notes",  # free-form authoring notes; never synced
         "lists",  # session lists from the planner (full_push, chest_focus, …); synced
         "form_pose",  # force a form-figure family (formfigures.F); synced
-        "form",  # up to 3 {caption, tip} overrides for the form steps; synced
     )
     + TEXT_LIST_KEYS
     + SLUG_LIST_KEYS
@@ -205,20 +204,6 @@ def validate_exercise(raw, filename: str) -> Tuple[List[str], List[str]]:
 
         if raw["form_pose"] not in formfigures.F:
             err("form_pose must be one of the families in formfigures.F")
-    if "form" in raw:
-        form = raw["form"]
-        ok = (
-            isinstance(form, list)
-            and len(form) <= 3
-            and all(
-                isinstance(x, dict)
-                and set(x) <= {"caption", "tip"}
-                and all(isinstance(v, str) and v.strip() for v in x.values())
-                for x in form
-            )
-        )
-        if not ok:
-            err("form must be a list of up to 3 items with 'caption' and/or 'tip' text")
     videos = raw.get("videos")
     if videos is not None:
         if not isinstance(videos, dict) or set(videos) - set(VIDEO_HOSTS):
@@ -362,8 +347,6 @@ def build_doc(ex: dict) -> dict:
         doc["lists"] = list(ex["lists"] or [])
     if "form_pose" in ex:
         doc["form_pose"] = ex["form_pose"]
-    if "form" in ex:
-        doc["form_steps"] = [{k: v.strip() for k, v in x.items()} for x in ex["form"]]
     return doc
 
 
@@ -635,6 +618,7 @@ def cmd_check_videos(_args) -> None:
 
 
 def cmd_placeholders(args) -> None:
+    import bodyglyphs
     from placeholders import render_exercise_svg, render_generic_svg
 
     exercises = _load_or_exit()
@@ -650,6 +634,8 @@ def cmd_placeholders(args) -> None:
     if args.overwrite or not generic.exists():
         generic.write_text(render_generic_svg(), encoding="utf-8")
     print(f"Wrote {written} placeholder(s) to {PLACEHOLDER_DIR.relative_to(BACKEND_DIR)}")
+    count = bodyglyphs.write_exercises(build_doc(ex) for ex in exercises)
+    print(f"{count} pictures for lists and cards")
 
 
 def cmd_sync(args) -> None:

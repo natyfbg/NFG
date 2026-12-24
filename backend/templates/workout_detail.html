@@ -59,18 +59,28 @@
     </header>
 
     <div class="nfg-ex-media-col">
-      {# 9:16 viewer: form photos in order, the muscle map last. Swipe, tap a bar, or use the arrows. #}
-      <div class="nfg-ex-media{% if slides|length > 1 %} has-steps{% endif %}" data-gallery>
-        <div class="nfg-gallery" data-no-page-swipe tabindex="0"
+      {# Form photos in order (9:16), the muscle map last. Swipe, tap a bar, or use the arrows. #}
+      <div class="nfg-ex-media{% if slides|length > 1 %} has-steps{% elif slides[0].kind == 'map' %} is-map{% endif %}" data-gallery>
+        <div class="nfg-gallery" data-track data-no-page-swipe tabindex="0"
              aria-label="{{ w.name }} images{% if slides|length > 1 %}, {{ slides|length }} in all{% endif %}">
           {% for s in slides %}
-            <img class="nfg-slide is-{{ s.kind }}" src="{{ s.src }}"
-                 alt="{% if s.kind == 'map' %}{{ w.name }}: muscles worked{% else %}{{ w.name }} form, photo {{ loop.index }}{% endif %}"
-                 {% if not loop.first %}loading="lazy"{% endif %} draggable="false">
+            {% if s.kind == 'map' %}
+              <figure class="nfg-map" role="img" aria-label="{{ w.name }}: muscles worked">
+                <figcaption>Muscles worked</figcaption>
+                <div class="nfg-map-figs">
+                  {% for v in s.views %}
+                    <div><svg viewBox="{{ v.viewbox }}" aria-hidden="true"><path class="is-body" d="{{ v.outline }}"/>{% for role, d in v.shapes %}<path class="is-{{ role }}" d="{{ d }}"/>{% endfor %}</svg><small>{{ v.name }}</small></div>
+                  {% endfor %}
+                </div>
+                <p class="nfg-map-key"><span class="is-primary">Primary</span>{% if s.also %}<span class="is-secondary">Secondary</span>{% endif %}</p>
+              </figure>
+            {% else %}
+              <img src="{{ s.src }}" alt="{{ w.name }} form, photo {{ loop.index }}"{% if not loop.first %} loading="lazy"{% endif %} draggable="false">
+            {% endif %}
           {% endfor %}
         </div>
         {% if slides|length > 1 %}
-          <button class="nfg-gallery-arrow is-prev" type="button" data-gallery-step="-1" aria-label="Previous image" hidden>{{ ui.icon('chevron-left') }}</button>
+          <button class="nfg-gallery-arrow is-prev" type="button" data-gallery-step="-1" aria-label="Previous image" disabled>{{ ui.icon('chevron-left') }}</button>
           <button class="nfg-gallery-arrow is-next" type="button" data-gallery-step="1" aria-label="Next image">{{ ui.icon('chevron-right') }}</button>
           <div class="nfg-gallery-steps">
             {% for s in slides %}
@@ -124,25 +134,38 @@
         </section>
       {% endif %}
 
-      {% if form_steps %}
+      {% if guide %}
+        {# The figure keeps moving on the left; the setup and every step slide by beside it. #}
         <section class="nfg-form" aria-labelledby="formTitle">
           <h2 class="nfg-form-title" id="formTitle">How to do it</h2>
-          <ol class="nfg-form-steps" data-no-page-swipe>
-            {% for s in form_steps %}
-              <li class="nfg-form-step">
-                <div class="nfg-form-media">
-                  {% if s.img %}
-                    <img src="{{ s.img }}" alt="{{ w.name }}: {{ s.title|lower }}" loading="lazy">
-                  {% else %}
-                    {{ s.svg|safe }}
-                  {% endif %}
-                  <span class="nfg-form-badge"><b>{{ s.n }}</b>{{ s.title }}</span>
+          <div class="nfg-how" data-gallery data-how>
+            <div class="nfg-how-pic">
+              {% if form_photos %}
+                {% for src in form_photos %}<img src="{{ src }}" alt="" loading="lazy"{% if not loop.first %} hidden{% endif %}>{% endfor %}
+              {% else %}
+                {{ form_figure|safe }}
+                <button class="nfg-how-pause" type="button" data-how-pause aria-label="Pause the moving picture">{{ ui.icon('pause-fill') }}{{ ui.icon('play-fill') }}</button>
+              {% endif %}
+            </div>
+            <div class="nfg-how-side">
+              <ol class="nfg-how-cards" data-track data-no-page-swipe tabindex="0" aria-label="How to do the {{ w.name }}, {{ guide|length }} cards">
+                {% for card in guide %}
+                  <li data-pic="{{ card.pic }}">
+                    <b>{{ card.title }}</b>
+                    {% for line in card.lines %}<p>{{ line }}</p>{% endfor %}
+                    {% if card.tip %}<p class="nfg-how-tip">{{ ui.icon('lightbulb') }}<span>{{ card.tip }}</span></p>{% endif %}
+                  </li>
+                {% endfor %}
+              </ol>
+              {% if guide|length > 1 %}
+                <div class="nfg-how-nav">
+                  <button type="button" data-gallery-step="-1" aria-label="Back" disabled>{{ ui.icon('chevron-left') }}</button>
+                  <span aria-hidden="true">{% for card in guide %}<i data-gallery-dot{% if loop.first %} class="is-active"{% endif %}></i>{% endfor %}</span>
+                  <button type="button" data-gallery-step="1" aria-label="Next">{{ ui.icon('chevron-right') }}</button>
                 </div>
-                <p class="nfg-form-caption">{{ s.caption }}</p>
-                {% if s.tip %}<p class="nfg-form-tip">{{ ui.icon('lightbulb') }}<span>{{ s.tip }}</span></p>{% endif %}
-              </li>
-            {% endfor %}
-          </ol>
+              {% endif %}
+            </div>
+          </div>
         </section>
       {% endif %}
 
@@ -173,22 +196,23 @@
   {% endif %}
 </article>
 <script>
-  /* Exercise viewer: keep the step bars and arrows in line with the swipe. */
+  /* The viewer and the how-to cards: bars, arrows and the swipe stay in line. */
   (function () {
+    var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     document.querySelectorAll('[data-gallery]').forEach(function (root) {
-      var track = root.querySelector('.nfg-gallery');
+      var track = root.querySelector('[data-track]');
       var count = track ? track.children.length : 0;
       if (count < 2) return;
-      var dots = root.querySelectorAll('[data-gallery-to]');
-      var prev = root.querySelector('.nfg-gallery-arrow.is-prev');
-      var next = root.querySelector('.nfg-gallery-arrow.is-next');
-      var smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var dots = root.querySelectorAll('[data-gallery-to], [data-gallery-dot]');
+      var prev = root.querySelector('[data-gallery-step="-1"]');
+      var next = root.querySelector('[data-gallery-step="1"]');
+      var photos = root.querySelectorAll('.nfg-how-pic img');
       function current() {
         return Math.max(0, Math.min(count - 1, Math.round(track.scrollLeft / Math.max(1, track.clientWidth))));
       }
       function go(i) {
         i = Math.max(0, Math.min(count - 1, i));
-        track.scrollTo({ left: i * track.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+        track.scrollTo({ left: i * track.clientWidth, behavior: calm ? 'auto' : 'smooth' });
       }
       function sync() {
         var i = current();
@@ -196,8 +220,9 @@
           d.classList.toggle('is-active', k === i);
           if (k === i) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current');
         });
-        if (prev) prev.hidden = i === 0;
-        if (next) next.hidden = i === count - 1;
+        if (prev) prev.disabled = i === 0;
+        if (next) next.disabled = i === count - 1;
+        photos.forEach(function (img, k) { img.hidden = k !== Number(track.children[i].dataset.pic); });
       }
       var frame = 0;
       track.addEventListener('scroll', function () {
@@ -205,12 +230,29 @@
         frame = requestAnimationFrame(sync);
       }, { passive: true });
       dots.forEach(function (d) {
-        d.addEventListener('click', function () { go(Number(d.dataset.galleryTo)); });
+        if (d.dataset.galleryTo) d.addEventListener('click', function () { go(Number(d.dataset.galleryTo)); });
       });
-      root.querySelectorAll('[data-gallery-step]').forEach(function (b) {
-        b.addEventListener('click', function () { go(current() + Number(b.dataset.galleryStep)); });
+      [[prev, -1], [next, 1]].forEach(function (b) {
+        if (b[0]) b[0].addEventListener('click', function () { go(current() + b[1]); });
       });
+      sync();
     });
+
+    /* The moving figure: off for people who asked for less motion, resting out of sight. */
+    var pause = document.querySelector('[data-how-pause]');
+    var svg = pause && pause.parentNode.querySelector('svg.nfg-ff');
+    if (!svg || !svg.querySelector('animate')) { if (pause) pause.hidden = true; return; }
+    var off = calm, seen = true;
+    function apply() {
+      if (off || !seen) svg.pauseAnimations(); else svg.unpauseAnimations();
+      pause.classList.toggle('is-off', off);
+      pause.setAttribute('aria-label', off ? 'Play the moving picture' : 'Pause the moving picture');
+    }
+    pause.addEventListener('click', function () { off = !off; apply(); });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (e) { seen = e[e.length - 1].isIntersecting; apply(); }).observe(svg);
+    }
+    apply();
   })();
 </script>
 {% endblock %}

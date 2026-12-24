@@ -52,7 +52,7 @@
               <input type="hidden" name="slug" value="{{ w.slug }}">
               {% if swap %}<input type="hidden" name="swap" value="{{ swap }}">{% endif %}
               {% if to != 'session' %}<input type="hidden" name="next" value="{{ back }}">{% endif %}
-              <span class="nfg-tex-thumb"><img src="{{ ui.exercise_image(w) }}" alt="" loading="lazy"></span>
+              {{ ui.thumb(w, 'nfg-tex-thumb') }}
               <span class="nfg-tex-body">
                 <span class="nfg-tex-name">{{ w.name }}</span>
                 <span class="nfg-tex-meta"><span>{{ w.equipment_label or 'Bodyweight' }}</span>{% if w.level %}<span>{{ w.level }}</span>{% endif %}</span>

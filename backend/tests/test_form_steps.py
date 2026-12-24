@@ -1,4 +1,4 @@
-"""Form steps: illustrated figures for Start · Movement · Finish, captions and tips."""
+"""How to do it: the moving figure and the step cards."""
 
 import xml.etree.ElementTree as ET
 
@@ -37,36 +37,45 @@ def _sync(db, *exercises):
 # --------------------------------------------------------------------------
 
 
-def test_every_exercise_gets_three_valid_figures():
-    exercises, _ = cs.load_exercises()
-    for ex in exercises:
-        figs = ff.figures_for(ex)
-        assert len(figs) == 3, ex["slug"]
-        for svg in figs:
-            ET.fromstring(svg)  # well-formed markup
-            assert 'viewBox="0 0 240 300"' in svg
+def test_every_exercise_moves():
+    """...but the ones that are held still from the start."""
+    still = set()
+    for ex in cs.load_exercises()[0]:
+        svg = ff.figure_for(ex)
+        ET.fromstring(svg)  # well-formed markup
+        assert "NaN" not in svg and "#" not in svg  # every colour comes from the theme
+        if "<animate" not in svg:
+            still.add(ff.family_for(ex))
+    assert still <= {"handstand", "grip_hold", "l_sit"}
 
 
 @pytest.mark.parametrize("family", sorted(ff.F))
 def test_every_family_draws_for_both_figures_and_any_implement(family):
     for sex in ("male", "female"):
         for imp in (None, "barbell", "dumbbell", "cable", "bands", "kettlebell", "smith"):
-            for step in range(3):
-                ET.fromstring(ff.frame_svg(family, sex, imp, step, "#F5B731", "t"))
+            ET.fromstring(ff.moving_svg(family, sex, imp))
 
 
-def test_movement_and_finish_show_a_ghost_and_an_arrow():
-    start, move, finish = ff.figures_for(
-        {**BASE, "slug": "dumbbell-curl", "movement": "isolation", "equipment": ["dumbbell"]}
-    )
-    assert 'opacity="0.16"' not in start
-    assert 'opacity="0.16"' in move and "stroke-dasharray" in move
-    assert 'opacity="0.16"' in finish
+def test_furniture_stays_put_and_the_bar_moves():
+    svg = ff.moving_svg("bench_press", "male", "barbell")
+    root = ET.fromstring(svg)
+    moving = [e.get("stroke") or e.get("fill") for e in root if len(e)]
+    assert ff.IRON_RIM in moving and ff.PAD not in moving and ff.FRAME not in moving
 
 
-def test_holds_show_the_hold_twice():
-    figs = ff.figures_for({**BASE, "slug": "plank", "movement": "core"})
-    assert 'opacity="0.16"' in figs[1] and 'opacity="0.16"' not in figs[2]
+def test_a_hold_rests_in_the_end_position():
+    def length(family):
+        return float(ff.moving_svg(family, "male", None).split('dur="')[1].split("s")[0])
+
+    assert length("plank") > length("push_up") + 2
+
+
+def test_a_still_shows_the_bent_end_of_the_movement():
+    lift = {**BASE, "slug": "deadlift", "equipment": ["barbell"]}
+    svg = ff.still_svg(lift, "#123456")
+    ET.fromstring(svg)
+    assert "var(" not in svg and "#123456" in svg
+    assert ff.still_name(lift, "#123456") == "deadlift-m-barbell-123456.svg"
 
 
 def test_family_rules_prefer_the_most_specific_keyword():
@@ -95,30 +104,30 @@ def test_implement_comes_from_the_equipment_list_or_db_doc():
 # --------------------------------------------------------------------------
 
 
-def test_step_text_comes_from_the_instructions():
-    start, move, finish = ff.step_texts(BASE)
-    assert start == {
-        "title": "Start",
-        "caption": "Hands under shoulders, body straight.",
-        "tip": "Straight line from head to heels.",
-    }
-    assert move["caption"] == "Lower your chest to the floor."  # skips "Brace your core."
-    assert move["tip"] == "Elbows at about 45 degrees."
-    assert finish["caption"] == "Press back up."
-    assert finish["tip"] == "Avoid letting the hips sag."
+def test_the_cards_are_the_setup_and_every_step():
+    cards = ff.guide(BASE)
+    assert [c["title"] for c in cards] == ["Set up", "Step 1", "Step 2", "Step 3"]
+    assert cards[0]["lines"] == BASE["setup"]
+    assert [c["lines"][0] for c in cards[1:]] == BASE["steps"]
+    assert [c["tip"] for c in cards] == ["", *BASE["cues"], "Avoid letting the hips sag."]
+    assert [c["pic"] for c in cards] == [0, 1, 1, 2]
 
 
-def test_form_overrides_win():
-    ex = {**BASE, "form": [{"caption": "Custom start."}, {}, {"tip": "Custom tip."}]}
-    texts = ff.step_texts(ex)
-    assert texts[0]["caption"] == "Custom start." and texts[2]["tip"] == "Custom tip."
+def test_short_setup_lines_share_a_card():
+    lines = ["Short one.", "Another short one.", "A third."]
+    cards = ff.guide({**BASE, "setup": lines, "steps": []})
+    assert [c["lines"] for c in cards] == [lines[:2], lines[2:]]
+    long = ["x" * 100, "y" * 100]
+    assert [c["lines"] for c in ff.guide({**BASE, "setup": long, "steps": []})] == [
+        long[:1],
+        long[1:],
+    ]
 
 
-def test_every_exercise_has_captions_and_tips():
-    exercises, _ = cs.load_exercises()
-    for ex in exercises:
-        for t in ff.step_texts(ex):
-            assert t["caption"] and t["tip"], (ex["slug"], t["title"])
+def test_no_exercise_loses_an_instruction():
+    for ex in cs.load_exercises()[0]:
+        shown = [line for card in ff.guide(ex) for line in card["lines"]]
+        assert shown == [x.strip() for x in (ex.get("setup") or []) + ex["steps"]], ex["slug"]
 
 
 # --------------------------------------------------------------------------
@@ -129,46 +138,42 @@ def test_every_exercise_has_captions_and_tips():
 def test_content_validation_checks_form_fields_and_lists():
     errs, _ = cs.validate_exercise({**BASE, "form_pose": "nope"}, "push-up.yaml")
     assert any("form_pose" in e for e in errs)
-    errs, _ = cs.validate_exercise({**BASE, "form": [{"caption": ""}]}, "push-up.yaml")
-    assert any("form must be" in e for e in errs)
     errs, _ = cs.validate_exercise({**BASE, "lists": ["legs_day"]}, "push-up.yaml")
     assert any("unknown list" in e for e in errs)
     ok, _ = cs.validate_exercise(
-        {**BASE, "form_pose": "push_up", "form": [{"tip": "x"}], "lists": ["full_push"]},
-        "push-up.yaml",
+        {**BASE, "form_pose": "push_up", "lists": ["full_push"]}, "push-up.yaml"
     )
     assert ok == []
 
 
 def test_sync_stores_lists_and_form_fields(db):
-    _sync(
-        db,
-        {**BASE, "lists": ["full_push"], "form_pose": "push_up", "form": [{"caption": "Set up."}]},
-    )
+    _sync(db, {**BASE, "lists": ["full_push"], "form_pose": "push_up"})
     doc = db.workouts.find_one({"slug": "push-up"})
     assert doc["lists"] == ["full_push"]
     assert doc["form_pose"] == "push_up"
-    assert doc["form_steps"] == [{"caption": "Set up."}]
 
 
-def test_exercise_page_shows_three_steps(client, db):
+def test_exercise_page_shows_the_moving_figure_and_the_cards(client, db):
     _sync(db, BASE)
     html = client.get("/workouts/push-up").get_data(as_text=True)
-    assert "How to do it" in html
-    assert html.count('class="nfg-form-step"') == 3
-    assert html.count('class="nfg-form-figure"') == 3
+    assert "How to do it" in html and html.count('class="nfg-ff"') == 1
+    assert html.count("<li data-pic=") == 4 and "data-how-pause" in html
     assert "Lower your chest to the floor." in html and "Avoid letting the hips sag." in html
 
 
-def test_exercise_page_uses_step_photos_when_they_exist(client, db, monkeypatch):
+def test_exercise_page_uses_form_photos_once_all_three_exist(client, db, monkeypatch):
     import app as nfg
 
     _sync(db, BASE)
+    there = {2}
     monkeypatch.setattr(
         nfg,
         "_form_image",
-        lambda slug, n: f"/static/img/exercises/{slug}/step-{n}.jpg" if n == 2 else None,
+        lambda slug, n: f"/static/img/exercises/{slug}/step-{n}.jpg" if n in there else None,
     )
     html = client.get("/workouts/push-up").get_data(as_text=True)
-    assert html.count('class="nfg-form-figure"') == 2
-    assert 'src="/static/img/exercises/push-up/step-2.jpg"' in html
+    assert 'class="nfg-ff"' in html and "step-2.jpg" not in html
+    there |= {1, 3}
+    html = client.get("/workouts/push-up").get_data(as_text=True)
+    assert 'class="nfg-ff"' not in html
+    assert all(f'src="/static/img/exercises/push-up/step-{n}.jpg"' in html for n in there)

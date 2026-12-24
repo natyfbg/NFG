@@ -42,10 +42,7 @@
     {% for it in items %}
       <li class="nfg-saved-item" id="it-{{ it.key }}" style="--row: {{ it.color }};">
         <div class="nfg-saved-item-main">
-          <span class="nfg-tex-thumb">
-            {% if it.doc %}<img src="{{ ui.exercise_image(it.doc) }}" alt="" loading="lazy">{% endif %}
-            <span class="nfg-tex-n">{{ loop.index }}</span>
-          </span>
+          {% call ui.thumb(it.doc, 'nfg-tex-thumb') %}<span class="nfg-tex-n">{{ loop.index }}</span>{% endcall %}
           <span class="nfg-tex-body">
             <span class="nfg-tex-name">{% if it.doc %}<a href="{{ url_for('workout_detail', slug=it.slug) }}">{{ it.name }}</a>{% else %}{{ it.name }}{% endif %}</span>
             <span class="nfg-tex-meta"><span>{{ it.sets }} × {{ it.reps or 'reps' }}</span>{% if it.rest %}<span>Rest {{ it.rest }}</span>{% endif %}</span>

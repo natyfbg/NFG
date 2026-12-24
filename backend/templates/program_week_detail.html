@@ -52,10 +52,7 @@
         {% set color = muscle_groups[group].color if group and group in muscle_groups else day.color %}
         <li>
           {% if w %}<a class="nfg-pday-row" href="{{ url_for('workout_detail', slug=w.slug) }}" style="--row: {{ color }};">{% else %}<div class="nfg-pday-row is-custom" style="--row: {{ color }};">{% endif %}
-            <span class="nfg-pday-thumb">
-              {% if w %}<img src="{{ ui.exercise_image(w) }}" alt="" loading="lazy">{% endif %}
-              <span class="nfg-pday-n">{{ loop.index }}</span>
-            </span>
+            {% call ui.thumb(w, 'nfg-pday-thumb') %}<span class="nfg-pday-n">{{ loop.index }}</span>{% endcall %}
             <span class="nfg-pday-body">
               <span class="nfg-pday-name">{{ it.name }}</span>
               <span class="nfg-pday-meta">

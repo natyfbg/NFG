@@ -26,7 +26,7 @@
 {% macro group_card(group, href) %}
   <a class="nfg-group-card{% if not group.count %} is-empty{% endif %}" href="{{ href }}"
      style="--group-color: {{ group.color }};">
-    {% if group.key not in ('cardio', 'mobility') %}<span class="nfg-group-fig" style="--fig: url({{ url_for('static', filename='img/body/g-' ~ group.key ~ '.svg') }});"></span>{% endif %}
+    <span class="nfg-group-fig" style="--fig: url({{ url_for('static', filename='img/body/g-' ~ group.key ~ '.svg') }});"></span>
     <span class="nfg-group-label">{{ group.label }}</span>
     <span class="nfg-group-count">
       {% if group.count %}{{ group.count }} exercise{{ 's' if group.count != 1 }}{% else %}Coming soon{% endif %}
@@ -41,14 +41,18 @@
   </div>
 {% endmacro %}
 
-{% macro exercise_image(w) -%}
-  {{ w.images[0] if w.images else url_for('static', filename='img/exercise-placeholder.svg') }}
+{# An exercise's small picture: its muscles on a body, on a tint of their colour (or Nate's
+   photo); `move`: someone doing it, for the bigger cards. `cls` is the frame; with `call`,
+   what goes on top (a number). #}
+{% macro thumb(w, cls, eager=false, priority=false, move=false) -%}
+  {% set t = exercise_thumb(w, move) if w else {} %}
+  <span class="{{ cls }}{% if t.color %} is-fig{% if move %} is-move{% endif %}{% endif %}"{% if t.color %} style="--group-color: {{ t.color }};"{% endif %}>{% if t %}<img src="{{ t.src }}" alt=""{% if priority %} fetchpriority="high"{% endif %}{% if not eager %} loading="lazy"{% endif %} decoding="async">{% endif %}{% if caller %}{{ caller() }}{% endif %}</span>
 {%- endmacro %}
 
 {# Compact portrait card for rails. #}
 {% macro exercise_rail_card(w) %}
   <a class="nfg-rail-card" href="{{ url_for('workout_detail', slug=w.slug) }}">
-    <span class="nfg-rail-media"><img src="{{ exercise_image(w) }}" alt="" loading="lazy"></span>
+    {{ thumb(w, 'nfg-rail-media', move=true) }}
     <span class="nfg-rail-title">{{ w.name }}</span>
     <span class="nfg-rail-meta">{{ w.equipment_label or w.equipment or '' }}{% if w.level %} · {{ w.level }}{% endif %}</span>
   </a>
@@ -57,7 +61,7 @@
 {# Row used in result lists (Muscle Mixer). `groups_meta` maps group key -> {label, color}. #}
 {% macro exercise_row(w, groups_meta, saved=False) %}
   <a class="nfg-ex-row" href="{{ url_for('workout_detail', slug=w.slug) }}">
-    <span class="nfg-ex-thumb"><img src="{{ exercise_image(w) }}" alt="" loading="lazy"></span>
+    {{ thumb(w, 'nfg-ex-thumb') }}
     <span class="nfg-ex-body">
       <span class="nfg-ex-name">{{ w.name }}{% if saved %} <span class="nfg-saved-dot" title="Saved">♥</span>{% endif %}</span>
       <span class="nfg-ex-meta">{{ w.equipment_label or w.equipment or '' }}{% if w.level %} · {{ w.level }}{% endif %}</span>
@@ -80,7 +84,7 @@
   {# The first three rows are on screen when the page opens: no lazy loading for them. #}
   <a class="nfg-srow" href="{{ url_for('workout_detail', slug=w.slug) }}">
     <span class="nfg-srow-n">{{ n }}</span>
-    <span class="nfg-ex-thumb"><img src="{{ exercise_image(w) }}" alt=""{% if not (n is number and n <= 3) %} loading="lazy"{% endif %}></span>
+    {{ thumb(w, 'nfg-ex-thumb', eager=(n is number and n <= 3)) }}
     <span class="nfg-ex-body">
       <span class="nfg-ex-name">{{ w.name }}{% if saved %} <span class="nfg-saved-dot" title="Saved">♥</span>{% endif %}</span>
       <span class="nfg-ex-meta">{% if note %}<span class="nfg-srow-note">{{ note }}</span> · {% endif %}{{ w.equipment_label or w.equipment or '' }}{% if w.level %} · {{ w.level }}{% endif %}</span>
@@ -138,10 +142,9 @@
    screen, so the browser fetches it first). #}
 {% macro exercise_card(w, eager=false, priority=false) %}
   <a class="nfg-card" href="{{ url_for('workout_detail', slug=w.slug) }}">
-    <span class="nfg-card-media">
-      <img src="{{ exercise_image(w) }}" alt=""{% if priority %} fetchpriority="high"{% endif %}{% if not eager %} loading="lazy"{% endif %} decoding="async">
+    {% call thumb(w, 'nfg-card-media', eager=eager, priority=priority, move=true) %}
       {% if w.publish_status == 'draft' %}<span class="nfg-card-flag">Draft</span>{% endif %}
-    </span>
+    {% endcall %}
     <span class="nfg-card-title">{{ w.name }}</span>
     <span class="nfg-card-meta">{{ w.equipment_label or w.equipment or '' }}{% if w.level %} · {{ w.level }}{% endif %}</span>
   </a>
@@ -150,7 +153,7 @@
 {# Small card for "More like this" rails. #}
 {% macro exercise_mini_card(w) %}
   <a class="nfg-mini-card" href="{{ url_for('workout_detail', slug=w.slug) }}">
-    <span class="nfg-mini-media"><img src="{{ exercise_image(w) }}" alt="" loading="lazy"></span>
+    {{ thumb(w, 'nfg-mini-media', move=true) }}
     <span class="nfg-mini-title">{{ w.name }}</span>
   </a>
 {% endmacro %}

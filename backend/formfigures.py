@@ -1,10 +1,10 @@
-"""Illustrated form figures for the three form steps (Start · Movement · Finish).
+"""The moving figure and the step cards of "How to do it" on an exercise's page.
 
 Nate picked consistent illustrated figures over photos (2026-11-16). Each exercise maps
 to a movement *family* (squat, hinge, bench press, curl, ...); a family is two poses,
-start and end, drawn on one rig in one style: Start shows the start pose, Movement the
-end pose with a faint ghost of the start and an arrow, Finish the start pose again with a
-ghost of the end (the way back). Holds (plank, stretches) show the hold twice instead.
+start and end, on one rig. The figure moves from one to the other and back: the angles
+between them are drawn at a few points, so limbs keep their length, and the browser runs
+the numbers (SVG animation, no script). Holds (plank, stretches) stay in the end pose.
 
 Men demonstrate upper-body exercises, women lower-body ones (same rule as the muscle
 cards). Equipment is drawn from the exercise's own equipment list (barbell, dumbbells,
@@ -16,32 +16,27 @@ Pure functions, no Flask or Mongo, like taxonomy.py. Output is a small inline SV
 from __future__ import annotations
 
 import math
+import re
 from functools import lru_cache
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 W, H = 240, 300  # 4:5
 FLOOR = 274
 BAR_Y = 36
 MARGIN = 14
 
-# Palette (dark card)
-SKIN = "#D29A73"
-SKIN_FAR = "#A87455"
-HAIR = "#2A1E18"
-SHIRT = "#59615D"
-SHIRT_FAR = "#3F4542"
-SHORTS = "#1E2221"
-SHORTS_FAR = "#151817"
-SHOE = "#E9E5DA"
-SHOE_FAR = "#B9B5AB"
-METAL = "#C4C8C5"
-IRON = "#3A3F3C"
-IRON_RIM = "#6C726E"
-PAD = "#4A514D"
-FRAME = "#7C837F"
-CABLE = "#9AA19D"
-GHOST = "#FFFFFF"
-FLOOR_LINE = "#3A3F3C"
+# Colours are app.css variables (--ff-*), so one drawing works on light and dark.
+SKIN, SKIN_FAR = "var(--ff-skin)", "var(--ff-skin-far)"
+HAIR = "var(--ff-hair)"
+SHIRT, SHIRT_FAR = "var(--ff-shirt)", "var(--ff-shirt-far)"
+SHORTS, SHORTS_FAR = "var(--ff-shorts)", "var(--ff-shorts-far)"
+SHOE, SHOE_FAR = "var(--ff-shoe)", "var(--ff-shoe-far)"
+METAL = "var(--ff-metal)"
+IRON, IRON_FAR, IRON_RIM = "var(--ff-iron)", "var(--ff-iron-far)", "var(--ff-iron-rim)"
+PAD, FRAME, CABLE = "var(--ff-pad)", "var(--ff-frame)", "var(--ff-cable)"
+WALL, WOOD, WOOD_TOP = "var(--ff-wall)", "var(--ff-wood)", "var(--ff-wood-top)"
+FLOOR_LINE = "var(--ff-floor)"
+ACCENT = "var(--ff-accent)"  # bands and ropes
 
 # -----------------------------------------------------------------------------
 # Rig
@@ -136,16 +131,21 @@ def side_joints(pose: dict, sex: str, arm_rel: bool = False) -> Dict[str, Tuple[
     return j
 
 
-FRONT_DEFAULTS = dict(au=8.0, al=8.0, lu=4.0, ll=4.0, sh=0.0, rot=0.0, n=0.0)
+FRONT_DEFAULTS = dict(au=8.0, al=8.0, lu=4.0, ll=4.0, sh=0.0, rot=0.0, n=0.0, bend=0.0)
+
+
+def _full_front(pose: dict) -> dict:
+    p = dict(FRONT_DEFAULTS)
+    p.update(pose)
+    for near, far in (("au", "bu"), ("al", "bl"), ("lu", "mu"), ("ll", "ml")):
+        p.setdefault(far, p[near])
+    return p
 
 
 def front_joints(pose: dict, sex: str) -> Dict[str, Tuple[float, float]]:
     """Front view: symmetric unless the right side ('bu'...) is given. Angles open outward."""
     r = RIG[sex]
-    p = dict(FRONT_DEFAULTS)
-    p.update(pose)
-    for near, far in (("au", "bu"), ("al", "bl"), ("lu", "mu"), ("ll", "ml")):
-        p.setdefault(far, p[near])
+    p = _full_front(pose)
     j: Dict[str, Tuple[float, float]] = {"hip": (0.0, 0.0)}
     top = (0.0, -r["torso"])
     j["neck"] = (0.0, top[1] - r["neck"] - p["sh"] * 0.3)
@@ -508,7 +508,7 @@ F = {
     "decline_push_up": dict(
         start=dict(t=100, au=0, al=0, lu=-100, ll=-100, lf=-20, n=-20),
         end=dict(t=106, au=-60, al=10, lu=-106, ll=-106, lf=-20, n=-20),
-        fix="l_hand",
+        fix="a_hand",
         props=["bench_feet"],
     ),
     "pike_push_up": dict(
@@ -519,14 +519,14 @@ F = {
     "dip": dict(
         start=dict(t=6, au=0, al=0, lu=10, ll=-60, lf=10),
         end=dict(t=22, au=-62, al=8, lu=10, ll=-60, lf=10),
-        fix="l_hand",
+        fix="a_hand",
         anchor="dip",
         props=["dip_bars"],
     ),
     "bench_dip": dict(
         start=dict(t=0, au=-10, al=-10, lu=90, ll=0),
         end=dict(t=6, au=-72, al=4, lu=72, ll=-6),
-        fix="l_hand",
+        grip=True,
         props=["bench_behind_hands"],
     ),
     "overhead_press": dict(start=dict(au=20, al=176), end=dict(au=172, al=176), fix="l_ankle"),
@@ -548,20 +548,21 @@ F = {
     "handstand": dict(
         start=dict(t=180, au=0, al=0, lu=180, ll=180, lf=180, n=0),
         end=dict(t=180, au=0, al=0, lu=180, ll=180, lf=180, n=0),
-        fix="l_hand",
+        fix="a_hand",
         hold=True,
         props=["wall_back_tall"],
     ),
     "handstand_push_up": dict(
         start=dict(t=180, au=0, al=0, lu=180, ll=180, lf=180),
         end=dict(t=174, au=56, al=-4, lu=178, ll=178, lf=178),
-        fix="l_hand",
+        fix="a_hand",
         props=["wall_back_tall"],
     ),
     "wall_walk": dict(
         start=dict(t=84, au=0, al=0, lu=-84, ll=-84, lf=10, n=-15),
         end=dict(t=172, au=0, al=0, lu=172, ll=172, lf=180, n=-10),
-        fix="l_hand",
+        fix="a_hand",
+        end_dx=-95,
         props=["wall_back_tall"],
     ),
     "fly": dict(
@@ -611,9 +612,10 @@ F = {
         cable=("front", "mid"),
     ),
     "row_inverted": dict(
-        start=dict(t=-76, lu=-110, ll=-110, lf=-200, au=180, al=180, n=10),
-        end=dict(t=-82, lu=-100, ll=-100, lf=-190, au=150, al=230, n=10),
+        start=dict(t=-76, lu=76, ll=76, lf=165, au=166, al=166, n=10),
+        end=dict(t=-50, lu=50, ll=50, lf=140, au=0, al=204, n=10),
         fix="l_heel",
+        grip=True,
         props=["bar_low"],
     ),
     "face_pull": dict(
@@ -648,14 +650,14 @@ F = {
         view="front",
         start=dict(au=160, al=178, lu=4, ll=-10),
         end=dict(au=52, al=168, lu=4, ll=-10),
-        fix="l_hand",
+        fix="a_hand",
         anchor="hands",
         props=["pullup_bar"],
     ),
     "chin_up": dict(
         start=dict(au=180, al=180, lu=8, ll=-30, lf=60),
         end=dict(au=50, al=200, lu=14, ll=-30, lf=60, t=-8),
-        fix="l_hand",
+        fix="a_hand",
         anchor="hands",
         props=["pullup_bar_side"],
     ),
@@ -663,7 +665,7 @@ F = {
         view="front",
         start=dict(au=168, al=176, lu=4, ll=-6),
         end=dict(au=168, al=176, lu=4, ll=-6, sh=-4),
-        fix="l_hand",
+        fix="a_hand",
         anchor="hands",
         props=["pullup_bar"],
         hold=True,
@@ -796,26 +798,26 @@ F = {
     "hanging_raise": dict(
         start=dict(au=180, al=180, lu=4, ll=4, lf=90),
         end=dict(au=180, al=180, lu=92, ll=92, lf=180, t=-6),
-        fix="l_hand",
+        fix="a_hand",
         anchor="hands",
         props=["pullup_bar_side"],
     ),
     "hanging_knee_raise": dict(
         start=dict(au=180, al=180, lu=4, ll=4, lf=90),
         end=dict(au=180, al=180, lu=96, ll=0, lf=90, t=-6),
-        fix="l_hand",
+        fix="a_hand",
         anchor="hands",
         props=["pullup_bar_side"],
     ),
     "v_up": dict(
-        start=dict(t=-90, lu=90, ll=90, lf=170, au=-90, al=-90),
+        start=dict(t=-90, lu=90, ll=90, lf=170, au=270, al=270),
         end=dict(t=-40, lu=140, ll=140, lf=230, au=-40 + 180 - 30, al=150),
         fix="hip",
         props=["mat"],
     ),
     "dead_bug": dict(
         start=dict(t=-90, lu=180, ll=90, au=180, al=180, mu=180, ml=90),
-        end=dict(t=-90, lu=180, ll=90, au=-96, al=-96, bu=180, bl=180, mu=94, ml=94, mf=180),
+        end=dict(t=-90, lu=180, ll=90, au=264, al=264, bu=180, bl=180, mu=94, ml=94, mf=180),
         fix="hip",
         props=["mat"],
     ),
@@ -828,7 +830,7 @@ F = {
     "mountain_climber": dict(
         start=dict(t=78, au=0, al=0, lu=-78, ll=-78, lf=10, n=-15),
         end=dict(t=78, au=0, al=0, lu=48, ll=-34, mu=-78, ml=-78, mf=10, n=-15),
-        fix="l_hand",
+        fix="a_hand",
     ),
     "bird_dog": dict(
         start=dict(t=90, au=0, al=0, lu=0, ll=-90, lf=-110, n=-10),
@@ -841,7 +843,7 @@ F = {
     ),
     "hollow_hold": dict(
         start=dict(t=-90, lu=140, ll=-20, au=180, al=180),
-        end=dict(t=-78, lu=102, ll=102, lf=190, au=-100, al=-100, n=-10),
+        end=dict(t=-78, lu=102, ll=102, lf=190, au=260, al=260, n=-10),
         fix="hip",
         props=["mat"],
         hold=True,
@@ -868,7 +870,7 @@ F = {
     "l_sit": dict(
         start=dict(t=0, lu=90, ll=90, lf=170, au=0, al=0),
         end=dict(t=0, lu=90, ll=90, lf=170, au=0, al=0),
-        fix="l_hand",
+        fix="a_hand",
         hold=True,
         props=["parallettes"],
         lift_start=16,
@@ -967,7 +969,7 @@ F = {
     "burpee": dict(
         start=dict(t=40, lu=96, ll=-36, au=60, al=60, n=-10),
         end=dict(t=78, au=0, al=0, lu=-78, ll=-78, lf=10, n=-15),
-        fix="l_hand",
+        fix="a_hand",
     ),
     "jump_squat": dict(
         start=dict(t=38, lu=86, ll=-32, au=-30, al=-30, n=-12),
@@ -1010,7 +1012,7 @@ F = {
     "sled_push": dict(
         start=dict(t=58, lu=50, ll=-20, mu=-40, ml=-60, mf=40, au=86, al=86),
         end=dict(t=58, mu=50, ml=-20, lu=-40, ll=-60, lf=40, au=86, al=86),
-        fix="l_hand",
+        fix="a_hand",
         props=["sled"],
     ),
     "skater": dict(
@@ -1081,7 +1083,7 @@ F = {
     "down_dog": dict(
         start=dict(t=90, au=0, al=0, lu=0, ll=-90, lf=-110, n=-10),
         end=dict(t=140, au=-10, al=-10, lu=-40, ll=-40, lf=-110, n=-30),
-        fix="l_hand",
+        fix="a_hand",
         hold=True,
         props=["mat"],
     ),
@@ -1490,12 +1492,17 @@ def _arms_for(spec: dict, implement: Optional[str]) -> dict:
     return dict(arms.get(None, {}))
 
 
-def _pose_joints(spec: dict, which: str, sex: str, implement: Optional[str]) -> dict:
+def _pose_joints(spec: dict, k: float, sex: str, implement: Optional[str]) -> dict:
+    """Joints `k` of the way from the start pose (0) to the end pose (1)."""
     arms = _arms_for(spec, implement)
     rel = bool(arms.pop("rel", False) or spec.get("arm_rel"))
-    pose = dict(arms)
-    pose.update(spec[which])
-    if spec.get("view") == "front":
+    front = spec.get("view") == "front"
+    a, b = (
+        _full_front(dict(arms, **spec[w])) if front else _full_pose(dict(arms, **spec[w]))
+        for w in ("start", "end")
+    )
+    pose = {key: a.get(key, b[key]) + (b[key] - a.get(key, b[key])) * k for key in b}
+    if front:
         return front_joints(pose, sex)
     return side_joints(pose, sex, arm_rel=rel)
 
@@ -1541,8 +1548,9 @@ def _fix_x(j: dict, fix: str) -> float:
     return j["hip"][0]
 
 
-def _ik_far_leg(j: dict, target, sex: str, foot: float) -> dict:
-    """Bend the far leg so its ankle lands on `target` (knee toward the floor)."""
+def _ik_leg(j: dict, leg: str, target, sex: str, foot: float, low: bool = False) -> dict:
+    """Bend a leg ("l" near, "m" far) so its ankle lands on `target`: the knee stays near
+    where it was, or goes toward the floor (`low`)."""
     r = RIG[sex]
     a, b = r["thigh"], r["shin"]
     hx, hy = j["hip"]
@@ -1550,35 +1558,32 @@ def _ik_far_leg(j: dict, target, sex: str, foot: float) -> dict:
     d = max(abs(a - b) + 0.01, min(a + b - 0.01, math.hypot(dx, dy)))
     phi = math.degrees(math.atan2(dx, dy))
     alpha = math.degrees(math.acos((a * a + d * d - b * b) / (2 * a * d)))
-    best = None
-    for thigh in (phi + alpha, phi - alpha):
-        knee = _add(j["hip"], _down(thigh), a)
-        if best is None or knee[1] > best[1][1]:
-            best = (thigh, knee)
-    knee = best[1]
+    knees = [_add(j["hip"], _down(phi + side * alpha), a) for side in (1, -1)]
+    was = j[f"{leg}_knee"]
+    knee = min(knees, key=lambda p: -p[1] if low else math.hypot(p[0] - was[0], p[1] - was[1]))
     shin = math.degrees(math.atan2(target[0] - knee[0], target[1] - knee[1]))
     ankle = _add(knee, _down(shin), b)
     out = dict(j)
-    out["m_knee"], out["m_ankle"] = knee, ankle
-    out["m_toe"] = _add(ankle, _down(foot), r["foot"])
-    out["m_heel"] = _add(ankle, _down(foot), -r["foot"] * 0.28)
+    out[f"{leg}_knee"], out[f"{leg}_ankle"] = knee, ankle
+    out[f"{leg}_toe"] = _add(ankle, _down(foot), r["foot"])
+    out[f"{leg}_heel"] = _add(ankle, _down(foot), -r["foot"] * 0.28)
     return out
 
 
-def place(spec: dict, sex: str, implement: Optional[str]) -> Tuple[dict, dict, float]:
-    """Start and end joints in canvas coordinates, plus the scale used."""
+def place(
+    spec: dict, sex: str, implement: Optional[str], ks: Sequence[float] = (0.0, 1.0)
+) -> Tuple[List[dict], float]:
+    """Joints in canvas coordinates at each point of the movement, plus the scale used."""
     view = spec.get("view", "side")
     fix = spec.get("fix", "l_ankle")
     anchor = spec.get("anchor", "floor")
-    raise_ = {"start": spec.get("lift_start", 0), "end": spec.get("lift_end", 0)}
-    if spec.get("lift"):
-        raise_["end"] = spec["lift"]
-    out = {}
-    for which in ("start", "end"):
-        j = _pose_joints(spec, which, sex, implement)
+    lift0, lift1 = spec.get("lift_start", 0), spec.get("lift") or spec.get("lift_end", 0)
+    out: List[dict] = []
+    for k in ks:
+        j = _pose_joints(spec, k, sex, implement)
         pts = _points(j, sex, view)
         if anchor == "hands":
-            hy = min(j[k][1] for k in ("a_hand", "b_hand"))
+            hy = min(j[h][1] for h in ("a_hand", "b_hand"))
             dy = BAR_Y + 4 - hy
         elif anchor == "dip":
             dy = FLOOR - 118 - j["a_hand"][1]
@@ -1589,21 +1594,25 @@ def place(spec: dict, sex: str, implement: Optional[str]) -> Tuple[dict, dict, f
             dy = H / 2 - (min(ys) + max(ys)) / 2
         else:
             low = max(y + rad for _, y, rad in pts)
-            dy = FLOOR - raise_[which] - low
-        dx = -_fix_x(j, fix)
-        if which == "end":
-            dx += spec.get("end_dx", 0)
-        out[which] = _shift(j, dx, dy)
-    pin = spec.get("pin")
-    if pin and view == "side":
-        # Keep the pinned far ankle where it was at the start (rear foot on a bench).
-        j = out["end"]
-        dx = out["start"][fix][0] - j[fix][0]
-        dy = out["start"][fix][1] - j[fix][1]
+            dy = FLOOR - (lift0 + (lift1 - lift0) * k) - low
+        dx = spec.get("end_dx", 0) * k - _fix_x(j, fix)
         j = _shift(j, dx, dy)
-        out["end"] = _ik_far_leg(j, out["start"]["m_ankle"], sex, spec["end"].get("mf", 90.0))
-    # Centre both frames together and shrink if they don't fit.
-    allp = _points(out["start"], sex, view) + _points(out["end"], sex, view)
+        if out and spec.get("pin"):
+            # Keep the pinned far ankle where it was at the start (rear foot on a bench).
+            first = out[0]
+            j = _shift(j, first[fix][0] - j[fix][0], first[fix][1] - j[fix][1])
+            foot0, foot1 = (spec[w].get("mf", 90.0) for w in ("start", "end"))
+            j = _ik_leg(j, "m", first["m_ankle"], sex, foot0 + (foot1 - foot0) * k, low=True)
+        elif out and spec.get("grip"):
+            # Hands and feet both stay put: the body moves between them.
+            hand, first = j["a_hand"], out[0]
+            j = _shift(j, first["a_hand"][0] - hand[0], first["a_hand"][1] - hand[1])
+            foot0, foot1 = (spec[w].get("lf", 90.0) for w in ("start", "end"))
+            for leg in ("l", "m"):
+                j = _ik_leg(j, leg, first[f"{leg}_ankle"], sex, foot0 + (foot1 - foot0) * k)
+        out.append(j)
+    # Centre all the frames together and shrink if they don't fit.
+    allp = [p for j in out for p in _points(j, sex, view)]
     pad = 22 if spec.get("props") or implement else 8
     min_x = min(x - r for x, _, r in allp) - pad
     max_x = max(x + r for x, _, r in allp) + pad
@@ -1619,10 +1628,7 @@ def place(spec: dict, sex: str, implement: Optional[str]) -> Tuple[dict, dict, f
         max_y = max(y + r for _, y, r in allp)
         s = min(s, (FLOOR - BAR_Y - 6) / max(1.0, max_y - BAR_Y))
     cx = (min_x + max_x) / 2
-    for which in out:
-        j = _shift(out[which], W / 2 - cx, 0)
-        out[which] = _scale(j, s, W / 2, oy)
-    return out["start"], out["end"], s
+    return [_scale(_shift(j, W / 2 - cx, 0), s, W / 2, oy) for j in out], s
 
 
 # -----------------------------------------------------------------------------
@@ -1693,14 +1699,12 @@ def _hair(j: dict, sex: str, view: str, s: float) -> str:
     return out
 
 
-def _side_figure(j: dict, sex: str, s: float, ghost: bool = False) -> str:
+def _side_figure(j: dict, sex: str, s: float) -> str:
     r = RIG[sex]
     cap = ' stroke-linecap="round"'
     parts: List[str] = []
 
     def col(near, far, is_far):
-        if ghost:
-            return GHOST
         return far if is_far else near
 
     def leg(side, is_far):
@@ -1743,40 +1747,33 @@ def _side_figure(j: dict, sex: str, s: float, ghost: bool = False) -> str:
 
     parts += leg("m", True)
     parts += arm("b", True)
-    shirt = GHOST if ghost else SHIRT
-    sk = GHOST if ghost else SKIN
-    parts.append(_line(j["shoulder"], j["neck"], sk, 7.5 * s, cap))
+    parts.append(_line(j["shoulder"], j["neck"], SKIN, 7.5 * s, cap))
     hip_low = _lerp(j["hip"], j["shoulder"], -0.04)
-    parts.append(_line(hip_low, j["shoulder"], shirt, r["w_torso"] * s, cap))
-    if not ghost:
-        # Waistband: shorts/leggings over the hips.
-        parts.append(
-            _line(
-                _lerp(j["hip"], j["shoulder"], -0.06),
-                _lerp(j["hip"], j["shoulder"], 0.12),
-                SHORTS,
-                (r["w_torso"] + 0.5) * s,
-                cap,
-            )
+    parts.append(_line(hip_low, j["shoulder"], SHIRT, r["w_torso"] * s, cap))
+    # Waistband: shorts/leggings over the hips.
+    parts.append(
+        _line(
+            _lerp(j["hip"], j["shoulder"], -0.06),
+            _lerp(j["hip"], j["shoulder"], 0.12),
+            SHORTS,
+            (r["w_torso"] + 0.5) * s,
+            cap,
         )
+    )
     parts.append(
         f'<circle cx="{_f(j["head"][0])}" cy="{_f(j["head"][1])}" r="{_f(r["head"] * s)}" '
-        f'fill="{sk}"/>'
+        f'fill="{SKIN}"/>'
     )
-    if not ghost:
-        parts.append(_hair(j, sex, "side", s))
+    parts.append(_hair(j, sex, "side", s))
     parts += leg("l", False)
     parts += arm("a", False)
     return "".join(parts)
 
 
-def _front_figure(j: dict, sex: str, s: float, ghost: bool = False) -> str:
+def _front_figure(j: dict, sex: str, s: float) -> str:
     r = RIG[sex]
     cap = ' stroke-linecap="round" stroke-linejoin="round"'
-    sk = GHOST if ghost else SKIN
-    shirt = GHOST if ghost else SHIRT
-    pants = GHOST if ghost else SHORTS
-    shoe = GHOST if ghost else SHOE
+    sk, shirt, pants, shoe = SKIN, SHIRT, SHORTS, SHOE
     parts: List[str] = []
     for leg in ("l", "m"):
         hp, kn, an = j[f"{leg}_hipj"], j[f"{leg}_knee"], j[f"{leg}_ankle"]
@@ -1823,8 +1820,7 @@ def _front_figure(j: dict, sex: str, s: float, ghost: bool = False) -> str:
         f'<circle cx="{_f(j["head"][0])}" cy="{_f(j["head"][1])}" r="{_f(r["head"] * s)}" '
         f'fill="{sk}"/>'
     )
-    if not ghost:
-        parts.append(_hair(j, sex, "front", s))
+    parts.append(_hair(j, sex, "front", s))
     return "".join(parts)
 
 
@@ -1879,7 +1875,7 @@ def _dumbbell_side(c, s, far=False) -> str:
     return _circle(
         c,
         7 * s,
-        IRON if not far else "#2B2F2D",
+        IRON_FAR if far else IRON,
         f' stroke="{IRON_RIM}" stroke-width="{_f(1.6 * s)}"',
     ) + _circle(c, 2 * s, METAL)
 
@@ -1935,27 +1931,53 @@ def _pulley(where, height, j, view) -> Tuple[float, float]:
     return x, y
 
 
+# Props that move with the body; every other one is furniture and stays where it started.
+MOVING_PROPS = {
+    "leg_press",
+    "hack",
+    "pad_lying",
+    "landmine",
+    "ab_wheel",
+    "rower",
+    "elliptical",
+    "skierg",
+    "rope",
+    "ropes",
+    "sled",
+}
+
+
 def equipment_svg(
+    spec: dict, first: dict, j: dict, view: str, s: float, implement: Optional[str], sex: str
+) -> Tuple[str, str]:
+    """(behind, in front) markup for the props and the implement in the hands. `first` is
+    the start pose: benches, bars and walls are drawn from it in every frame."""
+    props = list(spec.get("props") or [])
+    moving = [p for p in props if p in MOVING_PROPS]
+    fixed = [p for p in props if p not in MOVING_PROPS]
+    b0, f0 = _equipment(spec, fixed, first, first, view, s, None, sex)
+    b1, f1 = _equipment(spec, moving, first, j, view, s, implement, sex)
+    return b0 + b1, f0 + f1
+
+
+def _equipment(
     spec: dict,
+    props: List[str],
+    first: dict,
     j: dict,
     view: str,
     s: float,
     implement: Optional[str],
-    accent: str,
-    sex: str = "male",
+    sex: str,
 ) -> Tuple[str, str]:
-    """(behind, in front) markup for the props and the implement in the hands."""
     R = RIG[sex]  # noqa: N806
     behind: List[str] = []
     front: List[str] = []
-    props = list(spec.get("props") or [])
     cap = ' stroke-linecap="round"'
     for name in props:
         if name == "mat":
             xs = [p[0] for k, p in j.items() if not k.startswith("_")]
-            behind.append(
-                _rect(min(xs) - 14, FLOOR - 1.5, max(xs) - min(xs) + 28, 4.5, "#2E3D38", 2)
-            )
+            behind.append(_rect(min(xs) - 14, FLOOR - 1.5, max(xs) - min(xs) + 28, 4.5, PAD, 2))
         elif name == "bench_flat":
             hip, sh = j["hip"], j["shoulder"]
             top = max(hip[1], sh[1]) + R["w_torso"] * s / 2
@@ -2134,15 +2156,15 @@ def equipment_svg(
             x = min(j[k][0] for k in keys) - R["w_torso"] * s / 2 - 1
             if name == "wall_back_tall":
                 x = max(j[k][0] for k in ("l_toe", "m_toe", "l_heel", "m_heel")) + 4 * s
-            behind.append(_rect(x - 6, 0, 6, FLOOR, "#262A28", 0))
+            behind.append(_rect(x - 6, 0, 6, FLOOR, WALL, 0))
         elif name == "wall_front":
             x = max(j[k][0] for k in ("a_hand", "b_hand", "head", "l_toe")) + 2
-            behind.append(_rect(x, 0, 6, FLOOR, "#262A28", 0))
+            behind.append(_rect(x, 0, 6, FLOOR, WALL, 0))
         elif name == "wall_behind":
-            behind.append(_rect(W * 0.18, 18, W * 0.64, FLOOR - 18, "#1E2220", 6))
+            behind.append(_rect(W * 0.18, 18, W * 0.64, FLOOR - 18, WALL, 6))
         elif name == "door":
             hd = j["a_hand"]
-            behind.append(_rect(hd[0] - 1, 10, 7 * s, FLOOR - 10, "#3A3530", 1))
+            behind.append(_rect(hd[0] - 1, 10, 7 * s, FLOOR - 10, WOOD, 1))
         elif name == "landmine":
             hd = j["a_hand"]
             end = (hd[0] - 120 * s, FLOOR - 4)
@@ -2165,7 +2187,7 @@ def equipment_svg(
                 behind.append(_line((hd[0] + 8 * s, FLOOR - 1), (hd[0], hd[1] + 2), FRAME, 2.5 * s))
         elif name == "treadmill":
             hip = j["hip"]
-            behind.append(_rect(hip[0] - 62 * s, FLOOR - 10 * s, 120 * s, 10 * s, "#2B302D", 4))
+            behind.append(_rect(hip[0] - 62 * s, FLOOR - 10 * s, 120 * s, 10 * s, IRON, 4))
             behind.append(
                 _line(
                     (hip[0] + 54 * s, FLOOR - 8 * s),
@@ -2208,7 +2230,7 @@ def equipment_svg(
             )
             behind.append(_rect(hip[0] - 13 * s, hip[1] + 5 * s, 26 * s, 6 * s, PAD, 3 * s))
             fly = (toe[0] + 26 * s, FLOOR - 22 * s)
-            behind.append(_circle(fly, 15 * s, "#2B302D", f' stroke="{FRAME}" stroke-width="2"'))
+            behind.append(_circle(fly, 15 * s, IRON, f' stroke="{FRAME}" stroke-width="2"'))
             hd = j["a_hand"]
             behind.append(_line(hd, fly, CABLE, 1.2 * s))
         elif name == "elliptical":
@@ -2239,7 +2261,7 @@ def equipment_svg(
                         FLOOR - (i + 1) * 12 * s,
                         40 * s,
                         12 * s,
-                        "#2B302D" if i % 2 else "#323834",
+                        IRON if i % 2 else PAD,
                         1,
                     )
                 )
@@ -2255,7 +2277,7 @@ def equipment_svg(
             mid = (a[0] - 10, FLOOR + 1)
             behind.append(
                 f'<path d="M{_f(a[0])} {_f(a[1])} Q{_f(mid[0] - 40)} {_f(FLOOR + 40)} '
-                f'{_f(b[0])} {_f(b[1])}" fill="none" stroke="{accent}" '
+                f'{_f(b[0])} {_f(b[1])}" fill="none" stroke="{ACCENT}" '
                 f'stroke-width="{_f(1.6 * s)}"/>'
             )
         elif name == "ropes":
@@ -2298,15 +2320,15 @@ def equipment_svg(
         front.append(_kettlebell(j["a_hand"], s))
     elif implement == "bands" and spec.get("band") in ("hands", "knees"):
         a, b = ("a_hand", "b_hand") if spec["band"] == "hands" else ("l_knee", "m_knee")
-        front.append(_line(j[a], j[b], accent, 2.4 * s, cap))
+        front.append(_line(j[a], j[b], ACCENT, 2.4 * s, cap))
     elif implement in ("cable", "bands"):
         where, height = spec.get("cable") or (
             ("front", "mid") if implement == "cable" else (None, None)
         )
-        color = CABLE if implement == "cable" else accent
+        color = CABLE if implement == "cable" else ACCENT
         src_keys = [spec["cable_from"]] if spec.get("cable_from") else ["b_hand", "a_hand"]
         if where:
-            px, py = _pulley(where, height, j, view)
+            px, py = _pulley(where, height, first, view)
             if implement == "cable" and where != "center":
                 behind.append(_line((px, FLOOR), (px, 8), FRAME, 4 * s))
                 behind.append(_line((px - 14, FLOOR - 1), (px + 14, FLOOR - 1), FRAME, 3 * s))
@@ -2328,127 +2350,141 @@ def equipment_svg(
 
 
 # -----------------------------------------------------------------------------
-# Frames
+# The moving figure
 # -----------------------------------------------------------------------------
-STEP_TITLES = ("Start", "Movement", "Finish")
+TALL_PROPS = {"wall_back", "wall_back_tall", "wall_front", "wall_behind", "door", "skierg"}
+TALL_PROPS |= {"pullup_bar", "pullup_bar_side"}  # these reach the top of the frame
+STEPS = 6  # drawn poses between start and end
+SECONDS = 0.2  # from one drawn pose to the next
+TAG_RE = re.compile(r"<(\w+)((?:\s[\w:-]+=\"[^\"]*\")*)\s*/>")
+ATTR_RE = re.compile(r"([\w:-]+)=\"([^\"]*)\"")
 
 
-def _arrow(a, b, accent: str, s: float) -> str:
-    dx, dy = b[0] - a[0], b[1] - a[1]
-    dist = math.hypot(dx, dy)
-    if dist < 14:
-        return ""
-    ux, uy = dx / dist, dy / dist
-    # Start and stop a little away from the joints, bow the path slightly.
-    a2 = (a[0] + ux * 7, a[1] + uy * 7)
-    b2 = (b[0] - ux * 9, b[1] - uy * 9)
-    bow = min(18.0, dist * 0.22)
-    c = ((a2[0] + b2[0]) / 2 - uy * bow, (a2[1] + b2[1]) / 2 + ux * bow)
-    # Arrowhead along the curve's end tangent.
-    tx, ty = b2[0] - c[0], b2[1] - c[1]
-    tl = math.hypot(tx, ty) or 1
-    tx, ty = tx / tl, ty / tl
-    hs = 7.5
-    p1 = (b2[0] - tx * hs - ty * hs * 0.6, b2[1] - ty * hs + tx * hs * 0.6)
-    p2 = (b2[0] - tx * hs + ty * hs * 0.6, b2[1] - ty * hs - tx * hs * 0.6)
-    return (
-        f'<path d="M{_f(a2[0])} {_f(a2[1])} Q{_f(c[0])} {_f(c[1])} {_f(b2[0])} {_f(b2[1])}" '
-        f'fill="none" stroke="{accent}" stroke-width="2.6" stroke-linecap="round" '
-        f'stroke-dasharray="1 5.5"/>'
-        f'<path d="M{_f(p1[0])} {_f(p1[1])} L{_f(b2[0] + tx * 1.5)} {_f(b2[1] + ty * 1.5)} '
-        f'L{_f(p2[0])} {_f(p2[1])}" fill="none" stroke="{accent}" stroke-width="2.6" '
-        f'stroke-linecap="round" stroke-linejoin="round"/>'
-    )
-
-
-MOVERS = ("a_hand", "b_hand", "l_ankle", "m_ankle", "hip", "shoulder", "head", "l_knee", "m_knee")
-
-
-def _main_mover(j0: dict, j1: dict) -> str:
-    best, key = -1.0, "a_hand"
-    for k in MOVERS:
-        if k in j0 and k in j1:
-            d = math.hypot(j1[k][0] - j0[k][0], j1[k][1] - j0[k][1])
-            if d > best + 0.5:
-                best, key = d, k
-    return key
-
-
-def _box(spec: dict, which: str, j: dict, s: float) -> str:
-    """The plyo box / step: under the lead foot when raised, in front of it otherwise."""
+def _box(spec: dict, first: dict, last: dict, s: float) -> str:
+    """The plyo box / step: under the foot that ends up on it."""
     if "box_front" not in (spec.get("props") or []):
         return ""
     top = FLOOR - 44 * s
-    an = j["l_ankle"]
-    raised = (spec.get("lift_end", 0) and which == "end") or j["l_heel"][1] < FLOOR - 20
-    if raised:
-        x = an[0] - 14 * s
-    else:
-        x = j["l_toe"][0] + 14 * s
-    return _rect(x, top, 40 * s, FLOOR - top, "#3B342D", 3) + _rect(
-        x, top, 40 * s, 5 * s, "#4C443B", 2
-    )
+    x = last["l_ankle"][0] - 14 * s
+    return _rect(x, top, 40 * s, FLOOR - top, WOOD, 3) + _rect(x, top, 40 * s, 5 * s, WOOD_TOP, 2)
 
 
-@lru_cache(maxsize=4096)
-def frame_svg(
-    family: str, sex: str, implement: Optional[str], step: int, accent: str, uid: str
-) -> str:
-    """One illustrated step (0 Start, 1 Movement, 2 Finish) as a standalone inline SVG."""
+def _frames(family: str, sex: str, implement: Optional[str]) -> Tuple[List[str], float]:
+    """The drawing at STEPS + 1 points of the movement, easing in and out, and how much
+    of the frame's top it leaves empty."""
     spec = F[family]
     view = spec.get("view", "side")
-    j0, j1, s = place(spec, sex, implement)
-    hold = spec.get("hold", False)
-    if step == 0:
-        main, which, ghost = j0, "start", None
-    elif step == 1:
-        main, which, ghost = j1, "end", j0
-    else:
-        main, which, ghost = (j1, "end", None) if hold else (j0, "start", j1)
+    ks = [(1 - math.cos(math.pi * i / STEPS)) / 2 for i in range(STEPS + 1)]
+    joints, s = place(spec, sex, implement, ks)
     draw = _front_figure if view == "front" else _side_figure
-    behind, front = equipment_svg(spec, main, view, s, implement, accent, sex)
-    ghost_svg = arrow = ""
-    if ghost is not None:
-        ghost_svg = f'<g opacity="0.16">{draw(ghost, sex, s, ghost=True)}</g>'
-        k = _main_mover(ghost, main)
-        arrow = _arrow(ghost[k], main[k], accent, s)
-    floor = (
-        ""
-        if spec.get("anchor") in ("hands", "center")
-        else (
-            f'<line x1="0" y1="{FLOOR + 1}" x2="{W}" y2="{FLOOR + 1}" stroke="{FLOOR_LINE}" '
-            f'stroke-width="1.5"/>'
-        )
-    )
-    if spec.get("anchor") == "hands" and family not in ("dip",):
-        floor = ""
+    out = []
+    for j in joints:
+        behind, front = equipment_svg(spec, joints[0], j, view, s, implement, sex)
+        box = _box(spec, joints[0], joints[-1], s)
+        out.append(box + behind + draw(j, sex, s) + front)
+    if implement in ("cable", "smith") or TALL_PROPS & set(spec.get("props") or []):
+        return out, 0
+    top = min(y - r for j in joints for _, y, r in _points(j, sex, view)) - 24 * s
+    return out, max(0.0, min(top, FLOOR - 170))
+
+
+def _animate(frames: List[str], order: List[int]) -> str:
+    """One drawing whose numbers move through `order` (indexes into `frames`), forever."""
+    tags = [TAG_RE.findall(f) for f in frames]
+    if len({tuple(name for name, _ in t) for t in tags}) != 1:
+        return frames[0]  # the frames don't line up: show the start
+    out = []
+    dur = f"{len(order) * SECONDS:g}s"
+    for row in zip(*tags):
+        attrs = [ATTR_RE.findall(a) for _, a in row]
+        moves = ""
+        for i, (key, value) in enumerate(attrs[0]):
+            values = [a[i][1] for a in attrs]
+            if any(v != value for v in values):
+                path = ";".join(values[n] for n in order + order[:1])
+                moves += (
+                    f'<animate attributeName="{key}" values="{path}" dur="{dur}" '
+                    f'repeatCount="indefinite"/>'
+                )
+        name, first = row[0]
+        out.append(f"<{name}{first}>{moves}</{name}>" if moves else f"<{name}{first}/>")
+    return "".join(out)
+
+
+@lru_cache(maxsize=1024)
+def moving_svg(family: str, sex: str, implement: Optional[str]) -> str:
+    """The exercise from start to end and back, over and over, as an inline SVG. Without
+    animation (or paused) it shows the start. Holds stay in the end position for a while."""
+    spec = F[family]
+    there = list(range(STEPS + 1))
+    rest = 14 if spec.get("hold") else 1
+    order = [0] + there + [STEPS] * rest + there[::-1][1:-1]
+    floor = ""
+    if spec.get("anchor") not in ("hands", "center") or family == "dip":
+        y = FLOOR + 1
+        floor = _line((0, y), (W, y), FLOOR_LINE, 1.5)
+    frames, top = _frames(family, sex, implement)
     return (
-        f'<svg class="nfg-form-figure" viewBox="0 0 {W} {H}" xmlns="http://www.w3.org/2000/svg" '
-        f'role="img" aria-hidden="true">'
-        f'<defs><radialGradient id="{uid}g" cx="50%" cy="46%" r="62%">'
-        f'<stop offset="0" stop-color="{accent}" stop-opacity="0.20"/>'
-        f'<stop offset="1" stop-color="{accent}" stop-opacity="0"/></radialGradient></defs>'
-        f'<rect width="{W}" height="{H}" fill="#121514"/>'
-        f'<rect width="{W}" height="{H}" fill="url(#{uid}g)"/>'
-        f"{floor}{_box(spec, which, main, s)}{ghost_svg}{behind}"
-        f"{draw(main, sex, s)}{front}{arrow}"
-        f"</svg>"
+        f'<svg class="nfg-ff" viewBox="0 {top:.0f} {W} {H - top:.0f}" '
+        f'xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+        f"{floor}{_animate(frames, order)}</svg>"
     )
 
 
-def figures_for(ex: dict, accent: str = "#F5B731") -> List[str]:
-    """The three step figures for an exercise dict (content file or DB doc)."""
+def _who(ex: dict) -> Tuple[str, str, Optional[str]]:
     fam = family_for(ex)
-    sex = sex_for(ex)
-    imp = implement_for(ex)
-    if F[fam].get("no_implement"):
-        imp = None
-    base = (ex.get("slug") or "x").replace("-", "")[:10]
-    return [frame_svg(fam, sex, imp, i, accent, f"{base}{i}") for i in range(3)]
+    return fam, sex_for(ex), None if F[fam].get("no_implement") else implement_for(ex)
+
+
+def figure_for(ex: dict) -> str:
+    """The moving figure for an exercise dict (content file or DB doc)."""
+    return moving_svg(*_who(ex))
+
+
+# A still for cards, as a file: its colours are its own, picked to work on light and dark.
+STILL = {
+    "skin": "#d8a07a",
+    "skin-far": "#b5805e",
+    "hair": "#4a362b",
+    "shorts": "#4b524e",
+    "shorts-far": "#373d3a",
+    "shoe": "#8b918d",
+    "shoe-far": "#6f7571",
+    "metal": "#a9afab",
+    "iron": "#5a615d",
+    "iron-far": "#474d4a",
+    "iron-rim": "#8b918d",
+    "pad": "#7b827e",
+    "frame": "#949a96",
+    "cable": "#949a96",
+    "wall": "#9a9f9c",
+    "wood": "#a68d6a",
+    "wood-top": "#8f7755",
+    "floor": "#9a9f9c",
+}
+
+
+def still_name(ex: dict, color: str) -> str:
+    fam, sex, implement = _who(ex)
+    return f"{fam}-{sex[0]}-{implement or 'none'}-{color.lstrip('#').lower()}.svg"
+
+
+def still_svg(ex: dict, color: str) -> str:
+    """One moment of the exercise: near the end of the movement, or near its start when
+    that's where the body is most bent (a deadlift ends just standing there)."""
+    fam, sex, implement = _who(ex)
+    heads = [j["head"][1] for j in place(F[fam], sex, implement)[0]]
+    frames, top = _frames(fam, sex, implement)
+    art = frames[1 if heads[0] > heads[1] + 24 and F[fam].get("anchor") != "hands" else -2]
+    colors = dict(STILL, shirt=color, accent=color)
+    colors["shirt-far"] = color
+    art = re.sub(r"var\(--ff-([\w-]+)\)", lambda m: colors[m[1]], art)
+    lift = top / 2  # in the middle of the card
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 {lift:.0f} {W} {H}">{art}</svg>\n'
 
 
 # -----------------------------------------------------------------------------
-# Step text: from the exercise's own instructions unless the file sets `form:`
+# The cards' text: the exercise's own instructions
 # -----------------------------------------------------------------------------
 def _first(items, i=0) -> str:
     items = [x for x in (items or []) if isinstance(x, str) and x.strip()]
@@ -2464,55 +2500,36 @@ def _avoid(mistake: str) -> str:
     return "Watch for: " + mistake[0].lower() + mistake[1:]
 
 
-PREP_WORDS = {"take", "brace", "breathe", "inhale", "exhale", "grip", "set", "hold", "keep"}
+SETUP_CHARS = 150  # setup lines share a card up to this length, two at most
 
 
-def step_texts(w: dict) -> List[dict]:
-    """[{title, caption, tip}] x3. Works on a content file or a synced DB doc."""
-    how = w.get("instructions") or {}
-    setup = how.get("setup") if how else None
-    setup = setup if setup is not None else w.get("setup")
-    steps = (how.get("steps") if how else None) or w.get("steps") or []
-    cues = w.get("tips") or w.get("cues") or []
-    breathing = (how.get("breathing") if how else None) or w.get("breathing") or ""
-    mistakes = w.get("mistakes") or []
-    safety = w.get("safety") or []
-    fam = family_for(w)
-    hold = F[fam].get("hold", False)
-
-    start = _first(setup, -1) if setup else _first(steps)
-    body = [x for x in steps if isinstance(x, str) and x.strip()]
-    pool = body[:-1] if len(body) > 2 else body
-    if not setup:
-        pool = pool[1:] or pool
-    moving = [x for x in pool if x.split(" ", 1)[0].lower().strip(",.") not in PREP_WORDS]
-    move = (moving or pool or [""])[0].strip()
-    finish = _first(steps, len(steps) - 1) if len(steps) > 1 else ""
-    if finish == move:
-        finish = ""
-    if not finish:
-        finish = "Hold it, breathing steadily." if hold else "Return to the start under control."
-    texts = [
-        {"title": "Start", "caption": start, "tip": _first(cues, 0)},
-        {"title": "Movement", "caption": move, "tip": _first(cues, 1) or breathing},
-        {
-            "title": "Finish",
-            "caption": finish,
-            "tip": _avoid(_first(mistakes)) or _first(safety) or _first(cues, 2),
-        },
-    ]
-    custom = w.get("form") or w.get("form_steps") or []
-    for i, item in enumerate(custom[:3]):
-        if isinstance(item, dict):
-            for key in ("caption", "tip"):
-                if (item.get(key) or "").strip():
-                    texts[i][key] = item[key].strip()
-    return texts
-
-
-def lighten(hex_color: str, k: float = 0.35) -> str:
-    h = hex_color.lstrip("#")
-    if len(h) != 6:
-        return "#F5B731"
-    r, g, b = (int(h[i : i + 2], 16) for i in (0, 2, 4))
-    return "#{:02X}{:02X}{:02X}".format(*(int(c + (255 - c) * k) for c in (r, g, b)))
+def guide(w: dict) -> List[dict]:
+    """The "How to do it" cards: [{title, lines, tip, pic}], the setup and then every step.
+    Works on a content file or a synced DB doc. `pic` says which of Nate's three form
+    photos (start, movement, finish) goes with the card, when there are any."""
+    how = w.get("instructions") or w
+    setup, steps = (
+        [x.strip() for x in how.get(k) or [] if isinstance(x, str) and x.strip()]
+        for k in ("setup", "steps")
+    )
+    cues = [x for x in w.get("tips") or w.get("cues") or [] if x]
+    cards: List[dict] = []
+    for line in setup:
+        last = cards[-1]["lines"] if cards else []
+        if last and len(last) < 2 and len(last[0]) + len(line) <= SETUP_CHARS:
+            last.append(line)
+        else:
+            cards.append({"title": "Set up", "lines": [line], "tip": "", "pic": 0})
+    tips = cues + [how.get("breathing") or ""]
+    for i, line in enumerate(steps):
+        final = i == len(steps) - 1
+        tip = _avoid(_first(w.get("mistakes"))) if final else ""
+        cards.append(
+            {
+                "title": f"Step {i + 1}" if len(steps) > 1 else "Do it",
+                "lines": [line],
+                "tip": tip or (tips[i] if i < len(tips) else ""),
+                "pic": 2 if final else 1,
+            }
+        )
+    return cards

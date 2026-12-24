@@ -23,7 +23,7 @@
         <div class="nfg-list">
           {% for w in items %}
             <a class="nfg-list-row" href="{{ url_for('workout_detail', slug=w.slug) }}">
-              <span class="nfg-list-thumb"><img src="{{ ui.exercise_image(w) }}" alt="" loading="lazy"></span>
+              {{ ui.thumb(w, 'nfg-list-thumb') }}
               <span class="nfg-list-main">
                 <span class="nfg-list-title">{{ w.name }}</span>
                 <span class="nfg-list-meta">{{ w.equipment_label or w.equipment or '' }}{% if w.level %} · {{ w.level }}{% endif %}</span>

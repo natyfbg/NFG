@@ -154,3 +154,25 @@ def figures(
     front = _figure(sex, "front", primary, secondary, x, y, height, "mf")
     back = _figure(sex, "back", primary, secondary, x + w_front + gap, y, height, "mb")
     return front + back, w_front + gap + w_back, sex
+
+
+def body_map(primary: Iterable[str], secondary: Iterable[str]) -> List[dict]:
+    """The same two figures for the exercise's page, where the theme colours them: front and
+    back as [{name, viewbox, outline, shapes: [(role, path)]}], one path per role."""
+    primary, secondary = set(primary), set(secondary)
+    sex = figure_for(primary)
+    out = []
+    for view in ("front", "back"):
+        shapes: Dict[str, str] = {}
+        for region in _FIGURES[(sex, view)]:
+            role = region_role(view, region["slug"], primary, secondary) or "decor"
+            shapes[role] = shapes.get(role, "") + "".join(region["paths"])
+        out.append(
+            {
+                "name": view.capitalize(),
+                "viewbox": art.TIGHT_VIEWBOX[f"{sex}_{view}"],
+                "outline": _OUTLINES[(sex, view)],
+                "shapes": sorted(shapes.items()),
+            }
+        )
+    return out

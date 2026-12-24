@@ -37,7 +37,9 @@ def _page(client, slug="push-up"):
 
 
 def _slides(html):
-    return re.findall(r'<img class="nfg-slide is-(photo|map)" src="([^"]+)"', html)
+    viewer = html.split('class="nfg-gallery"', 1)[1].split('class="nfg-help-btn"', 1)[0]
+    found = re.findall(r'<img src="([^"]+)"|<figure class="nfg-(map)"', viewer)
+    return [src or kind for src, kind in found]
 
 
 # --------------------------------------------------------------------------
@@ -94,11 +96,7 @@ def test_photos_come_first_and_the_muscle_map_last(client, db):
         },
     )
     html = _page(client)
-    assert _slides(html) == [
-        ("photo", "/static/uploads/a.jpg"),
-        ("photo", "/static/uploads/b.jpg"),
-        ("map", "/static/img/exercises/push-up.svg"),
-    ]
+    assert _slides(html) == ["/static/uploads/a.jpg", "/static/uploads/b.jpg", "map"]
     assert len(re.findall(r'class="nfg-gallery-step[ "]', html)) == 3
     assert "has-steps" in html
 
@@ -106,8 +104,10 @@ def test_photos_come_first_and_the_muscle_map_last(client, db):
 def test_single_image_has_no_steps(client, db):
     _sync(db, BASE)
     html = _page(client)
-    assert _slides(html) == [("map", "/static/img/exercises/push-up.svg")]
+    assert _slides(html) == ["map"]
     assert "nfg-gallery-step" not in html and "has-steps" not in html
+    assert html.count('class="is-primary" d=') == 1  # the chest, on the front only
+    assert html.count('class="is-secondary" d=') == 2  # the triceps, on both sides
 
 
 def test_dead_placeholder_links_are_not_slides(client, db):
@@ -115,15 +115,29 @@ def test_dead_placeholder_links_are_not_slides(client, db):
     db.workouts.update_one(
         {"slug": "push-up"}, {"$set": {"images": ["https://via.placeholder.com/300"]}}
     )
-    assert _slides(_page(client)) == [("map", "/static/img/exercises/push-up.svg")]
+    assert _slides(_page(client)) == ["map"]
 
 
-def test_exercise_without_a_map_file_gets_the_generic_image(client, db):
+def test_exercise_without_muscles_gets_the_generic_image(client, db):
     _sync(db, {**BASE, "slug": "no-map-here", "name": "No Map Here"})
-    db.workouts.update_one({"slug": "no-map-here"}, {"$set": {"images": []}})
-    assert _slides(_page(client, "no-map-here")) == [
-        ("map", "/static/img/exercise-placeholder.svg")
-    ]
+    db.workouts.update_one({"slug": "no-map-here"}, {"$set": {"images": [], "muscles": {}}})
+    assert _slides(_page(client, "no-map-here")) == ["/static/img/exercise-placeholder.svg"]
+
+
+def test_small_pictures_are_photos_or_drawings_that_exist(nfg_app, client):
+    """Every exercise has its muscles (rows) and its movement (cards) as a file; run
+    `python bodyglyphs.py` after adding one."""
+    import app as nfg
+
+    with nfg_app.app.test_request_context():
+        for ex in cs.load_exercises()[0]:
+            doc = cs.build_doc(ex)
+            for move in (False, True):
+                t = nfg.exercise_thumb(doc, move)
+                assert t["color"] and "/img/body/" in t["src"], ex["slug"]
+        photo = nfg.exercise_thumb({**doc, "images": ["/static/uploads/a.jpg"]})
+        assert photo == {"src": "/static/uploads/a.jpg", "color": ""}
+        assert "placeholder" in nfg.exercise_thumb({"muscles": {"primary": ["nope"]}})["src"]
 
 
 def test_question_mark_is_the_only_how_to_button(client, db):

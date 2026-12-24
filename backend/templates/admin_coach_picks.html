@@ -33,7 +33,7 @@
       {% for r in rows %}
         <li class="nfg-picks-row{% if r.problem %} has-problem{% endif %}" id="pick-{{ r.slug }}">
           <span class="nfg-picks-n">{{ loop.index }}</span>
-          <span class="nfg-picks-thumb">{% if r.doc %}<img src="{{ ui.exercise_image(r.doc) }}" alt="" loading="lazy">{% endif %}</span>
+          {{ ui.thumb(r.doc, 'nfg-picks-thumb') }}
           <span class="nfg-picks-body">
             <b>{{ r.doc.name if r.doc else r.slug }}</b>
             {% if r.problem %}<small class="is-warning">{{ r.problem }}</small>

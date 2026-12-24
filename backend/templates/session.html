@@ -31,7 +31,7 @@
   <li class="nfg-sx{% if w.swapped_from %} is-swapped{% endif %}" id="x-{{ w.slot }}">
     <a class="nfg-sx-row" href="{{ url_for('workout_detail', slug=w.slug) }}">
       <span class="nfg-srow-n">{{ n }}</span>
-      <span class="nfg-ex-thumb"><img src="{{ ui.exercise_image(w) }}" alt=""{% if n > 4 %} loading="lazy"{% endif %}></span>
+      {{ ui.thumb(w, 'nfg-ex-thumb', eager=(n <= 4)) }}
       <span class="nfg-ex-body">
         <span class="nfg-ex-name">{{ w.name }}{% if w.slug in saved_slugs %} <span class="nfg-saved-dot" title="Saved">♥</span>{% endif %}</span>
         <span class="nfg-sx-do"><b>{{ w.scheme }}</b>{% if w.rest %}<span>rest {{ w.rest }}</span>{% endif %}</span>
