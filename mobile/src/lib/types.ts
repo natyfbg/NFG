@@ -168,6 +168,61 @@ export type SwapChoice = {
   suggested: Numbers;
   hint: string;
 };
+/** An exercise from the whole library, ready to join a workout with no signal. */
+export type CatalogEntry = SwapChoice & {
+  level: string;
+  /** Where it can be done: home, hybrid, gym. */
+  envs: string[];
+  /** Its muscle groups; the first `main` of them are what it's for. */
+  groups: string[];
+  main: number;
+  /** Equipment keys ("bodyweight" when it needs none). */
+  eq: string[];
+  /** When it joined the library (ISO). */
+  added: string;
+  /** More words a search finds it by: level, movement, tags. */
+  find: string;
+  sets: number;
+  rest: string;
+  rest_seconds: number;
+};
+/** `words`: what people call the muscles ("abs"), as muscle groups. Popular ones first. */
+export type Catalog = {
+  items: CatalogEntry[];
+  words: Record<string, string[]>;
+  equipment: { key: string; label: string }[];
+};
+
+/* ---- My workouts ---- */
+export type SavedItem = {
+  key: string;
+  slug: string;
+  name: string;
+  group: Group | null;
+  kind: Kind;
+  works: Works;
+  sets: number;
+  reps: string;
+  rest: string;
+};
+export type SavedWorkout = {
+  id: string;
+  title: string;
+  minutes: number;
+  last_done: string | null;
+  train_key: string;
+  items: SavedItem[];
+};
+export type Saved = {
+  workouts: SavedWorkout[];
+  exercises: Exercise[];
+  /** Slugs. */
+  programs: string[];
+  /** What they logged lately (slugs). */
+  recent: string[];
+  rest_options: string[];
+};
+
 export type Source = {
   kind?: string;
   key?: string;
@@ -195,6 +250,8 @@ export type Workout = {
 export type StartFrom =
   | { from: 'session'; p: string; level: string; env: string; add: string[] }
   | { from: 'exercise'; slug: string }
+  | { from: 'saved'; id: string }
+  | { from: 'empty' }
   | { from: 'mix'; g: string[]; level: string; env: string }
   | { from: 'program'; hub: string; week: number; day: string; level: string; env: string };
 

@@ -3,11 +3,12 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, View, ViewStyle } from 'react-native';
 
 import { Thumb } from '@/components/BodyFigure';
+import { SaveWorkout } from '@/components/SaveWorkout';
 import { StartWorkout } from '@/components/StartWorkout';
 import { Button, Page, T, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { Colors, radius, useStyles, useTheme } from '@/lib/theme';
-import type { ProgramDay } from '@/lib/types';
+import type { ProgramDay, StartFrom } from '@/lib/types';
 
 type Params = { slug: string; week: string; day: string; level: string; env: string };
 
@@ -40,17 +41,19 @@ export default function ProgramDayScreen() {
     );
   }
 
+  const from: StartFrom = { from: 'program', hub: slug, week: Number(week), day, level, env };
   return (
     <>
-      <Stack.Screen options={{ title: data.program.title }} />
+      <Stack.Screen
+        options={{
+          title: data.program.title,
+          headerRight: () => (data.items.length ? <SaveWorkout from={from} /> : null),
+        }}
+      />
       <Page
         footer={
           data.open ? (
-            <StartWorkout
-              from={{ from: 'program', hub: slug, week: Number(week), day, level, env }}
-              trainKey={data.train_key}
-              disabled={!data.items.length}
-            >
+            <StartWorkout from={from} trainKey={data.train_key} disabled={!data.items.length}>
               <Button
                 title={data.day.done ? 'Not done after all' : 'Mark as done'}
                 icon={data.day.done ? undefined : 'check-lg'}

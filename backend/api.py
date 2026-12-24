@@ -39,9 +39,9 @@ Routes (all under /api/v1):
     GET  /exercises/<slug>    detail: summary, setup, steps, breathing, cues, mistakes,
                               safety, muscles, equipment, videos, images (absolute URLs;
                               placeholders are SVG), `guide` (the website's How to do it
-                              cards), `figure` (its moving figure: formfigures.figure_data)
-                              and `drawing` (someone doing it, the website's picture as
-                              paths; one without a `fill` takes the group's colour)
+                              cards), `drawing` (someone doing it, the website's picture as
+                              paths; one without a `fill` takes the group's colour) and
+                              `moving` (the same, moving: tools/figures/move.py)
     GET  /programs            published programs, with the caller's progress if started
     GET  /programs/<slug>     every week and day, the setup (?level&env; none: where they
                               last trained in it, else ?prefer_level&prefer_env, else the
@@ -71,6 +71,28 @@ body, else the account's, else beginner / gym)
     `train_key` is the source key a workout started from it gets: the same key on the
     workout in progress means "Resume".
 
+Saved (what "My workouts" on the website keeps for the caller)
+    GET  /saved               all of it at once, so the phone can show it with no signal:
+                              `workouts` (their own, the last one changed first: items with
+                              sets, reps and rest, minutes, last_done, train_key),
+                              `exercises` and `programs` (slugs) with a heart, `recent` (slugs
+                              they logged lately), `rest_options`
+    POST /saved/exercises/<slug>, /saved/programs/<slug>     {on: true|false} the heart
+    POST /saved/workouts      a new one -> 201 {"workout"}: {title, items: [{slug, sets, reps,
+                              rest}]}, or a copy of a session, a mix, a program day (the
+                              Start fields) or a finished workout (from=history, id);
+                              409 full: they have 50
+    POST /saved/workouts/<id> {title, items}: the list as it should be, in order, `key` for
+                              the ones it had; or {add: [slug]} at the end (409 full)
+                              -> {"workout"}
+    DELETE /saved/workouts/<id>
+    GET  /catalog             every exercise with what it takes to find it on the phone and put
+                              it in a workout with no signal: sets, reps, rest for the level,
+                              `envs`, `groups` (main ones first), `eq` (equipment keys),
+                              `added`, `find` (more words to search); popular first.
+                              `words`: what people call the muscles ("abs"). `equipment`:
+                              the filter's choices
+
 Workouts (the caller's: a guest's or a member's; same rules as the website's logger, from
 training_routes). Weights go in and out in `units` (lb / kg, or imperial / metric; sent
 with any request, else the macros profile's, else lb); `weight_kg` is always there too.
@@ -95,6 +117,9 @@ with any request, else the macros profile's, else lb); `weight_kg` is always the
                               with the old one. `new_key` (letters and digits) is the phone's
                               name for the new item, so sets done offline can follow; sent
                               twice, it's swapped once
+    POST /workout/items       {wid, action=add, slug, new_key}: one more exercise at the end,
+                              or {wid, action=remove, key} (one with a set done stays)
+                              -> {"workout"}. Sent twice, it happens once; 409 full at 30
     POST /workout/finish      {wid} -> {"workout": the finished one, with personal bests},
                               or {"discarded": true} when nothing was logged
                               `finished_at` for one finished with no signal
@@ -140,6 +165,7 @@ import howto
 import macros as mx
 import nutrition
 import onboarding
+import popularity
 import recipes_content as rc
 import session_builder as sb
 import session_content
@@ -162,6 +188,7 @@ DEVICE_MAX = 60
 RECIPE_SERVINGS_MAX = 8
 KEY_RE = re.compile(r"^[A-Za-z0-9]{4,32}$")
 CLIENT_ID_RE = re.compile(r"^[A-Za-z0-9-]{8,64}$")
+GONE = "That exercise isn't available any more."
 IMPORT_MAX_AGE = dt.timedelta(days=30)  # a workout kept on the phone longer than this
 
 
@@ -202,6 +229,11 @@ def form_data() -> MultiDict:
             elif isinstance(x, (str, int, float)):
                 out.add(k, str(x))
     return out
+
+
+def text(value) -> str:
+    """One field of an item in a JSON body: anything but words and numbers is nothing."""
+    return str(value) if isinstance(value, (str, int, float)) else ""
 
 
 def iso(value: Optional[dt.datetime]) -> Optional[str]:
@@ -286,6 +318,9 @@ def register(
     mix_plan: Callable[..., dict] = lambda groups, env, level: {},
     library_for_env: Callable[[str], List[dict]] = lambda env: [],
     group_cards: Callable[[str], List[dict]] = lambda env: [],
+    exercise_usage: Callable[[], Dict[str, int]] = lambda: {},
+    saved_items: Callable[..., dict] = lambda owner, limit=0: {"exercises": [], "programs": []},
+    set_heart: Callable[..., bool] = lambda kind, slug, on: False,
     save_profile: Callable[[object, dict], None] = lambda user_id, fields: None,
     program_view: Callable[..., Optional[dict]] = lambda slug, level, env, prefer: None,
     program_day_done: Callable[..., None] = lambda view, week, day, done: None,
@@ -554,7 +589,6 @@ def register(
 
     def exercise_summary(doc: dict) -> dict:
         images = doc.get("images") or []
-        muscles = doc.get("muscles") or {}
         return {
             "slug": doc.get("slug"),
             "name": doc.get("name"),
@@ -566,8 +600,7 @@ def register(
             "image": (
                 absolute(images[0]) if images else absolute("/static/img/exercise-placeholder.svg")
             ),
-            # muscle keys, for the app's own body drawing
-            "works": {k: list(muscles.get(k) or []) for k in ("primary", "secondary")},
+            "works": works_json(doc),
             "draft": (doc.get("publish_status") or "published") != "published",
         }
 
@@ -654,6 +687,41 @@ def register(
         if not doc:
             return err(404, "not_found", "No exercise by that name.")
         return jsonify(exercise_detail(doc))
+
+    @bp.get("/catalog")
+    @need_token
+    def catalog():
+        level, u = training_choice()[0], units()
+        items = []
+        for doc in popularity.sort_docs(library_for_env(""), exercise_usage()):
+            new = trr.standard_item(doc, level)
+            main = list(doc.get("primary_groups") or [])
+            equipment = list(doc.get("equipment_all") or [])  # with optional kit (a mat)
+            if doc.get("equipment_required") == [] and equipment:
+                equipment.append("bodyweight")
+            # what a search looks at, less what the phone has already
+            more = set(popularity.search_text(doc).split())
+            shown = set(f"{doc.get('name')} {doc.get('equipment_label')}".lower().split())
+            items.append(
+                dict(
+                    choice_json(doc, new, u),
+                    level=doc.get("level") or "",
+                    envs=list(doc.get("environments") or []),
+                    groups=main + [k for k in doc.get("muscle_groups") or [] if k not in main],
+                    main=len(main),
+                    eq=equipment or ["bodyweight"],
+                    added=iso(doc.get("created_at")) or "",
+                    find=" ".join(sorted(more - shown)),
+                    sets=len(new["rows"]),
+                    rest=new["rest"],
+                    rest_seconds=new["rest_seconds"],
+                )
+            )
+        words = {w: [k] for w, k in popularity.GROUP_WORDS.items()}
+        words.update(leg=popularity.LEG_GROUPS, legs=popularity.LEG_GROUPS)
+        choices = [{"key": "bodyweight", "label": tx.BODYWEIGHT_LABEL}]
+        choices += [{"key": k, "label": tx.EQUIPMENT[k]["label"]} for k in tx.EQUIPMENT_TILES]
+        return jsonify({"items": items, "words": words, "equipment": choices})
 
     # ---- sessions -----------------------------------------------------------------
     def training_choice() -> tuple:
@@ -1019,6 +1087,27 @@ def register(
             source["url"] = absolute(source["url"])
         return source
 
+    def works_json(doc: Optional[dict]) -> dict:
+        """Muscle keys, for the app's own body drawing."""
+        muscles = (doc or {}).get("muscles") or {}
+        return {k: list(muscles.get(k) or []) for k in ("primary", "secondary")}
+
+    def choice_json(doc: dict, item: dict, u: str) -> dict:
+        """All the phone needs to put an exercise in a workout with no signal. `item` is the
+        workout item it would be."""
+        ph = tr.placeholders(item, None, u)[0]
+        return {
+            "slug": doc.get("slug"),
+            "name": doc.get("name"),
+            "equipment": doc.get("equipment_label") or doc.get("equipment") or "",
+            "group": group_json(item.get("group")),
+            "kind": item["kind"],
+            "reps": item["reps"],
+            "works": works_json(doc),
+            "suggested": {k: ph[k] for k in ("weight", "reps", "seconds", "minutes")},
+            "hint": ph["hint"],
+        }
+
     def workout_json(doc: dict, u: str) -> dict:
         owner = owner_key()
         items = doc.get("items") or []
@@ -1030,22 +1119,9 @@ def register(
         pool = library_for_env(env)
 
         def swap_json(item: dict, d: dict) -> dict:
-            """All the phone needs to put it in the workout with no signal."""
             new = trr.standard_item(d, level)
             new["reps"] = trr.swapped_reps(item, d, level)
-            ph = tr.placeholders(new, None, u)[0]
-            muscles = d.get("muscles") or {}
-            return {
-                "slug": d.get("slug"),
-                "name": d.get("name"),
-                "equipment": d.get("equipment_label") or d.get("equipment") or "",
-                "group": group_json(new.get("group")),
-                "kind": new["kind"],
-                "reps": new["reps"],
-                "works": {k: list(muscles.get(k) or []) for k in ("primary", "secondary")},
-                "suggested": {k: ph[k] for k in ("weight", "reps", "seconds", "minutes")},
-                "hint": ph["hint"],
-            }
+            return choice_json(d, new, u)
 
         out_items = []
         for item in items:
@@ -1053,7 +1129,6 @@ def register(
             done, total = tr.item_progress(item)
             exercise = docs.get(item.get("slug")) or {}
             images = exercise.get("images") or []
-            muscles = exercise.get("muscles") or {}
             suggested = tr.placeholders(item, prev, u)
             out_items.append(
                 {
@@ -1067,7 +1142,7 @@ def register(
                     "rest_seconds": int(item.get("rest_seconds") or 0),
                     "note": item.get("note") or "",
                     "image": absolute(images[0]) if images else None,
-                    "works": {k: list(muscles.get(k) or []) for k in ("primary", "secondary")},
+                    "works": works_json(exercise),
                     "done": done,
                     "total": total,
                     "last_time": tr.last_time_text(item, prev, u),
@@ -1115,6 +1190,12 @@ def register(
             return None, err(409, "workout_ended", trr.ENDED)
         return doc, None
 
+    def source_of(form) -> Optional[tuple]:
+        """The Start fields -> (title, source, items), or None."""
+        if (form.get("from") or "").strip() in ("saved", "empty"):
+            return trr.own_source(db, form, owner_key(), exercise_lookup)
+        return build_source(form)
+
     @bp.get("/workout")
     @need_token
     def workout_now():
@@ -1127,27 +1208,9 @@ def register(
         owner = owner_key()
         form = form_data()
         kind = (form.get("from") or "").strip()
-        if kind == "empty":
-            built = ("Workout", {"kind": "empty", "key": "", "label": "My workouts"}, [])
-        elif kind == "saved":
-            saved = trr.find_saved(db, form.get("id") or "", owner)
-            if not saved:
-                return err(404, "not_found", "No saved workout by that id.")
-            slugs = [x.get("slug") for x in saved.get("items") or [] if x.get("slug")]
-            wid = str(saved["_id"])
-            built = (
-                saved.get("title") or "Workout",
-                {
-                    "kind": "saved",
-                    "key": f"saved:{wid}",
-                    "label": "My workouts",
-                    "url": f"/train/workouts/{wid}",
-                    "id": wid,
-                },
-                tr.items_from_saved(saved, exercise_lookup(slugs)),
-            )
-        else:
-            built = build_source(form)
+        built = source_of(form)
+        if not built and kind == "saved":
+            return err(404, "not_found", "No saved workout by that id.")
         if not built or (not built[2] and kind != "empty"):
             return err(400, "nothing_to_start", "That workout has no exercises to log yet.")
         if form.get("preview"):
@@ -1248,11 +1311,29 @@ def register(
         slug, new_key = form.get("slug") or "", form.get("new_key") or ""
         exercise = exercise_lookup([slug]).get(slug)
         if not exercise or (new_key and not KEY_RE.match(new_key)):
-            return err(404, "not_found", "That exercise isn't available any more.")
+            return err(404, "not_found", GONE)
         level, _ = training_choice()
         key = form.get("key") or ""
         if not trr.swap_exercise(db, doc, key, exercise, level, now(), new_key):
             return err(404, "not_found", trr.NOT_IN_WORKOUT)
+        return jsonify({"workout": workout_json(doc, units())})
+
+    @bp.post("/workout/items")
+    @need_token
+    def workout_items():
+        doc, problem = active_or_error()
+        if problem:
+            return problem
+        form = form_data()
+        if form.get("action") == "remove":
+            trr.remove_exercise(db, doc, form.get("key") or "", now())
+            return jsonify({"workout": workout_json(doc, units())})
+        slug, new_key = form.get("slug") or "", form.get("new_key") or ""
+        exercise = exercise_lookup([slug]).get(slug)
+        if not exercise or (new_key and not KEY_RE.match(new_key)):
+            return err(404, "not_found", GONE)
+        if not trr.add_exercise(db, doc, exercise, training_choice()[0], now(), new_key):
+            return err(409, "full", trr.WORKOUT_FULL)
         return jsonify({"workout": workout_json(doc, units())})
 
     @bp.post("/workout/finish")
@@ -1288,9 +1369,6 @@ def register(
             return err(400, "invalid", "That workout's dates don't add up.")
         u = units()
 
-        def text(value) -> str:
-            return str(value) if isinstance(value, (str, int, float)) else ""
-
         docs = exercise_lookup([text(i.get("slug")) for i in given])
         items = []
         for raw in given:
@@ -1316,7 +1394,7 @@ def register(
                     clean["at"] = at if at and started <= at <= finished else finished
                     item["rows"][n] = clean
             items.append(item)
-        built = build_source(form) if form.get("from") else None
+        built = source_of(form) if form.get("from") else None
         title = " ".join((form.get("title") or "").split())[:80] or "Workout"
         source = built[1] if built else {"kind": "phone", "key": "", "label": "Qiltsim app"}
         day = form.get("date") or ""
@@ -1407,6 +1485,127 @@ def register(
             items=items,
             skipped=skipped,
         )
+
+    # ---- saved: their own workouts, and the exercises and programs with a heart -------------
+    def saved_json(docs: List[dict]) -> List[dict]:
+        slugs = {it.get("slug") for d in docs for it in d.get("items") or [] if it.get("slug")}
+        known = exercise_lookup(list(slugs)) if slugs else {}
+
+        def item_json(it: dict) -> dict:
+            doc = known.get(it.get("slug"))
+            return {
+                "key": it.get("key"),
+                "slug": it.get("slug") if doc else "",
+                "name": (doc or it).get("name") or "Exercise",
+                "group": group_json(it.get("group")),
+                "kind": it.get("kind") or "weight_reps",
+                "works": works_json(doc),
+                **{k: it.get(k) or "" for k in ("reps", "rest")},
+                "sets": it.get("sets") or tr.DEFAULT_SETS,
+            }
+
+        return [
+            {
+                "id": str(d["_id"]),
+                "title": d.get("title") or "My workout",
+                "minutes": tr.estimate_minutes(d.get("items") or []),
+                "last_done": iso(d.get("last_done_at")),
+                "train_key": f"saved:{d['_id']}",
+                "items": [item_json(it) for it in d.get("items") or []],
+            }
+            for d in docs
+        ]
+
+    @bp.get("/saved")
+    @need_token
+    def saved():
+        owner = owner_key()
+        hearts = saved_items(owner, limit=500)
+        return jsonify(
+            {
+                "workouts": saved_json(trr.saved_docs(db, owner)),
+                "exercises": [exercise_summary(d) for d in hearts["exercises"]],
+                "programs": [p.get("slug") for p in hearts["programs"]],
+                "recent": trr.recent_slugs(db, owner),
+                "rest_options": list(tr.REST_OPTIONS),
+            }
+        )
+
+    @bp.post("/saved/<any(exercises, programs):kind>/<slug>")
+    @need_token
+    def saved_heart(kind, slug):
+        on = bool(form_data().get("on"))
+        if not set_heart(kind[:-1], slug, on):
+            return err(
+                404, "not_found", GONE if kind == "exercises" else "No program by that name."
+            )
+        return jsonify({"on": on})
+
+    def new_items(slugs: List[str]) -> List[dict]:
+        docs, level = exercise_lookup(slugs), training_choice()[0]
+        return [tr.saved_item_from(trr.standard_item(docs[s], level)) for s in slugs if s in docs]
+
+    def edited_items(old: List[dict]) -> List[dict]:
+        """A saved workout's exercises as the phone's editor sends them (`items`), or `old`."""
+        body = request.get_json(silent=True)
+        given = body.get("items") if isinstance(body, dict) else None
+        if not isinstance(given, list):
+            return old
+        given = [x for x in given if isinstance(x, dict)][: tr.MAX_ITEMS]
+        have = {it.get("key"): it for it in old}
+        fresh = {it["slug"]: it for it in new_items([text(x.get("slug")) for x in given])}
+        out: List[dict] = []
+        for x in given:
+            # taken out of `have`: the same exercise twice is two items, never one key
+            it = have.pop(text(x.get("key")), None) or fresh.get(text(x.get("slug")))
+            if it:
+                key = tr.new_key() if any(o["key"] == it["key"] for o in out) else it["key"]
+                typed = (text(x.get(k, it[k])) for k in ("sets", "reps", "rest"))
+                out.append(dict(it, key=key, **tr.edited(it, *typed)))
+        return out
+
+    @bp.post("/saved/workouts")
+    @need_token
+    def saved_new():
+        owner, form = owner_key(), form_data()
+        if trr.saved_is_full(db, owner):
+            return err(409, "full", trr.FULL)
+        title, items = "New workout", edited_items([])
+        if form.get("from") == "history":
+            done = trr.find_done(db, owner, form.get("id") or "")
+            title = (done or {}).get("title") or ""
+            items = tr.saved_items_from_session(done or {})
+        elif form.get("from"):
+            built = source_of(form)
+            title = built[0] if built else ""
+            items = [tr.saved_item_from(it) for it in built[2]] if built else []
+        if form.get("from") and not items:
+            return err(404, "not_found", "There was nothing to save.")
+        doc = tr.new_saved(owner, form.get("title") or title, items, now())
+        db.saved_workouts.insert_one(doc)
+        return jsonify({"workout": saved_json([doc])[0]}), 201
+
+    @bp.route("/saved/workouts/<workout_id>", methods=["POST", "DELETE"])
+    @need_token
+    def saved_one(workout_id):
+        doc = trr.find_saved(db, workout_id, owner_key())
+        if not doc:
+            return err(404, "not_found", "That workout isn't in My workouts any more.")
+        if request.method == "DELETE":
+            db.saved_workouts.delete_one({"_id": doc["_id"]})
+            return jsonify({"deleted": True})
+        form = form_data()
+        items = edited_items(list(doc.get("items") or []))
+        extra = new_items(form.getlist("add"))
+        if extra and len(items) + len(extra) > tr.MAX_ITEMS:
+            return err(409, "full", trr.WORKOUT_FULL)
+        doc.update(
+            title=tr.clean_title(form.get("title")) or doc.get("title"),
+            items=items + extra,
+            updated_at=now(),
+        )
+        db.saved_workouts.replace_one({"_id": doc["_id"]}, doc)
+        return jsonify({"workout": saved_json([doc])[0]})
 
     @bp.get("/workouts/history")
     @need_token

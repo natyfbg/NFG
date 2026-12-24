@@ -3,6 +3,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View, ViewStyle } from 'react-native';
 
+import { Heart } from '@/components/Heart';
 import { Icon } from '@/components/Icon';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Button, Card, Page, Segmented, T, Waiting } from '@/components/ui';
@@ -46,7 +47,7 @@ export default function ProgramScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: '' }} />
+      <Stack.Screen options={{ title: '', headerRight: () => <Heart program={data.slug} /> }} />
       <Page>
         <View style={{ gap: 6 }}>
           <T kind="title" accessibilityRole="header">

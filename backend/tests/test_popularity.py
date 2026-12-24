@@ -138,6 +138,30 @@ def test_search_puts_name_matches_then_popular_first(synced, client):
     assert found and found[0] == "barbell-bench-press"
 
 
+def test_search_forgives_spaces_hyphens_plurals_and_order(synced, client):
+    def total(q):
+        return client.get("/workouts/browse/count", query_string={"q": q}).get_json()["total"]
+
+    push_ups = total("push-up")
+    assert push_ups > 5
+    assert total("pushup") == total("pushups") == total("push-ups") == push_ups
+    assert total("push up") == total("Push Ups") >= push_ups  # both words, in any order
+    assert total("machine row") == total("row machine") > 0
+    assert total("curls") == total("curl") > 0
+    assert total("skullcrusher") == total("skull crushers") > 0
+    assert popularity.matches({"name": "Forward Lunge"}, "rdl") is False
+    # only muscles: what's made for them, together
+    chest, back = total("chest"), total("back")
+    assert max(chest, back) < total("chest and back") <= chest + back
+    assert total("legs") > total("quads") > 0 and total("zzz") == 0
+    for q in ("push up", "pushup"):
+        page = client.get("/search", query_string={"q": q}).get_data(as_text=True)
+        assert 'href="/workouts/push-up"' in page
+    client.post("/train/start", data={"from": "empty"})
+    page = client.get("/train/pick?to=session&q=pushup&env=gym").get_data(as_text=True)
+    assert 'value="push-up"' in page
+
+
 def test_picker_lists_are_popular_first(synced, client):
     client.post("/train/start", data={"from": "empty"})
     html = client.get("/train/pick?to=session&g=chest&env=gym").get_data(as_text=True)

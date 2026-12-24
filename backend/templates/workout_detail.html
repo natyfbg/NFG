@@ -246,7 +246,7 @@
     });
   })();
 </script>
-{% if slides[0].moving %}<script src="{{ url_for('static', filename='js/moving.js') }}" defer></script>{% endif %}
+{% if slides[0].moving %}<script src="{{ url_for('static', filename='js/moving.js', v=asset_v) }}" defer></script>{% endif %}
 {% endblock %}
 
 {% block overlays %}

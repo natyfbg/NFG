@@ -280,6 +280,8 @@ export function Sheet(props: {
   onClose: () => void;
   title: string;
   children: ReactNode;
+  /** Stays in sight under what scrolls. */
+  footer?: ReactNode;
 }) {
   const s = useStyles(themed);
   const { c } = useTheme();
@@ -309,12 +311,13 @@ export function Sheet(props: {
             <IconButton icon="x-lg" label="Close" onPress={props.onClose} size={16} />
           </View>
           <ScrollView
-            style={{ flexGrow: 0 }}
+            style={{ flexGrow: 0, flexShrink: 1 }}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ gap: 12, paddingBottom: 4 }}
           >
             {props.children}
           </ScrollView>
+          {props.footer}
         </View>
       </KeyboardAvoidingView>
     </Modal>

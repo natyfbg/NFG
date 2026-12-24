@@ -1,17 +1,19 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View, ViewStyle } from 'react-native';
 
 import { GROUPS } from '@/art/mixer';
 import { BodyPicker } from '@/components/BodyPicker';
 import { ExerciseRow } from '@/components/ExerciseRow';
+import { SaveWorkout } from '@/components/SaveWorkout';
 import { SetupButton } from '@/components/Setup';
 import { StartWorkout } from '@/components/StartWorkout';
 import { Button, Chip, Page, Sheet, T, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { usePrefs } from '@/lib/prefs';
 import { tint, useTheme } from '@/lib/theme';
-import type { Mix } from '@/lib/types';
+import type { Mix, StartFrom } from '@/lib/types';
 import { buzz } from '@/lib/workout';
 
 /** The website's limit: the oldest pick makes room for the next one. */
@@ -62,12 +64,19 @@ export default function Mixer() {
     />
   );
 
+  const from: StartFrom = { from: 'mix', g: picked, level, env };
   return (
     <>
+      <Stack.Screen
+        options={{
+          headerRight: () =>
+            count ? <SaveWorkout key={JSON.stringify(from)} from={from} /> : null,
+        }}
+      />
       <Page
         footer={
           <StartWorkout
-            from={{ from: 'mix', g: picked, level, env }}
+            from={from}
             trainKey={mix?.train_key ?? ''}
             disabled={!count || isPlaceholderData}
             ahead={settled === picked}

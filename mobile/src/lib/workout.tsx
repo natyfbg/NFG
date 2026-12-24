@@ -29,8 +29,11 @@ import {
   importBody,
   isEnd,
   isSet,
+  itemRequest,
   lastSet,
   localDay,
+  NewExercise,
+  Op,
   over,
   patchRow,
   readBox,
@@ -38,6 +41,8 @@ import {
   SetOp,
   summary,
   Upload,
+  withAdded,
+  withoutItem,
   withRow,
   withRows,
   withSwap,
@@ -77,7 +82,10 @@ type Value = {
   undo: (item: WorkoutItem, row: number) => void;
   changeRows: (item: WorkoutItem, action: 'add' | 'remove') => Promise<void>;
   /** Another exercise in its place, now and with no signal needed. */
-  swap: (item: WorkoutItem, pick: SwapChoice) => void;
+  swap: (item: WorkoutItem, pick: SwapChoice, level?: string) => void;
+  /** More exercises at the end, and one taken out (not one with a set done). */
+  add: (picks: NewExercise[], level: string) => void;
+  remove: (item: WorkoutItem) => void;
   finish: () => Promise<FinishedWorkout | null>;
   discard: () => Promise<void>;
 };
@@ -93,6 +101,8 @@ export const buzz = (kind: 'tick' | 'done') => {
   go.catch(() => {});
 };
 
+/** This phone's name for an exercise that joins the workout. */
+const newKey = () => `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 const newId = () => `phone-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 const isoNow = () => new Date().toISOString();
 /** Try again later: no signal, or the server is having a moment. */
@@ -143,6 +153,7 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
     void queries.invalidateQueries({ queryKey: ['preview'] }); // last time's numbers
     void queries.invalidateQueries({ queryKey: ['programs'] });
     void queries.invalidateQueries({ queryKey: ['program'] });
+    void queries.invalidateQueries({ queryKey: ['saved'] }); // last done, logged recently
   }, [queries]);
 
   /** Send what's waiting, oldest first, until it's empty or the connection gives out. */
@@ -162,10 +173,8 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
             continue;
           }
           if (!isSet(op)) {
-            const { wid, key, new_key, pick } = op;
-            const got = await api<{ workout: Workout }>('/workout/swap', {
-              body: { wid, key, new_key, slug: pick.slug, units },
-            });
+            const [path, body] = itemRequest(op, units);
+            const got = await api<{ workout: Workout }>(path, { body });
             keep((b) => heard(drop(b), got.workout, localDay(new Date())));
             continue;
           }
@@ -318,6 +327,21 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
     [workout, keep],
   );
 
+  /** A change to which exercises there are: shown now, sent when it can be. */
+  const alter = useCallback(
+    (now: (w: Workout) => Workout, ops: (wid: string) => Op[]) => {
+      if (!workout) return;
+      keep((b) =>
+        b.local
+          ? { ...b, local: { ...b.local, workout: now(b.local.workout) } }
+          : { ...b, ops: [...b.ops, ...ops(workout.id)] },
+      );
+      buzz('tick');
+      void flush();
+    },
+    [workout, keep, flush],
+  );
+
   const value = useMemo<Value>(
     () => ({
       workout,
@@ -394,29 +418,26 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
         });
         keep((b) => heard(b, got.workout, localDay(new Date())));
       },
-      swap: (item, pick) => {
-        if (!workout) return;
-        const new_key = `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-        keep((b) =>
-          b.local
-            ? {
-                ...b,
-                local: {
-                  ...b.local,
-                  workout: withSwap(b.local.workout, item.key, pick, new_key),
-                },
-              }
-            : {
-                ...b,
-                ops: [
-                  ...b.ops,
-                  { id: newId(), wid: workout.id, key: item.key, action: 'swap', pick, new_key },
-                ],
-              },
+      swap: ({ key }, pick, level) => {
+        const new_key = newKey();
+        alter(
+          (w) => withSwap(w, key, pick, new_key),
+          (wid) => [{ id: newId(), wid, key, action: 'swap', pick, new_key, level }],
         );
-        buzz('tick');
-        void flush();
       },
+      add: (picks, level) => {
+        const all = picks.map((pick) => ({ pick, key: newKey() }));
+        alter(
+          (w) => all.reduce((out, { pick, key }) => withAdded(out, pick, key), w),
+          (wid) =>
+            all.map(({ pick, key }) => ({ id: newId(), wid, key, action: 'add', pick, level })),
+        );
+      },
+      remove: ({ key }) =>
+        alter(
+          (w) => withoutItem(w, key),
+          (wid) => [{ id: newId(), wid, key, action: 'remove' }],
+        ),
       finish: async () => {
         setRest(null);
         if (!workout) return null;
@@ -447,6 +468,7 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
       rest,
       units,
       change,
+      alter,
       close,
       flush,
       keep,

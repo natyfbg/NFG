@@ -3792,21 +3792,35 @@ def _saved_exercises(owner_key: str, limit: int = 12) -> List[dict]:
     return _exercises_by_slugs(_favorite_slugs(owner_key, "exercise", limit * 2), limit)
 
 
+def _set_heart(kind: str, slug: str, on: Optional[bool] = None) -> bool:
+    """Save an exercise or a program for the caller, or stop (None: the other way round
+    from now). False if there's nothing by that name."""
+    owner = _progress_owner_key()
+    if kind == "program":
+        table, key = db.program_favorites, {"viewer_id": owner, "program_slug": slug}
+        found = db.programs.find_one(_public_program_query({"slug": slug}), {"_id": 1})
+    else:
+        table, key = db.favorites, {"viewer_id": owner, "item_type": kind, "item_slug": slug}
+        found = db.workouts.find_one(_public_workout_query({"slug": slug}), {"_id": 1})
+    if not found or not owner:
+        return False
+    if on is None:
+        on = not table.find_one(key, {"_id": 1})
+    if on:
+        now = datetime.datetime.utcnow()
+        try:
+            table.update_one(key, {"$setOnInsert": {"created_at": now}}, upsert=True)
+        except DuplicateKeyError:
+            pass  # sent twice at once: it's saved
+    else:
+        table.delete_one(key)
+    return True
+
+
 @app.route("/favorites/<item_type>/<slug>/toggle", methods=["POST"])
 def favorite_toggle(item_type, slug):
-    if item_type not in FAVORITE_ITEM_TYPES:
+    if item_type not in FAVORITE_ITEM_TYPES or not _set_heart(item_type, slug):
         abort(404)
-    if not db.workouts.find_one(_public_workout_query({"slug": slug}), {"_id": 1}):
-        abort(404)
-    owner_key = _progress_owner_key()
-    key = {"viewer_id": owner_key, "item_type": item_type, "item_slug": slug}
-    if db.favorites.find_one(key):
-        db.favorites.delete_one(key)
-    else:
-        try:
-            db.favorites.insert_one(dict(key, created_at=datetime.datetime.utcnow()))
-        except DuplicateKeyError:
-            pass  # double-submit; already saved
     next_url = (request.form.get("next") or "").strip()
     if not _is_safe_local_path(next_url):
         next_url = url_for("workout_detail", slug=slug)
@@ -4203,26 +4217,8 @@ def programs_index():
 
 @app.route("/programs/<slug>/favorite", methods=["POST"])
 def program_favorite_toggle(slug):
-    program = db.programs.find_one(_public_program_query({"slug": slug}))
-    if not program:
+    if not _set_heart("program", slug):
         abort(404)
-
-    owner_key = _progress_owner_key()
-    if not owner_key:
-        return redirect(url_for("programs_index"))
-
-    existing = db.program_favorites.find_one({"viewer_id": owner_key, "program_slug": slug})
-    if existing:
-        db.program_favorites.delete_one({"_id": existing["_id"]})
-    else:
-        db.program_favorites.insert_one(
-            {
-                "viewer_id": owner_key,
-                "program_slug": slug,
-                "created_at": datetime.datetime.utcnow(),
-            }
-        )
-
     next_url = (request.form.get("next") or "").strip()
     if not _is_safe_local_path(next_url):
         next_url = url_for("programs_index")
@@ -5163,25 +5159,6 @@ def _browse_filters(args: Dict[str, object]) -> dict:
         )
     if sort_key == "favorites":
         clauses.append({"is_favorite": True})
-    if q:
-        rx = _search_regex(q)
-        clauses.append(
-            {
-                "$or": [
-                    {"name": rx},
-                    {"level": rx},
-                    {"body_part": rx},
-                    {"body_parts": rx},
-                    {"style": rx},
-                    {"primary_muscle": rx},
-                    {"movement_pattern": rx},
-                    {"equipment": rx},
-                    {"equipment_label": rx},
-                    {"difficulty_tier": rx},
-                    {"tags": rx},
-                ]
-            }
-        )
     return {
         "env": env,
         "groups": groups,
@@ -5237,15 +5214,17 @@ def _popular_usage() -> Dict[str, int]:
     return popularity.usage(_exercise_usage_counts)
 
 
-def _matching_exercises(query: dict) -> List[dict]:
+def _matching_exercises(query: dict, q: str = "") -> List[dict]:
     """The exercises a filter matches: the database says which (only their ids travel), the
-    copy in memory says the rest. One it doesn't know yet (just added) is read in full."""
+    copy in memory says the rest. One it doesn't know yet (just added) is read in full.
+    `q` is what was typed (popularity.matches)."""
     ids = [d["_id"] for d in db.workouts.find(query, {"_id": 1})]
     known = {d["_id"]: d for d in _public_library()}
     new = [i for i in ids if i not in known]
     if new:
         known.update({d["_id"]: d for d in db.workouts.find({"_id": {"$in": new}})})
-    return [known[i] for i in ids if i in known]
+    found = [known[i] for i in ids if i in known]
+    return [d for d in found if popularity.matches(d, q)] if q else found
 
 
 def _ranked(pool: List[dict], sort_key: str, q: str, groups: List[str]) -> List[dict]:
@@ -5287,7 +5266,7 @@ def _browse_page(f: dict, args: Dict[str, object]) -> dict:
     page = _safe_int(request.args.get("page"), default=1, min_value=1)
     per_page = _safe_int(args.get("per_page"), default=BROWSE_PER_PAGE, min_value=1, max_value=100)
     sort_key = f["sort"]
-    pool = _ranked(_matching_exercises(f["query"]), sort_key, f["q"], f["groups"])
+    pool = _ranked(_matching_exercises(f["query"], f["q"]), sort_key, f["q"], f["groups"])
     total = len(pool)
     pages = max(1, -(-total // per_page))
     page = min(page, pages)
@@ -5302,6 +5281,8 @@ def _browse_page(f: dict, args: Dict[str, object]) -> dict:
 def workouts_browse_count():
     """Live result count for the filter panel ("Show 23 exercises")."""
     f = _browse_filters(_browse_args())
+    if f["q"]:
+        return jsonify({"total": len(_matching_exercises(f["query"], f["q"]))})
     return jsonify({"total": db.workouts.count_documents(f["query"])})
 
 
@@ -5961,7 +5942,7 @@ def _train_active_key() -> str:
 app.jinja_env.globals["train_active_key"] = _train_active_key
 
 
-def _training_saved_items(owner: str) -> dict:
+def _training_saved_items(owner: str, limit: int = 60) -> dict:
     """My workouts → Saved: the exercises and programs the viewer saved."""
     saved_program_slugs = set(_favorite_slug_set_for_request())
     programs = []
@@ -5971,7 +5952,7 @@ def _training_saved_items(owner: str) -> dict:
                 _public_program_query({"kind": "hub", "slug": {"$in": list(saved_program_slugs)}})
             ).sort([("order", 1), ("created_at", -1)])
         )
-    return {"exercises": _saved_exercises(owner, limit=60), "programs": programs}
+    return {"exercises": _saved_exercises(owner, limit), "programs": programs}
 
 
 training_routes.register(
@@ -6078,6 +6059,9 @@ api.register(
     mix_plan=_api_mix,
     library_for_env=_library_for_env,
     group_cards=_group_cards,
+    exercise_usage=_popular_usage,
+    saved_items=_training_saved_items,
+    set_heart=_set_heart,
     save_profile=_api_save_profile,
     program_view=_api_program,
     program_day_done=_api_program_day_done,
@@ -6100,24 +6084,8 @@ def search():
     recipes_found: List[dict] = []
     if q:
         rx = _search_regex(q)
-        w_query = _public_workout_query(
-            {
-                "$or": [
-                    {"name": rx},
-                    {"level": rx},
-                    {"body_part": rx},
-                    {"body_parts": rx},
-                    {"style": rx},
-                    {"primary_muscle": rx},
-                    {"movement_pattern": rx},
-                    {"equipment": rx},
-                    {"equipment_label": rx},
-                    {"difficulty_tier": rx},
-                    {"tags": rx},
-                ]
-            }
-        )
-        found = _ranked(_matching_exercises(w_query), DEFAULT_BROWSE_SORT, q, [])
+        pool = [d for d in _public_library() if popularity.matches(d, q)]
+        found = _ranked(pool, DEFAULT_BROWSE_SORT, q, [])
         exercise_total = len(found)
         exercises = [_with_metadata_fallbacks(dict(w)) for w in found[:SEARCH_EXERCISE_LIMIT]]
         programs = list(

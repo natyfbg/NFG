@@ -9,7 +9,7 @@ import { Thumb } from './BodyFigure';
 import { T } from './ui';
 
 type Props = {
-  item: PlanItem;
+  item: Pick<PlanItem, 'slug' | 'name' | 'group' | 'works' | 'sets' | 'reps'> & { note?: string };
   /** For its drawing, when the exercise has no group of its own. */
   color: string;
   /** After the sets and reps. */
@@ -22,12 +22,13 @@ type Props = {
 export function ExerciseRow({ item, color, extra, children }: Props) {
   const s = useStyles(make);
   const router = useRouter();
-  const amount = item.sets > 1 ? `${item.sets} × ${item.reps}` : item.reps;
+  const amount = item.sets > 1 ? `${item.sets} × ${item.reps || 'reps'}` : item.reps || '1 set';
   return (
     <View style={s.row}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${item.name}, how to do it`}
+        disabled={!item.slug}
         onPress={() => router.push({ pathname: '/exercise/[slug]', params: { slug: item.slug } })}
         style={({ pressed }) => [s.main, pressed && { opacity: 0.7 }]}
       >

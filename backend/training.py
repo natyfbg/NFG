@@ -639,6 +639,16 @@ def clean_rest(raw: Optional[str]) -> str:
     return raw if raw in REST_OPTIONS else ""
 
 
+def edited(item: dict, sets, reps: Optional[str], rest: Optional[str]) -> dict:
+    """What someone typed for a saved exercise. A rest that isn't one of the choices (a
+    program's own) stays as long as it isn't changed."""
+    return {
+        "sets": clean_sets(sets, item.get("sets") or DEFAULT_SETS),
+        "reps": clean_reps(reps),
+        "rest": rest if rest and rest == item.get("rest") else clean_rest(rest),
+    }
+
+
 def estimate_minutes(items: Iterable[dict]) -> int:
     """About how long a saved workout takes (sets × work + rest, plus a warm-up)."""
     rows = [{"sets": it.get("sets") or 0, "rest": it.get("rest") or "0s"} for it in items]
