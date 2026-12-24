@@ -1225,8 +1225,25 @@ POSES = {
     "sled-push": sled,
     "battle-rope-waves": ropes,
 }
-# Cardio and Mobility aren't about one muscle: (pose, main muscles, helping muscles)
+
+
+def no_mat(pose):
+    def bare(body):
+        want, _, view = pose(body)
+        return want, lambda: None, view
+
+    return bare
+
+
+# Cardio and Mobility aren't about one muscle: (pose, main muscles, helping muscles, and the
+# part of the 400 x 400 picture that shows: close up, as big as the bodies on the other cards)
 GROUPS = {
-    "g-cardio": (run, ["quads", "hamstrings", "glutes", "calves"], ["abs", "hip_flexors"]),
-    "g-mobility": (lunge_stretch, ["hip_flexors", "quads"], ["glutes", "abs", "obliques"]),
+    "g-cardio": (
+        *(run, ["quads", "hamstrings", "glutes", "calves"], ["abs", "hip_flexors"]),
+        (70, 0, 300, 300),
+    ),
+    "g-mobility": (
+        *(no_mat(greatest_stretch), ["hip_flexors", "glutes"], ["obliques", "hamstrings", "quads"]),
+        (45, 25, 315, 315),
+    ),
 }

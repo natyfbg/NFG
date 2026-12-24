@@ -561,7 +561,32 @@ def _linked_version(path: str) -> str:
     """The ?v= this server puts on links to a static file."""
     if path.startswith(f"/static/{assets.BOOTSTRAP_DIR}/"):
         return assets.BOOTSTRAP_V
+    if path.startswith("/static/img/body/") and ".." not in path:
+        return _drawing_version(path[len("/static/") :]) or ASSET_VERSION
     return ASSET_VERSION
+
+
+_DRAWINGS: Dict[str, str] = {}
+
+
+def _drawing_version(rel: str) -> str:
+    """The ?v= of a drawing (img/body), made from what's in the file ("" if there is none).
+    It changes only when the picture does: a phone keeps a picture for a year without asking
+    again, and shows a redrawn one at once."""
+    if rel not in _DRAWINGS:
+        file = os.path.join(app.static_folder, rel)
+        if not os.path.isfile(file):
+            return ""
+        with open(file, "rb") as f:
+            _DRAWINGS[rel] = hashlib.sha256(f.read()).hexdigest()[:10]
+    return _DRAWINGS[rel]
+
+
+@app.template_global()
+def drawing_url(rel: str) -> str:
+    """The address of a drawing in static/img/body."""
+    rel = f"img/body/{rel}"
+    return url_for("static", filename=rel, v=_drawing_version(rel) or None)
 
 
 @app.after_request
@@ -5477,12 +5502,12 @@ def _exercise_slides(w: dict) -> List[dict]:
         for u in (w.get("images") or [])
         if isinstance(u, str) and not _is_placeholder_image(u)
     ]
-    drawing = f"img/body/m/{w.get('slug')}.svg"
-    if not slides and _has_figure(drawing):
+    drawing = f"m/{w.get('slug')}.svg"
+    if not slides and _drawing_version(f"img/body/{drawing}"):
         slides.append(
             {
                 "kind": "move",
-                "src": url_for("static", filename=drawing),
+                "src": drawing_url(drawing),
                 "moving": howto.moving(w["slug"]),
                 "color": bodyglyphs.exercise_args(w)[2],
             }
@@ -5498,15 +5523,6 @@ def _exercise_slides(w: dict) -> List[dict]:
     return slides
 
 
-_FIGURE_FILES: Dict[str, bool] = {}
-
-
-def _has_figure(rel: str) -> bool:
-    if rel not in _FIGURE_FILES:
-        _FIGURE_FILES[rel] = os.path.isfile(os.path.join(app.static_folder, rel))
-    return _FIGURE_FILES[rel]
-
-
 @app.template_global()
 def exercise_thumb(w: dict, move: bool = False) -> dict:
     """The small picture of an exercise: Nate's photo if there is one, else the muscles it
@@ -5516,12 +5532,13 @@ def exercise_thumb(w: dict, move: bool = False) -> dict:
     if photo:
         return {"src": photo, "color": ""}
     primary, secondary, color = bodyglyphs.exercise_args(w)
-    rel = f"img/body/m/{w.get('slug')}.svg" if move else ""
-    if not (rel and _has_figure(rel)):
-        rel = f"img/body/x/{bodyglyphs.exercise_key(primary, secondary, color)}.svg"
-    if not _has_figure(rel):  # an exercise made in Admin that no content file is like
-        rel, color = "img/exercise-placeholder.svg", ""
-    return {"src": url_for("static", filename=rel), "color": color}
+    names = [f"m/{w.get('slug')}.svg"] if move else []
+    names.append(f"x/{bodyglyphs.exercise_key(primary, secondary, color)}.svg")
+    for name in names:
+        if _drawing_version(f"img/body/{name}"):
+            return {"src": drawing_url(name), "color": color}
+    # an exercise made in Admin that no content file is like
+    return {"src": url_for("static", filename="img/exercise-placeholder.svg"), "color": ""}
 
 
 def _is_safe_video_url(url: str) -> bool:

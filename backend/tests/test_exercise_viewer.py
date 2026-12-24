@@ -40,7 +40,7 @@ def _page(client, slug="push-up"):
 def _slides(html):
     viewer = html.split('class="nfg-gallery"', 1)[1].split('class="nfg-help-btn"', 1)[0]
     found = re.findall(r'<img [^>]*?src="([^"]+)"|<figure class="nfg-(map)"', viewer)
-    return [src or kind for src, kind in found]
+    return [src.split("?")[0] or kind for src, kind in found]
 
 
 # --------------------------------------------------------------------------
@@ -144,7 +144,7 @@ def test_small_pictures_are_photos_or_drawings_that_exist(nfg_app, client):
             for move in (False, True):
                 t = nfg.exercise_thumb(doc, move)
                 assert t["color"] and "/img/body/" in t["src"], ex["slug"]
-                drawn = move and nfg._has_figure(f"img/body/m/{ex['slug']}.svg")
+                drawn = move and bool(nfg._drawing_version(f"img/body/m/{ex['slug']}.svg"))
                 assert ("/body/m/" in t["src"]) == drawn
         photo = nfg.exercise_thumb({**doc, "images": ["/static/uploads/a.jpg"]})
         assert photo == {"src": "/static/uploads/a.jpg", "color": ""}

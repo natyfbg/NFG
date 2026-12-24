@@ -43,7 +43,7 @@ export function GroupGrid(props: { groups: Library['groups']; onPick: (key: stri
               ]}
             >
               <View
-                style={[picture, { width: size, height: size }, MOVES[g.key] && { right: 2 }]}
+                style={[picture, { width: size, height: size }, MOVES[g.key] && { right: -10 }]}
                 pointerEvents="none"
               >
                 {MOVES[g.key] ? (
