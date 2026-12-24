@@ -5509,22 +5509,25 @@ def _exercise_slides(w: dict) -> List[dict]:
 _FIGURE_FILES: Dict[str, bool] = {}
 
 
+def _has_figure(rel: str) -> bool:
+    if rel not in _FIGURE_FILES:
+        _FIGURE_FILES[rel] = os.path.isfile(os.path.join(app.static_folder, rel))
+    return _FIGURE_FILES[rel]
+
+
 @app.template_global()
 def exercise_thumb(w: dict, move: bool = False) -> dict:
     """The small picture of an exercise: Nate's photo if there is one, else the muscles it
-    works on a body, or (`move`, for the bigger cards) someone doing it. Both are drawings
-    from bodyglyphs.py that sit on a tint of `color` in light and dark."""
+    works on a body (bodyglyphs.py), or for the bigger cards (`move`) someone doing it when
+    that's drawn (tools/figures). Same style, on a tint of `color` in light and dark."""
     photo = next((u for u in w.get("images") or [] if not _is_placeholder_image(u)), None)
     if photo:
         return {"src": photo, "color": ""}
     primary, secondary, color = bodyglyphs.exercise_args(w)
-    if move:
-        rel = f"img/body/m/{formfigures.still_name(w, color)}"
-    else:
+    rel = f"img/body/m/{w.get('slug')}.svg" if move else ""
+    if not (rel and _has_figure(rel)):
         rel = f"img/body/x/{bodyglyphs.exercise_key(primary, secondary, color)}.svg"
-    if rel not in _FIGURE_FILES:
-        _FIGURE_FILES[rel] = os.path.isfile(os.path.join(app.static_folder, rel))
-    if not _FIGURE_FILES[rel]:  # an exercise made in Admin that no content file is like
+    if not _has_figure(rel):  # an exercise made in Admin that no content file is like
         rel, color = "img/exercise-placeholder.svg", ""
     return {"src": url_for("static", filename=rel), "color": color}
 

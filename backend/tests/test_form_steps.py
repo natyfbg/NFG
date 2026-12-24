@@ -70,14 +70,6 @@ def test_a_hold_rests_in_the_end_position():
     assert length("plank") > length("push_up") + 2
 
 
-def test_a_still_shows_the_bent_end_of_the_movement():
-    lift = {**BASE, "slug": "deadlift", "equipment": ["barbell"]}
-    svg = ff.still_svg(lift, "#123456")
-    ET.fromstring(svg)
-    assert "var(" not in svg and "#123456" in svg
-    assert ff.still_name(lift, "#123456") == "deadlift-m-barbell-123456.svg"
-
-
 def test_family_rules_prefer_the_most_specific_keyword():
     fam = ff.family_for
     assert fam({"slug": "bulgarian-split-squat"}) == "split_squat_rear"
