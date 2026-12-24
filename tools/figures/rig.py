@@ -61,16 +61,55 @@ def two_bones(start, target, upper, lower, pole):
 
 
 class Body:
+    t = 1.0  # how far into the movement: 0 at its start, 1 in the picture
+
     def __init__(self, sex="male", **shape):
         body = build(sex, **shape)
         self.points, self.faces, self.bones = body["points"], body["faces"], body["bones"]
-        self.uvs, self.face_uvs = body["uvs"], body["face_uvs"]
         self.names = list(self.bones)
         weights = np.zeros((len(self.points), len(self.names)))
         for i, name in enumerate(self.names):
             for point, weight in body["weights"].get(name, {}).items():
                 weights[point, i] = weight
         self.weights = weights / weights.sum(1, keepdims=True)
+        self._fingers_of, self.hair, self.thick = {}, None, 1.0
+
+    def fine_fingers(self, side):
+        """Which of the little faces are fingers (they go when the hand is a fist)."""
+        if side not in self._fingers_of:
+            names = [n.startswith("finger") and n.endswith(f".{side}") for n in self.names]
+            share = self.matrix @ self.weights[:, names].sum(1)
+            self._fingers_of[side] = share[self.quads].mean(1) > 0.5
+        return self._fingers_of[side]
+
+    def go(self, start, picture, via=None):
+        """A number or a place on the way from the start of the movement to the picture.
+        `via`: where it is halfway, if not on a straight line."""
+        a, b, t = np.asarray(start, float), np.asarray(picture, float), self.t
+        if via is None:
+            return a + (b - a) * t
+        return (
+            a * (1 - t) * (1 - 2 * t)
+            + np.asarray(via, float) * 4 * t * (1 - t)
+            + b * t * (2 * t - 1)
+        )
+
+    def aim(self, start, picture):
+        """A direction on the way from the start of the movement to the picture."""
+        a, b = unit(start), unit(picture)
+        angle = np.arccos(np.clip(a @ b, -1, 1))
+        if angle < 1e-3:
+            return b
+        return (a * np.sin((1 - self.t) * angle) + b * np.sin(self.t * angle)) / np.sin(angle)
+
+    def round(self, *spots, late=0.0):
+        """A place in a movement that goes round and round through `spots`, evenly in time; the
+        picture is the first. `late`: how much of a round it is behind."""
+        spots = np.asarray(spots, float)
+        at = (self.t - 1 - late) % 1 * len(spots)
+        i, u = int(at), at - int(at)
+        p, a, b, n = (spots[(i + k) % len(spots)] for k in (-1, 0, 1, 2))
+        return a + 0.5 * u * (b - p + u * (2 * p - 5 * a + 4 * b - n + u * (3 * (a - b) + n - p)))
 
     def rest(self, bone):
         return self.bones[bone]["head"]
@@ -86,7 +125,12 @@ class Body:
         return np.stack([fingers, palm, thumb], 1)
 
     def pose(self, want):
-        """The body's points in a pose. `want`, all in world coordinates, everything optional:
+        """The body's points in a pose (see place)."""
+        self.place(want)
+        return self._skin()
+
+    def place(self, want):
+        """Turns every bone. `want`, all in world coordinates, everything optional:
         hip (point), pelvis, chest, head (rotations), grip (degrees the fingers curl), and per
         side L / R: hand (the wrist's place), elbow (which way it points), palm (`hand()`),
         foot (the ankle's place), knee (which way), toe (direction), sole (its up)."""
@@ -110,7 +154,16 @@ class Body:
                 while parent not in self.turns:
                     parent = self.bones[parent]["parent"]
                 self.turns[bone], self.moves[bone] = self.turns[parent], self.moves[parent]
-        return self._skin()
+
+    def joint(self, name, side):
+        """Where a shoulder, elbow, hip or knee is in the current pose."""
+        bone, held_by = {
+            "shoulder": ("upperarm01", "shoulder01"),
+            "elbow": ("lowerarm01", "upperarm02"),
+            "hip": ("upperleg01", "pelvis"),
+            "knee": ("lowerleg01", "upperleg02"),
+        }[name]
+        return self.where(f"{held_by}.{side}", self.rest(f"{bone}.{side}"))
 
     def _put(self, bone, rotation):
         head = self.rest(bone)

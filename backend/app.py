@@ -24,7 +24,7 @@ import bodymap
 import content_admin
 import curation
 import feedback
-import formfigures
+import howto
 import library_cache
 import mailer
 import musclecard
@@ -5488,13 +5488,24 @@ def _form_photos(slug: str) -> List[str]:
 
 
 def _exercise_slides(w: dict) -> List[dict]:
-    """The exercise viewer: real photos first (form, in order), the muscle map last (drawn
-    in the page, so it follows light and dark)."""
+    """The exercise viewer: real photos first (form, in order), or without them the drawing
+    of someone doing it (tools/figures); the muscle map last (drawn in the page, so it
+    follows light and dark)."""
     slides = [
         {"src": u, "kind": "photo"}
         for u in (w.get("images") or [])
         if isinstance(u, str) and not _is_placeholder_image(u)
     ]
+    drawing = f"img/body/m/{w.get('slug')}.svg"
+    if not slides and _has_figure(drawing):
+        slides.append(
+            {
+                "kind": "move",
+                "src": url_for("static", filename=drawing),
+                "moving": howto.moving(w["slug"]),
+                "color": bodyglyphs.exercise_args(w)[2],
+            }
+        )
     muscles = w.get("muscles") or {}
     if muscles.get("primary"):
         views = musclecard.body_map(muscles["primary"], muscles.get("secondary") or [])
@@ -5631,9 +5642,8 @@ def workout_detail(slug):
         "workout_detail.html",
         w=w,
         accent=accent,
-        guide=formfigures.guide(w),
+        guide=howto.guide(w),
         form_photos=_form_photos(w.get("slug") or ""),
-        form_figure=formfigures.figure_for(w),
         muscle_chips=_muscle_chips(w),
         slides=_exercise_slides(w),
         video_links=_video_links(w),

@@ -1,21 +1,17 @@
 import { useRef, useState } from 'react';
-import { Pressable, ScrollView, ScrollViewInstance, View, ViewStyle } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import { ScrollView, ScrollViewInstance, View, ViewStyle } from 'react-native';
 
-import { Colors, legible, radius, useStyles, useTheme, wash } from '@/lib/theme';
-import type { Figure, GuideCard } from '@/lib/types';
+import { Colors, legible, radius, useStyles, useTheme } from '@/lib/theme';
+import type { GuideCard } from '@/lib/types';
 
-import { FormFigure } from './FormFigure';
 import { Icon } from './Icon';
 import { IconButton, T } from './ui';
 
-/** The website's "How to do it": a figure that moves, and a card to slide for every step. */
-export function HowTo(props: { cards: GuideCard[]; figure: Figure; color: string }) {
-  const { cards, figure, color } = props;
+/** The website's "How to do it": a card to slide for the setup and for every step. */
+export function HowTo({ cards, color }: { cards: GuideCard[]; color: string }) {
   const s = useStyles(make);
   const theme = useTheme();
   const { c } = theme;
-  const [playing, setPlaying] = useState(!useReducedMotion());
   const [width, setWidth] = useState(0);
   const [at, setAt] = useState(0);
   const slider = useRef<ScrollViewInstance>(null);
@@ -24,18 +20,7 @@ export function HowTo(props: { cards: GuideCard[]; figure: Figure; color: string
 
   return (
     <View style={s.panel}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={playing ? 'Pause the figure' : 'Play the figure'}
-        onPress={() => setPlaying(!playing)}
-        style={[s.pic, { backgroundColor: wash(color, theme) }]}
-      >
-        <FormFigure figure={figure} color={color} playing={playing} />
-        <View style={s.pause}>
-          <Icon name={playing ? 'pause-fill' : 'play-fill'} size={18} color={c.muted} />
-        </View>
-      </Pressable>
-      <View style={s.side} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         <ScrollView
           ref={slider}
           horizontal
@@ -99,17 +84,12 @@ export function HowTo(props: { cards: GuideCard[]; figure: Figure; color: string
 
 const make = (c: Colors) => ({
   panel: {
-    flexDirection: 'row',
-    minHeight: 200,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: c.border,
     backgroundColor: c.surface,
     overflow: 'hidden',
   } as ViewStyle,
-  pic: { width: '40%', paddingVertical: 10, paddingHorizontal: 5 } as ViewStyle,
-  pause: { position: 'absolute', left: 10, bottom: 10 } as ViewStyle,
-  side: { flex: 1, minWidth: 0 } as ViewStyle,
   card: { padding: 14, paddingBottom: 4, gap: 4 } as ViewStyle,
   nav: {
     flexDirection: 'row',

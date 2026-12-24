@@ -151,6 +151,11 @@ def test_exercises_list_and_detail(synced, client):
     assert detail["muscles"]["primary"][0]["key"] == "chest"
     assert {e["key"] for e in detail["equipment_required"]} == {"barbell", "bench"}
     assert detail["videos"] and detail["videos"][0]["url"].startswith("https://")
+    # someone doing it, as paths; the ones without a fill are the muscles
+    paths = detail["drawing"]["paths"]
+    assert detail["drawing"]["box"] == "0 0 400 500" and len(paths) > 3
+    assert any("fill" not in p for p in paths) and any(p.get("fill") for p in paths)
+    assert detail["moving"]["size"] == [800, 1000] and not detail["moving"]["round"]
     missing = client.get("/api/v1/exercises/no-such-thing", headers=_auth(token))
     assert missing.status_code == 404 and missing.get_json()["error"]["code"] == "not_found"
 

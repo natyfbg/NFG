@@ -72,7 +72,6 @@ OPTIONAL_KEYS = (
         "videos",
         "notes",  # free-form authoring notes; never synced
         "lists",  # session lists from the planner (full_push, chest_focus, …); synced
-        "form_pose",  # force a form-figure family (formfigures.F); synced
     )
     + TEXT_LIST_KEYS
     + SLUG_LIST_KEYS
@@ -199,11 +198,6 @@ def validate_exercise(raw, filename: str) -> Tuple[List[str], List[str]]:
         )
         if bad:
             err(f"unknown list(s) {bad}; valid: {list(SESSION_LISTS)}")
-    if "form_pose" in raw:
-        import formfigures
-
-        if raw["form_pose"] not in formfigures.F:
-            err("form_pose must be one of the families in formfigures.F")
     videos = raw.get("videos")
     if videos is not None:
         if not isinstance(videos, dict) or set(videos) - set(VIDEO_HOSTS):
@@ -345,8 +339,6 @@ def build_doc(ex: dict) -> dict:
         doc["videos"] = {k: v.strip() for k, v in ex["videos"].items()}
     if "lists" in ex:
         doc["lists"] = list(ex["lists"] or [])
-    if "form_pose" in ex:
-        doc["form_pose"] = ex["form_pose"]
     return doc
 
 

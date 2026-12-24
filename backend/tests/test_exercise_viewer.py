@@ -39,7 +39,7 @@ def _page(client, slug="push-up"):
 
 def _slides(html):
     viewer = html.split('class="nfg-gallery"', 1)[1].split('class="nfg-help-btn"', 1)[0]
-    found = re.findall(r'<img src="([^"]+)"|<figure class="nfg-(map)"', viewer)
+    found = re.findall(r'<img [^>]*?src="([^"]+)"|<figure class="nfg-(map)"', viewer)
     return [src or kind for src, kind in found]
 
 
@@ -102,9 +102,17 @@ def test_photos_come_first_and_the_muscle_map_last(client, db):
     assert "has-steps" in html
 
 
-def test_single_image_has_no_steps(client, db):
+def test_without_photos_the_drawing_comes_first(client, db):
     _sync(db, BASE)
     html = _page(client)
+    assert _slides(html) == ["/static/img/body/m/push-up.svg", "map"]
+    assert "is-drawn has-steps" in html
+    assert 'aria-label="The exercise"' in html and 'aria-label="Muscles worked"' in html
+
+
+def test_single_image_has_no_steps(client, db):
+    _sync(db, {**BASE, "slug": "not-drawn-yet", "name": "Not Drawn Yet"})
+    html = _page(client, "not-drawn-yet")
     assert _slides(html) == ["map"]
     assert "nfg-gallery-step" not in html and "has-steps" not in html
     assert html.count('class="is-primary" d=') == 1  # the chest, on the front only
@@ -116,7 +124,7 @@ def test_dead_placeholder_links_are_not_slides(client, db):
     db.workouts.update_one(
         {"slug": "push-up"}, {"$set": {"images": ["https://via.placeholder.com/300"]}}
     )
-    assert _slides(_page(client)) == ["map"]
+    assert _slides(_page(client)) == ["/static/img/body/m/push-up.svg", "map"]
 
 
 def test_exercise_without_muscles_gets_the_generic_image(client, db):

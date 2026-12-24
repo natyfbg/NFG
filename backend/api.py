@@ -39,7 +39,9 @@ Routes (all under /api/v1):
     GET  /exercises/<slug>    detail: summary, setup, steps, breathing, cues, mistakes,
                               safety, muscles, equipment, videos, images (absolute URLs;
                               placeholders are SVG), `guide` (the website's How to do it
-                              cards) and `figure` (its moving figure: formfigures.figure_data)
+                              cards), `figure` (its moving figure: formfigures.figure_data)
+                              and `drawing` (someone doing it, the website's picture as
+                              paths; one without a `fill` takes the group's colour)
     GET  /programs            published programs, with the caller's progress if started
     GET  /programs/<slug>     every week and day, the setup (?level&env; none: where they
                               last trained in it, else ?prefer_level&prefer_env, else the
@@ -125,14 +127,16 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import json
 import os
 import re
 import secrets
 import uuid
-from functools import wraps
+from functools import lru_cache, wraps
 from typing import Callable, Dict, List, Optional
 
-import formfigures
+import bodyglyphs
+import howto
 import macros as mx
 import nutrition
 import onboarding
@@ -216,6 +220,30 @@ def parse_time(raw: Optional[str]) -> Optional[dt.datetime]:
     if value.tzinfo:
         value = value.astimezone(dt.timezone.utc).replace(tzinfo=None)
     return value
+
+
+SVG_PATH = re.compile(r'<path fill="(#[0-9a-fA-F]{6})"(?: fill-opacity="([\d.]+)")? d="([^"]+)"/>')
+NOT_MUSCLE = (bodyglyphs.BASE, "#575c59", "#e0a526")  # the body, the equipment
+
+
+@lru_cache(maxsize=512)
+def drawing(folder: str, slug: str) -> Optional[dict]:
+    """An exercise's picture (tools/figures) for the phone, which can't show our SVG files."""
+    if not re.fullmatch(r"[a-z0-9-]+", slug or ""):
+        return None
+    try:
+        with open(os.path.join(folder, f"{slug}.svg"), encoding="utf-8") as f:
+            svg = f.read()
+    except OSError:
+        return None
+    paths = []
+    for fill, opacity, d in SVG_PATH.findall(svg):
+        path = {"d": d, "o": float(opacity or 1)}
+        if fill in NOT_MUSCLE:
+            path["fill"] = fill
+        paths.append(path)
+    box = re.search(r'viewBox="([^"]+)"', svg)
+    return {"box": box.group(1), "paths": paths} if box and paths else None
 
 
 def register(
@@ -567,12 +595,13 @@ def register(
                 "safety": list(doc.get("safety") or []),
                 "videos": video_links(doc),
                 "images": [absolute(u) for u in doc.get("images") or []],
-                # "How to do it": the website's step cards and its moving figure
+                # "How to do it": the website's step cards
                 "guide": [
-                    {k: card[k] for k in ("title", "lines", "tip")}
-                    for card in formfigures.guide(doc)
+                    {k: card[k] for k in ("title", "lines", "tip")} for card in howto.guide(doc)
                 ],
-                "figure": formfigures.figure_data(doc),
+                # someone doing it: a picture, and the same moving (null if nothing moves)
+                "drawing": drawing(os.path.join(app.static_folder, "img/body/m"), doc["slug"]),
+                "moving": json.loads(howto.moving(doc["slug"]) or "null"),
                 "easier": list(doc.get("regressions") or []),
                 "variations": variations(doc),
             }
