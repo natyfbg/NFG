@@ -7,7 +7,7 @@
     "icon": "./assets/icon.png",
     "scheme": "qiltsim",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#f6f5f1",
+    "backgroundColor": "#f1f1ef",
     "ios": {
       "bundleIdentifier": "com.qiltsim.app",
       "supportsTablet": false
@@ -15,7 +15,7 @@
     "android": {
       "package": "com.qiltsim.app",
       "adaptiveIcon": {
-        "backgroundColor": "#f7b718",
+        "backgroundColor": "#ffc233",
         "foregroundImage": "./assets/adaptive-foreground.png",
         "monochromeImage": "./assets/adaptive-monochrome.png"
       },
@@ -32,7 +32,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#f7b718",
+          "backgroundColor": "#ffc233",
           "image": "./assets/splash.png",
           "imageWidth": 120
         }
@@ -41,7 +41,7 @@
         "expo-notifications",
         {
           "icon": "./assets/notification.png",
-          "color": "#f7b718",
+          "color": "#ffc233",
           "enableRemoteNotifications": false
         }
       ]

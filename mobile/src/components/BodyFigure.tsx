@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { cropFor, drawn, layers, pickView, SPLIT_MUSCLES, View as Side, WHOLE } from '@/lib/figure';
-import { radius, tint, useTheme } from '@/lib/theme';
+import { radius, useTheme, vivid } from '@/lib/theme';
 
 type Props = {
   primary: string[];
@@ -23,7 +23,7 @@ export const BodyFigure = memo(function BodyFigure(props: Props) {
   const secondary = drawn(props.secondary ?? []);
   const view = props.view ?? pickView(primary, secondary);
   const shape = layers(view, primary, secondary);
-  const color = tint(props.color, dark);
+  const color = vivid(props.color, dark);
   return (
     <Svg
       width={props.width}

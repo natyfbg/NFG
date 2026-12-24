@@ -10,12 +10,13 @@ import { useTabBarSpace } from '@/components/TabBar';
 import { IconButton, Page, T, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { usePrefs } from '@/lib/prefs';
-import { Colors, radius, useStyles, useTheme } from '@/lib/theme';
+import { Colors, radius, useStyles, useTheme, wash } from '@/lib/theme';
 import type { ProgramCard, SessionCard } from '@/lib/types';
 
 export default function Home() {
   const s = useStyles(make);
-  const { c } = useTheme();
+  const theme = useTheme();
+  const { c } = theme;
   const router = useRouter();
   const { level, env } = usePrefs();
   const { data, error, refetch } = useQuery({
@@ -80,7 +81,12 @@ export default function Home() {
               accessibilityRole="button"
               accessibilityLabel={`${card.label}: ${card.covers}`}
               onPress={() => router.push({ pathname: '/session/[key]', params: { key: card.key } })}
-              style={({ pressed }) => [s.card, pressed && { opacity: 0.8 }]}
+              style={({ pressed }) => [
+                s.card,
+                { backgroundColor: wash(card.color, theme) },
+                !theme.dark && { borderColor: 'transparent' },
+                pressed && { opacity: 0.8 },
+              ]}
             >
               <View style={s.figure}>
                 <SplitFigure split={card.split} color={card.color} size={116} />

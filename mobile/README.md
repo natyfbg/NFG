@@ -26,6 +26,7 @@ phone can reach it and set the address first (PowerShell):
 | `src/lib/workout.tsx`, `outbox.ts` | The workout in progress. Ticks, finishes and whole workouts are kept on the phone and sent in order, so a gym with no signal loses nothing. |
 | `src/lib/alerts.ts`                | "Rest is over" as a notification on a locked phone. Off until someone turns it on.                                                          |
 | `src/art/`                         | Body drawings and icons, written by `scripts/make_art.py` from the website's. Don't edit.                                                   |
+| `assets/`                          | Icon, splash and notification mark, written by `scripts/make_icons.py` (the website's icons too) from `mark.svg`.                           |
 | `store/`                           | The Google Play icon, feature graphic and description.                                                                                      |
 
 ## Rules

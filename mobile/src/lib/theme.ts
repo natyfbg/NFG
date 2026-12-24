@@ -28,23 +28,23 @@ export type Colors = {
 };
 
 const light: Colors = {
-  bg: '#f6f5f1',
+  bg: '#f1f1ef',
   surface: '#ffffff',
-  inset: '#eeece6',
-  text: '#171714',
-  muted: '#5f5d56',
-  border: '#e3e1da',
-  borderStrong: '#c9c6bd',
-  gold: '#f7b718',
-  goldSoft: '#fdf0cd',
-  goldText: '#855d00',
+  inset: '#ecece9',
+  text: '#141413',
+  muted: '#575754',
+  border: '#e4e4e1',
+  borderStrong: '#cbcbc7',
+  gold: '#ffc21f',
+  goldSoft: '#fff2cc',
+  goldText: '#7d5700',
   onGold: '#171714',
-  ink: '#171714',
+  ink: '#141413',
   onInk: '#ffffff',
   success: '#3f7339',
   successSoft: '#e4efe1',
   danger: '#a83232',
-  body: '#d9d8d3',
+  body: '#d2d2ce',
   scrim: 'rgba(16,17,18,.45)',
 };
 
@@ -92,6 +92,22 @@ export function useTheme(): Theme {
 export function useStyles<T>(make: (c: Colors) => T): T {
   const { c } = useTheme();
   return useMemo(() => make(c), [c, make]);
+}
+
+/** A muscle on a body drawing: a little brighter on dark, like the website's. */
+export function vivid(hex: string, isDark: boolean): string {
+  if (!isDark) return hex;
+  const n = parseInt(hex.slice(1), 16);
+  const up = (v: number) => Math.min(255, Math.round(v * 1.28));
+  return `rgb(${up(n >> 16)},${up((n >> 8) & 255)},${up(n & 255)})`;
+}
+
+/** A session card's background: a breath of its colour on light, a plain card on dark. */
+export function wash(hex: string, { c, dark }: Theme): string {
+  if (dark) return c.surface;
+  const n = parseInt(hex.slice(1), 16);
+  const mix = (v: number) => Math.round(255 - (255 - v) * 0.09);
+  return `rgb(${mix(n >> 16)},${mix((n >> 8) & 255)},${mix(n & 255)})`;
 }
 
 /** A muscle colour that stays readable on the dark theme (mixed a third toward white). */
