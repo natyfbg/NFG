@@ -213,6 +213,68 @@ def item_index(doc: dict, key: str) -> Optional[int]:
     return None
 
 
+def swap_choices(
+    item: dict, items: List[dict], pool: List[dict], lookup: Callable, level: str
+) -> List[dict]:
+    """What can stand in for an exercise of the workout: the session's own hand-picked
+    swaps first, then the closest exercises for this setting."""
+    here = {it.get("slug") for it in items if it.get("slug")}
+    picked = [s for s in item.get("swaps") or [] if s not in here]
+    known = lookup([item.get("slug") or ""] + picked)
+    out = [known[s] for s in picked if s in known]
+    return out + tr.alternatives(
+        known.get(item.get("slug")),
+        pool,
+        here | set(picked),
+        level,
+        limit=8 - len(out),
+        at_least=3,
+    )
+
+
+def standard_item(doc: dict, level: str) -> dict:
+    """An exercise on its own, with the sets and reps for this level."""
+    sets, reps = tr.parse_scheme(tr.sb.scheme_for(doc, tr.sb.norm_level(level), "main"))
+    return tr.make_item(doc, sets=sets, reps=reps, role="main")
+
+
+def swapped_reps(item: dict, doc: dict, level: str) -> str:
+    """The reps stay when both are counted the same way (reps, seconds...)."""
+    new = standard_item(doc, level)
+    return (item.get("reps") if item.get("kind") == new["kind"] else new["reps"]) or ""
+
+
+def swap_exercise(
+    db, active: dict, key: str, doc: dict, level: str, now: dt.datetime, new_key: str = ""
+) -> Optional[dict]:
+    """Put `doc` in place of an exercise of the workout in progress and return its item
+    (None if that exercise isn't there). Sets already logged stay with the old one.
+    `new_key` is the phone's name for the new item: sent twice, it's swapped once."""
+    items = list(active.get("items") or [])
+    if new_key and item_index(active, new_key) is not None:
+        return items[item_index(active, new_key)]
+    idx = item_index(active, key)
+    if idx is None:
+        return None
+    old, slug = items[idx], doc.get("slug")
+    new = tr.make_item(
+        doc,
+        sets=len(old.get("rows") or []) or tr.DEFAULT_SETS,
+        reps=swapped_reps(old, doc, level),
+        rest=old.get("rest") or None,
+        role=old.get("role") or "main",
+        swaps=[s for s in [old.get("slug")] + (old.get("swaps") or []) if s != slug],
+    )
+    if new_key:
+        new["key"] = new_key
+    active["items"] = tr.swap_items(items, idx, new)
+    db.training_sessions.update_one(
+        {"_id": active["_id"], "status": "active"},
+        {"$set": {"items": active["items"], "updated_at": now}},
+    )
+    return new
+
+
 def start_workout(
     db, owner: str, built, *, replace: bool, now: dt.datetime, local_date: str
 ) -> tuple:
@@ -518,10 +580,7 @@ def register(
         return db.saved_workouts.count_documents({"viewer_id": owner}) if owner else 0
 
     def default_item(doc: dict) -> dict:
-        sets, reps = tr.parse_scheme(
-            tr.sb.scheme_for(doc, tr.sb.norm_level(current_level()), "main")
-        )
-        return tr.make_item(doc, sets=sets, reps=reps, role="main")
+        return standard_item(doc, current_level())
 
     # ---- start ---------------------------------------------------------------
     def train_start():
@@ -980,16 +1039,8 @@ def register(
             sections.append({"title": muscle_groups[group]["label"], "docs": docs[:60]})
         else:
             if swap_item and swap_item.get("slug"):
-                picked = [s for s in swap_item.get("swaps") or [] if s not in in_workout]
-                known = exercise_lookup([swap_item["slug"]] + picked)
-                alts = [known[s] for s in picked if s in known]  # the session's own swaps first
-                alts += tr.alternatives(
-                    known.get(swap_item["slug"]),
-                    pool,
-                    in_workout | set(picked),
-                    current_level(),
-                    limit=8 - len(alts),
-                    at_least=3,
+                alts = swap_choices(
+                    swap_item, active["items"], pool, exercise_lookup, current_level()
                 )
                 sections.append({"title": "Good swaps", "docs": alts})
             by_slug = {d.get("slug"): d for d in pool}
@@ -1066,21 +1117,8 @@ def register(
                 return redirect(back_to(url_for("train_index")))
             items = list(active.get("items") or [])
             swap = request.form.get("swap") or ""
-            idx = item_index(active, swap) if swap else None
-            if idx is not None:
-                old = items[idx]
-                new = default_item(doc)
-                sets = len(old.get("rows") or []) or tr.DEFAULT_SETS
-                reps = old.get("reps") if old.get("kind") == new["kind"] else new["reps"]
-                new = tr.make_item(
-                    doc,
-                    sets=sets,
-                    reps=reps or "",
-                    rest=old.get("rest") or None,
-                    role=old.get("role") or "main",
-                    swaps=[s for s in [old.get("slug")] + (old.get("swaps") or []) if s != slug],
-                )
-                items = tr.swap_items(items, idx, new)
+            new = swap_exercise(db, active, swap, doc, current_level(), now) if swap else None
+            if new:
                 flash(f"Swapped in {doc.get('name')}.", "success")
             else:
                 if len(items) >= tr.MAX_ITEMS:
@@ -1088,10 +1126,10 @@ def register(
                     return redirect(url_for("train_session"))
                 new = default_item(doc)
                 items.append(new)
-            db.training_sessions.update_one(
-                {"_id": active["_id"], "status": "active"},
-                {"$set": {"items": items, "updated_at": now}},
-            )
+                db.training_sessions.update_one(
+                    {"_id": active["_id"], "status": "active"},
+                    {"$set": {"items": items, "updated_at": now}},
+                )
             return redirect(url_for("train_session") + f"#ex-{new['key']}")
         item = tr.saved_item_from(default_item(doc))
         if to == "new":

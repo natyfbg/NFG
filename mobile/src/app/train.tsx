@@ -32,7 +32,7 @@ import {
   Typed,
 } from '@/lib/sets';
 import { Colors, font, gutter, radius, useStyles, useTheme } from '@/lib/theme';
-import type { Field, WorkoutItem } from '@/lib/types';
+import type { Field, SwapChoice, WorkoutItem } from '@/lib/types';
 import { buzz, Rest, useWorkout } from '@/lib/workout';
 
 const GAP = 10;
@@ -51,6 +51,7 @@ export default function Train() {
   const [missing, setMissing] = useState('');
   const [ending, setEnding] = useState(false);
   const [warmOpen, setWarmOpen] = useState(false);
+  const [swapping, setSwapping] = useState<WorkoutItem | null>(null);
   const scroller = useRef<ScrollViewInstance>(null);
   const first = useRef(0);
   const heights = useRef<number[]>([]);
@@ -127,6 +128,15 @@ export default function Train() {
       const next = nextItem(workout, index);
       if (next >= 0 && next !== index) show(next);
     }
+  };
+
+  const here = new Set(workout.items.map((i) => i.slug));
+  const choices = (item: WorkoutItem | null) => item?.swaps?.filter((x) => !here.has(x.slug)) ?? [];
+  const swap = (item: WorkoutItem, pick: SwapChoice) => {
+    const at = workout.items.findIndex((i) => i.key === item.key);
+    live.swap(item, pick);
+    setSwapping(null);
+    setPicked(item.done ? at + 1 : at); // sets already done stay above, with the old one
   };
 
   const type = (item: WorkoutItem, row: number, field: Field, value: string) => {
@@ -323,23 +333,37 @@ export default function Train() {
                       </View>
                     );
                   })}
-                  <View style={{ flexDirection: 'row', gap: 4, marginLeft: -10 }}>
+                  <View style={s.tools}>
                     <Button
-                      title="Add"
+                      title="Set"
+                      label="Add a set"
                       icon="plus-lg"
                       kind="quiet"
                       small
+                      style={s.tool}
                       disabled={rows.isPending}
                       onPress={() => rows.mutate({ item, action: 'add' })}
                     />
                     {item.rows.length > 1 && !item.rows[item.rows.length - 1].done ? (
                       <Button
-                        title="Remove"
+                        title="Set"
+                        label="Remove a set"
                         icon="dash-lg"
                         kind="quiet"
                         small
+                        style={s.tool}
                         disabled={rows.isPending}
                         onPress={() => rows.mutate({ item, action: 'remove' })}
+                      />
+                    ) : null}
+                    {!all && choices(item).length ? (
+                      <Button
+                        title="Swap"
+                        icon="arrow-left-right"
+                        kind="quiet"
+                        small
+                        style={s.tool}
+                        onPress={() => setSwapping(item)}
                       />
                     ) : null}
                     <View style={{ flex: 1 }} />
@@ -347,6 +371,7 @@ export default function Train() {
                       title="How to"
                       kind="quiet"
                       small
+                      style={s.tool}
                       onPress={() =>
                         router.push({ pathname: '/exercise/[slug]', params: { slug: item.slug } })
                       }
@@ -381,6 +406,41 @@ export default function Train() {
           />
         </Footer>
       ) : null}
+
+      <Sheet
+        open={!!swapping}
+        onClose={() => setSwapping(null)}
+        title={swapping ? `Swap ${swapping.name}` : ''}
+      >
+        <T kind="small" muted>
+          {swapping?.done
+            ? 'The sets you’ve done stay. The rest go to the one you pick, just for this workout.'
+            : 'Trains the same muscles. Just for this workout.'}
+        </T>
+        <View style={{ gap: 6 }}>
+          {choices(swapping).map((o) => (
+            <Pressable
+              key={o.slug}
+              accessibilityRole="button"
+              accessibilityLabel={`Swap to ${o.name}`}
+              onPress={() => swapping && swap(swapping, o)}
+              style={({ pressed }) => [s.option, pressed && { opacity: 0.5 }]}
+            >
+              <Thumb works={o.works} color={o.group?.color ?? c.muted} size={44} />
+              <View style={{ flex: 1 }}>
+                <T kind="strong" numberOfLines={2}>
+                  {o.name}
+                </T>
+                {o.equipment ? (
+                  <T kind="small" muted>
+                    {o.equipment}
+                  </T>
+                ) : null}
+              </View>
+            </Pressable>
+          ))}
+        </View>
+      </Sheet>
 
       <Sheet open={ending} onClose={() => setEnding(false)} title="Finish this workout?">
         <T muted>
@@ -507,6 +567,18 @@ const make = (c: Colors) => ({
     backgroundColor: c.surface,
   } as ViewStyle,
   itemHead: { flexDirection: 'row', alignItems: 'center', gap: 12 } as ViewStyle,
+  tools: { flexDirection: 'row', marginHorizontal: -8 } as ViewStyle,
+  tool: { paddingHorizontal: 9 } as ViewStyle,
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 8,
+    paddingRight: 14,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: c.border,
+  } as ViewStyle,
   allDone: {
     width: 28,
     height: 28,

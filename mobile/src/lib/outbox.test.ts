@@ -17,9 +17,10 @@ import {
   rescue,
   summary,
   withRows,
+  withSwap,
 } from './outbox.ts';
-import type { Box, EndOp, SetOp } from './outbox.ts';
-import type { Row, Workout } from './types.ts';
+import type { Box, EndOp, SetOp, SwapOp } from './outbox.ts';
+import type { Row, SwapChoice, Workout } from './types.ts';
 
 const row = (done = false): Row => ({
   done,
@@ -231,4 +232,64 @@ test('versions', () => {
   assert.ok(isOlder('0.9.1', '0.10.0'));
   assert.ok(!isOlder('0.2.0', '0.2'));
   assert.ok(!isOlder('1.0', '0.9.9'));
+});
+
+const plan = (...rows: Row[][]): Workout => {
+  const w = workout(...rows);
+  const items = w.items.map((i) => ({ ...i, slug: i.key, target: { sets: 3, reps: '8–10' } }));
+  return { ...w, items };
+};
+const pick: SwapChoice = {
+  slug: 'db',
+  name: 'Dumbbells',
+  equipment: 'Dumbbells',
+  group: null,
+  kind: 'weight_reps',
+  reps: '8–10',
+  works: { primary: ['chest'], secondary: [] },
+  suggested: { weight: '', reps: '9', seconds: '', minutes: '' },
+  hint: '8–10',
+};
+const swapOp = { id: 's', wid: 'w', key: 'k0', action: 'swap', pick, new_key: 'new1' } as SwapOp;
+
+test('a swap before any set replaces the exercise, and can be swapped back', () => {
+  const w = withSwap(plan([row(), row(), row()], [row()]), 'k0', pick, 'new1');
+  assert.deepEqual(
+    w.items.map((i) => [i.key, i.rows.length]),
+    [
+      ['new1', 3],
+      ['k1', 1],
+    ],
+  );
+  assert.equal(w.items[0].swaps![0].slug, 'k0');
+  assert.equal(withSwap(w, 'k0', pick, 'new1'), w); // the server already did it
+});
+
+test('sets done before a swap stay with the old exercise, the rest go to the new one', () => {
+  let ops = enqueue([], op());
+  ops = [...ops, swapOp];
+  ops = enqueue(ops, op({ id: 'n', key: 'new1' }));
+  const w = applyPending(plan([row(), row(), row()]), ops)!;
+  assert.deepEqual(
+    w.items.map((i) => [i.key, i.done, i.total]),
+    [
+      ['k0', 1, 1],
+      ['new1', 1, 2],
+    ],
+  );
+  assert.deepEqual(w.progress, { done: 2, total: 3 });
+  // Undoing that first set comes after the swap, or the swap would find nothing to keep.
+  ops = enqueue(ops, op({ id: 'u', action: 'undo' }));
+  assert.deepEqual(
+    ops.map((o) => o.id),
+    ['a', 's', 'n', 'u'],
+  );
+});
+
+test('a swapped workout the server closed is sent whole, with the new exercise', () => {
+  const base = { workout: plan([row(), row()]), start: null, date: '2026-12-23' };
+  const ops = [swapOp, op({ key: 'new1' })];
+  const [up] = rescue({ ...EMPTY, base, ops }, 'w', '2026-12-23T11:00:00Z').uploads;
+  const body = importBody(up) as { items: { key: string; slug: string }[] };
+  assert.deepEqual([body.items[0].key, body.items[0].slug], ['new1', 'db']);
 });

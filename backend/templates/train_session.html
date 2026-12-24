@@ -55,10 +55,7 @@
       <li class="nfg-tex{% if complete %} is-complete{% endif %}" id="ex-{{ it.key }}" style="--row: {{ it.color }};" data-ex data-rest-seconds="{{ it.rest_seconds or 0 }}">
         <details{% if loop.index0 == current %} open{% endif %}>
           <summary class="nfg-tex-head">
-            <span class="nfg-tex-thumb">
-              {% if it.doc %}<img src="{{ ui.exercise_image(it.doc) }}" alt="" loading="lazy">{% endif %}
-              <span class="nfg-tex-n">{% if complete %}{{ ui.icon('check-lg') }}{% else %}{{ loop.index }}{% endif %}</span>
-            </span>
+            {% call ui.thumb(it.doc, 'nfg-tex-thumb') %}<span class="nfg-tex-n">{% if complete %}{{ ui.icon('check-lg') }}{% else %}{{ loop.index }}{% endif %}</span>{% endcall %}
             <span class="nfg-tex-body">
               <span class="nfg-tex-name">{{ it.name }}</span>
               <span class="nfg-tex-meta">

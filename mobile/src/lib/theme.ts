@@ -102,12 +102,13 @@ export function vivid(hex: string, isDark: boolean): string {
   return `rgb(${up(n >> 16)},${up((n >> 8) & 255)},${up(n & 255)})`;
 }
 
-/** A session card's background: a breath of its colour on light, a plain card on dark. */
+/** A card's background in its own colour, as strong as the website's (`--tint-split`). */
 export function wash(hex: string, { c, dark }: Theme): string {
-  if (dark) return c.surface;
-  const n = parseInt(hex.slice(1), 16);
-  const mix = (v: number) => Math.round(255 - (255 - v) * 0.09);
-  return `rgb(${mix(n >> 16)},${mix((n >> 8) & 255)},${mix(n & 255)})`;
+  const share = dark ? 0.16 : 0.19;
+  const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const under = rgb(c.surface);
+  const mixed = rgb(hex).map((v, i) => Math.round(under[i] + (v - under[i]) * share));
+  return `rgb(${mixed.join(',')})`;
 }
 
 /** A muscle colour that stays readable on the dark theme (mixed a third toward white). */
