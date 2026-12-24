@@ -184,6 +184,11 @@ def test_the_catalog_has_what_the_phone_needs(client, h, synced):  # noqa: F811
     curl = items["dumbbell-curl"]
     assert curl["groups"][0] == "biceps" and curl["main"] == 1 and "gym" in curl["envs"]
     assert got["words"]["abs"] == ["core"] and len(got["words"]["legs"]) > 1
+    # the same exercises as the website's filters
+    for choice in got["equipment"]:
+        page = client.get(f"/api/v1/exercises?eq={choice['key']}&per_page=60", headers=h).get_json()
+        assert page["total"] == sum(choice["key"] in x["eq"] for x in got["items"]), choice
+    assert all(x["added"] and x["level"] for x in got["items"])
     # what the phone shows with no signal is what the server then makes of it
     w = _start(client, h, {"from": "empty"}).get_json()["workout"]
     one_each = {x["kind"]: x["slug"] for x in got["items"]}  # reps, seconds, minutes...

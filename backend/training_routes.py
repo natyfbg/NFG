@@ -1010,20 +1010,9 @@ def register(
 
     # ---- finding an exercise to add or swap in -----------------------------------
     def search(pool: List[dict], q: str) -> List[dict]:
-        """Every typed word in the name, equipment or muscles; then popularity.search_sort
-        (a muscle search lists its exercises, any other puts name matches first)."""
-        usage = exercise_usage()
-        words = [w for w in q.lower().split() if w]
-        scored = []
-        for doc in pool:
-            name = (doc.get("name") or "").lower()
-            hay = " ".join(
-                [name, (doc.get("equipment_label") or ""), " ".join(doc.get("muscle_groups") or [])]
-            ).lower()
-            if not all(w in hay for w in words):
-                continue
-            scored.append(doc)
-        return popularity.search_sort(scored, q, usage)
+        """What the search finds (popularity.matches), names that match first."""
+        found = [d for d in pool if popularity.matches(d, q)]
+        return popularity.search_sort(found, q, exercise_usage())
 
     def train_pick():
         owner = owner_key()

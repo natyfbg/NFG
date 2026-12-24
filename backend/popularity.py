@@ -10,8 +10,9 @@ An exercise's score adds up:
 - small nudges: another version of a classic lift (session_builder.STAPLES), compound
   lifts, Nate's planner lists; unilateral and advanced versions sit a little lower.
 
-Search adds one rule on top: names that match what was typed come before exercises that
-only matched on muscle, equipment or tags (`name_tier`).
+Search has one set of rules everywhere: `matches` says which exercises a search finds and
+`search_sort` puts names that match before exercises that only matched on muscle, equipment
+or tags. The phone app searches by itself: mobile/src/lib/catalog.ts, change both.
 
 Pure apart from the usage cache: app.py passes a function that counts workouts per slug,
 called at most every USAGE_TTL seconds per worker.
@@ -86,6 +87,48 @@ def sort_docs(docs: Iterable[dict], usage: Optional[Dict[str, int]] = None) -> L
     return sorted(docs, key=lambda d: (-score(d, usage), (d.get("name") or "").lower()))
 
 
+def word_forms(word: str) -> List[str]:
+    """What was typed, and without its plural ("curls", "presses")."""
+    short = [word[:-n] for n in (1, 2) if word.endswith("es"[-n:]) and len(word) - n >= 2]
+    return [word] + short
+
+
+SEARCH_FIELDS = (
+    *("name", "equipment_label", "level", "body_part", "body_parts", "style", "primary_muscle"),
+    *("movement_pattern", "equipment", "difficulty_tier", "tags"),
+)
+
+
+def written_as_one(name: str, word: str) -> bool:
+    """ "pushup" for Push-Up, "skullcrusher" for Skull Crusher: from the start of a word on."""
+    words = re.findall(r"[a-z0-9]+", (name or "").lower())
+    ends = ["".join(words[i:]) for i in range(len(words))]
+    return any(end.startswith(form) for end in ends for form in word_forms(word))
+
+
+def search_text(doc: dict) -> str:
+    """Everything a search looks at, in lower case."""
+    parts: List[str] = []
+    for field in SEARCH_FIELDS:
+        value = doc.get(field)
+        parts += [str(v) for v in value] if isinstance(value, list) else [str(value or "")]
+    return " ".join(parts).lower()
+
+
+def matches(doc: dict, q: str) -> bool:
+    """A search that only names muscles finds the exercises made for them. Any other: every
+    typed word is somewhere in `search_text`, in any order. "push up", "pushup" and
+    "push-ups" all find Push-Up."""
+    groups = muscle_query(q)
+    if groups and doc.get("primary_groups"):
+        return any(g in doc["primary_groups"] for g in groups)
+    text, name = search_text(doc), doc.get("name")
+    return all(
+        any(form in text for form in word_forms(w)) or written_as_one(name, w)
+        for w in (q or "").lower().split()
+    )
+
+
 def name_tier(name: str, q: str) -> int:
     """How well a name matches a search: 0 = a word in the name starts with every typed
     word ("bench" → Barbell Bench Press), 1 = the name contains them, 2 = it matched on
@@ -95,9 +138,9 @@ def name_tier(name: str, q: str) -> int:
     if not words:
         return 2
     name_words = re.findall(r"[a-z0-9]+", text)
-    if all(any(nw.startswith(w) for nw in name_words) for w in words):
+    if all(any(nw.startswith(f) for nw in name_words for f in word_forms(w)) for w in words):
         return 0
-    if all(w in text for w in words):
+    if all(any(f in text for f in word_forms(w)) or written_as_one(name, w) for w in words):
         return 1
     return 2
 

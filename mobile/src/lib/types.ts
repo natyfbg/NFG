@@ -176,12 +176,22 @@ export type CatalogEntry = SwapChoice & {
   /** Its muscle groups; the first `main` of them are what it's for. */
   groups: string[];
   main: number;
+  /** Equipment keys ("bodyweight" when it needs none). */
+  eq: string[];
+  /** When it joined the library (ISO). */
+  added: string;
+  /** More words a search finds it by: level, movement, tags. */
+  find: string;
   sets: number;
   rest: string;
   rest_seconds: number;
 };
 /** `words`: what people call the muscles ("abs"), as muscle groups. Popular ones first. */
-export type Catalog = { items: CatalogEntry[]; words: Record<string, string[]> };
+export type Catalog = {
+  items: CatalogEntry[];
+  words: Record<string, string[]>;
+  equipment: { key: string; label: string }[];
+};
 
 /* ---- My workouts ---- */
 export type SavedItem = {

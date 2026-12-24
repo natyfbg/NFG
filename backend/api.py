@@ -88,8 +88,10 @@ Saved (what "My workouts" on the website keeps for the caller)
     DELETE /saved/workouts/<id>
     GET  /catalog             every exercise with what it takes to find it on the phone and put
                               it in a workout with no signal: sets, reps, rest for the level,
-                              `envs`, `groups` (main ones first); popular first. `words`:
-                              what people call the muscles ("abs")
+                              `envs`, `groups` (main ones first), `eq` (equipment keys),
+                              `added`, `find` (more words to search); popular first.
+                              `words`: what people call the muscles ("abs"). `equipment`:
+                              the filter's choices
 
 Workouts (the caller's: a guest's or a member's; same rules as the website's logger, from
 training_routes). Weights go in and out in `units` (lb / kg, or imperial / metric; sent
@@ -694,6 +696,12 @@ def register(
         for doc in popularity.sort_docs(library_for_env(""), exercise_usage()):
             new = trr.standard_item(doc, level)
             main = list(doc.get("primary_groups") or [])
+            equipment = list(doc.get("equipment_all") or [])  # with optional kit (a mat)
+            if doc.get("equipment_required") == [] and equipment:
+                equipment.append("bodyweight")
+            # what a search looks at, less what the phone has already
+            more = set(popularity.search_text(doc).split())
+            shown = set(f"{doc.get('name')} {doc.get('equipment_label')}".lower().split())
             items.append(
                 dict(
                     choice_json(doc, new, u),
@@ -701,6 +709,9 @@ def register(
                     envs=list(doc.get("environments") or []),
                     groups=main + [k for k in doc.get("muscle_groups") or [] if k not in main],
                     main=len(main),
+                    eq=equipment or ["bodyweight"],
+                    added=iso(doc.get("created_at")) or "",
+                    find=" ".join(sorted(more - shown)),
                     sets=len(new["rows"]),
                     rest=new["rest"],
                     rest_seconds=new["rest_seconds"],
@@ -708,7 +719,9 @@ def register(
             )
         words = {w: [k] for w, k in popularity.GROUP_WORDS.items()}
         words.update(leg=popularity.LEG_GROUPS, legs=popularity.LEG_GROUPS)
-        return jsonify({"items": items, "words": words})
+        choices = [{"key": "bodyweight", "label": tx.BODYWEIGHT_LABEL}]
+        choices += [{"key": k, "label": tx.EQUIPMENT[k]["label"]} for k in tx.EQUIPMENT_TILES]
+        return jsonify({"items": items, "words": words, "equipment": choices})
 
     # ---- sessions -----------------------------------------------------------------
     def training_choice() -> tuple:

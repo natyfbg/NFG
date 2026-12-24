@@ -318,8 +318,9 @@ as committer, so GitHub shows them as Verified.
   workouts, hearts, logged lately), so the phone shows it with no signal; hearts are set
   on or off, never toggled, so a request sent twice is harmless. The app's editor sends a
   workout's whole list (`edited_items`: known `key`s keep what wasn't sent). `GET /catalog`
-  is every exercise with its sets, reps and rest (13 KB compressed): the phone searches it
-  itself (`mobile/src/lib/catalog.ts`, the rules of `popularity.search_sort`: change both).
+  is every exercise with its sets, reps and rest (17 KB compressed): the phone searches and
+  filters it itself (`mobile/src/lib/catalog.ts`), with the rules of `popularity.matches`,
+  `search_sort`, `_browse_filters` and `_ranked`: change both sides.
   `/workout/items` adds or removes with the phone's own `new_key`; the rules are
   `training_routes.add_exercise / remove_exercise / own_source`, shared with the website.
   **Google Play readiness:** `GET /api/v1` carries `links` (privacy, terms,
@@ -843,6 +844,12 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-24 — **Filters in the app, and one search everywhere.** The app's Exercises tab
+  and its picker have the website's filters (equipment, level, where, sort, several
+  muscles), worked out on the phone. Checked against the website's answers for 200 random
+  filter mixes and 38 searches: the same exercises in the same order. That check showed the
+  website found nothing for "push up", "pushup" or "machine row" (it looked for the exact
+  phrase): `popularity.matches` now serves browse, search and the picker.
 - 2026-12-24 — **Saving in the app** (first on the "App vs website" list): My workouts
   (Workouts / History / Saved, from the button at the top of Home; still no fifth tab), a
   heart on exercises and programs, "Save" on a session, Mixer workout, program day and

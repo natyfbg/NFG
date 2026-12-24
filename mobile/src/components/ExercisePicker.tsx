@@ -1,28 +1,26 @@
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
-  ScrollView,
   SectionList,
   View,
   ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { GROUPS } from '@/art/mixer';
-import { find } from '@/lib/catalog';
-import { ENVS, usePrefs } from '@/lib/prefs';
-import { useCatalog, useSaved } from '@/lib/saved';
-import { Colors, gutter, radius, tint, useStyles, useTheme } from '@/lib/theme';
+import { ANY } from '@/lib/catalog';
+import { usePrefs } from '@/lib/prefs';
+import { useSaved } from '@/lib/saved';
+import { Colors, gutter, radius, useStyles, useTheme } from '@/lib/theme';
 import type { CatalogEntry } from '@/lib/types';
 import { buzz } from '@/lib/workout';
 
 import { Thumb } from './BodyFigure';
+import { FinderBar, useFinder } from './Finder';
 import { Icon } from './Icon';
-import { SearchBox } from './SearchBox';
-import { Button, Chip, Empty, Footer, IconButton, T, Waiting } from './ui';
+import { Button, Empty, Footer, IconButton, T, Waiting } from './ui';
 
 type Props = {
   open: boolean;
@@ -54,23 +52,19 @@ export function ExercisePicker(props: Props) {
 
 function Inside({ onClose, title, here, env: asked, single, onPick }: Props) {
   const s = useStyles(make);
-  const { c, dark } = useTheme();
+  const { c } = useTheme();
   const edge = useSafeAreaInsets();
   const prefs = usePrefs();
   const env = asked ?? prefs.env;
-  const [typed, setTyped] = useState('');
-  const [group, setGroup] = useState('');
-  const [anywhere, setAnywhere] = useState(env === 'gym'); // a gym has everything
+  const finder = useFinder({ env: env === 'gym' ? '' : env }); // a gym has everything
   const [picked, setPicked] = useState<CatalogEntry[]>([]);
-  const q = useDeferredValue(typed.trim());
-  const catalog = useCatalog();
+  const { catalog, items, typed, filter } = finder;
   const saved = useSaved().data;
 
   const sections = useMemo(() => {
-    if (!catalog.data) return [];
-    const all = find(catalog.data, { q, group, env: anywhere ? undefined : env });
-    if (q || group || !saved) return [{ title: '', data: all }];
-    const by = new Map(all.map((x) => [x.slug, x]));
+    const asked = typed || filter.groups.length || filter.sort !== 'popular';
+    if (asked || !saved) return items.length ? [{ title: '', data: items }] : [];
+    const by = new Map(items.map((x) => [x.slug, x]));
     const take = (slugs: string[]) =>
       slugs.flatMap((slug) => {
         const x = by.get(slug);
@@ -83,7 +77,7 @@ function Inside({ onClose, title, here, env: asked, single, onPick }: Props) {
       { title: 'Saved', data: hearts },
       { title: recent.length || hearts.length ? 'All exercises' : '', data: [...by.values()] },
     ].filter((x) => x.data.length);
-  }, [catalog.data, saved, q, group, anywhere, env]);
+  }, [items, saved, typed, filter]);
 
   const tap = (x: CatalogEntry) => {
     if (single) return onPick([x]);
@@ -120,46 +114,20 @@ function Inside({ onClose, title, here, env: asked, single, onPick }: Props) {
     );
   };
 
-  const place = ENVS.find(([k]) => k === env)?.[1] ?? '';
   return (
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: c.bg, paddingTop: edge.top + 4 }}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <View style={{ paddingHorizontal: gutter, gap: 8 }}>
+      <View style={{ paddingHorizontal: gutter, paddingBottom: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <T kind="heading" accessibilityRole="header" style={{ flex: 1 }} numberOfLines={1}>
             {title}
           </T>
           <IconButton icon="x-lg" label="Close" size={16} onPress={onClose} />
         </View>
-        <SearchBox value={typed} onChange={setTyped} />
       </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        style={{ flexGrow: 0, flexShrink: 0 }}
-        contentContainerStyle={{ gap: 8, paddingHorizontal: gutter, paddingVertical: 12 }}
-      >
-        {env === 'gym' ? null : (
-          <Chip
-            label={`${place} only`}
-            hint={anywhere ? `Show only ${place}` : 'Show exercises for every setting'}
-            on={!anywhere}
-            onPress={() => setAnywhere(!anywhere)}
-          />
-        )}
-        {GROUPS.map((g) => (
-          <Chip
-            key={g.key}
-            label={g.label}
-            dot={tint(g.color, dark)}
-            on={g.key === group}
-            onPress={() => setGroup(g.key === group ? '' : g.key)}
-          />
-        ))}
-      </ScrollView>
+      <FinderBar finder={finder} muscles />
       <SectionList
         sections={sections}
         keyExtractor={(x) => x.slug}
@@ -177,13 +145,16 @@ function Inside({ onClose, title, here, env: asked, single, onPick }: Props) {
         contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: edge.bottom + 24 }}
         ListEmptyComponent={
           catalog.data ? (
-            <Empty title="Nothing found" text="Try fewer words, or another muscle.">
-              {anywhere ? null : (
+            <Empty title="Nothing found" text="Try fewer words or filters, or another muscle.">
+              {finder.plain ? null : (
                 <Button
-                  title="Look beyond this setting"
+                  title="Clear search and filters"
                   kind="line"
                   small
-                  onPress={() => setAnywhere(true)}
+                  onPress={() => {
+                    finder.setTyped('');
+                    finder.change(ANY);
+                  }}
                 />
               )}
             </Empty>

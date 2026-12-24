@@ -24,7 +24,7 @@ phone can reach it and set the address first (PowerShell):
 | `src/lib/api.ts`, `types.ts`       | The one place that calls the server, and what it answers.                                                                                   |
 | `src/lib/auth.tsx`                 | Guest, member, sign in, sign out. The token lives in the phone's keychain.                                                                  |
 | `src/lib/workout.tsx`, `outbox.ts` | The workout in progress. Ticks, finishes and whole workouts are kept on the phone and sent in order, so a gym with no signal loses nothing. |
-| `src/lib/saved.ts`, `catalog.ts`   | My workouts and hearts, and every exercise on the phone to search and add with no signal.                                                   |
+| `src/lib/saved.ts`, `catalog.ts`   | My workouts and hearts, and every exercise on the phone to search, filter (`components/Finder.tsx`) and add with no signal.                 |
 | `src/lib/alerts.ts`                | "Rest is over" as a notification on a locked phone. Off until someone turns it on.                                                          |
 | `src/art/`                         | Body drawings, muscle groups and icons, written by `scripts/make_art.py` from the website's. Don't edit.                                    |
 | `assets/`                          | Icon, splash and notification mark, written by `scripts/make_icons.py` (the website's icons too) from `mark.svg`.                           |

@@ -5159,25 +5159,6 @@ def _browse_filters(args: Dict[str, object]) -> dict:
         )
     if sort_key == "favorites":
         clauses.append({"is_favorite": True})
-    if q:
-        rx = _search_regex(q)
-        clauses.append(
-            {
-                "$or": [
-                    {"name": rx},
-                    {"level": rx},
-                    {"body_part": rx},
-                    {"body_parts": rx},
-                    {"style": rx},
-                    {"primary_muscle": rx},
-                    {"movement_pattern": rx},
-                    {"equipment": rx},
-                    {"equipment_label": rx},
-                    {"difficulty_tier": rx},
-                    {"tags": rx},
-                ]
-            }
-        )
     return {
         "env": env,
         "groups": groups,
@@ -5233,15 +5214,17 @@ def _popular_usage() -> Dict[str, int]:
     return popularity.usage(_exercise_usage_counts)
 
 
-def _matching_exercises(query: dict) -> List[dict]:
+def _matching_exercises(query: dict, q: str = "") -> List[dict]:
     """The exercises a filter matches: the database says which (only their ids travel), the
-    copy in memory says the rest. One it doesn't know yet (just added) is read in full."""
+    copy in memory says the rest. One it doesn't know yet (just added) is read in full.
+    `q` is what was typed (popularity.matches)."""
     ids = [d["_id"] for d in db.workouts.find(query, {"_id": 1})]
     known = {d["_id"]: d for d in _public_library()}
     new = [i for i in ids if i not in known]
     if new:
         known.update({d["_id"]: d for d in db.workouts.find({"_id": {"$in": new}})})
-    return [known[i] for i in ids if i in known]
+    found = [known[i] for i in ids if i in known]
+    return [d for d in found if popularity.matches(d, q)] if q else found
 
 
 def _ranked(pool: List[dict], sort_key: str, q: str, groups: List[str]) -> List[dict]:
@@ -5283,7 +5266,7 @@ def _browse_page(f: dict, args: Dict[str, object]) -> dict:
     page = _safe_int(request.args.get("page"), default=1, min_value=1)
     per_page = _safe_int(args.get("per_page"), default=BROWSE_PER_PAGE, min_value=1, max_value=100)
     sort_key = f["sort"]
-    pool = _ranked(_matching_exercises(f["query"]), sort_key, f["q"], f["groups"])
+    pool = _ranked(_matching_exercises(f["query"], f["q"]), sort_key, f["q"], f["groups"])
     total = len(pool)
     pages = max(1, -(-total // per_page))
     page = min(page, pages)
@@ -5298,6 +5281,8 @@ def _browse_page(f: dict, args: Dict[str, object]) -> dict:
 def workouts_browse_count():
     """Live result count for the filter panel ("Show 23 exercises")."""
     f = _browse_filters(_browse_args())
+    if f["q"]:
+        return jsonify({"total": len(_matching_exercises(f["query"], f["q"]))})
     return jsonify({"total": db.workouts.count_documents(f["query"])})
 
 
@@ -6099,24 +6084,8 @@ def search():
     recipes_found: List[dict] = []
     if q:
         rx = _search_regex(q)
-        w_query = _public_workout_query(
-            {
-                "$or": [
-                    {"name": rx},
-                    {"level": rx},
-                    {"body_part": rx},
-                    {"body_parts": rx},
-                    {"style": rx},
-                    {"primary_muscle": rx},
-                    {"movement_pattern": rx},
-                    {"equipment": rx},
-                    {"equipment_label": rx},
-                    {"difficulty_tier": rx},
-                    {"tags": rx},
-                ]
-            }
-        )
-        found = _ranked(_matching_exercises(w_query), DEFAULT_BROWSE_SORT, q, [])
+        pool = [d for d in _public_library() if popularity.matches(d, q)]
+        found = _ranked(pool, DEFAULT_BROWSE_SORT, q, [])
         exercise_total = len(found)
         exercises = [_with_metadata_fallbacks(dict(w)) for w in found[:SEARCH_EXERCISE_LIMIT]]
         programs = list(
