@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 import yaml
+from popularity import word_forms
 
 BASE = Path(__file__).resolve().parent / "content"
 RECIPES_DIR = BASE / "recipes"
@@ -42,6 +43,28 @@ TAGS = {
 # Labels the app derives from the numbers (not written in files).
 DERIVED_TAGS = {"quick": "Quick", "vegetarian": "Vegetarian", "high-protein": "High protein"}
 GOALS = {"cut": "Cut", "maintain": "Maintain", "bulk": "Bulk"}
+# Ways to sort the list: `by` which number, `down` for the biggest first. The card's big
+# number shows what it's sorted by, with its unit. The page (static/js/recipes.js) and the
+# app sort by themselves with these.
+SORTS = {
+    "protein": {"label": "Most protein", "by": "protein", "down": True},
+    "lean": {"label": "Most protein per calorie", "by": "lean", "down": True},
+    "kcal": {"label": "Fewest calories", "by": "kcal", "down": False},
+    "energy": {"label": "Most calories", "by": "kcal", "down": True},
+    "carbs": {"label": "Fewest carbs", "by": "carbs", "down": False},
+    "fat": {"label": "Least fat", "by": "fat", "down": False},
+    "quick": {"label": "Quickest", "by": "minutes", "down": False},
+}
+# Only for someone with calories left today: what fits in them, most protein first.
+FITS = "fits"
+UNITS = {
+    "protein": "g protein",
+    "lean": "g per 100 kcal",
+    "kcal": "kcal",
+    "carbs": "g carbs",
+    "fat": "g fat",
+    "minutes": "min",
+}
 MIN_PROTEIN = 30  # every recipe: at least 30 g protein per serving
 QUICK_MINUTES = 15
 FOOD_KINDS = {
@@ -184,6 +207,24 @@ def load_recipes(
     return recipes, foods
 
 
+def matches(recipe: dict, q: str) -> bool:
+    """Every typed word is in its name, ingredients, meal or tags ("eggs" finds egg)."""
+    text = recipe["search_text"]
+    return all(any(f in text for f in word_forms(w)) for w in (q or "").lower().split())
+
+
+def pick(recipes: List[dict], sort: str = "", left: Optional[float] = None) -> List[dict]:
+    """In the order asked for; ties stay as they were. `fits` leaves out what is over the
+    calories `left` today."""
+    if sort == FITS and left is not None:
+        recipes, sort = [r for r in recipes if r["macros"]["kcal"] <= left], "protein"
+    how = SORTS.get(sort)
+    if not how:
+        return list(recipes)
+    sign = -1 if how["down"] else 1
+    return sorted(recipes, key=lambda r: sign * r["numbers"][how["by"]])
+
+
 # -----------------------------------------------------------------------------
 # Building
 # -----------------------------------------------------------------------------
@@ -238,6 +279,8 @@ def build_recipe(raw: dict, foods: Dict[str, dict]) -> dict:
         "carbs": int(round(per["carbs"])),
         "fat": int(round(per["fat"])),
     }
+    labels = [TAGS.get(t) or DERIVED_TAGS[t] for t in tags + derived]
+    words = [raw["name"], raw.get("summary") or "", MEALS[raw["meal"]]["label"], *labels]
     return {
         "slug": raw["slug"],
         "name": raw["name"],
@@ -249,17 +292,20 @@ def build_recipe(raw: dict, foods: Dict[str, dict]) -> dict:
         "servings": raw["servings"],
         "summary": raw.get("summary") or "",
         "tags": tags + derived,
-        "tag_labels": [TAGS.get(t) or DERIVED_TAGS[t] for t in tags + derived],
+        "tag_labels": labels,
         "goals": goal_fit(per),
         "macros": rounded,
+        "numbers": {
+            **rounded,
+            "minutes": raw["minutes"],
+            "lean": round(rounded["protein"] * 100 / (rounded["kcal"] or 1), 1),
+        },
         "macros_exact": per,
         "ingredients": [dict(i) for i in raw["ingredients"]],
         "steps": list(raw["steps"]),
         "tip": raw.get("tip") or "",
         "status": raw.get("status", "published"),
-        "search_text": " ".join(
-            [raw["name"], raw.get("summary") or ""] + [i["item"] for i in raw["ingredients"]]
-        ).lower(),
+        "search_text": " ".join(words + [i["item"] for i in raw["ingredients"]]).lower(),
     }
 
 

@@ -151,7 +151,11 @@ as committer, so GitHub shows them as Verified.
   an exercise without setting `created_at`, `updated_at` or `content_synced_at` must call
   `_library.clear()`. Tests run with it off (`LIBRARY_CACHE_SECONDS=0`) except those.
 - Stylesheet link carries `?v=<commit>` (`RENDER_GIT_COMMIT`, else file mtime) and is
-  cached for a year; add `v=asset_v` to any new static link that changes on deploy.
+  cached for a year; add `v=asset_v` to any new static link that changes on deploy. The
+  exercise pictures (`static/img/body/`) carry a `?v=` of their own contents instead
+  (`drawing_url(name)` in templates, `_drawing_version` in Python): the service worker keeps
+  static files for good, so a redrawn picture under its old address never reached phones
+  that had seen it. Always link them through `drawing_url`.
 - Admin-only sentences stored in public fields are hidden with the `visitor_text`
   filter (`ADMIN_ONLY_SENTENCES`), so production data needs no migration.
 - `/healthz` returns 503 when Mongo is unreachable (Render health check uses it).
@@ -480,7 +484,11 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   The session and day pages fetch the workout ahead (`preview`) so Start works offline.
   Requests use `networkMode: 'always'`: a tap with no signal says so at once instead of
   firing later on its own. Adding, swapping and taking out an exercise are in the outbox
-  too; hearts and My workouts need a signal, and say so.
+  too; hearts and My workouts need a signal, and say so. Food and weight have their own
+  list, the same way: `src/lib/diary.ts` (rules, tested) and `food.tsx` (keeps and sends).
+  The server takes them up to 30 days late, and a `client_id` keeps a resend from counting
+  twice.
+- "Today" on a screen comes from `useToday()`: tabs stay open past midnight.
 - The server is the source of truth for workouts; the app only lays unsent ticks on top.
 - `APP_MIN_VERSION` (Render env) makes older apps show "Time to update": only for a change
   they can't live with.
@@ -844,6 +852,33 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-24 — **The last gaps between the site and the app.** Food and weight are logged
+  with no signal and sent when it's back; what was eaten lately can be added again with a
+  tap (the site had this); a line that came from a recipe opens it. Home has the Coach's
+  Picks, a program says how it works and can be started over ("Start over", also the site's
+  words now). Password and data download open the website: too rare for screens of their
+  own. "New in the library" stays the site's: the app sorts by newest. A Food tab left open
+  overnight still showed yesterday; it changes with the day now. 100 new guests an hour per
+  network instead of 20, so a gym's Wi-Fi doesn't run into it.
+- 2026-12-24 — **Weight and progress, on the site and in the app** (last on the "App vs
+  website" list, with the chart of each exercise). The site let people log a weight and
+  never showed it again, only a projection. Now both have a Weight view: every weigh-in as
+  a dot and a trend line through them (`macros.weight_trend`: a tenth of the way to the new
+  weight per day since the last), "Down 5.8 lb in 88 days, about 0.5 lb a week" (one
+  sentence written by the server, `nutrition.weight_moved`), log, and take one out. Targets
+  follow the latest weigh-in, also after one is taken out. The app draws its charts itself
+  (`components/Chart.tsx` on react-native-svg, sums in `lib/chart.ts`): one readout line
+  above the chart says what's under the finger. The website's charts no longer blow up
+  their words on a wide screen, and hardly any change looks like hardly any change.
+- 2026-12-24 — **Find a recipe** (Nate: sort recipes "to easily find the highest protein or
+  lowest calories"). Search by name or ingredient, seven sorts (most protein, most protein
+  per calorie, fewest or most calories, fewest carbs, least fat, quickest), a meal, a tag
+  or a goal, and, once someone has targets, "Fits the 500 kcal left today". The big number
+  on a card is what the list is sorted by. The rules live three times and must agree:
+  `recipes_content.pick/matches` (the page as it loads, and with no JavaScript),
+  `static/js/recipes.js` (as you tap) and `mobile/src/lib/recipes.ts`.
+- 2026-12-24 — **Cardio and Mobility cards** got real figures (a runner, a lunge with a
+  reach) in the style Nate approved: they were still the small old ones.
 - 2026-12-24 — **Filters in the app, and one search everywhere.** The app's Exercises tab
   and its picker have the website's filters (equipment, level, where, sort, several
   muscles), worked out on the phone. Checked against the website's answers for 200 random

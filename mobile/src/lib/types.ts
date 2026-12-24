@@ -287,6 +287,10 @@ export type ExerciseHistory = {
   best_text: string;
   best_date: string;
   e1rm: string;
+  /** What the chart shows for each workout, oldest first: "Top weight", in lb. */
+  metric: string;
+  unit: string;
+  chart: { values: number[]; labels: string[] };
   recent: { date: string; sets: string; session_id: string }[];
 } | null;
 
@@ -339,6 +343,9 @@ export type Program = {
     finished: boolean;
   };
   next: NextDay;
+  /** How it works. */
+  phases?: { name: string; weeks: [number, number]; main: string; others: string; note: string }[];
+  rules?: string[];
   weeks: {
     number: number;
     title: string;
@@ -383,11 +390,23 @@ export type Recipe = Macros & {
   servings: number;
   tags: string[];
   goals: string[];
+  /** Grams of protein for every 100 kcal. */
+  lean?: number;
+  /** What a search looks through: name, ingredients, meal, tags. */
+  find?: string;
+};
+export type RecipeSort = Option & {
+  by: 'protein' | 'lean' | 'kcal' | 'carbs' | 'fat' | 'minutes';
+  down: boolean;
+  unit: string;
 };
 export type RecipeList = {
   items: Recipe[];
   meals: (Option & { color: string })[];
   tags: Option[];
+  /** Missing from an older server. */
+  goals?: Option[];
+  sorts?: RecipeSort[];
 };
 export type RecipeDetail = Recipe & {
   summary: string;
@@ -402,6 +421,8 @@ export type FoodEntry = Macros & {
   name: string;
   recipe: string | null;
   servings: number | null;
+  /** What this phone called it before the server knew it (diary.ts). */
+  client?: string;
 };
 export type FoodDay = {
   date: string;
@@ -409,6 +430,34 @@ export type FoodDay = {
   totals: Macros;
   remaining: Macros | null;
   entries: FoodEntry[];
+  /** The last different things, to add again. */
+  recent?: FoodEntry[];
+};
+export type WeightPeriod = 'month' | 'quarter' | 'year';
+export type IntakePeriod = 'week' | 'month' | 'year';
+type Ahead = { kcal: number; points: number[]; fat: number[] | null; stopped: boolean };
+export type Progress = {
+  unit: string;
+  today: string;
+  weight: { date: string; weight: number; trend: number }[];
+  moved: Record<WeightPeriod, string>;
+  intake: {
+    period: IntakePeriod;
+    bars: {
+      key: string;
+      label: string;
+      short: string;
+      kcal: number;
+      logged: number;
+      on_target: boolean | null;
+    }[];
+    target: number;
+    logged_days: number;
+    days_on_target: number;
+    average_kcal: number;
+  } | null;
+  /** Weight for each week from now: at the target, and at what they've been eating. */
+  projection: { weeks: number; goal: string; target: Ahead; logged: Ahead | null } | null;
 };
 export type Calculator = {
   options: { sexes: Option[]; activity: Option[]; goals: Option[] };

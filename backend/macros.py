@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import datetime as dt
 import math
-from typing import Dict, Iterable, Optional, Tuple
+from typing import Dict, Iterable, List, Optional, Tuple
 
 KG_PER_LB = 0.45359237
 CM_PER_IN = 2.54
@@ -420,6 +420,39 @@ def recent_intake(
         if (today - dt.timedelta(days=i)).isoformat() in totals_by_date
     ]
     return sum(logged) / len(logged) if len(logged) >= 3 else None
+
+
+TREND_KEEP = 0.9  # how much of the trend stays after a day
+WEIGHT_PERIODS = {"month": 30, "quarter": 91, "year": 365}  # days on the chart
+
+
+def weight_trend(rows: List[dict]) -> List[dict]:
+    """Weigh-ins, oldest first: {date, kg, trend}. The trend moves a tenth of the way to a
+    new weigh-in for every day since the last one, so water and a salty dinner hardly show
+    but a real change does."""
+    out: List[dict] = []
+    for row in sorted(rows, key=lambda r: r["date"]):
+        kg = float(row["weight_kg"])
+        trend = kg
+        if out:
+            gone = dt.date.fromisoformat(row["date"]) - dt.date.fromisoformat(out[-1]["date"])
+            keep = TREND_KEEP ** max(1, gone.days)
+            trend = out[-1]["trend"] * keep + kg * (1 - keep)
+        out.append({"date": row["date"], "kg": kg, "trend": trend})
+    return out
+
+
+def weight_change(points: List[dict], today: dt.date, days: int) -> Optional[dict]:
+    """How far the trend moved over the last `days`: {kg, days, per_week}. None until there
+    are two weigh-ins."""
+    since = (today - dt.timedelta(days=days)).isoformat()
+    shown = [p for p in points if p["date"] >= since]
+    if len(shown) < 2:
+        return None
+    first, last = shown[0], shown[-1]
+    span = (dt.date.fromisoformat(last["date"]) - dt.date.fromisoformat(first["date"])).days
+    kg = last["trend"] - first["trend"]
+    return {"kg": kg, "days": span, "per_week": kg * 7 / span}
 
 
 def projection(

@@ -11,6 +11,7 @@
   <header class="nfg-page-head">
     <div class="app-page-kicker">Eat for your goal</div>
     <h1 class="nfg-page-title">Recipes</h1>
+    <p class="nfg-page-sub">30 g of protein or more in every serving.</p>
   </header>
 
   {# Macros first: your numbers for today, or the calculator invite. #}
@@ -40,35 +41,52 @@
     </a>
   {% endif %}
 
-  {# Filters: meal, then a few toggles. #}
-  <nav class="nfg-rfilters" aria-label="Filter recipes">
+  {# Search, filters and sort. Without JS the links and the form reload the page; with it
+     static/js/recipes.js does it all here, at once. #}
+  <div class="nfg-rfind" data-recipes="{{ finder|tojson|forceescape }}"
+       data-state="{{ {'q': q, 'meal': meal, 'tag': tag, 'goal': goal, 'sort': sort}|tojson|forceescape }}">
+  <form class="nfg-rfilters" method="get" action="{{ url_for('recipes') }}" role="search">
+    {% for k, v in (('meal', meal), ('tag', tag), ('goal', goal)) if v %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <label class="nfg-searchbar">{{ ui.icon('search') }}
+      <input type="search" name="q" value="{{ q }}" placeholder="Search recipes or ingredients" aria-label="Search recipes or ingredients" maxlength="60" autocomplete="off">
+    </label>
     {% call ui.rail() %}
       {% for key, label, href in meal_links %}
-        <a class="nfg-rchip is-meal{% if key == meal %} is-on{% endif %}" href="{{ href }}"
+        <a class="nfg-rchip is-meal{% if key == meal %} is-on{% endif %}" href="{{ href }}" data-set="meal" data-value="{{ key }}"
            {% if key %}style="--meal: {{ meals[key].color }};"{% endif %}
            {% if key == meal %}aria-current="true"{% endif %}>{{ label }}</a>
       {% endfor %}
     {% endcall %}
     {% call ui.rail() %}
       {% for key, label, href in tag_links %}
-        <a class="nfg-rchip{% if key == tag %} is-on{% endif %}" href="{{ href }}"{% if key == tag %} aria-pressed="true"{% endif %}>{{ label }}</a>
+        <a class="nfg-rchip{% if key == tag %} is-on{% endif %}" href="{{ href }}" data-set="tag" data-value="{{ key }}"{% if key == tag %} aria-current="true"{% endif %}>{{ label }}</a>
       {% endfor %}
       {% for key, label, href in goal_links %}
-        <a class="nfg-rchip{% if key == goal %} is-on{% endif %}" href="{{ href }}"{% if key == goal %} aria-pressed="true"{% endif %}>{{ label }}</a>
+        <a class="nfg-rchip{% if key == goal %} is-on{% endif %}" href="{{ href }}" data-set="goal" data-value="{{ key }}"{% if key == goal %} aria-current="true"{% endif %}>{{ label }}</a>
       {% endfor %}
     {% endcall %}
-  </nav>
-
-  {% if recipes %}
-    <p class="nfg-rcount">{{ recipes|length }} recipe{{ 's' if recipes|length != 1 }}{% if recipes|length != total %} of {{ total }} · <a href="{{ clear_url }}">Show all</a>{% endif %} · every one 30 g+ protein a serving</p>
-    <div class="nfg-rgrid">
-      {% for r in recipes %}{{ nut.recipe_card(r) }}{% endfor %}
+    <div class="nfg-rbar">
+      <p class="nfg-rcount" role="status"><span data-count>{{ found }} recipe{{ 's' if found != 1 }}</span><a href="{{ clear_url }}" data-clear{% if found == total and not sort %} hidden{% endif %}>Clear</a></p>
+      <label class="nfg-rsort{% if sort %} is-on{% endif %}">
+        <span class="visually-hidden">Sort by</span>
+        <select name="sort">
+          <option value="">Sort: by meal</option>
+          {% for key, label in sorts %}<option value="{{ key }}"{% if key == sort %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        {{ ui.icon('chevron-down') }}
+      </label>
+      <noscript><button class="nfg-rchip" type="submit">Go</button></noscript>
     </div>
-  {% elif total %}
-    <section class="nfg-prog-empty">
+  </form>
+
+  {% if total %}
+    <div class="nfg-rgrid" data-list>
+      {% for r in recipes %}{{ nut.recipe_card(r, lead, hidden=loop.index > found) }}{% endfor %}
+    </div>
+    <section class="nfg-prog-empty" data-none{% if found %} hidden{% endif %}>
       <h2>No recipes match</h2>
-      <p>Try fewer filters.</p>
-      <a class="nfg-btn is-ghost" href="{{ clear_url }}">Show all recipes</a>
+      <p>Try fewer filters or another word.</p>
+      <a class="nfg-btn is-ghost" href="{{ clear_url }}" data-clear>Show all recipes</a>
     </section>
   {% else %}
     <section class="nfg-prog-empty">
@@ -76,6 +94,8 @@
       <p>High-protein meals that fit around your training, coming soon.</p>
     </section>
   {% endif %}
+  </div>
 
 </div>
+<script src="{{ url_for('static', filename='js/recipes.js', v=asset_v) }}" defer></script>
 {% endblock %}

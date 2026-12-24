@@ -46,11 +46,17 @@ BY_SLUG = {r["slug"]: r for r in RECIPES}
 
 
 def search(q: str, limit: int = 10) -> List[dict]:
-    words = [w for w in (q or "").lower().split() if w]
-    if not words:
+    if not (q or "").split():
         return []
-    hits = [r for r in RECIPES if all(w in r["search_text"] for w in words)]
-    return hits[:limit]
+    return [r for r in RECIPES if rc.matches(r, q)][:limit]
+
+
+def calories_left(summary: Optional[dict]) -> Optional[int]:
+    """What's left of today's calories, when at least one recipe fits in it."""
+    if not summary or not RECIPES:
+        return None
+    left = int(round(summary["targets"]["kcal"] - summary["totals"]["kcal"]))
+    return left if left >= min(r["macros"]["kcal"] for r in RECIPES) else None
 
 
 def migrate_guest(db, guest: str, member: str) -> None:
@@ -95,6 +101,20 @@ def local_today(given: Optional[str] = None) -> dt.date:
     if offset is not None and -900 <= offset <= 900:
         return (utc_now - dt.timedelta(minutes=offset)).date()
     return utc_now.date()
+
+
+LATE_DAYS = 30
+
+
+def logged_day(given: str) -> dt.date:
+    """The day something from the app belongs to: a phone without signal sends it later, so
+    any day of the last month counts; else today."""
+    try:
+        day = dt.date.fromisoformat((given or "").strip())
+    except ValueError:
+        return local_today(given)
+    ago = (dt.datetime.utcnow().date() - day).days
+    return day if -1 <= ago <= LATE_DAYS else local_today(given)
 
 
 NO_RECIPE = "recipe"
@@ -160,6 +180,122 @@ def save_targets(db, key: str, goal: str, values: Optional[dict]) -> None:
         else {"$set": {field: dict(values, updated_at=dt.datetime.utcnow())}}
     )
     db.macro_profiles.update_one({"viewer_id": key}, change)
+
+
+def totals_by_date(db, key: str, since: dt.date) -> Dict[str, Dict[str, float]]:
+    """What was eaten each day since then: {"2026-12-24": {kcal, protein, carbs, fat}}."""
+    out: Dict[str, Dict[str, float]] = {}
+    rows = db.food_log.find(
+        {"viewer_id": key, "date": {"$gte": since.isoformat()}},
+        {"date": 1, "kcal": 1, "protein": 1, "carbs": 1, "fat": 1},
+    )
+    for row in rows:
+        day = out.setdefault(row["date"], {k: 0.0 for k in mx.MACRO_KEYS})
+        for k in mx.MACRO_KEYS:
+            day[k] += float(row.get(k) or 0)
+    return out
+
+
+def recent_foods(db, key: str, today: dt.date, limit: int = 6) -> List[dict]:
+    """The last different things they ate, to add again."""
+    out, seen = [], set()
+    since = (today - dt.timedelta(days=60)).isoformat()
+    rows = db.food_log.find({"viewer_id": key, "date": {"$gte": since}}) if key else []
+    for row in rows and rows.sort([("date", -1), ("created_at", -1), ("_id", -1)]).limit(60):
+        sig = (row.get("name"), round(float(row.get("kcal") or 0)))
+        if sig not in seen:
+            seen.add(sig)
+            out.append(row)
+    return out[:limit]
+
+
+def weigh_ins(db, key: str) -> List[dict]:
+    """Everything they've weighed, with its trend, oldest first."""
+    return mx.weight_trend(list(db.weight_log.find({"viewer_id": key}))) if key else []
+
+
+def log_weight(db, key: str, raw, units: str, day: str) -> Optional[float]:
+    """Saves a day's weight (one a day: the last one counts) and returns it in kg, or None
+    if it isn't a weight. Targets follow the latest."""
+    kg = mx._num(raw)
+    kg = mx.lb_to_kg(kg) if kg and units == "imperial" else kg
+    lo, hi = mx.LIMITS["weight_kg"]
+    if not key or not kg or not lo <= kg <= hi:
+        return None
+    kg = round(kg, 2)
+    db.weight_log.update_one(
+        {"viewer_id": key, "date": day},
+        {"$set": {"weight_kg": kg}, "$setOnInsert": {"created_at": dt.datetime.utcnow()}},
+        upsert=True,
+    )
+    _follow_weight(db, key)
+    return kg
+
+
+def delete_weight(db, key: str, day: str) -> bool:
+    gone = db.weight_log.delete_one({"viewer_id": key, "date": day}).deleted_count
+    if gone:
+        _follow_weight(db, key)
+    return bool(gone)
+
+
+def _follow_weight(db, key: str) -> None:
+    last = db.weight_log.find_one({"viewer_id": key}, sort=[("date", -1)])
+    if last:
+        db.macro_profiles.update_one(
+            {"viewer_id": key},
+            {"$set": {"weight_kg": last["weight_kg"], "updated_at": dt.datetime.utcnow()}},
+        )
+
+
+def weight_moved(points: List[dict], units: str, period: str, today: dt.date) -> str:
+    """ "Down 3.2 lb in 30 days, about 0.7 lb a week", going by the trend."""
+    change = mx.weight_change(points, today, mx.WEIGHT_PERIODS[period])
+    if not change:
+        return "Weigh in a few more times to see where it's going"
+    size = mx.kg_to_lb(1) if units == "imperial" else 1
+    unit = "lb" if units == "imperial" else "kg"
+    by = round(change["kg"] * size, 1)
+    over = f"{change['days']} day" + ("s" if change["days"] != 1 else "")
+    if not by:
+        return f"Steady for {over}"
+    text = f"{'Down' if by < 0 else 'Up'} {abs(by):.1f} {unit} in {over}"
+    rate = abs(round((change["per_week"] or 0) * size, 1))
+    return text + (f", about {rate:.1f} {unit} a week" if rate and change["days"] >= 14 else "")
+
+
+def weight_view(points: List[dict], units: str, period: str, today: dt.date) -> dict:
+    """The weight chart and its numbers, in the viewer's units."""
+    days = mx.WEIGHT_PERIODS[period]
+    start = today - dt.timedelta(days=days)
+    show = mx.kg_to_lb if units == "imperial" else (lambda kg: kg)
+    shown = [p for p in points if p["date"] >= start.isoformat()]
+    view = {
+        "count": len(points),
+        "latest": f"{show(points[-1]['kg']):.1f}" if points else "",
+        "trend": f"{show(points[-1]['trend']):.1f}" if points else "",
+        "moved": weight_moved(points, units, period, today),
+        "rows": [
+            {"date": p["date"], "label": _day_label(p["date"]), "weight": f"{show(p['kg']):.1f}"}
+            for p in reversed(points[-30:])
+        ],
+        "chart": None,
+    }
+    if len(shown) >= 2:
+        at = [(dt.date.fromisoformat(p["date"]) - start).days / days for p in shown]
+        view["chart"] = line_chart(
+            [[show(p["trend"]) for p in shown], [show(p["kg"]) for p in shown]],
+            [_day_label(p["date"]) for p in shown],
+            lambda v: f"{v:.1f}",
+            at=at,
+            ends=[_day_label((start + dt.timedelta(days=d)).isoformat()) for d in (0, days // 2)]
+            + ["Today"],
+        )
+    return view
+
+
+def _day_label(day: str) -> str:
+    return dt.date.fromisoformat(day).strftime("%b %d").replace(" 0", " ")
 
 
 def today_summary(db, key: str) -> Optional[dict]:
@@ -238,21 +374,26 @@ def line_chart(
     fmt: Callable[[float], str],
     width: int = 340,
     height: int = 150,
+    at: Optional[List[float]] = None,
+    ends: Optional[List[str]] = None,
 ) -> dict:
-    """One or more lines on one shared axis (same unit), with an end label each."""
+    """One or more lines on one shared axis (same unit), with an end label each. The points
+    are evenly spaced, or `at` says how far along each one is (0 to 1); `ends` are then the
+    words under the start, the middle and the end."""
     left, right, top, bottom = 44, 58, 12, 20
     plot_w, plot_h = width - left - right, height - top - bottom
     values = [v for s in series for v in s]
     lo, hi = min(values), max(values)
-    if hi - lo < 1:
-        lo, hi = lo - 1, hi + 1
+    if hi - lo < 1:  # hardly any change should look like it
+        room = max(1, hi * 0.02)
+        lo, hi = lo - room, hi + room
     step = _nice_step(hi - lo, 3)
     lo = math.floor(lo / step) * step
     hi = math.ceil(hi / step) * step
     n = len(labels) - 1 or 1
 
     def px(i):
-        return round(left + plot_w * i / n, 1)
+        return round(left + plot_w * (at[i] if at else i / n), 1)
 
     def py(v):
         return round(top + plot_h - plot_h * (v - lo) / (hi - lo), 1)
@@ -295,9 +436,13 @@ def line_chart(
         "ticks": [{"y": py(t), "label": fmt(t)} for t in tick_values],
         "label_y": height - 5,
         "x_labels": [
-            {"x": px(0), "label": labels[0], "anchor": "start"},
-            {"x": px(n // 2), "label": labels[n // 2], "anchor": "middle"},
-            {"x": px(n), "label": labels[n], "anchor": "end"},
+            {"x": left + plot_w * f if at else px(i), "label": text, "anchor": anchor}
+            for f, i, text, anchor in zip(
+                (0, 0.5, 1),
+                (0, n // 2, n),
+                ends or (labels[0], labels[n // 2], labels[n]),
+                ("start", "middle", "end"),
+            )
         ],
     }
 
@@ -331,18 +476,6 @@ def register(app, *, db, owner_key: Callable[[], str], is_safe_path: Callable[[s
     def profile_for(key: str) -> Optional[dict]:
         return db.macro_profiles.find_one({"viewer_id": key}) if key else None
 
-    def totals_by_date(key: str, since: dt.date) -> Dict[str, Dict[str, float]]:
-        out: Dict[str, Dict[str, float]] = {}
-        rows = db.food_log.find(
-            {"viewer_id": key, "date": {"$gte": since.isoformat()}},
-            {"date": 1, "kcal": 1, "protein": 1, "carbs": 1, "fat": 1},
-        )
-        for row in rows:
-            day = out.setdefault(row["date"], {k: 0.0 for k in mx.MACRO_KEYS})
-            for k in mx.MACRO_KEYS:
-                day[k] += float(row.get(k) or 0)
-        return out
-
     def back_to(default: str) -> str:
         nxt = (request.form.get("next") or "").strip()
         return nxt if nxt and is_safe_path(nxt) else default
@@ -363,29 +496,45 @@ def register(app, *, db, owner_key: Callable[[], str], is_safe_path: Callable[[s
         meal = request.args.get("meal") if request.args.get("meal") in rc.MEALS else ""
         tag = request.args.get("tag") if request.args.get("tag") in FILTER_TAGS else ""
         goal = request.args.get("goal") if request.args.get("goal") in rc.GOALS else ""
-        shown = [
-            r
-            for r in RECIPES
-            if (not meal or r["meal"] == meal)
-            and (not tag or tag in r["tags"])
-            and (not goal or goal in r["goals"])
-        ]
-
-        def link(**changes):
-            args = {"meal": meal, "tag": tag, "goal": goal}
-            args.update(changes)
-            return url_for("recipes", **{k: v for k, v in args.items() if v})
-
+        q = " ".join((request.args.get("q") or "").split())[:60]
         key = owner_key()
         profile = profile_for(key)
         summary = day_summary(key, today(), profile)
+        left = calories_left(summary)
+        sorts = [(k, how["label"]) for k, how in rc.SORTS.items()]
+        if left is not None:
+            sorts.insert(0, (rc.FITS, f"Fits the {left:,} kcal left today"))
+        sort = request.args.get("sort") if request.args.get("sort") in dict(sorts) else ""
+        shown = [
+            r
+            for r in rc.pick(RECIPES, sort, left)
+            if (not meal or r["meal"] == meal)
+            and (not tag or tag in r["tags"])
+            and (not goal or goal in r["goals"])
+            and rc.matches(r, q)
+        ]
+
+        def link(**changes):
+            args = {"q": q, "meal": meal, "tag": tag, "goal": goal, "sort": sort}
+            args.update(changes)
+            return url_for("recipes", **{k: v for k, v in args.items() if v})
+
+        # The rest are on the page too, hidden: static/js/recipes.js filters and sorts at once.
+        slugs = {r["slug"] for r in shown}
+        lead = "protein" if sort == rc.FITS else rc.SORTS.get(sort, {}).get("by") or "protein"
         return render_template(
             "recipes.html",
-            recipes=shown,
+            recipes=shown + [r for r in RECIPES if r["slug"] not in slugs],
+            found=len(shown),
             total=len(RECIPES),
+            q=q,
             meal=meal,
             tag=tag,
             goal=goal,
+            sort=sort,
+            sorts=sorts,
+            lead=(lead, rc.UNITS[lead]),
+            finder={"sorts": rc.SORTS, "units": rc.UNITS, "fits": rc.FITS, "left": left},
             meals=rc.MEALS,
             meal_links=[("", "All", link(meal=""))]
             + [(k, m["label"], link(meal=k)) for k, m in rc.MEALS.items()],
@@ -460,23 +609,26 @@ def register(app, *, db, owner_key: Callable[[], str], is_safe_path: Callable[[s
         goal = profile.get("goal") or "maintain"
         goal_targets = targets_all[goal]
         since = day - dt.timedelta(days=371)
-        by_date = totals_by_date(key, since)
+        by_date = totals_by_date(db, key, since)
         if day.isoformat() not in by_date and entries:
             by_date[day.isoformat()] = totals
 
         view = (
             request.args.get("view")
-            if request.args.get("view") in ("intake", "projection")
+            if request.args.get("view") in ("intake", "weight", "projection")
             else "intake"
         )
-        period = request.args.get("period") if request.args.get("period") in mx.PERIODS else "week"
+        periods = mx.WEIGHT_PERIODS if view == "weight" else mx.PERIODS
+        period = request.args.get("period")
+        if period not in periods:
+            period = "quarter" if view == "weight" else "week"
         try:
             weeks = int(request.args.get("weeks") or 12)
         except ValueError:
             weeks = 12
         weeks = weeks if weeks in HORIZONS else 12
 
-        hist = mx.history(by_date, goal_targets, day, period)
+        hist = mx.history(by_date, goal_targets, day, period if view == "intake" else "week")
         chart = bar_chart(hist)
 
         last_weight = db.weight_log.find_one({"viewer_id": key}, sort=[("date", -1)])
@@ -504,24 +656,9 @@ def register(app, *, db, owner_key: Callable[[], str], is_safe_path: Callable[[s
             if all(v is not None for s in bf_series for v in s)
             else None
         )
-        recent = []
-        seen = set()
-        for row in db.food_log.find({"viewer_id": key}).sort([("created_at", -1)]).limit(60):
-            sig = (row.get("name"), round(float(row.get("kcal") or 0)))
-            if sig in seen:
-                continue
-            seen.add(sig)
-            recent.append(row)
-            if len(recent) == 6:
-                break
 
         def link(**changes):
-            args = {"view": view, "period": period, "weeks": weeks}
-            args.update(changes)
-            if args["view"] == "intake":
-                args.pop("weeks", None)
-            else:
-                args.pop("period", None)
+            args = {"view": view, **changes}
             return url_for("macros", **args) + "#progress"
 
         summary = {"totals": totals, "targets": goal_targets, "entries": entries}
@@ -539,7 +676,7 @@ def register(app, *, db, owner_key: Callable[[], str], is_safe_path: Callable[[s
             goals=mx.GOALS,
             activity=mx.ACTIVITY,
             rings=_rings(summary),
-            recent=recent,
+            recent=recent_foods(db, key, day),
             view=view,
             period=period,
             weeks=weeks,
@@ -556,12 +693,18 @@ def register(app, *, db, owner_key: Callable[[], str], is_safe_path: Callable[[s
             start_weight=mx.show_weight(start_weight, units),
             end_weight=mx.show_weight(proj["points"][-1]["weight_kg"], units),
             change=show(proj["points"][-1]["weight_kg"]) - show(proj["points"][0]["weight_kg"]),
-            last_weight=last_weight,
+            weight=(
+                weight_view(weigh_ins(db, key), units, period, day) if view == "weight" else None
+            ),
             view_links=[
                 ("intake", "Intake", link(view="intake")),
+                ("weight", "Weight", link(view="weight")),
                 ("projection", "Projection", link(view="projection")),
             ],
-            period_links=[(k, k.capitalize(), link(period=k)) for k in mx.PERIODS],
+            period_links=[
+                (k, "3 months" if k == "quarter" else k.capitalize(), link(period=k))
+                for k in periods
+            ],
             horizon_links=[(w, f"{w} weeks", link(weeks=w)) for w in HORIZONS],
             height_text=mx.show_height(profile["height_cm"], units),
             weight_text=mx.show_weight(profile["weight_kg"], units),
@@ -698,24 +841,14 @@ def register(app, *, db, owner_key: Callable[[], str], is_safe_path: Callable[[s
         if not profile:
             return redirect(url_for("macros"))
         units = profile.get("units") or "imperial"
-        raw = mx._num(request.form.get("weight"))
-        kg = mx.lb_to_kg(raw) if raw and units == "imperial" else raw
-        lo, hi = mx.LIMITS["weight_kg"]
-        if not kg or not lo <= kg <= hi:
+        kg = log_weight(db, key, request.form.get("weight"), units, today().isoformat())
+        if kg is None:
             flash("Enter your weight as a number.", "warning")
-            return redirect(url_for("macros", view="projection") + "#progress")
-        now = dt.datetime.utcnow()
-        db.weight_log.update_one(
-            {"viewer_id": key, "date": today().isoformat()},
-            {"$set": {"weight_kg": round(kg, 2)}, "$setOnInsert": {"created_at": now}},
-            upsert=True,
-        )
-        # Targets follow the latest weight.
-        db.macro_profiles.update_one(
-            {"viewer_id": key}, {"$set": {"weight_kg": round(kg, 2), "updated_at": now}}
-        )
-        flash(f"Logged {mx.show_weight(kg, units)}.", "success")
-        return redirect(url_for("macros", view="projection") + "#progress")
+        return redirect(url_for("macros", view="weight") + "#progress")
+
+    def macros_weight_delete(day):
+        delete_weight(db, owner_key(), day)
+        return redirect(url_for("macros", view="weight") + "#progress")
 
     def _rings(summary: dict) -> dict:
         t, v = summary["targets"], summary["totals"]
@@ -735,3 +868,9 @@ def register(app, *, db, owner_key: Callable[[], str], is_safe_path: Callable[[s
         "/macros/log/<entry_id>/delete", "macros_log_delete", macros_log_delete, methods=["POST"]
     )
     app.add_url_rule("/macros/weight", "macros_weight", macros_weight, methods=["POST"])
+    app.add_url_rule(
+        "/macros/weight/<day>/delete",
+        "macros_weight_delete",
+        macros_weight_delete,
+        methods=["POST"],
+    )

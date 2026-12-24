@@ -18,6 +18,7 @@ import { Linking, View } from 'react-native';
 import { Button, T } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { FoodProvider } from '@/lib/food';
 import { isOlder } from '@/lib/outbox';
 import { PrefsProvider, usePrefs } from '@/lib/prefs';
 import { font, useTheme } from '@/lib/theme';
@@ -79,7 +80,9 @@ export default function RootLayout() {
       <PrefsProvider>
         <AuthProvider>
           <WorkoutProvider>
-            <Screens />
+            <FoodProvider>
+              <Screens />
+            </FoodProvider>
           </WorkoutProvider>
         </AuthProvider>
       </PrefsProvider>
@@ -173,6 +176,7 @@ function Screens() {
           <Stack.Screen name="program/[slug]/day" />
           <Stack.Screen name="recipe/[slug]" />
           <Stack.Screen name="targets" options={{ title: 'Your targets' }} />
+          <Stack.Screen name="progress" options={{ title: 'Progress' }} />
           <Stack.Screen name="account" options={{ title: 'Account' }} />
         </Stack.Protected>
         <Stack.Protected guard={!auth.signedIn} redirectTo="(tabs)">

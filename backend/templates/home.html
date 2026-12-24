@@ -79,7 +79,7 @@
         {% call ui.rail() %}
           {% for sp in splits %}
             <a class="nfg-split-card" href="{{ sp.href }}" style="--split-color: {{ sp.color }};">
-              <span class="nfg-split-fig" style="--fig: url({{ url_for('static', filename='img/body/' ~ sp.key ~ '.svg', v=asset_v) }});"></span>
+              <span class="nfg-split-fig" style="--fig: url({{ drawing_url(sp.key ~ '.svg') }});"></span>
               <span class="nfg-split-name">{{ sp.label }}</span>
               <span class="nfg-split-count">{{ sp.count }} exercise{{ 's' if sp.count != 1 }}{% if sp.minutes %} · {{ sp.minutes }} min{% endif %}</span>
             </a>

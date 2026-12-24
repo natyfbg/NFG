@@ -26,7 +26,7 @@
 {% macro group_card(group, href) %}
   <a class="nfg-group-card{% if not group.count %} is-empty{% endif %}" href="{{ href }}"
      style="--group-color: {{ group.color }};">
-    <span class="nfg-group-fig" style="--fig: url({{ url_for('static', filename='img/body/g-' ~ group.key ~ '.svg') }});"></span>
+    <span class="nfg-group-fig" style="--fig: url({{ drawing_url('g-' ~ group.key ~ '.svg') }});"></span>
     <span class="nfg-group-label">{{ group.label }}</span>
     <span class="nfg-group-count">
       {% if group.count %}{{ group.count }} exercise{{ 's' if group.count != 1 }}{% else %}Coming soon{% endif %}

@@ -561,7 +561,32 @@ def _linked_version(path: str) -> str:
     """The ?v= this server puts on links to a static file."""
     if path.startswith(f"/static/{assets.BOOTSTRAP_DIR}/"):
         return assets.BOOTSTRAP_V
+    if path.startswith("/static/img/body/") and ".." not in path:
+        return _drawing_version(path[len("/static/") :]) or ASSET_VERSION
     return ASSET_VERSION
+
+
+_DRAWINGS: Dict[str, str] = {}
+
+
+def _drawing_version(rel: str) -> str:
+    """The ?v= of a drawing (img/body), made from what's in the file ("" if there is none).
+    It changes only when the picture does: a phone keeps a picture for a year without asking
+    again, and shows a redrawn one at once."""
+    if rel not in _DRAWINGS:
+        file = os.path.join(app.static_folder, rel)
+        if not os.path.isfile(file):
+            return ""
+        with open(file, "rb") as f:
+            _DRAWINGS[rel] = hashlib.sha256(f.read()).hexdigest()[:10]
+    return _DRAWINGS[rel]
+
+
+@app.template_global()
+def drawing_url(rel: str) -> str:
+    """The address of a drawing in static/img/body."""
+    rel = f"img/body/{rel}"
+    return url_for("static", filename=rel, v=_drawing_version(rel) or None)
 
 
 @app.after_request
@@ -3788,6 +3813,11 @@ def _exercises_by_slugs(slugs: List[str], limit: int = 12) -> List[dict]:
     return [_with_metadata_fallbacks(dict(by_slug[s])) for s in slugs if s in by_slug][:limit]
 
 
+def _api_coach_picks() -> dict:
+    picks = _coach_picks()
+    return dict(picks, items=_exercises_by_slugs(picks.get("items", []), limit=12))
+
+
 def _saved_exercises(owner_key: str, limit: int = 12) -> List[dict]:
     return _exercises_by_slugs(_favorite_slugs(owner_key, "exercise", limit * 2), limit)
 
@@ -4674,6 +4704,12 @@ def program_hub_weeks(hub_slug):
     return redirect(url_for("program_detail", slug=hub_slug, **args))
 
 
+def _reset_program(owner_key: str, track: dict) -> None:
+    mine = {"viewer_id": owner_key, "track_slug": track.get("slug")}
+    db.program_day_progress.delete_many(mine)
+    db.program_week_progress.delete_many(mine)
+
+
 @app.route("/programs/<hub_slug>/progress/reset", methods=["POST"])
 def program_hub_reset_progress(hub_slug):
     _get_hub_or_404(hub_slug)
@@ -4687,8 +4723,7 @@ def program_hub_reset_progress(hub_slug):
     owner_key = _progress_owner_key()
     track_slug = track.get("slug")
     if owner_key and track_slug:
-        db.program_day_progress.delete_many({"viewer_id": owner_key, "track_slug": track_slug})
-        db.program_week_progress.delete_many({"viewer_id": owner_key, "track_slug": track_slug})
+        _reset_program(owner_key, track)
         flash("Progress reset for this program.", "success")
     else:
         flash("No progress found to reset.", "warning")
@@ -5477,12 +5512,12 @@ def _exercise_slides(w: dict) -> List[dict]:
         for u in (w.get("images") or [])
         if isinstance(u, str) and not _is_placeholder_image(u)
     ]
-    drawing = f"img/body/m/{w.get('slug')}.svg"
-    if not slides and _has_figure(drawing):
+    drawing = f"m/{w.get('slug')}.svg"
+    if not slides and _drawing_version(f"img/body/{drawing}"):
         slides.append(
             {
                 "kind": "move",
-                "src": url_for("static", filename=drawing),
+                "src": drawing_url(drawing),
                 "moving": howto.moving(w["slug"]),
                 "color": bodyglyphs.exercise_args(w)[2],
             }
@@ -5498,15 +5533,6 @@ def _exercise_slides(w: dict) -> List[dict]:
     return slides
 
 
-_FIGURE_FILES: Dict[str, bool] = {}
-
-
-def _has_figure(rel: str) -> bool:
-    if rel not in _FIGURE_FILES:
-        _FIGURE_FILES[rel] = os.path.isfile(os.path.join(app.static_folder, rel))
-    return _FIGURE_FILES[rel]
-
-
 @app.template_global()
 def exercise_thumb(w: dict, move: bool = False) -> dict:
     """The small picture of an exercise: Nate's photo if there is one, else the muscles it
@@ -5516,12 +5542,13 @@ def exercise_thumb(w: dict, move: bool = False) -> dict:
     if photo:
         return {"src": photo, "color": ""}
     primary, secondary, color = bodyglyphs.exercise_args(w)
-    rel = f"img/body/m/{w.get('slug')}.svg" if move else ""
-    if not (rel and _has_figure(rel)):
-        rel = f"img/body/x/{bodyglyphs.exercise_key(primary, secondary, color)}.svg"
-    if not _has_figure(rel):  # an exercise made in Admin that no content file is like
-        rel, color = "img/exercise-placeholder.svg", ""
-    return {"src": url_for("static", filename=rel), "color": color}
+    names = [f"m/{w.get('slug')}.svg"] if move else []
+    names.append(f"x/{bodyglyphs.exercise_key(primary, secondary, color)}.svg")
+    for name in names:
+        if _drawing_version(f"img/body/{name}"):
+            return {"src": drawing_url(name), "color": color}
+    # an exercise made in Admin that no content file is like
+    return {"src": url_for("static", filename="img/exercise-placeholder.svg"), "color": ""}
 
 
 def _is_safe_video_url(url: str) -> bool:
@@ -6052,6 +6079,8 @@ api.register(
     session_key=lambda preset, env, level, adds: _train_key(
         "session", preset["key"], level, env, ",".join(adds)
     ),
+    coach_picks=lambda: _api_coach_picks(),
+    reset_program=lambda owner, track: _reset_program(owner, track),
     swap_exercise=_swap_in_session,
     reset_swaps=lambda preset, env, level: db.session_swaps.delete_one(
         _swap_key(preset, env, level)

@@ -40,12 +40,14 @@
 {% endmacro %}
 
 {# Recipe card: a colour tile by meal (no photos yet) with the protein up front. #}
-{% macro recipe_card(r) %}
-  <a class="nfg-rcard" href="{{ url_for('recipe_detail', slug=r.slug) }}" style="--meal: {{ r.color }};">
+{# `lead`: the number it's sorted by and its unit, shown big (static/js/recipes.js changes it). #}
+{% macro recipe_card(r, lead=('protein', 'g protein'), hidden=False) %}
+  <a class="nfg-rcard" href="{{ url_for('recipe_detail', slug=r.slug) }}" style="--meal: {{ r.color }};"
+     data-recipe="{{ {'meal': r.meal, 'tags': r.tags, 'goals': r.goals, 'n': r.numbers}|tojson|forceescape }}" data-find="{{ r.search_text }}"{% if hidden %} hidden{% endif %}>
     <span class="nfg-rcard-tile">
       <span class="nfg-rcard-meal">{{ r.meal_label }}</span>
-      <span class="nfg-rcard-protein"><b>{{ r.macros.protein }}</b><small>g protein</small></span>
-      <span class="nfg-rcard-kcal">{{ r.macros.kcal }} kcal</span>
+      <span class="nfg-rcard-protein"><b data-lead>{{ r.numbers[lead[0]] }}</b><small data-unit>{{ lead[1] }}</small></span>
+      <span class="nfg-rcard-kcal" data-corner>{% if lead[0] == 'kcal' %}{{ r.macros.protein }} g protein{% else %}{{ r.macros.kcal }} kcal{% endif %}</span>
     </span>
     <span class="nfg-rcard-body">
       <span class="nfg-rcard-name">{{ r.name }}</span>

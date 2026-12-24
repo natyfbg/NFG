@@ -126,12 +126,14 @@ def run(names):
     (OUT / "m").mkdir(exist_ok=True)
     for name in names or [*POSES, *GROUPS]:
         if name in GROUPS:
-            pose, main, helping = GROUPS[name]
+            pose, main, helping, shown = GROUPS[name]
             color, size, file = bodyglyphs.color_of(name), (400, 400), OUT / f"{name}.svg"
         else:
             main, helping, color = bodyglyphs.exercise_args(docs[name])
             pose, size, file = POSES[name], (400, 500), OUT / "m" / f"{name}.svg"
+            shown = (0, 0, *size)
         picture = draw(bodies[who(main, helping)], pose, main, helping, color, size)
+        picture = picture.replace(f'"0 0 {size[0]} {size[1]}"', '"%d %d %d %d"' % shown, 1)
         file.write_text(picture, encoding="utf-8")
         print(file.relative_to(ROOT), f"{len(picture) / 1024:.1f} KB", flush=True)
 

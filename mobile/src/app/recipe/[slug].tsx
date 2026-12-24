@@ -1,11 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Button, Card, Chip, Footer, IconButton, Page, Sheet, T, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
-import { localDay } from '@/lib/outbox';
+import { helping } from '@/lib/diary';
+import { newEntryId, useDiary } from '@/lib/food';
 import { meal as mealWash, radius, useTheme } from '@/lib/theme';
 import type { RecipeDetail } from '@/lib/types';
 
@@ -22,7 +23,6 @@ export default function RecipeScreen() {
   const theme = useTheme();
   const { c } = theme;
   const router = useRouter();
-  const queries = useQueryClient();
   const [cooking, setCooking] = useState<number | null>(null);
   const [eating, setEating] = useState(false);
   const [amount, setAmount] = useState(1);
@@ -31,15 +31,7 @@ export default function RecipeScreen() {
     staleTime: 60 * 60 * 1000,
     queryFn: () => api<RecipeDetail>(`/recipes/${slug}`),
   });
-  const add = useMutation({
-    mutationFn: () =>
-      api('/macros/log', { body: { recipe: slug, servings: amount, date: localDay(new Date()) } }),
-    onSuccess: async () => {
-      setEating(false);
-      await queries.invalidateQueries({ queryKey: ['food'] });
-      router.dismissTo({ pathname: '/food', params: { tab: 'today' } });
-    },
-  });
+  const { add } = useDiary();
 
   if (!data) {
     return (
@@ -165,12 +157,14 @@ export default function RecipeScreen() {
           About {Math.round((data.kcal * amount) / 5) * 5} kcal ·{' '}
           {Math.round(data.protein * amount)} g protein
         </T>
-        {add.error ? (
-          <T kind="small" color={c.danger}>
-            {add.error.message}
-          </T>
-        ) : null}
-        <Button title="Add to today" busy={add.isPending} onPress={() => add.mutate()} />
+        <Button
+          title="Add to today"
+          onPress={() => {
+            add(helping(data, amount, newEntryId()));
+            setEating(false);
+            router.dismissTo({ pathname: '/food', params: { tab: 'today' } });
+          }}
+        />
       </Sheet>
     </>
   );

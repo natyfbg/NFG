@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View, ViewStyle } from 'react-native';
@@ -6,7 +6,7 @@ import { Pressable, View, ViewStyle } from 'react-native';
 import { Heart } from '@/components/Heart';
 import { Icon } from '@/components/Icon';
 import { ProgressBar } from '@/components/ProgressBar';
-import { Button, Card, Page, Segmented, T, Waiting } from '@/components/ui';
+import { Button, Card, Page, Segmented, Sheet, T, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { usePrefs } from '@/lib/prefs';
 import { Colors, tint, useStyles, useTheme } from '@/lib/theme';
@@ -20,6 +20,9 @@ export default function ProgramScreen() {
   const { level, env } = usePrefs();
   const [setup, setSetup] = useState<{ level?: string; env?: string }>({});
   const [picked, setPicked] = useState<number | null>(null);
+  const [how, setHow] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const queries = useQueryClient();
   const { data, error, refetch, isPlaceholderData } = useQuery({
     queryKey: ['program', slug, setup, level, env],
     queryFn: () =>
@@ -27,6 +30,18 @@ export default function ProgramScreen() {
         query: { ...setup, prefer_level: level, prefer_env: env },
       }),
     placeholderData: keepPreviousData,
+  });
+
+  const reset = useMutation({
+    mutationFn: () =>
+      api(`/programs/${slug}/reset`, { body: { level: data?.level, env: data?.env } }),
+    onSuccess: async () => {
+      await Promise.all(
+        ['program', 'programs'].map((k) => queries.invalidateQueries({ queryKey: [k] })),
+      );
+      setPicked(null);
+      setAsking(false);
+    },
   });
 
   if (!data) {
@@ -179,12 +194,83 @@ export default function ProgramScreen() {
             );
           })}
         </View>
+
+        {data.phases?.length || data.rules?.length ? (
+          <Card style={{ paddingVertical: 2 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: how }}
+              onPress={() => setHow(!how)}
+              style={s.week}
+            >
+              <T kind="strong" style={{ flex: 1 }}>
+                How this plan works
+              </T>
+              <Icon name={how ? 'dash-lg' : 'plus-lg'} size={14} color={c.muted} />
+            </Pressable>
+            {how ? (
+              <View style={{ gap: 14, paddingBottom: 14 }}>
+                {data.phases?.map((p) => (
+                  <View key={p.name} style={{ gap: 2 }}>
+                    <T kind="label" color={c.goldText}>
+                      {p.weeks[0] === p.weeks[1]
+                        ? `Week ${p.weeks[0]}`
+                        : `Weeks ${p.weeks[0]}–${p.weeks[1]}`}
+                    </T>
+                    <T kind="strong">{p.name}</T>
+                    {p.main ? (
+                      <T kind="small">
+                        Main lifts {p.main}
+                        {p.others ? ` · others ${p.others}` : ''}
+                      </T>
+                    ) : null}
+                    {p.note ? (
+                      <T kind="small" muted>
+                        {p.note}
+                      </T>
+                    ) : null}
+                  </View>
+                ))}
+                {data.rules?.map((r) => (
+                  <View key={r} style={{ flexDirection: 'row', gap: 10 }}>
+                    <View style={s.dot} />
+                    <T kind="small" style={{ flex: 1 }}>
+                      {r}
+                    </T>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+          </Card>
+        ) : null}
+        {data.progress.started ? (
+          <Button title="Start over" kind="quiet" onPress={() => setAsking(true)} />
+        ) : null}
       </Page>
+      <Sheet open={asking} onClose={() => setAsking(false)} title="Start this plan over?">
+        <T muted>
+          The days you ticked in this setup are cleared, so you’re back at week 1. Your finished
+          workouts and personal bests stay.
+        </T>
+        {reset.error ? (
+          <T kind="small" color={c.danger}>
+            {reset.error.message}
+          </T>
+        ) : null}
+        <Button
+          title="Start over"
+          kind="danger"
+          busy={reset.isPending}
+          onPress={() => reset.mutate()}
+        />
+        <Button title="Keep my progress" kind="line" onPress={() => setAsking(false)} />
+      </Sheet>
     </>
   );
 }
 
 const make = (c: Colors) => ({
+  dot: { width: 6, height: 6, borderRadius: 3, marginTop: 7, backgroundColor: c.gold } as ViewStyle,
   mark: { width: 5, height: 44, borderRadius: 3 } as ViewStyle,
   week: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 } as ViewStyle,
   day: {

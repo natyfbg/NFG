@@ -5,6 +5,7 @@ import { Pressable, View, ViewStyle } from 'react-native';
 import { SplitFigure } from '@/components/BodyFigure';
 import { MixFigure } from '@/components/BodyPicker';
 import { Icon } from '@/components/Icon';
+import { Picks } from '@/components/Picks';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Setup } from '@/components/Setup';
 import { useTabBarSpace } from '@/components/TabBar';
@@ -124,6 +125,7 @@ export default function Home() {
           <MixFigure side="mb" width={46} picked={MIXED} />
         </View>
       </Pressable>
+      <Picks />
     </Page>
   );
 }

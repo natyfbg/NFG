@@ -55,6 +55,24 @@ def test_revalidation_keeps_the_year(client, nfg_app):
     assert again.status_code == 304 and "immutable" in again.headers["Cache-Control"]
 
 
+def test_a_drawings_address_changes_only_with_the_drawing(client, nfg_app, tmp_path, monkeypatch):
+    with nfg_app.app.test_request_context():
+        url = nfg_app.drawing_url("g-cardio.svg")
+        assert nfg_app.drawing_url("no-such.svg").endswith("/no-such.svg")
+    assert url in client.get("/workouts").get_data(as_text=True)
+    kept = client.get(url)
+    assert kept.status_code == 200 and "immutable" in kept.headers["Cache-Control"]
+    assert "no-cache" == client.get(url[:-1] + "x").headers["Cache-Control"]
+    assert client.get("/static/img/body/../../css/app.css?v=1").status_code in (200, 404)
+    before = nfg_app._drawing_version("img/body/g-cardio.svg")
+    file = tmp_path / "img" / "body" / "g-cardio.svg"
+    file.parent.mkdir(parents=True)
+    file.write_text("<svg/>")
+    monkeypatch.setattr(nfg_app.app, "static_folder", str(tmp_path))
+    monkeypatch.setattr(nfg_app, "_DRAWINGS", {})
+    assert nfg_app._drawing_version("img/body/g-cardio.svg") not in ("", before)
+
+
 def test_uploads_count_as_public_files(nfg_app, monkeypatch):
     monkeypatch.setattr(nfg_app, "MEDIA_ROOT", "/data/media")
     monkeypatch.setattr(nfg_app, "MEDIA_URL", "/media/")
