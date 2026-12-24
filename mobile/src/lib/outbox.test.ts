@@ -6,20 +6,26 @@ import {
   clock,
   current,
   EMPTY,
+  emptyWorkout,
   endOp,
   enqueue,
   heard,
   importBody,
   isOlder,
+  itemRequest,
+  MAX_EXERCISES,
   nextItem,
   over,
   readBox,
   rescue,
   summary,
+  swapFor,
+  withAdded,
+  withoutItem,
   withRows,
   withSwap,
 } from './outbox.ts';
-import type { Box, EndOp, SetOp, SwapOp } from './outbox.ts';
+import type { AddOp, Box, EndOp, NewExercise, RemoveOp, SetOp, SwapOp } from './outbox.ts';
 import type { Row, SwapChoice, Workout } from './types.ts';
 
 const row = (done = false): Row => ({
@@ -292,4 +298,71 @@ test('a swapped workout the server closed is sent whole, with the new exercise',
   const [up] = rescue({ ...EMPTY, base, ops }, 'w', '2026-12-23T11:00:00Z').uploads;
   const body = importBody(up) as { items: { key: string; slug: string }[] };
   assert.deepEqual([body.items[0].key, body.items[0].slug], ['new1', 'db']);
+});
+
+const plank: NewExercise = {
+  ...pick,
+  ...{ slug: 'plank', name: 'Plank', kind: 'seconds', reps: '30–45 s', hint: '30–45' },
+  suggested: { weight: '', reps: '', seconds: '38', minutes: '' },
+  ...{ sets: 2, rest_seconds: 60 },
+};
+const addOp: AddOp = {
+  ...{ id: 'p', wid: 'w', key: 'new2', action: 'add', pick: plank, level: 'beginner' },
+};
+const removeOp = (key: string): RemoveOp => ({ id: `r-${key}`, wid: 'w', key, action: 'remove' });
+
+test('an exercise added with no signal can be logged at once', () => {
+  let ops: Box['ops'] = [addOp];
+  ops = enqueue(ops, op({ key: 'new2' }));
+  ops = enqueue(ops, op({ id: 'b', key: 'new2', row: 1 }));
+  const w = applyPending(plan([row()]), ops)!;
+  assert.deepEqual(w.progress, { done: 2, total: 3 });
+  assert.equal(w.items[1].rows[0].seconds, 38);
+  assert.equal(w.items[1].rest_seconds, 60);
+  assert.equal(withAdded(w, plank, 'new2'), w); // the server already did it
+  assert.equal(nextItem(w), 0);
+});
+
+test('one taken out is gone, unless a set of it is done', () => {
+  const w = plan([row(true), row()], [row()]);
+  assert.deepEqual(
+    applyPending(w, [removeOp('k0'), removeOp('k1')])!.items.map((i) => i.key),
+    ['k0'],
+  );
+  // added and thought better of, all with no signal
+  assert.equal(applyPending(plan([row()]), [addOp, removeOp('new2')])!.items.length, 1);
+  assert.equal(withoutItem(plan([row()]), 'k0').items.length, 0);
+});
+
+test('an empty workout fills up to the limit', () => {
+  let w = emptyWorkout('metric');
+  assert.deepEqual([w.unit, w.items.length, nextItem(w)], ['kg', 0, -1]);
+  for (let i = 0; i < MAX_EXERCISES + 5; i++) w = withAdded(w, plank, `n${i}`);
+  assert.equal(w.items.length, MAX_EXERCISES);
+});
+
+test('any exercise can take the place of another; the reps stay if counted the same way', () => {
+  const [item] = plan([row()]).items;
+  const old = { ...item, kind: 'weight_reps' as const, target: { sets: 1, reps: '5' } };
+  assert.equal(swapFor(old, plank), plank);
+  const same = swapFor(old, pick);
+  assert.deepEqual([same.slug, same.reps, same.suggested.weight], ['db', '5', '']);
+});
+
+test('what the server is asked for', () => {
+  assert.deepEqual(itemRequest(addOp, 'metric'), [
+    '/workout/items',
+    {
+      wid: 'w',
+      action: 'add',
+      slug: 'plank',
+      new_key: 'new2',
+      level: 'beginner',
+      units: 'metric',
+    },
+  ]);
+  assert.deepEqual(itemRequest(removeOp('k0'), 'metric')[1], {
+    ...{ wid: 'w', key: 'k0', action: 'remove', units: 'metric' },
+  });
+  assert.equal(itemRequest(swapOp, 'metric')[0], '/workout/swap');
 });

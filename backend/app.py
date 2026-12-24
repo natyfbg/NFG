@@ -3792,21 +3792,35 @@ def _saved_exercises(owner_key: str, limit: int = 12) -> List[dict]:
     return _exercises_by_slugs(_favorite_slugs(owner_key, "exercise", limit * 2), limit)
 
 
+def _set_heart(kind: str, slug: str, on: Optional[bool] = None) -> bool:
+    """Save an exercise or a program for the caller, or stop (None: the other way round
+    from now). False if there's nothing by that name."""
+    owner = _progress_owner_key()
+    if kind == "program":
+        table, key = db.program_favorites, {"viewer_id": owner, "program_slug": slug}
+        found = db.programs.find_one(_public_program_query({"slug": slug}), {"_id": 1})
+    else:
+        table, key = db.favorites, {"viewer_id": owner, "item_type": kind, "item_slug": slug}
+        found = db.workouts.find_one(_public_workout_query({"slug": slug}), {"_id": 1})
+    if not found or not owner:
+        return False
+    if on is None:
+        on = not table.find_one(key, {"_id": 1})
+    if on:
+        now = datetime.datetime.utcnow()
+        try:
+            table.update_one(key, {"$setOnInsert": {"created_at": now}}, upsert=True)
+        except DuplicateKeyError:
+            pass  # sent twice at once: it's saved
+    else:
+        table.delete_one(key)
+    return True
+
+
 @app.route("/favorites/<item_type>/<slug>/toggle", methods=["POST"])
 def favorite_toggle(item_type, slug):
-    if item_type not in FAVORITE_ITEM_TYPES:
+    if item_type not in FAVORITE_ITEM_TYPES or not _set_heart(item_type, slug):
         abort(404)
-    if not db.workouts.find_one(_public_workout_query({"slug": slug}), {"_id": 1}):
-        abort(404)
-    owner_key = _progress_owner_key()
-    key = {"viewer_id": owner_key, "item_type": item_type, "item_slug": slug}
-    if db.favorites.find_one(key):
-        db.favorites.delete_one(key)
-    else:
-        try:
-            db.favorites.insert_one(dict(key, created_at=datetime.datetime.utcnow()))
-        except DuplicateKeyError:
-            pass  # double-submit; already saved
     next_url = (request.form.get("next") or "").strip()
     if not _is_safe_local_path(next_url):
         next_url = url_for("workout_detail", slug=slug)
@@ -4203,26 +4217,8 @@ def programs_index():
 
 @app.route("/programs/<slug>/favorite", methods=["POST"])
 def program_favorite_toggle(slug):
-    program = db.programs.find_one(_public_program_query({"slug": slug}))
-    if not program:
+    if not _set_heart("program", slug):
         abort(404)
-
-    owner_key = _progress_owner_key()
-    if not owner_key:
-        return redirect(url_for("programs_index"))
-
-    existing = db.program_favorites.find_one({"viewer_id": owner_key, "program_slug": slug})
-    if existing:
-        db.program_favorites.delete_one({"_id": existing["_id"]})
-    else:
-        db.program_favorites.insert_one(
-            {
-                "viewer_id": owner_key,
-                "program_slug": slug,
-                "created_at": datetime.datetime.utcnow(),
-            }
-        )
-
     next_url = (request.form.get("next") or "").strip()
     if not _is_safe_local_path(next_url):
         next_url = url_for("programs_index")
@@ -5961,7 +5957,7 @@ def _train_active_key() -> str:
 app.jinja_env.globals["train_active_key"] = _train_active_key
 
 
-def _training_saved_items(owner: str) -> dict:
+def _training_saved_items(owner: str, limit: int = 60) -> dict:
     """My workouts → Saved: the exercises and programs the viewer saved."""
     saved_program_slugs = set(_favorite_slug_set_for_request())
     programs = []
@@ -5971,7 +5967,7 @@ def _training_saved_items(owner: str) -> dict:
                 _public_program_query({"kind": "hub", "slug": {"$in": list(saved_program_slugs)}})
             ).sort([("order", 1), ("created_at", -1)])
         )
-    return {"exercises": _saved_exercises(owner, limit=60), "programs": programs}
+    return {"exercises": _saved_exercises(owner, limit), "programs": programs}
 
 
 training_routes.register(
@@ -6078,6 +6074,9 @@ api.register(
     mix_plan=_api_mix,
     library_for_env=_library_for_env,
     group_cards=_group_cards,
+    exercise_usage=_popular_usage,
+    saved_items=_training_saved_items,
+    set_heart=_set_heart,
     save_profile=_api_save_profile,
     program_view=_api_program,
     program_day_done=_api_program_day_done,

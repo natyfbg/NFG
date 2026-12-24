@@ -135,7 +135,8 @@ as committer, so GitHub shows them as Verified.
 - **`workouts` collection = the exercise library** (single exercises). Do not rename it
   or its `/workouts/<slug>` URLs; program items reference it by `workout_id`/`workout_slug`.
 - **`is_favorite` on a workout is a global admin flag**, not a per-user favorite.
-  Only programs have per-viewer favorites today (`program_favorites`).
+  People's own hearts are in `favorites` (exercises) and `program_favorites`; `_set_heart`
+  in app.py sets both, for the website and the app.
 - **Viewer identity:** guests get an `nfg_vid` cookie; progress/favorites are keyed by
   `_progress_owner_key()` (`user:<id>` for members, the cookie for guests) and migrated
   on login/register by `_migrate_guest_state_to_member()`. Any new per-user data must
@@ -313,6 +314,14 @@ as committer, so GitHub shows them as Verified.
   **Part 4**: `/programs/<slug>` and its days, `/recipes`, `/macros/profile` and
   `/macros/targets`, start `preview`, finish `finished_at`, `/workouts/import` (idempotent
   by `client_id`; a `wid` as client_id merges late sets into a workout the server closed).
+  **Saving in the app:** `GET /saved` gives all of My workouts in one small reply (own
+  workouts, hearts, logged lately), so the phone shows it with no signal; hearts are set
+  on or off, never toggled, so a request sent twice is harmless. The app's editor sends a
+  workout's whole list (`edited_items`: known `key`s keep what wasn't sent). `GET /catalog`
+  is every exercise with its sets, reps and rest (13 KB compressed): the phone searches it
+  itself (`mobile/src/lib/catalog.ts`, the rules of `popularity.search_sort`: change both).
+  `/workout/items` adds or removes with the phone's own `new_key`; the rules are
+  `training_routes.add_exercise / remove_exercise / own_source`, shared with the website.
   **Google Play readiness:** `GET /api/v1` carries `links` (privacy, terms,
   delete_account, feedback, support) for the app; `POST /me/delete` (member: password,
   the website's throttle via `_password_problem`; guest: its data and token) and
@@ -467,8 +476,10 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   order, retried), never straight to the API: ticks, a finish, or a whole workout started
   with no signal (`/workouts/import`). Its `base` is the one record of the workout in
   progress; the query cache never holds it (a stale copy once showed a set as missing).
-  The session and day pages fetch the workout ahead (`preview`) so Start works offline. Requests use `networkMode: 'always'`: a tap with no signal says
-  so at once instead of firing later on its own.
+  The session and day pages fetch the workout ahead (`preview`) so Start works offline.
+  Requests use `networkMode: 'always'`: a tap with no signal says so at once instead of
+  firing later on its own. Adding, swapping and taking out an exercise are in the outbox
+  too; hearts and My workouts need a signal, and say so.
 - The server is the source of truth for workouts; the app only lays unsent ticks on top.
 - `APP_MIN_VERSION` (Render env) makes older apps show "Time to update": only for a change
   they can't live with.
@@ -832,6 +843,13 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-24 — **Saving in the app** (first on the "App vs website" list): My workouts
+  (Workouts / History / Saved, from the button at the top of Home; still no fifth tab), a
+  heart on exercises and programs, "Save" on a session, Mixer workout, program day and
+  finished workout, building and editing a workout, starting an empty one, and adding or
+  taking out an exercise while training. Two choices differ from the website's pages on
+  purpose: the picker ticks several exercises before adding them, and the editor changes
+  nothing until Save (it asks before throwing changes away).
 - 2026-12-23 — **Cleaner exercise pictures, women for the lower body, and they move** (Nate:
   "a little more abstraction and cleaner design", some "look bad" (the assisted dip), "yes i
   want women for the lower body exercise", "then the moving cartoon of course do your

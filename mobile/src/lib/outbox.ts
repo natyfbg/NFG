@@ -2,13 +2,14 @@
    tick, every finish and even a whole workout is written here first, shown at once, and
    sent in order when it can be. Pure functions; `workout.tsx` stores and sends.
 
-   - `ops`: ticks, undos, swaps, and the finish (or discard) of a workout the server knows.
+   - `ops`: ticks, undos, swaps, exercises added or taken out, and the finish (or discard) of a workout the server knows.
    - `base`: the server's copy of that workout as last heard. What shows after the app is
      closed and opened with no signal, and what rebuilds the workout if the server closes it
      before the ops arrive (it does after hours without a word).
    - `local`: a workout started with no signal. It stays on the phone until it's finished.
    - `uploads`: finished workouts to send whole. */
 import type {
+  CatalogEntry,
   Field,
   FinishedWorkout,
   Numbers,
@@ -38,9 +39,24 @@ export type SwapOp = {
   action: 'swap';
   pick: SwapChoice;
   new_key: string;
+  /** Whose reps it gets, when they're counted another way (else the account's level). */
+  level?: string;
 };
+/** One more exercise; `key` is what this phone calls it. */
+export type NewExercise = SwapChoice & Pick<CatalogEntry, 'sets' | 'rest_seconds'>;
+export type AddOp = {
+  id: string;
+  wid: string;
+  key: string;
+  action: 'add';
+  pick: NewExercise;
+  level: string;
+};
+export type RemoveOp = { id: string; wid: string; key: string; action: 'remove' };
 export type EndOp = { id: string; wid: string; action: 'finish' | 'discard'; at: string };
-export type Op = SetOp | SwapOp | EndOp;
+export type Op = SetOp | SwapOp | AddOp | RemoveOp | EndOp;
+export const MAX_EXERCISES = 30;
+
 export type Local = { workout: Workout; start: StartFrom; date: string };
 export type Upload = {
   client_id: string;
@@ -162,6 +178,64 @@ export function withRows(workout: Workout, key: string, action: 'add' | 'remove'
   });
 }
 
+/** An exercise that has just joined the workout: `sets` empty sets. */
+function blankItem(pick: SwapChoice, key: string, sets: number): WorkoutItem {
+  const { slug, name, group, kind, works, reps, suggested, hint } = pick;
+  const blank = { done: false, weight: '', weight_kg: null, reps: null, seconds: null };
+  return {
+    ...{ key, slug, name, group, kind, works, role: 'main', note: '', last_time: '' },
+    target: { sets, reps },
+    rest_seconds: 0,
+    done: 0,
+    total: sets,
+    rows: Array.from({ length: sets }, () => ({
+      ...blank,
+      ...{ minutes: null, at: null, suggested, hint },
+    })),
+  };
+}
+
+/** One more exercise at the end. (The server does the same.) */
+export function withAdded(workout: Workout, pick: NewExercise, key: string): Workout {
+  if (workout.items.some((i) => i.key === key) || workout.items.length >= MAX_EXERCISES) {
+    return workout;
+  }
+  const item = { ...blankItem(pick, key, pick.sets), rest_seconds: pick.rest_seconds };
+  return recount({ ...workout, items: [...workout.items, item] });
+}
+
+/** Without an exercise. One with a set done stays: that's in the log. */
+export const withoutItem = (workout: Workout, key: string): Workout =>
+  recount({
+    ...workout,
+    items: workout.items.filter((i) => i.key !== key || i.rows.some((r) => r.done)),
+  });
+
+/** Any exercise as a swap for `item`: counted the same way, the reps to aim for stay. */
+export function swapFor(item: WorkoutItem, pick: SwapChoice): SwapChoice {
+  if (item.kind !== pick.kind) return pick;
+  const { suggested, hint } = item.rows[item.rows.length - 1];
+  return {
+    ...pick,
+    reps: item.target.reps,
+    suggested: { ...suggested, weight: '' }, // another exercise, another weight
+    hint: hint ?? '',
+  };
+}
+
+/** A workout with nothing in it yet. */
+export const emptyWorkout = (units: string): Workout => ({
+  id: '',
+  title: 'Workout',
+  source: { kind: 'empty', key: '', label: 'My workouts' },
+  started_at: '',
+  units,
+  unit: units === 'metric' ? 'kg' : 'lb',
+  progress: { done: 0, total: 0 },
+  current: 0,
+  items: [],
+});
+
 /** `pick` in place of an exercise. Sets already done stay with the old one, which keeps just
     those; the new one gets the sets that were left. (The server does the same.) */
 export function withSwap(
@@ -175,8 +249,6 @@ export function withSwap(
   const old = workout.items[at];
   const done = old.rows.filter((r) => r.done);
   const left = Math.max(1, old.rows.length - done.length);
-  const { slug, name, group, kind, reps, works, suggested, hint } = pick;
-  const blank = { done: false, weight: '', weight_kg: null, reps: null, seconds: null };
   const first = old.rows[0];
   const back: SwapChoice = {
     slug: old.slug,
@@ -189,20 +261,11 @@ export function withSwap(
     suggested: first.suggested,
     hint: first.hint ?? '',
   };
-  const others = (old.swaps ?? []).filter((x) => x.slug !== slug);
+  const others = (old.swaps ?? []).filter((x) => x.slug !== pick.slug);
   const item: WorkoutItem = {
-    ...{ key: new_key, slug, name, group, kind, works },
+    ...blankItem(pick, new_key, left),
     role: old.role,
-    target: { sets: left, reps },
     rest_seconds: old.rest_seconds,
-    note: '',
-    done: 0,
-    total: left,
-    last_time: '',
-    rows: Array.from({ length: left }, () => ({
-      ...blank,
-      ...{ minutes: null, at: null, suggested, hint },
-    })),
     swaps: done.length ? others : [back, ...others],
   };
   const kept = { ...old, rows: done, target: { ...old.target, sets: done.length } };
@@ -219,9 +282,10 @@ export function applyPending(workout: Workout | null, ops: Op[]): Workout | null
   for (const op of ops) {
     if (op.wid !== workout.id) continue;
     if (isEnd(op)) return null;
-    out = isSet(op)
-      ? withRow(out, op.key, op.row, (r) => patchRow(r, op))
-      : withSwap(out, op.key, op.pick, op.new_key);
+    if (isSet(op)) out = withRow(out, op.key, op.row, (r) => patchRow(r, op));
+    else if (op.action === 'swap') out = withSwap(out, op.key, op.pick, op.new_key);
+    else if (op.action === 'add') out = withAdded(out, op.pick, op.key);
+    else out = withoutItem(out, op.key);
   }
   return out;
 }
@@ -269,6 +333,17 @@ export function rescue(box: Box, wid: string, now: string): Box {
 export function lastSet(workout: Workout): string | null {
   const times = workout.items.flatMap((i) => i.rows.map((r) => r.at)).filter((t) => t !== null);
   return times.length ? times.reduce((a, b) => (a > b ? a : b)) : null;
+}
+
+/** Where an exercise swapped, added or taken out goes, and what it sends. */
+export function itemRequest(op: SwapOp | AddOp | RemoveOp, units: string): [string, object] {
+  const { wid, key, action } = op;
+  if (action === 'remove') return ['/workout/items', { wid, key, action, units }];
+  const { slug } = op.pick;
+  if (action === 'add') {
+    return ['/workout/items', { wid, action, slug, new_key: key, level: op.level, units }];
+  }
+  return ['/workout/swap', { wid, key, slug, new_key: op.new_key, level: op.level, units }];
 }
 
 /** What POST /workouts/import takes. */

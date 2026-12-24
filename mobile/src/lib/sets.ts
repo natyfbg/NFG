@@ -44,6 +44,7 @@ export function sourcePath(source: Source): string | null {
   const [kind, id] = (source.key ?? '').split(':');
   if (kind === 'session' && id) return `/session/${id}`;
   if (kind === 'exercise' && id) return `/exercise/${id}`;
+  if (kind === 'saved' && id) return `/mine/${id}`;
   if (kind === 'program' && source.hub && source.week && source.day) {
     const at = `week=${source.week}&day=${source.day}`;
     return `/program/${source.hub}/day?${at}&level=${source.level ?? ''}&env=${source.env ?? ''}`;

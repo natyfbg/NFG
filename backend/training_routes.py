@@ -189,6 +189,8 @@ def exercise_history(db, owner: str, slug: str) -> Optional[dict]:
 NOT_IN_WORKOUT = "That exercise isn't in this workout."
 NO_SUCH_SET = "That set isn't in this workout."
 ENDED = "This workout has already ended."
+FULL = f"You have {tr.MAX_SAVED} saved workouts. Delete one to make another."
+WORKOUT_FULL = "That workout is full."
 
 
 def find_saved(db, workout_id: str, owner: str) -> Optional[dict]:
@@ -197,6 +199,51 @@ def find_saved(db, workout_id: str, owner: str) -> Optional[dict]:
     except (InvalidId, TypeError):
         return None
     return db.saved_workouts.find_one({"_id": oid, "viewer_id": owner}) if owner else None
+
+
+def saved_docs(db, owner: str) -> List[dict]:
+    """The caller's saved workouts, the last one changed first."""
+    if not owner:
+        return []
+    return list(db.saved_workouts.find({"viewer_id": owner}).sort("updated_at", -1))
+
+
+def saved_is_full(db, owner: str) -> bool:
+    return db.saved_workouts.count_documents({"viewer_id": owner}) >= tr.MAX_SAVED
+
+
+def own_source(db, form, owner: str, lookup: Callable) -> Optional[tuple]:
+    """Start fields that need no session, mix or program: a saved workout, or an empty one."""
+    kind = (form.get("from") or "").strip()
+    if kind == "empty":
+        return "Workout", {"kind": "empty", "key": "", "label": "My workouts"}, []
+    saved = find_saved(db, form.get("id") or "", owner) if kind == "saved" else None
+    if not saved:
+        return None
+    slugs = [s.get("slug") for s in saved.get("items") or [] if s.get("slug")]
+    wid = str(saved["_id"])
+    source = {
+        "kind": "saved",
+        "key": f"saved:{wid}",
+        "label": "My workouts",
+        "url": f"/train/workouts/{wid}",
+        "id": wid,
+    }
+    return saved.get("title") or "Workout", source, tr.items_from_saved(saved, lookup(slugs))
+
+
+def recent_slugs(db, owner: str, limit: int = 12) -> List[str]:
+    """The exercises of the last workouts, the newest first."""
+    out: List[str] = []
+    if not owner:
+        return out
+    done = db.training_sessions.find({"viewer_id": owner, "status": "done"}, {"items.slug": 1})
+    for doc in done.sort("finished_at", -1).limit(10):
+        for it in doc.get("items") or []:
+            s = it.get("slug")
+            if s and s not in out:
+                out.append(s)
+    return out[:limit]
 
 
 def same_workout(doc: dict, wid: str) -> bool:
@@ -267,12 +314,39 @@ def swap_exercise(
     )
     if new_key:
         new["key"] = new_key
-    active["items"] = tr.swap_items(items, idx, new)
-    db.training_sessions.update_one(
-        {"_id": active["_id"], "status": "active"},
-        {"$set": {"items": active["items"], "updated_at": now}},
-    )
+    _set_items(db, active, tr.swap_items(items, idx, new), now)
     return new
+
+
+def _set_items(db, active: dict, items: List[dict], now: dt.datetime) -> None:
+    active["items"] = items
+    db.training_sessions.update_one(
+        {"_id": active["_id"], "status": "active"}, {"$set": {"items": items, "updated_at": now}}
+    )
+
+
+def add_exercise(
+    db, active: dict, doc: dict, level: str, now: dt.datetime, new_key: str = ""
+) -> Optional[dict]:
+    """One more exercise at the end of the workout in progress (None: it's full). `new_key`
+    is the phone's name for it: sent twice, it's added once."""
+    items = list(active.get("items") or [])
+    if new_key and item_index(active, new_key) is not None:
+        return items[item_index(active, new_key)]
+    if len(items) >= tr.MAX_ITEMS:
+        return None
+    new = standard_item(doc, level)
+    if new_key:
+        new["key"] = new_key
+    _set_items(db, active, items + [new], now)
+    return new
+
+
+def remove_exercise(db, active: dict, key: str, now: dt.datetime) -> None:
+    """Take an exercise out of the workout in progress. One with a set done stays."""
+    idx = item_index(active, key)
+    if idx is not None and not tr.done_rows(active["items"][idx]):
+        _set_items(db, active, [it for it in active["items"] if it.get("key") != key], now)
 
 
 def start_workout(
@@ -554,31 +628,6 @@ def register(
     def saved_by_id(workout_id: str, owner: str) -> Optional[dict]:
         return find_saved(db, workout_id, owner)
 
-    def own_source(form):
-        """Start forms this module answers itself: a saved workout, or an empty one."""
-        kind = (form.get("from") or "").strip()
-        if kind == "empty":
-            return "Workout", {"kind": "empty", "key": "", "label": "My workouts"}, []
-        if kind == "saved":
-            saved = saved_by_id(form.get("id") or "", owner_key())
-            if not saved:
-                return None
-            slugs = [s.get("slug") for s in saved.get("items") or [] if s.get("slug")]
-            items = tr.items_from_saved(saved, exercise_lookup(slugs))
-            wid = str(saved["_id"])
-            source = {
-                "kind": "saved",
-                "key": f"saved:{wid}",
-                "label": "My workouts",
-                "url": url_for("train_workout", workout_id=wid),
-                "id": wid,
-            }
-            return saved.get("title") or "Workout", source, items
-        return None
-
-    def saved_count(owner: str) -> int:
-        return db.saved_workouts.count_documents({"viewer_id": owner}) if owner else 0
-
     def default_item(doc: dict) -> dict:
         return standard_item(doc, current_level())
 
@@ -589,9 +638,10 @@ def register(
             flash("Couldn't start a workout. Please try again.", "warning")
             return redirect(back_to(url_for("train_index")))
         kind = (request.form.get("from") or "").strip()
-        built = (
-            own_source(request.form) if kind in ("saved", "empty") else build_source(request.form)
-        )
+        if kind in ("saved", "empty"):
+            built = own_source(db, request.form, owner, exercise_lookup)
+        else:
+            built = build_source(request.form)
         if not built or (not built[2] and kind != "empty"):
             flash("That workout has no exercises to log yet.", "warning")
             return redirect(back_to(url_for("train_index")))
@@ -809,11 +859,7 @@ def register(
             "active_sets": sets_progress((active or {}).get("items") or []),
         }
         if tab == "workouts":
-            saved = (
-                list(db.saved_workouts.find({"viewer_id": owner}).sort("updated_at", -1))
-                if owner
-                else []
-            )
+            saved = saved_docs(db, owner)
             recent, _, more = history_months(owner, u, limit=3)
             context.update(
                 saved=[saved_card(d) for d in saved],
@@ -875,8 +921,8 @@ def register(
         owner = owner_key()
         what = request.form.get("what") or ""
         now = utcnow()
-        if saved_count(owner) >= tr.MAX_SAVED:
-            flash(f"You have {tr.MAX_SAVED} saved workouts. Delete one to save another.", "warning")
+        if saved_is_full(db, owner):
+            flash(FULL, "warning")
             return redirect(back_to(url_for("train_index")))
         title, items = "", []
         if what == "current":
@@ -888,15 +934,7 @@ def register(
             if built:
                 title, items = built[0], [tr.saved_item_from(it) for it in built[2]]
         else:
-            try:
-                oid = ObjectId(what)
-            except (InvalidId, TypeError):
-                oid = None
-            doc = (
-                db.training_sessions.find_one({"_id": oid, "viewer_id": owner, "status": "done"})
-                if oid and owner
-                else None
-            )
+            doc = find_done(db, owner, what)
             if doc:
                 title, items = doc.get("title") or "", tr.saved_items_from_session(doc)
         if not items or not owner:
@@ -908,8 +946,8 @@ def register(
 
     def train_workout_new():
         owner = owner_key()
-        if not owner or saved_count(owner) >= tr.MAX_SAVED:
-            flash(f"You have {tr.MAX_SAVED} saved workouts. Delete one to make another.", "warning")
+        if not owner or saved_is_full(db, owner):
+            flash(FULL, "warning")
             return redirect(url_for("train_index"))
         res = db.saved_workouts.insert_one(tr.new_saved(owner, "New workout", [], utcnow()))
         return redirect(url_for("train_workout", workout_id=str(res.inserted_id)))
@@ -954,11 +992,7 @@ def register(
         elif action == "item":
             for it in items:
                 if it.get("key") == key:
-                    it["sets"] = tr.clean_sets(
-                        request.form.get("sets"), it.get("sets") or tr.DEFAULT_SETS
-                    )
-                    it["reps"] = tr.clean_reps(request.form.get("reps"))
-                    it["rest"] = tr.clean_rest(request.form.get("rest"))
+                    it.update(tr.edited(it, *map(request.form.get, ("sets", "reps", "rest"))))
         db.saved_workouts.update_one(
             {"_id": saved["_id"]},
             {"$set": {"title": title, "items": items, "updated_at": utcnow()}},
@@ -990,21 +1024,6 @@ def register(
                 continue
             scored.append(doc)
         return popularity.search_sort(scored, q, usage)
-
-    def recent_slugs(owner: str, limit: int = 12) -> List[str]:
-        out: List[str] = []
-        if not owner:
-            return out
-        for doc in (
-            db.training_sessions.find({"viewer_id": owner, "status": "done"}, {"items.slug": 1})
-            .sort("finished_at", -1)
-            .limit(10)
-        ):
-            for it in doc.get("items") or []:
-                s = it.get("slug")
-                if s and s not in out:
-                    out.append(s)
-        return out[:limit]
 
     def train_pick():
         owner = owner_key()
@@ -1044,7 +1063,7 @@ def register(
                 )
                 sections.append({"title": "Good swaps", "docs": alts})
             by_slug = {d.get("slug"): d for d in pool}
-            recent = [by_slug[s] for s in recent_slugs(owner) if s in by_slug]
+            recent = [by_slug[s] for s in recent_slugs(db, owner) if s in by_slug]
             if recent:
                 sections.append({"title": "Logged recently", "docs": recent})
         shown = [d.get("slug") for s in sections for d in s["docs"]]
@@ -1087,11 +1106,7 @@ def register(
         if not doc:
             abort(404)
         active = get_active(db, owner)
-        saved = (
-            list(db.saved_workouts.find({"viewer_id": owner}).sort("updated_at", -1))
-            if owner
-            else []
-        )
+        saved = saved_docs(db, owner)
         return render_template(
             "train_add.html",
             doc=doc,
@@ -1115,29 +1130,20 @@ def register(
             if not active:
                 flash("There's no workout in progress.", "warning")
                 return redirect(back_to(url_for("train_index")))
-            items = list(active.get("items") or [])
             swap = request.form.get("swap") or ""
             new = swap_exercise(db, active, swap, doc, current_level(), now) if swap else None
             if new:
                 flash(f"Swapped in {doc.get('name')}.", "success")
             else:
-                if len(items) >= tr.MAX_ITEMS:
-                    flash("This workout is full.", "warning")
+                new = add_exercise(db, active, doc, current_level(), now)
+                if not new:
+                    flash(WORKOUT_FULL, "warning")
                     return redirect(url_for("train_session"))
-                new = default_item(doc)
-                items.append(new)
-                db.training_sessions.update_one(
-                    {"_id": active["_id"], "status": "active"},
-                    {"$set": {"items": items, "updated_at": now}},
-                )
             return redirect(url_for("train_session") + f"#ex-{new['key']}")
         item = tr.saved_item_from(default_item(doc))
         if to == "new":
-            if saved_count(owner) >= tr.MAX_SAVED:
-                flash(
-                    f"You have {tr.MAX_SAVED} saved workouts. Delete one to make another.",
-                    "warning",
-                )
+            if saved_is_full(db, owner):
+                flash(FULL, "warning")
                 return redirect(back_to(url_for("train_index")))
             res = db.saved_workouts.insert_one(tr.new_saved(owner, "New workout", [item], now))
             flash(f"Added {doc.get('name')} to a new workout.", "success")
@@ -1146,7 +1152,7 @@ def register(
         if not saved:
             abort(404)
         if len(saved.get("items") or []) >= tr.MAX_ITEMS:
-            flash("That workout is full.", "warning")
+            flash(WORKOUT_FULL, "warning")
         else:
             db.saved_workouts.update_one(
                 {"_id": saved["_id"]},
@@ -1160,14 +1166,7 @@ def register(
         active = get_active(db, owner)
         if not active:
             return redirect(url_for("train_index"))
-        key = request.form.get("key") or ""
-        idx = item_index(active, key)
-        if idx is not None and not tr.done_rows(active["items"][idx]):
-            items = [it for i, it in enumerate(active["items"]) if i != idx]
-            db.training_sessions.update_one(
-                {"_id": active["_id"], "status": "active"},
-                {"$set": {"items": items, "updated_at": utcnow()}},
-            )
+        remove_exercise(db, active, request.form.get("key") or "", utcnow())
         return redirect(url_for("train_session"))
 
     app.add_url_rule("/train/start", "train_start", train_start, methods=["POST"])

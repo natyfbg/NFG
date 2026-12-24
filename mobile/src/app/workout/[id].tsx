@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
+import { SaveWorkout } from '@/components/SaveWorkout';
 import { Button, Card, Page, Sheet, T, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { longDay } from '@/lib/dates';
@@ -36,7 +37,7 @@ export default function WorkoutScreen() {
       setAsking(false);
       void queries.invalidateQueries({ queryKey: ['history', 'list'] });
       void queries.invalidateQueries({ queryKey: ['exercise-history'] });
-      router.dismissTo('/history');
+      router.dismissTo({ pathname: '/mine', params: { tab: 'history' } });
     },
   });
 
@@ -54,6 +55,11 @@ export default function WorkoutScreen() {
   ];
   return (
     <Page>
+      <Stack.Screen
+        options={{
+          headerRight: () => (here ? null : <SaveWorkout from={{ from: 'history', id }} />),
+        }}
+      />
       <View style={{ gap: 4 }}>
         {fresh ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

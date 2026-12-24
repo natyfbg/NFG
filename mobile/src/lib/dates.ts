@@ -37,3 +37,9 @@ export const shortDay = (iso: string): [string, string] => {
   const p = parts(iso);
   return [DAYS[p.day].slice(0, 3), String(p.d)];
 };
+
+/** 2026-12-22 -> Dec 22 */
+export const shortDate = (iso: string) => {
+  const p = parts(iso);
+  return `${MONTHS[p.m - 1].slice(0, 3)} ${p.d}`;
+};

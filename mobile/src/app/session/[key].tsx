@@ -6,13 +6,14 @@ import { Pressable, ScrollView, View, ViewStyle } from 'react-native';
 import { SplitFigure } from '@/components/BodyFigure';
 import { ExerciseRow } from '@/components/ExerciseRow';
 import { Icon } from '@/components/Icon';
+import { SaveWorkout } from '@/components/SaveWorkout';
 import { SetupButton } from '@/components/Setup';
 import { StartWorkout } from '@/components/StartWorkout';
 import { Button, Card, Chip, IconButton, Page, Sheet, T, Waiting } from '@/components/ui';
 import { api, queryString } from '@/lib/api';
 import { usePrefs } from '@/lib/prefs';
 import { Colors, gutter, radius, useStyles, useTheme } from '@/lib/theme';
-import type { Session, SessionItem, SwapOption } from '@/lib/types';
+import type { Session, SessionItem, StartFrom, SwapOption } from '@/lib/types';
 
 const TIERS: [SwapOption['tier'], string][] = [
   ['original', 'From the plan'],
@@ -63,6 +64,9 @@ export default function SessionScreen() {
   }
 
   const count = data.main.length;
+  const from: StartFrom = { from: 'session', p: focus, level, env, add: adds };
+  /** The same for as long as the workout is: "Saved" is about this one. */
+  const which = [focus, level, env, ...[...data.main, ...data.secondary].map((i) => i.slug)].join();
   const row = (item: SessionItem) => (
     <ExerciseRow
       key={item.slot + item.slug}
@@ -84,11 +88,16 @@ export default function SessionScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: data.split.label }} />
+      <Stack.Screen
+        options={{
+          title: data.split.label,
+          headerRight: () => (count ? <SaveWorkout key={which} from={from} /> : null),
+        }}
+      />
       <Page
         footer={
           <StartWorkout
-            from={{ from: 'session', p: focus, level, env, add: adds }}
+            from={from}
             trainKey={data.train_key}
             disabled={!count || isPlaceholderData}
           />

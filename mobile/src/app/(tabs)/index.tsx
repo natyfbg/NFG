@@ -45,10 +45,10 @@ export default function Home() {
           Qiltsim
         </T>
         <IconButton
-          icon="clock-history"
-          label="Your workouts"
+          icon="journal-check"
+          label="My workouts"
           size={22}
-          onPress={() => router.push('/history')}
+          onPress={() => router.push('/mine')}
         />
         <IconButton
           icon="person-circle"

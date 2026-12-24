@@ -3,7 +3,9 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
+import { AddToWorkout } from '@/components/AddToWorkout';
 import { ExerciseViewer } from '@/components/ExerciseViewer';
+import { Heart } from '@/components/Heart';
 import { HowTo } from '@/components/HowTo';
 import { Icon } from '@/components/Icon';
 import { StartWorkout } from '@/components/StartWorkout';
@@ -47,7 +49,7 @@ export default function ExerciseScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: '' }} />
+      <Stack.Screen options={{ title: '', headerRight: () => <Heart exercise={data} /> }} />
       <Page
         footer={
           workout && !mine ? undefined : (
@@ -74,6 +76,8 @@ export default function ExerciseScreen() {
             <Tag key={x} label={x} />
           ))}
         </View>
+
+        <AddToWorkout slug={data.slug} name={data.name} />
 
         <ExerciseViewer data={data} color={color} />
 

@@ -1,25 +1,17 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useDeferredValue, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  ScrollView,
-  TextInput,
-  TextStyle,
-  View,
-  ViewStyle,
-} from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, ScrollView, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Thumb } from '@/components/BodyFigure';
 import { GroupGrid } from '@/components/GroupGrid';
 import { Icon } from '@/components/Icon';
+import { SearchBox } from '@/components/SearchBox';
 import { useTabBarSpace } from '@/components/TabBar';
-import { Chip, Empty, IconButton, T, Waiting } from '@/components/ui';
+import { Chip, Empty, T, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
-import { Colors, font, gutter, radius, tint, useStyles, useTheme } from '@/lib/theme';
+import { Colors, gutter, radius, tint, useStyles, useTheme } from '@/lib/theme';
 import type { Exercise, ExercisePage, Library } from '@/lib/types';
 
 export default function Exercises() {
@@ -69,22 +61,7 @@ export default function Exercises() {
         <T kind="title" accessibilityRole="header">
           Exercises
         </T>
-        <View style={s.search}>
-          <Icon name="search" size={17} color={c.muted} />
-          <TextInput
-            accessibilityLabel="Search exercises"
-            placeholder="Search exercises"
-            placeholderTextColor={c.muted}
-            value={typed}
-            onChangeText={setTyped}
-            autoCorrect={false}
-            returnKeyType="search"
-            style={s.input}
-          />
-          {typed ? (
-            <IconButton icon="x-lg" label="Clear search" size={14} onPress={() => setTyped('')} />
-          ) : null}
-        </View>
+        <SearchBox value={typed} onChange={setTyped} />
       </View>
       {landing ? (
         <View style={{ height: 12 }} />
@@ -144,26 +121,6 @@ export default function Exercises() {
 }
 
 const make = (c: Colors) => ({
-  search: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    minHeight: 50,
-    paddingLeft: 14,
-    paddingRight: 4,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: c.borderStrong,
-    backgroundColor: c.surface,
-  } as ViewStyle,
-  input: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 48,
-    color: c.text,
-    fontFamily: font.medium,
-    fontSize: 16,
-  } as TextStyle,
   row: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -17,10 +17,13 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Thumb } from '@/components/BodyFigure';
+import { ExercisePicker } from '@/components/ExercisePicker';
 import { Icon } from '@/components/Icon';
 import { RestAlertOffer } from '@/components/RestAlerts';
 import { Button, Card, Footer, IconButton, Page, Sheet, T, Waiting } from '@/components/ui';
-import { clock, nextItem } from '@/lib/outbox';
+import { clock, MAX_EXERCISES, nextItem, swapFor } from '@/lib/outbox';
+import { usePrefs } from '@/lib/prefs';
+import { useCatalog } from '@/lib/saved';
 import {
   fieldLabel,
   FIELDS,
@@ -52,6 +55,10 @@ export default function Train() {
   const [ending, setEnding] = useState(false);
   const [warmOpen, setWarmOpen] = useState(false);
   const [swapping, setSwapping] = useState<WorkoutItem | null>(null);
+  /** The whole library is open: for more exercises, or for one in place of `item`. */
+  const [picking, setPicking] = useState<{ item?: WorkoutItem } | null>(null);
+  const { level } = usePrefs();
+  useCatalog(); // on the phone before the signal goes
   const scroller = useRef<ScrollViewInstance>(null);
   const first = useRef(0);
   const heights = useRef<number[]>([]);
@@ -132,9 +139,9 @@ export default function Train() {
 
   const here = new Set(workout.items.map((i) => i.slug));
   const choices = (item: WorkoutItem | null) => item?.swaps?.filter((x) => !here.has(x.slug)) ?? [];
-  const swap = (item: WorkoutItem, pick: SwapChoice) => {
+  const swap = (item: WorkoutItem, pick: SwapChoice, from?: string) => {
     const at = workout.items.findIndex((i) => i.key === item.key);
-    live.swap(item, pick);
+    live.swap(item, pick, from);
     setSwapping(null);
     setPicked(item.done ? at + 1 : at); // sets already done stay above, with the old one
   };
@@ -356,7 +363,7 @@ export default function Train() {
                         onPress={() => rows.mutate({ item, action: 'remove' })}
                       />
                     ) : null}
-                    {!all && choices(item).length ? (
+                    {!all ? (
                       <Button
                         title="Swap"
                         icon="arrow-left-right"
@@ -387,6 +394,19 @@ export default function Train() {
             </View>
           );
         })}
+        {workout.items.length ? null : (
+          <T muted style={{ paddingVertical: 8 }}>
+            Add the exercises you’re doing today. Sets can be added or taken away as you go.
+          </T>
+        )}
+        {workout.items.length < MAX_EXERCISES ? (
+          <Button
+            title={workout.items.length ? 'Add exercise' : 'Add exercises'}
+            icon="plus-lg"
+            kind={workout.items.length ? 'line' : 'gold'}
+            onPress={() => setPicking({})}
+          />
+        ) : null}
       </ScrollView>
 
       {live.rest ? (
@@ -415,8 +435,38 @@ export default function Train() {
         <T kind="small" muted>
           {swapping?.done
             ? 'The sets you’ve done stay. The rest go to the one you pick, just for this workout.'
-            : 'Trains the same muscles. Just for this workout.'}
+            : choices(swapping).length
+              ? 'These train the same muscles. Just for this workout.'
+              : 'Just for this workout.'}
         </T>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Button
+            title="All exercises"
+            icon="search"
+            kind="line"
+            small
+            onPress={() => {
+              const item = swapping ?? undefined;
+              setSwapping(null);
+              // An iPhone shows one sheet at a time: wait until this one has gone.
+              setTimeout(() => setPicking({ item }), Platform.OS === 'ios' ? 500 : 0);
+            }}
+          />
+          {swapping && !swapping.done ? (
+            <Button
+              title="Take it out"
+              label={`Take ${swapping.name} out of this workout`}
+              icon="trash3"
+              kind="line"
+              small
+              onPress={() => {
+                live.remove(swapping);
+                setSwapping(null);
+                setPicked(null);
+              }}
+            />
+          ) : null}
+        </View>
         <View style={{ gap: 6 }}>
           {choices(swapping).map((o) => (
             <Pressable
@@ -441,6 +491,23 @@ export default function Train() {
           ))}
         </View>
       </Sheet>
+
+      <ExercisePicker
+        open={!!picking}
+        onClose={() => setPicking(null)}
+        title={picking?.item ? `Swap ${picking.item.name}` : 'Add exercises'}
+        here={workout.items.map((i) => i.slug)}
+        env={workout.source.env}
+        single={!!picking?.item}
+        onPick={(picks) => {
+          if (picking?.item) swap(picking.item, swapFor(picking.item, picks[0]), level);
+          else {
+            live.add(picks, level);
+            if (complete) setPicked(null); // straight to the first new one
+          }
+          setPicking(null);
+        }}
+      />
 
       <Sheet open={ending} onClose={() => setEnding(false)} title="Finish this workout?">
         <T muted>

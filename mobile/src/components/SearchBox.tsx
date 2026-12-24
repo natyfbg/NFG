@@ -1,0 +1,52 @@
+import { TextInput, TextStyle, View, ViewStyle } from 'react-native';
+
+import { Colors, font, radius, useStyles, useTheme } from '@/lib/theme';
+
+import { Icon } from './Icon';
+import { IconButton } from './ui';
+
+export function SearchBox(props: { value: string; onChange: (text: string) => void }) {
+  const s = useStyles(make);
+  const { c } = useTheme();
+  return (
+    <View style={s.search}>
+      <Icon name="search" size={17} color={c.muted} />
+      <TextInput
+        accessibilityLabel="Search exercises"
+        placeholder="Search exercises"
+        placeholderTextColor={c.muted}
+        value={props.value}
+        onChangeText={props.onChange}
+        autoCorrect={false}
+        returnKeyType="search"
+        style={s.input}
+      />
+      {props.value ? (
+        <IconButton icon="x-lg" label="Clear search" size={14} onPress={() => props.onChange('')} />
+      ) : null}
+    </View>
+  );
+}
+
+const make = (c: Colors) => ({
+  search: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 50,
+    paddingLeft: 14,
+    paddingRight: 4,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: c.borderStrong,
+    backgroundColor: c.surface,
+  } as ViewStyle,
+  input: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 48,
+    color: c.text,
+    fontFamily: font.medium,
+    fontSize: 16,
+  } as TextStyle,
+});
