@@ -239,6 +239,7 @@ a{
 
 .app-page{
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
 }
 
@@ -719,7 +720,13 @@ a{
 
 .admin-ops-grid{
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
+}
+
+/* Bootstrap only pads a card-body inside .card */
+.app-surface > .card-body{
+  padding: .5rem 1rem 1rem;
 }
 
 .admin-workflow-list{
