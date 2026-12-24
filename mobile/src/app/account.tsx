@@ -91,6 +91,7 @@ export default function Account() {
       <RestAlertSetting />
 
       <Card style={{ paddingVertical: 4 }}>
+        {member ? link('Password and a copy of your data', '/account#your-data') : null}
         {link('Send feedback', '/feedback')}
         {link('Privacy policy', '/privacy')}
         {link('Terms', '/terms')}

@@ -45,10 +45,12 @@ Routes (all under /api/v1):
     GET  /programs            published programs, with the caller's progress if started
     GET  /programs/<slug>     every week and day, the setup (?level&env; none: where they
                               last trained in it, else ?prefer_level&prefer_env, else the
-                              account's), progress, and `next` (the day to train)
+                              account's), progress, `next` (the day to train), and how it
+                              works: `phases`, `rules`
     GET  /programs/<slug>/weeks/<n>/days/<key>    one day: its exercises, `train_key`;
                               POST {level, env, done: true|false} ticks it by hand
                               (409 locked: an earlier week isn't finished)
+    POST /programs/<slug>/reset   {level, env}: start over in this setup (workouts stay)
     GET  /recipes             all of them, with calories and macros a serving, `lean` (protein
                               per 100 kcal) and `find` (words to search); the filters
                               (`meals`, `tags`, `goals`) and the `sorts` the page offers
@@ -60,6 +62,7 @@ Routes (all under /api/v1):
 Sessions (Push, Pull, Lower, Arms, Core, Stretching; level and env in the query or the
 body, else the account's, else beginner / gym)
     GET  /sessions            one card per split: exercises and minutes, and its focuses
+    GET  /picks               the Coach's Picks: {title, subtitle, items (with `drawing`)}
     GET  /sessions/<key>      one session as this caller has it (their swaps, ?add=calves):
                               warm-up, main and secondary exercises with sets, reps, rest,
                               note and what each can be swapped for (`options`), minutes
@@ -140,16 +143,19 @@ with any request, else the macros profile's, else lb); `weight_kg` is always the
 
 Macros (the day is the phone's: send `date` as YYYY-MM-DD, within a day of UTC)
     GET  /macros/today        targets (null until the calculator is filled in), totals,
-                              remaining, entries
+                              remaining, entries, and `recent` (to add again)
     POST /macros/log          {date, name, kcal, protein, carbs, fat} or {date, recipe,
-                              servings} -> 201 the entry
+                              servings} -> 201 the entry. A phone that had no signal sends
+                              it later: `date` up to 30 days back, and a `client_id` so
+                              sending it twice adds it once (200 the first one)
     DELETE /macros/log/<id>
     GET  /macros/progress     ?period=week|month|year&weeks=12|26|52: `weight` (a year of
                               weigh-ins with their trend), `moved` (in words, for a month,
                               a quarter, a year), `intake` (calories a day, or a
                               week's average, against the target) and `projection` (weight by
                               week at the target, and at what they log); null without targets
-    POST /macros/weight       {date, weight}: one a day, the last one counts; targets follow
+    POST /macros/weight       {date (up to 30 days back), weight}: one a day, the last one
+                              counts; targets follow
     DELETE /macros/weight/<date>
     GET  /macros/profile      the calculator's questions, this caller's answers and targets
     POST /macros/profile      {units, sex, age, height_ft + height_in + weight_lb (or
@@ -190,7 +196,7 @@ from werkzeug.datastructures import MultiDict
 API_VERSION = 1
 TOKEN_DAYS = 90
 TOKEN_REFRESH = dt.timedelta(days=1)
-GUEST_TOKENS_PER_HOUR = 20  # per network address
+GUEST_TOKENS_PER_HOUR = 100  # per network address: a gym's Wi-Fi is one, for everyone in it
 SIGNUPS_PER_HOUR = 5  # per network address
 HISTORY_MAX = 50
 DEVICE_MAX = 60
@@ -328,6 +334,8 @@ def register(
     library_for_env: Callable[[str], List[dict]] = lambda env: [],
     group_cards: Callable[[str], List[dict]] = lambda env: [],
     exercise_usage: Callable[[], Dict[str, int]] = lambda: {},
+    coach_picks: Callable[[], dict] = lambda: {},
+    reset_program: Callable[[str, dict], None] = lambda owner, track: None,
     saved_items: Callable[..., dict] = lambda owner, limit=0: {"exercises": [], "programs": []},
     set_heart: Callable[..., bool] = lambda kind, slug, on: False,
     save_profile: Callable[[object, dict], None] = lambda user_id, fields: None,
@@ -596,6 +604,9 @@ def register(
         color = tx.MUSCLE_GROUPS[groups[0]]["color"] if groups else None
         return {"key": key, "label": tx.MUSCLES[key]["label"], "color": color}
 
+    def picture(doc: dict) -> Optional[dict]:
+        return drawing(os.path.join(app.static_folder, "img/body/m"), doc.get("slug") or "")
+
     def exercise_summary(doc: dict) -> dict:
         images = doc.get("images") or []
         return {
@@ -642,7 +653,7 @@ def register(
                     {k: card[k] for k in ("title", "lines", "tip")} for card in howto.guide(doc)
                 ],
                 # someone doing it: a picture, and the same moving (null if nothing moves)
-                "drawing": drawing(os.path.join(app.static_folder, "img/body/m"), doc["slug"]),
+                "drawing": picture(doc),
                 "moving": json.loads(howto.moving(doc["slug"]) or "null"),
                 "easier": list(doc.get("regressions") or []),
                 "variations": variations(doc),
@@ -825,6 +836,19 @@ def register(
             )
         return jsonify({"level": level, "env": env, "items": cards})
 
+    @bp.get("/picks")
+    @need_token
+    def picks():
+        got = coach_picks()
+        items = [dict(exercise_summary(d), drawing=picture(d)) for d in got.get("items") or []]
+        return jsonify(
+            {
+                "title": got.get("title") or "Coach's Picks",
+                "subtitle": got.get("subtitle") or "",
+                "items": items,
+            }
+        )
+
     @bp.get("/sessions/<key>")
     @need_token
     def session(key):
@@ -930,6 +954,9 @@ def register(
             "done": bool(day.get("done")),
         }
 
+    def scheme(sets: Optional[dict]) -> str:
+        return f"{sets['sets']} × {sets['reps']}" if sets else ""
+
     def program_json(view: dict) -> dict:
         hub, track, progress = view["hub"], view["track"], view["progress"]
         coming = None
@@ -950,6 +977,17 @@ def register(
                 for k in ("total_days", "done_days", "percent", "started", "finished")
             },
             "next": coming,
+            "phases": [
+                {
+                    "name": ph.get("name") or "",
+                    "weeks": [(ph.get("weeks") or [1])[i] for i in (0, -1)],
+                    "main": scheme(ph.get("main")),
+                    "others": scheme(ph.get("accessory")),
+                    "note": ph.get("note") or "",
+                }
+                for ph in hub.get("phases") or []
+            ],
+            "rules": list(hub.get("rules") or track.get("rules") or []),
             "weeks": [
                 {
                     "number": w["number"],
@@ -970,6 +1008,16 @@ def register(
         if not view:
             return err(404, "not_found", "No program by that name.")
         return jsonify(program_json(view))
+
+    @bp.post("/programs/<slug>/reset")
+    @need_token
+    def program_reset(slug):
+        """Start over in this setup: its ticked days are cleared, the workouts stay."""
+        view = program_choice(slug)
+        if not view:
+            return err(404, "not_found", "No program by that name.")
+        reset_program(owner_key(), view["track"])
+        return jsonify(program_json(program_choice(slug)))
 
     @bp.route("/programs/<slug>/weeks/<int:number>/days/<day_key>", methods=["GET", "POST"])
     @need_token
@@ -1075,6 +1123,11 @@ def register(
         """The phone's date (`date`, in the body or the query), within a day of UTC."""
         given = form_data().get("date") or request.args.get("date") or ""
         return nutrition.local_today(given).isoformat()
+
+    def late_day() -> str:
+        """The same for something logged with no signal: it can arrive days later."""
+        given = form_data().get("date") or request.args.get("date") or ""
+        return nutrition.logged_day(given).isoformat()
 
     def units() -> str:
         raw = (form_data().get("units") or request.args.get("units") or "").strip().lower()
@@ -1682,6 +1735,7 @@ def register(
             "recipe": e.get("recipe_slug") or None,
             "servings": e.get("servings"),
             **{k: e.get(k) or 0 for k in mx.MACRO_KEYS},
+            **({"client": e["client_id"]} if e.get("client_id") else {}),
         }
 
     @bp.get("/macros/today")
@@ -1710,6 +1764,10 @@ def register(
                 "totals": {k: round(totals[k], 1) for k in mx.MACRO_KEYS},
                 "remaining": remaining,
                 "entries": [entry_json(e) for e in entries],
+                "recent": [
+                    entry_json(e)
+                    for e in nutrition.recent_foods(db, key, dt.date.fromisoformat(day))
+                ],
             }
         )
 
@@ -1778,7 +1836,7 @@ def register(
     @need_token
     def macros_weight():
         raw = form_data().get("weight")
-        if nutrition.log_weight(db, owner_key(), raw, units(), phone_day()) is None:
+        if nutrition.log_weight(db, owner_key(), raw, units(), late_day()) is None:
             return err(400, "invalid", "Enter your weight as a number.")
         return jsonify(progress_json()), 201
 
@@ -1864,7 +1922,16 @@ def register(
             return err(404, "not_found", "No recipe by that name.")
         if problem:
             return err(400, "invalid", problem)
-        doc = dict(entry, viewer_id=key, date=phone_day(), created_at=now())
+        doc = dict(entry, viewer_id=key, date=late_day(), created_at=now())
+        # Sent again because the answer got lost: the entry from the first time.
+        client_id = str(form_data().get("client_id") or "")[:64]
+        if client_id:
+            old = db.food_log.find_one(
+                {"viewer_id": key, "date": doc["date"], "client_id": client_id}
+            )
+            if old:
+                return jsonify(dict(entry_json(old), date=old["date"]))
+            doc["client_id"] = client_id
         db.food_log.insert_one(doc)
         return jsonify(dict(entry_json(doc), date=doc["date"])), 201
 

@@ -103,6 +103,20 @@ def local_today(given: Optional[str] = None) -> dt.date:
     return utc_now.date()
 
 
+LATE_DAYS = 30
+
+
+def logged_day(given: str) -> dt.date:
+    """The day something from the app belongs to: a phone without signal sends it later, so
+    any day of the last month counts; else today."""
+    try:
+        day = dt.date.fromisoformat((given or "").strip())
+    except ValueError:
+        return local_today(given)
+    ago = (dt.datetime.utcnow().date() - day).days
+    return day if -1 <= ago <= LATE_DAYS else local_today(given)
+
+
 NO_RECIPE = "recipe"
 BAD_NUMBERS = "Add calories or at least one macro (numbers only)."
 
@@ -180,6 +194,19 @@ def totals_by_date(db, key: str, since: dt.date) -> Dict[str, Dict[str, float]]:
         for k in mx.MACRO_KEYS:
             day[k] += float(row.get(k) or 0)
     return out
+
+
+def recent_foods(db, key: str, today: dt.date, limit: int = 6) -> List[dict]:
+    """The last different things they ate, to add again."""
+    out, seen = [], set()
+    since = (today - dt.timedelta(days=60)).isoformat()
+    rows = db.food_log.find({"viewer_id": key, "date": {"$gte": since}}) if key else []
+    for row in rows and rows.sort([("date", -1), ("created_at", -1), ("_id", -1)]).limit(60):
+        sig = (row.get("name"), round(float(row.get("kcal") or 0)))
+        if sig not in seen:
+            seen.add(sig)
+            out.append(row)
+    return out[:limit]
 
 
 def weigh_ins(db, key: str) -> List[dict]:
@@ -629,16 +656,6 @@ def register(app, *, db, owner_key: Callable[[], str], is_safe_path: Callable[[s
             if all(v is not None for s in bf_series for v in s)
             else None
         )
-        recent = []
-        seen = set()
-        for row in db.food_log.find({"viewer_id": key}).sort([("created_at", -1)]).limit(60):
-            sig = (row.get("name"), round(float(row.get("kcal") or 0)))
-            if sig in seen:
-                continue
-            seen.add(sig)
-            recent.append(row)
-            if len(recent) == 6:
-                break
 
         def link(**changes):
             args = {"view": view, **changes}
@@ -659,7 +676,7 @@ def register(app, *, db, owner_key: Callable[[], str], is_safe_path: Callable[[s
             goals=mx.GOALS,
             activity=mx.ACTIVITY,
             rings=_rings(summary),
-            recent=recent,
+            recent=recent_foods(db, key, day),
             view=view,
             period=period,
             weeks=weeks,

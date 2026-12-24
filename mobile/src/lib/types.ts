@@ -343,6 +343,9 @@ export type Program = {
     finished: boolean;
   };
   next: NextDay;
+  /** How it works. */
+  phases?: { name: string; weeks: [number, number]; main: string; others: string; note: string }[];
+  rules?: string[];
   weeks: {
     number: number;
     title: string;
@@ -418,6 +421,8 @@ export type FoodEntry = Macros & {
   name: string;
   recipe: string | null;
   servings: number | null;
+  /** What this phone called it before the server knew it (diary.ts). */
+  client?: string;
 };
 export type FoodDay = {
   date: string;
@@ -425,6 +430,8 @@ export type FoodDay = {
   totals: Macros;
   remaining: Macros | null;
   entries: FoodEntry[];
+  /** The last different things, to add again. */
+  recent?: FoodEntry[];
 };
 export type WeightPeriod = 'month' | 'quarter' | 'year';
 export type IntakePeriod = 'week' | 'month' | 'year';

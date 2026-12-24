@@ -1,5 +1,6 @@
 """App API part 1: tokens (member + guest), cookie-free, profile, exercises, programs."""
 
+import api
 import content_sync as cs
 import pytest
 from werkzeug.security import generate_password_hash
@@ -108,8 +109,9 @@ def test_guest_then_sign_in_brings_the_guest_data(client, make_user, nfg_app):
 
 
 def test_guest_tokens_are_limited_per_network(client, nfg_app):
-    codes = [client.post("/api/v1/auth/guest").status_code for _ in range(22)]
-    assert codes[:20] == [201] * 20 and codes[-1] == 429
+    most = api.GUEST_TOKENS_PER_HOUR
+    codes = [client.post("/api/v1/auth/guest").status_code for _ in range(most + 2)]
+    assert codes[:most] == [201] * most and codes[most:] == [429, 429]
 
 
 def test_cookies_are_never_used_or_set(client, make_user, nfg_app, monkeypatch):

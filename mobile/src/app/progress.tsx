@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View, ViewStyle } from 'react-native';
@@ -18,10 +18,12 @@ import {
 import { api } from '@/lib/api';
 import { along, daysBefore } from '@/lib/chart';
 import { shortDate } from '@/lib/dates';
+import { inUnits, isWeight, weighedNow } from '@/lib/diary';
+import { useDiary } from '@/lib/food';
 import { thousands } from '@/lib/format';
-import { localDay } from '@/lib/outbox';
 import { usePrefs } from '@/lib/prefs';
 import { Colors, useStyles, useTheme } from '@/lib/theme';
+import { useToday } from '@/lib/today';
 import type { IntakePeriod, Progress, WeightPeriod } from '@/lib/types';
 
 type Tab = 'intake' | 'weight' | 'projection';
@@ -42,10 +44,11 @@ export default function ProgressScreen() {
   const { units } = usePrefs();
   const [period, setPeriod] = useState<IntakePeriod>('week');
   const [weeks, setWeeks] = useState<Horizon>('12');
-  const date = localDay(new Date());
+  const date = useToday();
   const { data, error, refetch } = useQuery({
     // Under 'food': whatever changes what was eaten, or the targets, changes this too.
-    queryKey: ['food', 'progress', units, date, period, weeks],
+    // Not by date: with no signal in the morning, yesterday's charts are better than none.
+    queryKey: ['food', 'progress', units, period, weeks],
     queryFn: () =>
       api<Progress>('/macros/progress', { query: { units, date, period, weeks: Number(weeks) } }),
     placeholderData: keepPreviousData,
@@ -98,32 +101,31 @@ function Weight({ data }: { data: Progress }) {
   const s = useStyles(make);
   const { c } = useTheme();
   const { units } = usePrefs();
-  const queries = useQueryClient();
   const [period, setPeriod] = useState<WeightPeriod>('quarter');
   const [weight, setWeight] = useState('');
+  const [wrong, setWrong] = useState('');
   const [all, setAll] = useState(false);
   const { unit, today } = data;
-  const date = localDay(new Date());
-  // Targets follow the latest weight, so the food pages change with it.
-  const changed = () =>
-    Promise.all(['food', 'targets'].map((k) => queries.invalidateQueries({ queryKey: [k] })));
-  const log = useMutation({
-    mutationFn: () => api('/macros/weight', { body: { weight, date, units } }),
-    onSuccess: () => {
-      setWeight('');
-      return changed();
-    },
-  });
-  const remove = useMutation({
-    mutationFn: (day: string) => api(`/macros/weight/${day}`, { method: 'DELETE' }),
-    onSuccess: changed,
-  });
+  const now = useToday();
+  const { ops, waiting, problem, weigh, unweigh } = useDiary();
+  const log = () => {
+    if (!isWeight(weight, units)) return setWrong('That doesn’t look like a weight.');
+    weigh(weight);
+    setWrong('');
+    setWeight('');
+  };
   const days = DAYS[period];
   const start = daysBefore(today, days);
   const points = data.weight.filter((p) => p.date >= start);
   const last = data.weight[data.weight.length - 1];
-  const rows = [...data.weight].reverse();
-  const problem = log.error ?? remove.error;
+  // What the server hasn't heard yet is in the list; the chart gets it with the next answer.
+  const here = weighedNow(ops);
+  const rows = [
+    ...data.weight.filter((p) => !here.has(p.date)),
+    ...[...here].flatMap(([date, op]) =>
+      op ? [{ date, weight: inUnits(op, units), mine: true }] : [],
+    ),
+  ].sort((a, b) => (a.date < b.date ? 1 : -1));
   return (
     <>
       <Card style={{ gap: 14 }}>
@@ -138,20 +140,14 @@ function Weight({ data }: { data: Progress }) {
               inputMode="decimal"
               maxLength={6}
               returnKeyType="done"
-              onSubmitEditing={() => weight && log.mutate()}
+              onSubmitEditing={() => weight && log()}
             />
           </View>
-          <Button
-            title="Log"
-            label="Log today's weight"
-            busy={log.isPending}
-            disabled={!weight}
-            onPress={() => log.mutate()}
-          />
+          <Button title="Log" label="Log today's weight" disabled={!weight} onPress={log} />
         </View>
-        {problem ? (
-          <T kind="small" color={c.danger}>
-            {problem.message}
+        {wrong || problem ? (
+          <T kind="small" color={c.danger} accessibilityLiveRegion="polite">
+            {wrong || problem}
           </T>
         ) : null}
       </Card>
@@ -191,7 +187,7 @@ function Weight({ data }: { data: Progress }) {
                   ends={[
                     shortDate(start),
                     shortDate(daysBefore(today, Math.floor(days / 2))),
-                    'Today',
+                    today === now ? 'Today' : shortDate(today),
                   ]}
                   label={`Your weight. ${data.moved[period]}.`}
                   readout={(i) =>
@@ -211,30 +207,33 @@ function Weight({ data }: { data: Progress }) {
               go by the line. Your targets follow your latest weight.
             </T>
           </Card>
-          <View>
-            <T kind="heading">Your weigh-ins</T>
-            {(all ? rows : rows.slice(0, 7)).map((p) => (
-              <View key={p.date} style={s.row}>
-                <T style={{ flex: 1 }} muted>
-                  {p.date === today ? 'Today' : shortDate(p.date)}
-                </T>
-                <T kind="strong">
-                  {p.weight.toFixed(1)} {unit}
-                </T>
-                <IconButton
-                  icon="x-lg"
-                  size={13}
-                  color={c.muted}
-                  label={`Remove ${shortDate(p.date)}`}
-                  onPress={() => remove.mutate(p.date)}
-                />
-              </View>
-            ))}
-            {rows.length > 7 && !all ? (
-              <Button title={`Show all ${rows.length}`} kind="quiet" onPress={() => setAll(true)} />
-            ) : null}
-          </View>
         </>
+      ) : null}
+      {rows.length ? (
+        <View>
+          <T kind="heading">Your weigh-ins</T>
+          {(all ? rows : rows.slice(0, 7)).map((p) => (
+            <View key={p.date} style={s.row}>
+              <T style={{ flex: 1 }} muted>
+                {p.date === now ? 'Today' : shortDate(p.date)}
+                {waiting && 'mine' in p ? ' · waiting for signal' : ''}
+              </T>
+              <T kind="strong">
+                {p.weight.toFixed(1)} {unit}
+              </T>
+              <IconButton
+                icon="x-lg"
+                size={13}
+                color={c.muted}
+                label={`Remove ${shortDate(p.date)}`}
+                onPress={() => unweigh(p.date)}
+              />
+            </View>
+          ))}
+          {rows.length > 7 && !all ? (
+            <Button title={`Show all ${rows.length}`} kind="quiet" onPress={() => setAll(true)} />
+          ) : null}
+        </View>
       ) : (
         <Empty
           title="Nothing weighed yet"

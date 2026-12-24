@@ -190,6 +190,60 @@ def test_weigh_ins_and_progress(client, live):
     assert client.get("/api/v1/macros/progress").status_code == 401
 
 
+def test_food_to_add_again(client, live, nfg_app):
+    h = _guest(client)
+    log = lambda **b: client.post("/api/v1/macros/log", json=b, headers=h)  # noqa: E731
+    assert client.get("/api/v1/macros/today", headers=h).get_json()["recent"] == []
+    log(name="Oats", kcal=400)
+    log(name="Rice", kcal=300)
+    log(name="Oats", kcal=400)
+    slug = client.get("/api/v1/recipes", headers=h).get_json()["items"][0]["slug"]
+    log(recipe=slug, servings=2)
+    recent = client.get("/api/v1/macros/today", headers=h).get_json()["recent"]
+    assert [r["name"] for r in recent[1:]] == ["Oats", "Rice"]
+    assert recent[0]["recipe"] == slug and recent[0]["servings"] == 2
+
+
+def test_food_and_weight_logged_with_no_signal_arrive_later(client, live, nfg_app):
+    h = _guest(client)
+    today = dt.datetime.utcnow().date()
+    day = (today - dt.timedelta(days=3)).isoformat()
+    body = {"name": "Soup", "kcal": 250, "date": day, "client_id": "phone-1"}
+    first = client.post("/api/v1/macros/log", json=body, headers=h)
+    again = client.post("/api/v1/macros/log", json=body, headers=h)
+    assert (first.status_code, again.status_code) == (201, 200)
+    assert first.get_json() == again.get_json() and first.get_json()["date"] == day
+    assert nfg_app.db.food_log.count_documents({"client_id": "phone-1"}) == 1
+    # someone else's phone may use the same id
+    assert client.post("/api/v1/macros/log", json=body, headers=_guest(client)).status_code == 201
+    got = client.post("/api/v1/macros/weight", json={"weight": "180", "date": day}, headers=h)
+    assert got.get_json()["weight"][0]["date"] == day
+    for bad in ((today - dt.timedelta(days=60)).isoformat(), "2099-01-01", "nonsense", ""):
+        got = client.post("/api/v1/macros/log", json=dict(body, date=bad, client_id=""), headers=h)
+        assert got.get_json()["date"] == today.isoformat()
+
+
+def test_a_program_says_how_it_works_and_can_start_over(client, live):
+    h = _guest(client)
+    p = client.get("/api/v1/programs/8-week-challenge", headers=h).get_json()
+    assert p["phases"][0]["weeks"][0] == 1 and "×" in p["phases"][0]["main"]
+    assert p["rules"] and all(isinstance(r, str) for r in p["rules"])
+    setup = {"level": p["level"], "env": p["env"]}
+    client.post(_day_url(p), json=dict(setup, done=True), headers=h)
+    query = {"query_string": setup, "headers": h}
+    got = client.get("/api/v1/programs/8-week-challenge", **query).get_json()
+    assert got["progress"]["done_days"] == 1
+    got = client.post("/api/v1/programs/8-week-challenge/reset", json=setup, headers=h).get_json()
+    assert got["progress"]["done_days"] == 0 and not got["progress"]["started"]
+    assert client.post("/api/v1/programs/nope/reset", json=setup, headers=h).status_code == 404
+
+
+def test_coachs_picks_come_with_their_pictures(client, live):
+    picks = client.get("/api/v1/picks", headers=_guest(client)).get_json()
+    assert picks["title"] and picks["items"][0]["works"]["primary"]
+    assert any(item["drawing"] for item in picks["items"])
+
+
 # --------------------------------------------------------------------------
 # No signal
 # --------------------------------------------------------------------------

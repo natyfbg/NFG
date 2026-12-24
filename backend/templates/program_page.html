@@ -193,11 +193,11 @@
   {% if progress.started %}
     <section class="nfg-section nfg-prog-reset">
       <form method="post" action="{{ url_for('program_hub_reset_progress', hub_slug=hub.slug) }}"
-            onsubmit="return confirm('Reset your progress for this setup? This can’t be undone.');">
+            onsubmit="return confirm('Start this plan over? The days you ticked in this setup are cleared; your finished workouts stay.');">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="level" value="{{ level }}">
         <input type="hidden" name="env" value="{{ env }}">
-        <button class="nfg-link-btn" type="submit">Reset progress</button>
+        <button class="nfg-link-btn" type="submit">Start over</button>
       </form>
     </section>
   {% endif %}

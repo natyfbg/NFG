@@ -484,7 +484,11 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   The session and day pages fetch the workout ahead (`preview`) so Start works offline.
   Requests use `networkMode: 'always'`: a tap with no signal says so at once instead of
   firing later on its own. Adding, swapping and taking out an exercise are in the outbox
-  too; hearts and My workouts need a signal, and say so.
+  too; hearts and My workouts need a signal, and say so. Food and weight have their own
+  list, the same way: `src/lib/diary.ts` (rules, tested) and `food.tsx` (keeps and sends).
+  The server takes them up to 30 days late, and a `client_id` keeps a resend from counting
+  twice.
+- "Today" on a screen comes from `useToday()`: tabs stay open past midnight.
 - The server is the source of truth for workouts; the app only lays unsent ticks on top.
 - `APP_MIN_VERSION` (Render env) makes older apps show "Time to update": only for a change
   they can't live with.
@@ -848,6 +852,14 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-24 — **The last gaps between the site and the app.** Food and weight are logged
+  with no signal and sent when it's back; what was eaten lately can be added again with a
+  tap (the site had this); a line that came from a recipe opens it. Home has the Coach's
+  Picks, a program says how it works and can be started over ("Start over", also the site's
+  words now). Password and data download open the website: too rare for screens of their
+  own. "New in the library" stays the site's: the app sorts by newest. A Food tab left open
+  overnight still showed yesterday; it changes with the day now. 100 new guests an hour per
+  network instead of 20, so a gym's Wi-Fi doesn't run into it.
 - 2026-12-24 — **Weight and progress, on the site and in the app** (last on the "App vs
   website" list, with the chart of each exercise). The site let people log a weight and
   never showed it again, only a projection. Now both have a Weight view: every weigh-in as

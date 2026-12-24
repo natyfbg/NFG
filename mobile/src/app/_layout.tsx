@@ -18,6 +18,7 @@ import { Linking, View } from 'react-native';
 import { Button, T } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { FoodProvider } from '@/lib/food';
 import { isOlder } from '@/lib/outbox';
 import { PrefsProvider, usePrefs } from '@/lib/prefs';
 import { font, useTheme } from '@/lib/theme';
@@ -79,7 +80,9 @@ export default function RootLayout() {
       <PrefsProvider>
         <AuthProvider>
           <WorkoutProvider>
-            <Screens />
+            <FoodProvider>
+              <Screens />
+            </FoodProvider>
           </WorkoutProvider>
         </AuthProvider>
       </PrefsProvider>

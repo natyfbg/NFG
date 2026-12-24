@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View, ViewStyle } from 'react-native';
@@ -22,11 +22,12 @@ import {
   Waiting,
 } from '@/components/ui';
 import { api } from '@/lib/api';
+import { typed } from '@/lib/diary';
+import { newEntryId, useDiary, useFoodDay } from '@/lib/food';
 import { thousands } from '@/lib/format';
-import { localDay } from '@/lib/outbox';
 import { ALL, caloriesLeft, FITS, pick, type RecipeFilter, sortOf } from '@/lib/recipes';
 import { Colors, gutter, radius, tint, useStyles, useTheme, meal as mealWash } from '@/lib/theme';
-import type { FoodDay, FoodEntry, Macros, Option, RecipeList } from '@/lib/types';
+import type { Macros, Option, RecipeList } from '@/lib/types';
 
 const GOAL: Record<string, string> = { cut: 'Cut', maintain: 'Maintain', bulk: 'Bulk' };
 const MACROS: [keyof Macros, string][] = [
@@ -64,18 +65,9 @@ function Today({ onRecipes }: { onRecipes: () => void }) {
   const s = useStyles(make);
   const { c } = useTheme();
   const router = useRouter();
-  const queries = useQueryClient();
   const [adding, setAdding] = useState(false);
-  const date = localDay(new Date());
-  const key = ['food', date];
-  const { data, error, refetch } = useQuery({
-    queryKey: key,
-    queryFn: () => api<FoodDay>('/macros/today', { query: { date } }),
-  });
-  const remove = useMutation({
-    mutationFn: (entry: FoodEntry) => api(`/macros/log/${entry.id}`, { method: 'DELETE' }),
-    onSuccess: () => queries.invalidateQueries({ queryKey: ['food'] }),
-  });
+  const { day: data, error, refetch } = useFoodDay();
+  const { ops, waiting, problem, add, take } = useDiary();
 
   if (!data) return <Waiting error={error} retry={refetch} />;
   const { targets, totals } = data;
@@ -139,22 +131,48 @@ function Today({ onRecipes }: { onRecipes: () => void }) {
         <Button title="Recipes" kind="line" style={{ flex: 1 }} onPress={onRecipes} />
       </View>
 
-      {remove.error ? (
-        <T kind="small" color={c.danger}>
-          {remove.error.message}
+      {problem ? (
+        <T kind="small" color={c.danger} accessibilityLiveRegion="polite">
+          {problem}
         </T>
+      ) : null}
+      {data.recent?.length ? (
+        <View style={{ gap: 6, marginTop: -4 }}>
+          <T kind="label" muted>
+            Add again
+          </T>
+          <Row>
+            {data.recent.map((e) => (
+              <Chip
+                key={`${e.name}${e.kcal}`}
+                label={`${e.name} · ${thousands(e.kcal)}`}
+                hint={`Add ${e.name} again, ${thousands(e.kcal)} kcal`}
+                icon="plus-lg"
+                onPress={() => add({ ...e, id: newEntryId(), client: undefined })}
+              />
+            ))}
+          </Row>
+        </View>
       ) : null}
       {data.entries.length ? (
         <View style={{ gap: 8 }}>
           <T kind="heading">Eaten today</T>
           {data.entries.map((e) => (
-            <View key={e.id} style={s.entry}>
-              <View style={{ flex: 1 }}>
+            <View key={e.client ?? e.id} style={s.entry}>
+              <Pressable
+                accessibilityRole={e.recipe ? 'button' : 'text'}
+                disabled={!e.recipe}
+                onPress={() =>
+                  router.push({ pathname: '/recipe/[slug]', params: { slug: e.recipe ?? '' } })
+                }
+                style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.6 : 1 })}
+              >
                 <T kind="strong" numberOfLines={2}>
                   {e.name}
                 </T>
                 <T kind="small" muted>
                   {[
+                    waiting && ops.some((o) => o.id === e.id) ? 'Waiting for signal' : '',
                     e.servings && e.servings !== 1 ? `${e.servings} servings` : '',
                     `${thousands(e.kcal)} kcal`,
                     `${Math.round(e.protein)} g protein`,
@@ -162,13 +180,13 @@ function Today({ onRecipes }: { onRecipes: () => void }) {
                     .filter(Boolean)
                     .join(' · ')}
                 </T>
-              </View>
+              </Pressable>
               <IconButton
                 icon="x-lg"
                 size={14}
                 color={c.muted}
                 label={`Remove ${e.name}`}
-                onPress={() => remove.mutate(e)}
+                onPress={() => take(e.id)}
               />
             </View>
           ))}
@@ -176,7 +194,7 @@ function Today({ onRecipes }: { onRecipes: () => void }) {
       ) : (
         <Empty title="Nothing logged yet" text="Add what you ate, or pick one of the recipes." />
       )}
-      <AddFood open={adding} onClose={() => setAdding(false)} date={date} />
+      <AddFood open={adding} onClose={() => setAdding(false)} />
     </>
   );
 }
@@ -197,18 +215,21 @@ function Go(props: { title: string; action: string; onPress: () => void }) {
   );
 }
 
-function AddFood({ open, onClose, date }: { open: boolean; onClose: () => void; date: string }) {
-  const queries = useQueryClient();
-  const blank = { name: '', kcal: '', protein: '', carbs: '', fat: '' };
-  const [form, setForm] = useState(blank);
-  const add = useMutation({
-    mutationFn: () => api('/macros/log', { body: { ...form, date } }),
-    onSuccess: () => {
-      setForm(blank);
-      onClose();
-      return queries.invalidateQueries({ queryKey: ['food'] });
-    },
-  });
+const BLANK = { name: '', kcal: '', protein: '', carbs: '', fat: '' };
+
+function AddFood({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { c } = useTheme();
+  const { add } = useDiary();
+  const [form, setForm] = useState(BLANK);
+  const [wrong, setWrong] = useState('');
+  const save = () => {
+    const entry = typed(form, newEntryId());
+    if ('problem' in entry) return setWrong(entry.problem);
+    add(entry);
+    setWrong('');
+    setForm(BLANK);
+    onClose();
+  };
   const number = (key: 'kcal' | 'protein' | 'carbs' | 'fat', label: string) => (
     <View style={{ flex: 1 }}>
       <Field
@@ -239,15 +260,14 @@ function AddFood({ open, onClose, date }: { open: boolean; onClose: () => void; 
         {number('carbs', 'Carbs (g)')}
         {number('fat', 'Fat (g)')}
       </View>
-      <T kind="small" muted>
-        {add.error?.message ??
+      <T kind="small" muted={!wrong} color={wrong ? c.danger : undefined}>
+        {wrong ||
           'Fill in what you know. Calories are worked out from the rest if you leave them empty.'}
       </T>
       <Button
         title="Add to today"
-        busy={add.isPending}
         disabled={!form.kcal && !form.protein && !form.carbs && !form.fat}
-        onPress={() => add.mutate()}
+        onPress={save}
       />
     </Sheet>
   );
@@ -266,13 +286,9 @@ function Recipes() {
     staleTime: 60 * 60 * 1000,
     queryFn: () => api<RecipeList>('/recipes'),
   });
-  const date = localDay(new Date());
-  const today = useQuery({
-    queryKey: ['food', date],
-    queryFn: () => api<FoodDay>('/macros/today', { query: { date } }),
-  });
+  const today = useFoodDay();
   if (!data) return <Waiting error={error} retry={refetch} />;
-  const left = caloriesLeft(data, today.data);
+  const left = caloriesLeft(data, today.day);
   const shown = pick(data, filter, left);
   const lead = sortOf(data, filter.sort);
   const { meal, tag, goal, sort } = filter;

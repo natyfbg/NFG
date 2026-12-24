@@ -3813,6 +3813,11 @@ def _exercises_by_slugs(slugs: List[str], limit: int = 12) -> List[dict]:
     return [_with_metadata_fallbacks(dict(by_slug[s])) for s in slugs if s in by_slug][:limit]
 
 
+def _api_coach_picks() -> dict:
+    picks = _coach_picks()
+    return dict(picks, items=_exercises_by_slugs(picks.get("items", []), limit=12))
+
+
 def _saved_exercises(owner_key: str, limit: int = 12) -> List[dict]:
     return _exercises_by_slugs(_favorite_slugs(owner_key, "exercise", limit * 2), limit)
 
@@ -4699,6 +4704,12 @@ def program_hub_weeks(hub_slug):
     return redirect(url_for("program_detail", slug=hub_slug, **args))
 
 
+def _reset_program(owner_key: str, track: dict) -> None:
+    mine = {"viewer_id": owner_key, "track_slug": track.get("slug")}
+    db.program_day_progress.delete_many(mine)
+    db.program_week_progress.delete_many(mine)
+
+
 @app.route("/programs/<hub_slug>/progress/reset", methods=["POST"])
 def program_hub_reset_progress(hub_slug):
     _get_hub_or_404(hub_slug)
@@ -4712,8 +4723,7 @@ def program_hub_reset_progress(hub_slug):
     owner_key = _progress_owner_key()
     track_slug = track.get("slug")
     if owner_key and track_slug:
-        db.program_day_progress.delete_many({"viewer_id": owner_key, "track_slug": track_slug})
-        db.program_week_progress.delete_many({"viewer_id": owner_key, "track_slug": track_slug})
+        _reset_program(owner_key, track)
         flash("Progress reset for this program.", "success")
     else:
         flash("No progress found to reset.", "warning")
@@ -6069,6 +6079,8 @@ api.register(
     session_key=lambda preset, env, level, adds: _train_key(
         "session", preset["key"], level, env, ",".join(adds)
     ),
+    coach_picks=lambda: _api_coach_picks(),
+    reset_program=lambda owner, track: _reset_program(owner, track),
     swap_exercise=_swap_in_session,
     reset_swaps=lambda preset, env, level: db.session_swaps.delete_one(
         _swap_key(preset, env, level)

@@ -24,6 +24,7 @@ phone can reach it and set the address first (PowerShell):
 | `src/lib/api.ts`, `types.ts`       | The one place that calls the server, and what it answers.                                                                                   |
 | `src/lib/auth.tsx`                 | Guest, member, sign in, sign out. The token lives in the phone's keychain.                                                                  |
 | `src/lib/workout.tsx`, `outbox.ts` | The workout in progress. Ticks, finishes and whole workouts are kept on the phone and sent in order, so a gym with no signal loses nothing. |
+| `src/lib/diary.ts`, `food.tsx`     | Food and weight: kept on the phone first and sent in order, like workouts.                                                                  |
 | `src/lib/saved.ts`, `catalog.ts`   | My workouts and hearts, and every exercise on the phone to search, filter (`components/Finder.tsx`) and add with no signal.                 |
 | `src/lib/recipes.ts`               | Searching, sorting and filtering recipes, as the website does it.                                                                           |
 | `src/components/Chart.tsx`         | Every chart, drawn on the phone; the sums are in `src/lib/chart.ts`.                                                                        |
@@ -37,7 +38,7 @@ phone can reach it and set the address first (PowerShell):
 - Look up the Expo docs for SDK 58 before using an API; it changes every release.
 - Add packages with `npx expo install <name>` so the versions match the SDK.
 - Before a commit: `npm run typecheck`, `npm test`, `npx prettier --check src`.
-- `outbox.ts` decides what's lost and what isn't: change it with a test in `outbox.test.ts`.
+- `outbox.ts` and `diary.ts` decide what's lost and what isn't: change them with a test.
 - A new endpoint must be live on qiltsim.com before an app version that needs it.
 - The app sends something new off the phone (or adds an SDK that does)? The privacy page and
   the Google Play Data safety answers change with it, before the release.
