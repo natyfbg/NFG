@@ -1,5 +1,7 @@
+import { useIsFocused } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, ScrollViewInstance, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 
 import { drawn, pickView } from '@/lib/figure';
 import { MAP, radius, useTheme, vivid, wash } from '@/lib/theme';
@@ -7,20 +9,25 @@ import type { ExerciseDetail } from '@/lib/types';
 
 import { BodyFigure } from './BodyFigure';
 import { MovePicture } from './MovePicture';
-import { T } from './ui';
+import { MovingPicture } from './MovingPicture';
+import { IconButton, T } from './ui';
 
 const TALL = 400;
 const NAMES = ['The exercise', 'Muscles worked'];
 
-/** The website's viewer: someone doing the exercise, then the muscles it works. Swipe, or
-    tap a bar. Without a drawing (an older server, an exercise made in Admin): the muscles. */
+/** The website's viewer: someone doing the exercise, moving, then the muscles it works. Swipe,
+    or tap a bar. Without a drawing (an exercise made in Admin): the muscles. */
 export function ExerciseViewer({ data, color }: { data: ExerciseDetail; color: string }) {
   const theme = useTheme();
   const { c } = theme;
   const [width, setWidth] = useState(0);
   const [at, setAt] = useState(0);
+  const [playing, setPlaying] = useState(!useReducedMotion());
+  const focused = useIsFocused();
   const slider = useRef<ScrollViewInstance>(null);
-  const frame = { borderRadius: radius.lg, backgroundColor: wash(color, theme) };
+  const background = wash(color, theme);
+  const frame = { borderRadius: radius.lg, backgroundColor: background };
+  const size = { width: Math.min(width, (TALL - 26) * 0.8), height: TALL - 26 };
   if (!data.drawing) {
     return (
       <View style={[frame, { padding: 14 }]}>
@@ -49,12 +56,17 @@ export function ExerciseViewer({ data, color }: { data: ExerciseDetail; color: s
             accessibilityLabel={data.name}
             style={{ width, alignItems: 'center', paddingTop: 22 }}
           >
-            <MovePicture
-              drawing={data.drawing}
-              color={color}
-              width={Math.min(width, (TALL - 26) * 0.8)}
-              height={TALL - 26}
-            />
+            {data.moving ? (
+              <MovingPicture
+                {...size}
+                moving={data.moving}
+                color={color}
+                background={background}
+                playing={playing && focused && at === 0}
+              />
+            ) : (
+              <MovePicture {...size} drawing={data.drawing} color={color} />
+            )}
           </View>
         ) : null}
         {width ? (
@@ -63,6 +75,17 @@ export function ExerciseViewer({ data, color }: { data: ExerciseDetail; color: s
           </View>
         ) : null}
       </ScrollView>
+      {data.moving && at === 0 ? (
+        <View style={{ position: 'absolute', left: 0, bottom: 0 }}>
+          <IconButton
+            icon={playing ? 'pause-fill' : 'play-fill'}
+            label={playing ? 'Pause the moving picture' : 'Play the moving picture'}
+            size={18}
+            color={c.muted}
+            onPress={() => setPlaying(!playing)}
+          />
+        </View>
+      ) : null}
       <View style={{ position: 'absolute', top: 0, left: 12, right: 12, flexDirection: 'row' }}>
         {NAMES.map((name, i) => (
           <Pressable

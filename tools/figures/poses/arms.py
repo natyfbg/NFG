@@ -24,20 +24,27 @@ from stance import (
 def dumbbell_curl(body, thumb=(-1, 0, 0), across=False):
     """One arm up, the other down. `thumb`: the raised (right) hand's."""
     want = standing(chest=turn(X, -3))
-    if across:
-        arm(body, want, "R", [-0.2, -1, 0.15], [0.62, 0.66, 0.62], thumb)
-    else:
-        arm(body, want, "R", [-0.2, -1, 0.1], [-0.5, 0.75, 0.42], thumb)
+    up = [-0.62, 0.66, 0.62] if across else [0.5, 0.75, 0.42]
     down = [1, 0, 0.35] if abs(thumb[0]) > 0.5 else [0.8, 0, 0.6]
-    arm(body, want, "L", [0.24, -1, 0.0], [0.12, -1, 0.22], down)
+    top, half = np.multiply(thumb, (-1, 1, 1)), None
+    if top[0] < 0:  # the hand turns over on the way
+        half = [0.2, 0.3, 1]
+    for side, s in SIDES:
+        ends = ([0.12, -1, 0.22], down, [0.24, -1, 0]), (up, top, [0.2, -1, 0.12])
+        if side == "L":  # one arm goes up while the other one comes down
+            ends = ends[::-1]
+        fore = body.go(ends[0][0], ends[1][0], via=[0.3 - 0.4 * across, -0.05, 1])
+        parts = body.go(ends[0][2], ends[1][2]), fore, body.go(ends[0][1], ends[1][1], via=half)
+        arm(body, want, side, *(np.multiply(p, (s, 1, 1)) for p in parts))
     return want, bells(want), dict(turn=10 if across else 22, height=2, above=NEAR)
 
 
 def bar_curl(body, wide=1.9, load="barbell", under=True):
     want = standing(chest=turn(X, -4))
-    at = [0, 11.2, 3.3]
+    bend = np.radians(92 if load == "towel" else body.go(12, 102))  # the forearms, up from hanging
+    at = np.array([0, 11.3 - 3.3 * np.cos(bend), 0.1 + 3.3 * np.sin(bend)])
     grips(body, want, at, wide, [0.25, -1, -0.4], under)
-    camera = dict(turn=20, height=6, above=NEAR)
+    camera = dict(turn=20, height=6, above=NEAR, to=1.3)
     if load in ("cable", "rope"):
         low = [0, 0.9, 6.4]
 
@@ -50,7 +57,7 @@ def bar_curl(body, wide=1.9, load="barbell", under=True):
             gear.pulley(low)
             gear.box((0, 0.25, 6.6), (3.0, 0.5, 2.0), "frame", bevel=0.1)
 
-        return want, cable, dict(turn=34, height=6)
+        return want, cable, dict(turn=34, height=6, to=1.3)
     if load == "backpack":
         pack = partial(gear.box, np.array(at) - Y * 1.75, (2.6, 2.9, 1.7), "rubber", bevel=0.45)
         return want, pack, camera
@@ -68,14 +75,14 @@ def bar_curl(body, wide=1.9, load="barbell", under=True):
             for side, s in SIDES:
                 gear.cylinder(want["fist" + side], (s * 1.1, 0.2, 0.4), 0.12, "rubber")
 
-        return want, band, dict(turn=26, height=4)
+        return want, band, dict(turn=26, height=4, to=1.3)
     kind = partial(gear.barbell, at, 1.5, 5.2) if load == "barbell" else partial(gear.ez_bar, at)
     return want, kind, camera
 
 
 def high_cable_curl(body):
     want = standing()
-    arms(body, want, [1, 0.02, 0.1], [-0.35, 1, 0.1], [0, 0.2, 1])
+    arms(body, want, [1, 0.02, 0.1], body.aim([1, 0.2, 0.15], [-0.35, 1, 0.1]), [0, 0.2, 1])
 
     def things():
         for side, s in SIDES:
@@ -93,7 +100,7 @@ def bayesian_curl(body):
     want = standing(lean=5)
     foot(want, "R", [-0.9, 0.74, 1.8], [0, 0, 1])
     foot(want, "L", [0.9, 1.1, -1.5], [0, 0, 1], [0, -0.4, 0.9], [0, 0.9, 0.4])
-    arm(body, want, "L", [0.2, -1, -0.5], [0.12, 0.25, 1], [1, 0, 0])
+    arm(body, want, "L", [0.2, -1, -0.5], body.aim([0.1, -1, -0.3], [0.12, 0.25, 1]), [1, 0, 0])
     arm(body, want, "R", [-0.24, -1, 0], [-0.05, -1, 0.15])
     low = [2.4, 1.0, -7.2]
 
@@ -102,14 +109,15 @@ def bayesian_curl(body):
         gear.pulley(low)
         gear.post(2.4, -7.8, 13.6)
 
-    return want, things, dict(turn=74, height=5)
+    return want, things, dict(turn=74, height=5, to=1.25)
 
 
 def concentration_curl(body):
     want = dict(pelvis=turn(X, 18), chest=turn(X, 44), head=turn(X, 34), hip=[0, 5.3, 0])
     foot(want, "L", [2.7, 0.74, 3.2], [0.5, 0.6, 1], [0.4, 0, 1])
     foot(want, "R", [-2.7, 0.74, 3.2], [-0.5, 0.6, 1], [-0.4, 0, 1])
-    arm(body, want, "R", [-0.1, -1, 0.25], [0.5, 0.42, 0.7], [-1, 0.3, 0.5])
+    fore = body.aim([0.1, -1, 0.3], [0.5, 0.42, 0.7])
+    arm(body, want, "R", [-0.1, -1, 0.25], fore, [-1, 0.3, 0.5])
     arm(body, want, "L", [0.55, -0.7, 0.55], [-0.25, -0.75, 0.3])
     bench = partial(gear.box, (0, 3.95, -0.2), (5.6, 0.7, 2.8), bevel=0.2)
     base = partial(gear.box, (0, 1.8, -0.2), (4.6, 3.5, 1.8), "frame", bevel=0.1)
@@ -119,7 +127,7 @@ def concentration_curl(body):
 def preacher_curl(body, load="ez"):
     """The upper arms on a sloping pad."""
     want = seated(16, forward=3.4)
-    arms(body, want, [0.02, -0.75, 1], [-0.02, 0.75, 0.62], [1, 0, 0])
+    arms(body, want, [0.02, -0.75, 1], body.aim([0, -0.5, 1], [-0.02, 0.75, 0.62]), [1, 0, 0])
     at = middle(want)
 
     def things():
@@ -145,8 +153,10 @@ def preacher_curl(body, load="ez"):
 def incline_curl(body):
     want = seated(-32)
     body.place(want)
-    arm(body, want, "R", [-0.25, -1, -0.1], [-0.35, 0.55, 0.8], [-1, 0, 0])
-    arm(body, want, "L", [0.25, -1, -0.1], [0.12, -1, 0.15], [1, 0, 0.35])
+    up, down = [0.35, 0.55, 0.8], [0.12, -1, 0.15]
+    fore = np.multiply(body.aim(down, up), (-1, 1, 1))
+    arm(body, want, "R", [-0.25, -1, -0.1], fore, body.go([-1, 0, 0.35], [-1, 0, 0]))
+    arm(body, want, "L", [0.25, -1, -0.1], body.aim(up, down), body.go([1, 0, 0], [1, 0, 0.35]))
     bench = together(
         partial(gear.slope, want["hip"], 56, long=6.8),
         partial(gear.box, (0, 1.7, 0.2), (0.6, 3.4, 0.7), "frame", bevel=0.1),
@@ -159,8 +169,8 @@ def spider_curl(body):
     from poses.back import on_pad
 
     want, bench = on_pad(body, 46)
-    arms(body, want, [0.12, -1, 0.1], [0.02, 0.15, 1], [1, 0, 0])
-    return want, together(bells(want), bench), dict(turn=52, height=8)
+    arms(body, want, [0.12, -1, 0.1], body.aim([0.02, -1, 0.15], [0.02, 0.15, 1]), [1, 0, 0])
+    return want, together(bells(want), bench), dict(turn=52, height=8, to=1.3)
 
 
 # --- Triceps -------------------------------------------------------------------------------
@@ -168,14 +178,15 @@ def spider_curl(body):
 
 def pushdown(body, load="bar"):
     want = standing(lean=12)
-    grips(body, want, [0, 8.7, 2.5], 1.0, [0.2, 0, -1])
+    bar = body.go([0, 12.5, 3.6], [0, 8.7, 2.5], via=[0, 10.4, 4.1])
+    grips(body, want, bar, 1.0, [0.2, 0, -1])
     top = [0, 17.0, 4.4]
 
     def things():
         if load == "bar":
-            gear.cylinder((-1.7, 8.7, 2.5), (1.7, 8.7, 2.5), 0.17)
+            gear.cylinder(bar - X * 1.7, bar + X * 1.7, 0.17)
         (
-            gear.cable((0, 8.7, 2.5), top)
+            gear.cable(bar, top)
             if load == "bar"
             else [gear.cylinder(want["fist" + s], top, 0.12, "rubber") for s in "LR"]
         )
@@ -188,7 +199,8 @@ def pushdown(body, load="bar"):
 def skull_crusher(body, load="ez"):
     want = lying()
     thumb = [-1, 0, 0] if load == "ez" else [-0.35, 0.8, -0.4]
-    arms(body, want, [0.05, 1, -0.28], [-0.16 if load == "ez" else 0, -0.12, -1], thumb)
+    x = -0.16 if load == "ez" else 0
+    arms(body, want, [0.05, 1, -0.28], body.aim([x, 1, -0.15], [x, -0.12, -1]), thumb)
     bar = partial(gear.ez_bar, middle(want)) if load == "ez" else bells(want)
     return want, together(bar, partial(gear.bench, 1.0, -8.4)), dict(turn=36, height=22)
 
@@ -196,7 +208,8 @@ def skull_crusher(body, load="ez"):
 def overhead_extension(body, load="dumbbell"):
     """The elbows up, the hands behind the head."""
     want = standing(lean=8 if load == "cable" else 0)
-    arms(body, want, [0.18, 1, 0.3], [-0.42, -0.62, -0.85], [-1, 0, 0])
+    fore = body.go([-0.42, 1, 0.05], [-0.42, -0.62, -0.85], via=[-0.42, 0.35, -1])
+    arms(body, want, [0.18, 1, 0.3], fore, [-1, 0, 0])
     at = middle(want)
     if load == "dumbbell":
         bell = partial(gear.dumbbell, at + [0, -0.75, -0.1], (0, 1, 0), 0.8)
@@ -225,7 +238,8 @@ def kickback(body, load="dumbbell"):
     for side, s in SIDES:
         foot(want, side, [s * 1.1, 0.74, 0], [0, 0, 1])
     if load == "cable":
-        arm(body, want, "L", [0.2, 0.18, -1], [0.05, 0.0, -1], [0, 1, 0.1])
+        fore, thumb = body.aim([0.05, -0.8, 1], [0.05, 0, -1]), body.go([0, 1, 0.6], [0, 1, 0.1])
+        arm(body, want, "L", [0.2, 0.18, -1], fore, thumb)
         arm(body, want, "R", [-0.2, -1, 0.3], [0.1, -0.9, 0.3])
         ahead = [1.6, 6.4, 8.4]
 
@@ -235,13 +249,14 @@ def kickback(body, load="dumbbell"):
             gear.post(1.6, 9.0, 13.6)
 
         return want, cable, dict(turn=98, height=10)
-    arms(body, want, [0.2, 0.18, -1], [0.05, 0.02, -1], [0, 1, 0.1])
+    fore = body.go([0.05, -1, 0.45], [0.05, 0.02, -1], via=[0.05, -0.8, -0.6])
+    arms(body, want, [0.2, 0.18, -1], fore, body.go([0, 0.4, 1], [0, 1, 0.1], via=[0, 0.6, -0.8]))
     return want, bells(want), dict(turn=108, height=12)
 
 
 def triceps_machine(body):
     want = seated(6)
-    arms(body, want, [0.05, -0.35, 1], [-0.02, -0.35, 1], [-1, 0, 0])
+    arms(body, want, [0.05, -0.35, 1], body.aim([-0.02, 1, 0.45], [-0.02, -0.35, 1]), [-1, 0, 0])
 
     def things():
         gear.slope(want["hip"], 88, long=5.0)
@@ -262,12 +277,12 @@ def bodyweight_extension(body, knees=True):
     """Leaning into the forearms, the elbows bent."""
     from poses.chest import straight
 
-    want = straight(low=3.6, knees=knees)
+    want = straight(low=body.go(3.7, 2.3), knees=knees)
     for side, s in SIDES:
         want["hand" + side] = [s * 1.1, 0.45, 7.2]
         want["palm" + side] = hand(side, [0, 0, 1], [0, -1, 0])
         want["elbow" + side] = [s * 0.1, -1, -0.4]
-    return want, partial(gear.mat, (0, -0.6), (5.6, 18.0)), dict(turn=112, height=3)
+    return want, partial(gear.mat, (0, -0.6), (5.6, 18.0)), dict(turn=135, height=22)
 
 
 # --- Forearms ------------------------------------------------------------------------------
@@ -278,6 +293,10 @@ def wrist_curl(body, under=True):
     want = seated(34, forward=3.8, wide=1.6)
     way = 1 if under else -1
     arms(body, want, [0.05, -1, 0.35], [-0.06, -0.12, 1], [way, 0, 0.1])
+    for side in "LR":  # only the hands move
+        palm = turn(X, body.go(32, -22)) @ want["palm" + side]
+        want["palm" + side] = palm
+        want["fist" + side] = want["hand" + side] + palm[:, 0] * 0.92 + palm[:, 1] * 0.30
     bench = partial(gear.box, (0, 3.95, -0.2), (4.6, 0.7, 2.8), bevel=0.2)
     base = partial(gear.box, (0, 1.8, -0.2), (3.8, 3.5, 1.8), "frame", bevel=0.1)
     return want, together(bells(want), bench, base), dict(turn=40, height=14)
@@ -286,17 +305,23 @@ def wrist_curl(body, under=True):
 def forearm_out(body, load="gripper"):
     """Standing, one forearm level, something in the hand."""
     want = standing()
-    arm(body, want, "R", [-0.2, -1, 0.05], [-0.45, 0.15, 0.9], Y)
+    fore, thumb = unit([-0.45, 0.15, 0.9]), Y
+    if load != "gripper":  # the hand turns over and back
+        thumb = body.aim(np.cross(Y, fore), Y)
+    arm(body, want, "R", [-0.2, -1, 0.05], fore, thumb)
     arm(body, want, "L", [0.24, -1, 0], [0.06, -1, 0.15])
     at = want["fistR"]
 
     def gripper():
         for x in (-1, 1):
-            gear.cylinder(at + [0, 0.7, 0], at + [x * 0.45, -1.1, 0], 0.16, "rubber")
+            foot_at = at + [x * body.go(1.0, 0.35), -1.1, 0]
+            gear.cylinder(at + [0, 0.7, 0], foot_at, 0.16, "rubber")
         gear.cylinder(at + [0, 0.55, -0.2], at + [0, 0.55, 0.2], 0.4)
 
-    bell = partial(gear.dumbbell, at, (0, 1, 0))
-    return want, gripper if load == "gripper" else bell, dict(turn=30, height=6, above=NEAR)
+    camera = dict(turn=30, height=6, above=NEAR)
+    if load == "gripper":
+        return want, gripper, camera
+    return want, partial(gear.dumbbell, at, thumb), dict(camera, to=2)
 
 
 def wrist_roller(body):
@@ -306,8 +331,9 @@ def wrist_roller(body):
 
     def things():
         gear.cylinder(at - X * 2.7, at + X * 2.7, 0.24, "rubber")
-        gear.cable(at, at - Y * 6.4)
-        gear.cylinder(at - Y * 6.9 - Z * 0.3, at - Y * 6.9 + Z * 0.3, 1.4, "rubber", 0.08)
+        low = at - Y * body.go(8.6, 5.4)
+        gear.cable(at, low + Y * 0.5)
+        gear.cylinder(low - Z * 0.3, low + Z * 0.3, 1.4, "rubber", 0.08)
 
     return want, things, dict(turn=40, height=8)
 

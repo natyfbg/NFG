@@ -90,25 +90,6 @@
   --fig-filter: brightness(.88) saturate(1.35);
   --map-primary: #e23327;       /* the exercise page's muscles: worked, and helping */
   --map-secondary: #f0a91c;
-  /* The moving figure in "How to do it" (formfigures.py) */
-  --ff-skin: #d8a07a;
-  --ff-skin-far: #b5805e;
-  --ff-hair: #2a1e18;
-  --ff-shorts: #2f3431;
-  --ff-shorts-far: #1f2321;
-  --ff-shoe: #4a4f4c;
-  --ff-shoe-far: #353937;
-  --ff-metal: #8b918d;
-  --ff-iron: #3f4542;
-  --ff-iron-far: #2f3431;
-  --ff-iron-rim: #737a76;
-  --ff-pad: #7b827e;
-  --ff-frame: #a3a9a5;
-  --ff-cable: #858c88;
-  --ff-wall: rgba(20,20,19,.16);
-  --ff-wood: #c9b18f;
-  --ff-wood-top: #b0956f;
-  --ff-floor: rgba(20,20,19,.2);
   /* Macros: identity colours for protein / carbs / fat (validated for CVD + contrast
      on the light surface); calories use the ink colour. Bars and lines use --chart. */
   --macro-protein: #C8402F;
@@ -205,20 +186,6 @@
   --fig-filter: brightness(1.28);
   --map-primary: #f0453a;
   --map-secondary: #f5b731;
-  --ff-shorts: #4b524e;
-  --ff-shorts-far: #353b38;
-  --ff-shoe: #e9e5da;
-  --ff-shoe-far: #b9b5ab;
-  --ff-metal: #c4c8c5;
-  --ff-iron: #565d59;
-  --ff-iron-far: #3e4441;
-  --ff-iron-rim: #8a918d;
-  --ff-frame: #7c837f;
-  --ff-cable: #9aa19d;
-  --ff-wall: rgba(255,255,255,.16);
-  --ff-wood: #6b5b45;
-  --ff-wood-top: #857257;
-  --ff-floor: rgba(255,255,255,.22);
   --danger-text: #e07a7a;
   --success-text: #7cc072;
   --warn-text: #d9b24a;
@@ -2990,6 +2957,23 @@ legend.nfg-fsec-name{ margin: 0 0 .55rem; padding: 0; font-size: .98rem; line-he
   background: color-mix(in srgb, var(--accent) var(--tint-group), var(--app-surface-strong));
 }
 .nfg-move{ padding: 1.6rem 0 0; object-fit: contain; filter: var(--fig-filter); }
+/* ...moving (static/js/moving.js draws on the canvas). */
+.nfg-moving{ position: relative; }
+.nfg-moving canvas{ position: absolute; inset: 1.6rem 0 0; width: 100%; height: calc(100% - 1.6rem); filter: var(--fig-filter); }
+.nfg-moving-pause{
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--app-text-muted);
+}
+.nfg-moving-pause .nfg-icon:last-child, .nfg-moving-pause.is-off .nfg-icon:first-child{ display: none; }
+.nfg-moving-pause.is-off .nfg-icon:last-child{ display: inline; }
+.nfg-moving-pause:focus-visible{ outline: 3px solid var(--accent); outline-offset: -3px; border-radius: 12px; }
 .is-drawn .nfg-map{ background: none; }
 .is-drawn .nfg-map svg{ max-height: min(270px, 32svh); }
 .is-drawn .nfg-gallery-step::before{ background: color-mix(in srgb, var(--app-text) 22%, transparent); }
@@ -3188,41 +3172,27 @@ a.nfg-mchip.is-primary:hover{ color: var(--on-color); }
 
 .nfg-ex-variations{ display: grid; gap: .45rem; margin-top: 1.1rem; }
 
-/* How to do it: the moving figure (formfigures.py) stays, the setup and every step slide
-   by beside it. The row is as tall as the longest card, so nothing jumps. */
+/* How to do it: the setup and every step on cards that slide by. The row is as tall as the
+   longest card, so nothing jumps. Nate's own form photos go on the left. */
 .nfg-form{ margin-top: 1.35rem; }
 .nfg-form-title{ margin: 0 0 .65rem; font-size: 1.05rem; font-weight: 800; letter-spacing: -.01em; }
 .nfg-how{
   display: grid;
-  grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
   border: 1px solid var(--app-border);
   border-radius: var(--radius-md);
   background: var(--app-surface-strong);
 }
-@media (min-width: 576px){ .nfg-how{ grid-template-columns: 220px minmax(0, 1fr); } }
+.nfg-how.has-pic{ grid-template-columns: minmax(0, 40%) minmax(0, 1fr); }
+@media (min-width: 576px){ .nfg-how.has-pic{ grid-template-columns: 220px minmax(0, 1fr); } }
 .nfg-how-pic{
   position: relative;
   display: grid;
   min-height: 180px;
   background: color-mix(in srgb, var(--accent) var(--tint-group), var(--app-surface-strong));
 }
-.nfg-ff, .nfg-how-pic img{ position: absolute; inset: 0; width: 100%; height: 100%; }
-.nfg-ff{ --ff-shirt: var(--accent); --ff-shirt-far: color-mix(in srgb, var(--accent) 74%, #000); --ff-accent: var(--accent); padding: .6rem .3rem; }
-.nfg-how-pic img{ object-fit: cover; }
-.nfg-how-pause{
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--app-text-muted);
-}
-.nfg-how-pause .nfg-icon:last-child, .nfg-how-pause.is-off .nfg-icon:first-child{ display: none; }
-.nfg-how-pause.is-off .nfg-icon:last-child{ display: inline; }
+.nfg-how-pic img{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .nfg-how-side{ display: flex; flex-direction: column; min-width: 0; }
 .nfg-how-cards{
   flex: 1;
@@ -3250,7 +3220,7 @@ a.nfg-mchip.is-primary:hover{ color: var(--on-color); }
 .nfg-how-nav{ display: flex; align-items: center; justify-content: space-between; }
 .nfg-how-nav button{ width: 44px; height: 40px; padding: 0; border: 0; background: none; color: var(--app-text); }
 .nfg-how-nav button:disabled{ opacity: .25; }
-.nfg-how-nav button:focus-visible, .nfg-how-pause:focus-visible{ outline: 3px solid var(--accent); outline-offset: -3px; border-radius: 12px; }
+.nfg-how-nav button:focus-visible{ outline: 3px solid var(--accent); outline-offset: -3px; border-radius: 12px; }
 .nfg-how-nav > span{ display: flex; gap: 5px; }
 .nfg-how-nav i{ width: 6px; height: 6px; border-radius: 999px; background: var(--app-border-strong); transition: width .16s ease, background-color .16s ease; }
 .nfg-how-nav i.is-active{ width: 18px; background: var(--accent); }

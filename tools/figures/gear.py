@@ -2,75 +2,30 @@
 
 import math
 
-import bpy
+import mesh
 import numpy as np
-from mathutils import Matrix, Vector
 
-THINGS = []  # (object, material) of the drawing being made
-
-
-def blender(p):
-    return Vector((float(p[0]), -float(p[2]), float(p[1])))
+THINGS = []  # (points, triangles, material) of the drawing being made
 
 
-def _keep(thing, material, bevel=0):
-    if bevel:
-        edge = thing.modifiers.new("edge", "BEVEL")
-        edge.width, edge.segments = bevel, 4
-        edge.limit_method, edge.angle_limit = "ANGLE", 0.6
-    THINGS.append((thing, material))
+def _keep(solid, material):
+    THINGS.append((*solid, material))
 
 
-def cylinder(a, b, radius, material="steel", bevel=0, sides=64):
-    a, b = blender(a), blender(b)
-    bpy.ops.mesh.primitive_cylinder_add(
-        vertices=sides, radius=radius, depth=(b - a).length, location=(a + b) / 2
-    )
-    thing = bpy.context.object
-    thing.rotation_euler = (b - a).to_track_quat("Z", "Y").to_euler()
-    _keep(thing, material, bevel)
+def cylinder(a, b, radius, material="steel", bevel=0, sides=40):
+    _keep(mesh.cylinder(a, b, radius, sides), material)
 
 
-def box(center, size, material="pad", turned=None, bevel=0.12):
-    """`size` along x, y, z; `turned`: a rotation in the figure's coordinates."""
-    bpy.ops.mesh.primitive_cube_add(size=1, location=blender(center))
-    thing = bpy.context.object
-    thing.scale = (size[0], size[2], size[1])
-    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    if turned is not None:
-        swap = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]])
-        thing.rotation_euler = Matrix((swap @ turned @ swap.T).tolist()).to_euler()
-    _keep(thing, material, bevel)
+def box(center, size, material="pad", turned=None, bevel=0):
+    """`size` along x, y, z; `turned`: a rotation. (Corners are rounded in the drawing.)"""
+    _keep(mesh.box(center, size, turned), material)
 
 
 def tube(points, radius, material="frame"):
-    curve = bpy.data.curves.new("tube", "CURVE")
-    curve.dimensions, curve.bevel_depth, curve.bevel_resolution = "3D", radius, 6
-    curve.use_fill_caps = True
-    line = curve.splines.new("POLY")
-    line.points.add(len(points) - 1)
-    for spot, p in zip(line.points, points):
-        spot.co = (*blender(p), 1)
-    thing = bpy.data.objects.new("tube", curve)
-    bpy.context.collection.objects.link(thing)
-    _keep(thing, material)
-
-
-def fist(center, hand, side):
-    """A closed hand around a handle at `center` (`hand` as in rig.hand)."""
-    center = np.asarray(center, float) - hand[:, 0] * 0.18
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, location=blender(center))
-    thing = bpy.context.object
-    fingers, palm, thumb = (blender(v) for v in hand.T)
-    turned = Matrix((thumb, fingers, palm)).transposed()
-    if turned.determinant() < 0:
-        turned.col[2] *= -1
-    thing.matrix_world = (
-        Matrix.Translation(blender(center))
-        @ turned.to_4x4()
-        @ Matrix.Diagonal((0.54, 0.72, 0.46, 1))
-    )
-    _keep(thing, f"hand {side}")
+    points = [np.asarray(p, float) for p in points]
+    parts = [mesh.cylinder(a, b, radius, 16) for a, b in zip(points, points[1:])]
+    parts += [mesh.ball(p, radius, 6, 12) for p in points]
+    _keep(mesh.join(*parts), material)
 
 
 def mat(center, size):
@@ -116,10 +71,7 @@ def ez_bar(center, plate=0.9, half=3.4):
 def kettlebell(grip, along=(0, -1, 0)):
     """The ball is off to `along` from the hands at `grip`."""
     grip, way = np.asarray(grip, float), np.asarray(along, float) / math.hypot(*along)
-    bpy.ops.mesh.primitive_uv_sphere_add(
-        segments=48, ring_count=24, radius=0.95, location=blender(grip + way * 1.5)
-    )
-    _keep(bpy.context.object, "rubber")
+    _keep(mesh.ball(grip + way * 1.5, 0.95), "rubber")
     side = [(-0.55, 0.9), (-0.7, 0.35), (-0.5, 0), (0.5, 0), (0.7, 0.35), (0.55, 0.9)]
     tube([grip + np.array([a, 0, 0]) + way * b for a, b in side], 0.17, "rubber")
 

@@ -97,6 +97,21 @@ def foot(want, side, place, knee=(0, 0.1, 1), toe=(0, 0, 1), sole=(0, 1, 0)):
     want["toe" + side], want["sole" + side] = unit(toe), sole
 
 
+def walk(body, want, wide, ahead, behind, lift=0.9, height=ANKLE):
+    """The feet of someone walking: the left heel is landing in the picture."""
+    spots = [  # place, toe direction
+        ([ahead, 0.1], [0.3, 1]),
+        ([(ahead - behind) / 2, 0], [0, 1]),
+        ([-behind, 0.76], [-0.66, 1]),
+        ([(ahead - behind) / 2 + 0.3, lift], [-0.35, 1]),
+    ]
+    for side, s in SIDES:
+        late = 0 if side == "L" else 0.5
+        z, y = body.round(*(a for a, _ in spots), late=late)
+        up, on = body.round(*(b for _, b in spots), late=late)
+        foot(want, side, [s * wide, height + y, z], [0, 0.1, 1], [0, up, on], [0, on, -up])
+
+
 def standing(lean=0, wide=1.15, out=14, hip=9.26, **more):
     want = {"hip": [0, hip, 0], **more}
     if lean:
@@ -123,15 +138,29 @@ def lying(tilt=0, seat=4.3, wide=2.0, forward=3.6, arch=6):
     return want
 
 
-def lunge(front="L", drop=5.1, lean=6, ahead=2.6, behind=-3.6, wide=0.85, rear=None):
-    """One foot ahead, the other knee near the floor. `rear`: how high the back foot is."""
-    want = {"hip": [0, drop, -0.6], "pelvis": turn(X, lean * 0.6), "chest": turn(X, lean)}
+def lunge(
+    front="L", drop=5.1, lean=6, ahead=2.6, behind=-3.6, wide=0.85, rear=None, body=None, step=None
+):
+    """One foot ahead, the other knee near the floor. `rear`: how high the back foot is;
+    `step`: which foot gets there with a step ("front" or "back"), given a moving `body`."""
+    go = body.go if body else lambda start, picture, via=None: np.asarray(picture, float)
+    top = [0, 9.2, ahead if step == "back" else behind + 0.4] if step else [0, 7.9, -0.6]
+    want = {"hip": go(top, [0, drop, -0.6])}
+    want.update(pelvis=turn(X, lean * 0.6), chest=turn(X, lean))
     want["head"] = turn(X, lean * 0.3)
     s = 1 if front == "L" else -1
     back = "R" if front == "L" else "L"
-    foot(want, front, [s * wide, ANKLE, ahead], [s * 0.05, 0.2, 1], [s * 0.05, 0, 1])
+    place = [s * wide, ANKLE, ahead]
+    if step == "front":
+        place = go([s * wide, ANKLE, behind + 0.4], place, via=[s * wide, 2.6, -0.2])
+    foot(want, front, place, [s * 0.05, 0.2, 1], [s * 0.05, 0, 1])
     if rear is None:
-        foot(want, back, [-s * wide, 1.7, behind], [0, -1, 0.7], [0, -0.75, 0.66], [0, 0.66, 0.75])
+        place, toe, knee = [-s * wide, 1.7, behind], [0, -0.75, 0.66], [0, -1, 0.7]
+        if step == "back":
+            place = go([-s * wide, ANKLE, ahead], place, via=[-s * wide, 2.3, -0.9])
+        if step:
+            toe, knee = go([0, 0, 1], toe), go([0, 0, 1], knee)
+        foot(want, back, place, knee, toe, [0, toe[2], -toe[1]])
     else:
         foot(want, back, [-s * wide, rear, behind], [0, -1, 0.7], [0, -0.3, -1], [0, -1, 0.3])
     return want

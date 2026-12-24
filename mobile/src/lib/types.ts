@@ -26,27 +26,40 @@ export type ExerciseDetail = Exercise & {
   safety: string[];
   /** Missing in what an older server or the phone's saved copy gives. */
   guide?: GuideCard[];
-  figure?: Figure;
   drawing?: Drawing | null;
+  moving?: Moving | null;
   videos: { key: string; label: string; url: string }[];
   variations: { slug: string; name: string; kind: 'easier' | 'harder' }[];
 };
 
 /** One card of "How to do it". */
 export type GuideCard = { title: string; lines: string[]; tip: string };
-/** Someone moving, as numbers. `n`: what goes in the %s of `d` at every drawn pose. */
-export type FigureShape = {
-  d: string;
-  n?: number[][];
-  fill?: string;
-  stroke?: string;
-  width?: number;
-  round?: boolean;
-};
-export type Figure = { box: number[]; step: number; hold: boolean; shapes: FigureShape[] };
 
 /** Someone doing it, as paths; one without a fill is a muscle, in the group's colour. */
 export type Drawing = { box: string; paths: { d: string; o: number; fill?: string }[] };
+/** The same, moving (tools/figures/move.py; lib/moving.ts plays it). */
+export type Moving = {
+  size: [number, number];
+  /** Goes round and round (running) instead of there and back. */
+  round: boolean;
+  /** The moment of the still picture. */
+  still: number;
+  /** One way, or once around. */
+  seconds: number;
+  /** How wide the clear space around equipment is, both sides together. */
+  halo: number;
+  /** Colour ("": the exercise's own) and strength; equipment from `body` on. */
+  paints: [string, number][];
+  body: number;
+  /** Every shape's paint. */
+  paint: number[];
+  /** Shapes to draw at every moment, the farthest first; below 0 (-1 - shape) only the clear
+      space around it; 0 instead of a list: the same as before. */
+  order: (number[] | 0)[];
+  /** Every shape's points (x, y, x, y... or a dot: x, y, radius) at the first moment, then
+      how far they move to each next one ("": not at all). */
+  points: [number[], ...(number[] | '')[]][];
+};
 
 export type ExercisePage = { items: Exercise[]; total: number; page: number; pages: number };
 

@@ -8,8 +8,10 @@ from rig import X, Y, Z, hand, turn, unit
 from stance import SIDES, arms, bells, feet, foot, grip, grips, lunge, seated, standing, together
 
 
-def low(body, hip=(4.75, -2.3), lean=(40, 28), wide=1.75, out=22):
-    """The bottom of a squat."""
+def low(body, hip=(4.75, -2.3), lean=(40, 28), wide=1.75, out=22, top=(9.1, -0.1)):
+    """The bottom of a squat. `top`: where the hips come from."""
+    hip = body.go(top, hip)
+    lean = body.go([lean[0] * 0.1, lean[1] * 0.1] if top[0] > 9 else lean, lean)
     want = dict(pelvis=turn(X, lean[0]), chest=turn(X, lean[1]), head=turn(X, lean[1] * 0.3))
     want["hip"] = [0, *hip]
     feet(want, wide, 0, out)
@@ -45,36 +47,56 @@ def free_squat(body, bench=False, heels=0, **how):
 
 def sumo_squat(body):
     want = low(body, hip=(5.0, -1.4), lean=(24, 14), wide=2.9, out=42)
-    chest = [0, 4.6, 0.9]
+    chest = body.go([0, 7.7, 1.3], [0, 4.6, 0.9])
     for side, s in SIDES:
-        grip(body, want, side, [s * 0.4, 5.0, 0.9], [-s, 0, 0.3], [s, 0.2, -0.2])
+        grip(body, want, side, chest + [s * 0.4, 0.4, 0], [-s, 0, 0.3], [s, 0.2, -0.2])
     return want, partial(gear.dumbbell, chest, (0, 1, 0), 0.85), dict(turn=20, height=5)
 
 
 def pistol(body):
     want = low(body, hip=(4.2, -2.0), lean=(38, 30), wide=0.6, out=4)
-    foot(want, "L", [0.7, 3.9, 6.1], [0, 1, 0.1], [0, 1, 0.3], [0, 0.3, -1])
+    place, knee = body.go([0.7, 1.9, 4.2], [0.7, 3.9, 6.1]), body.go([0, 0.6, 1], [0, 1, 0.1])
+    foot(
+        want,
+        "L",
+        place,
+        knee,
+        body.go([0, 0.5, 1], [0, 1, 0.3]),
+        body.go([0, 1, -0.5], [0, 0.3, -1]),
+    )
     foot(want, "R", [-0.6, 0.74, 0], [-0.05, 0.2, 1])
-    arms(body, want, [0.05, 0.05, 1], [-0.2, 0.05, 1])
+    arms(
+        body,
+        want,
+        body.aim([0.1, -0.7, 1], [0.05, 0.05, 1]),
+        body.aim([-0.1, -0.5, 1], [-0.2, 0.05, 1]),
+    )
     return want, (lambda: None), dict(turn=-58, height=6)
 
 
 def side_lunge(body, floor_sit=False):
     """Weight over one leg, the other one straight out to the side."""
     drop = 3.4 if floor_sit else 5.0
-    want = dict(pelvis=turn(X, 34), chest=turn(X, 26), head=turn(X, 8), hip=[-2.2, drop, -1.5])
+    lean = body.go(4, 30)
+    want = dict(pelvis=turn(X, lean * 1.13), chest=turn(X, lean * 0.87), head=turn(X, 8))
+    want["hip"] = body.go([1.2, 8.0, -0.2], [-2.2, drop, -1.5])
     foot(want, "R", [-2.9, 0.74, 0], [-0.35, 0.2, 1], [-0.35, 0, 1])
     foot(want, "L", [5.2 if not floor_sit else 5.6, 0.74, 0], [0.2, 0.4, 1], [0.3, 0, 1])
     if floor_sit:
-        foot(want, "L", [5.6, 0.74, 0], [0.1, 1, 0.3], [0.2, 1, 0.3], [-1, 0.2, 0])
+        toe, sole = body.go([0.3, 0, 1], [0.2, 1, 0.3]), body.go([0, 1, 0], [-1, 0.2, 0])
+        foot(want, "L", [5.6, 0.74, 0], body.go([0.2, 0.4, 1], [0.1, 1, 0.3]), toe, sole)
     arms(body, want, [-0.05, -0.55, 1], [-0.5, 0.45, 0.55], [0, 1, 0])
     return want, (lambda: None), dict(turn=6, height=6)
 
 
 def step_up(body):
-    want = dict(pelvis=turn(X, 12), chest=turn(X, 16), head=turn(X, 6), hip=[0, 9.3, 0.4])
+    lean = body.go(3, 14)
+    want = dict(pelvis=turn(X, lean * 0.86), chest=turn(X, lean * 1.14), head=turn(X, lean * 0.4))
+    want["hip"] = body.go([0, 12.4, 2.2], [0, 9.3, 0.4])
     foot(want, "L", [0.8, 4.0, 2.4], [0.05, 0.3, 1])
-    foot(want, "R", [-0.8, 1.5, -1.7], [0, 0, 1], [0, -0.6, 0.8], [0, 0.8, 0.6])
+    place = body.go([-0.8, 4.0, 2.4], [-0.8, 1.5, -1.7], via=[-0.8, 4.4, -0.4])
+    toe = body.go([0, 0, 1], [0, -0.6, 0.8])
+    foot(want, "R", place, [0, 0, 1], toe, [0, toe[2], -toe[1]])
     arms(body, want, [0.22, -1, -0.05], [0.05, -1, 0.1], Z)
     box = partial(gear.box, (0, 1.62, 3.2), (5.4, 3.25, 3.6), "frame", bevel=0.15)
     return want, together(bells(want), box), dict(turn=62, height=6)
@@ -110,7 +132,7 @@ def goblet_squat(body):
 
 def lunging(body, load="dumbbell", turned=62, **how):
     """Split legs. `load`: "dumbbell", "smith" or nothing."""
-    want = lunge(**how)
+    want = lunge(body=body, **how)
     if load == "smith":
         body.place(want)
         bar = body.where("spine01", [0, 6.02, -0.98])
@@ -134,15 +156,18 @@ def lunging(body, load="dumbbell", turned=62, **how):
     )
 
 
-def leg_press(body, far=6.2):
+def leg_press(body, far=6.2, calves=False):
     """`far`: from the hips to the feet; 8.3 with the legs straight."""
+    far = float(body.go(7.75 if calves else 8.1, far))
+    tilt = body.go(0, 38) if calves else 0  # the toes push the plate away
     way = unit([0, 0.62, 0.78])  # from the hips to the plate
     want = dict(pelvis=turn(X, -44), chest=turn(X, -40), head=turn(X, -22), hip=[0, 2.7, 0])
     for side, s in SIDES:
         place = np.array([s * 1.25, 2.7, 0]) + way * far
-        foot(want, side, place, [s * 0.3, 1, -0.4], [0, 0.78, -0.62], -way)
+        push = turn(X, tilt)
+        foot(want, side, place, [s * 0.3, 1, -0.4], push @ [0, 0.78, -0.62], push @ -way)
         grip(body, want, side, [s * 1.9, 2.6, 0.3], Z, [s, 0, -1])
-    plate = np.array([0, 2.7, 0]) + way * (far + 0.95)
+    plate = np.array([0, 2.7, 0]) + way * (far + 0.95 + tilt * 0.024)
     turned = np.stack([X, unit([0, 0.78, -0.62]), way], 1)
 
     def things():
@@ -162,14 +187,15 @@ def leg_press(body, far=6.2):
 
 def hack_squat(body):
     up = unit([0, 0.84, -0.54])  # along the rails
-    want = dict(pelvis=turn(X, -22), chest=turn(X, -30), head=turn(X, -20), hip=[0, 5.0, -2.2])
+    want = dict(pelvis=turn(X, -22), chest=turn(X, -30), head=turn(X, -20))
+    want["hip"] = np.array([0, 5.0, -2.2]) + up * body.go(3.9, 0)
     feet(want, 1.35, 2.2, 14, height=1.5, knee=[0.25, 0.5, 1])
     body.place(want)
     tops = {side: body.joint("shoulder", side) for side in "LR"}
     for side, s in SIDES:
         grip(body, want, side, tops[side] + [s * 0.5, 0.5, 2.0], X * -s, [s * 0.6, -1, 0.3])
     turned = np.stack([X, up, unit([0, 0.54, 0.84])], 1)
-    back = np.array([0, 5.0, -2.2]) + up * 2.4 - turned[:, 2] * 1.4
+    back = want["hip"] + up * 2.4 - turned[:, 2] * 1.4
 
     def things():
         gear.box(back, (2.7, 7.0, 0.7), turned=turned, bevel=0.2)
@@ -186,37 +212,51 @@ def hack_squat(body):
     return want, things, dict(turn=58, height=5)
 
 
+def on_shin(body, out, up=0.12):
+    """The middle of a roller on the shins: `out` in front of them (or behind, below 0)."""
+    knee = (body.joint("knee", "L") + body.joint("knee", "R")) / 2
+    ankle = sum(body.where(f"foot.{s}", body.rest(f"foot.{s}")) for s in "LR") / 2
+    down = unit(ankle - knee)
+    return ankle - down * up * np.linalg.norm(ankle - knee) + np.cross(down, X) * out
+
+
 def leg_extension(body):
     want = seated(-10, seat=5.2)
     want.pop("sole", None)
     hips = want["hip"]
+    toe = body.go([0, 0.1, 1], [0, 0.9, 0.5])
     for side, s in SIDES:
-        foot(want, side, [s * 0.95, 6.6, 8.3], [0, 1, 0.2], [0, 0.9, 0.5], [0, 0.4, -1])
+        place = body.go([s * 0.95, 1.6, 4.5], [s * 0.95, 6.6, 8.3], via=[s * 0.95, 3.0, 7.3])
+        foot(want, side, place, [0, 1, 0.2], toe, [0, toe[2], -toe[1]])
         grip(body, want, side, [s * 1.85, 5.0, 0.4], Z, [s * 0.6, 0, -1])
+    pad = on_shin(body, 0.95)
 
     def things():
         gear.slope(hips, 80, long=6.4)
         gear.post(0, 0.3, 4.6)
-        gear.cylinder((-2.0, 7.5, 8.0), (2.0, 7.5, 8.0), 0.45, "pad", 0.1)
-        gear.tube([(1.85, 5.4, 3.7), (1.85, 7.5, 8.0)], 0.2)
-        gear.tube([(-1.85, 5.4, 3.7), (-1.85, 7.5, 8.0)], 0.2)
+        gear.cylinder(pad - X * 2.0, pad + X * 2.0, 0.45, "pad", 0.1)
+        for s in (1, -1):
+            gear.tube([(s * 1.85, 5.4, 3.7), pad + X * s * 1.85], 0.2)
 
     return want, things, dict(turn=58, height=6)
 
 
 def seated_leg_curl(body):
     want = seated(-12, seat=5.2)
+    toe = body.go([0, 0.9, 0.5], [0, -0.35, 1])
     for side, s in SIDES:
-        foot(want, side, [s * 0.95, 2.5, 2.2], [0, 1, 0.8], [0, -0.35, 1])
+        place = body.go([s * 0.95, 6.0, 8.4], [s * 0.95, 2.5, 2.2], via=[s * 0.95, 1.9, 6.0])
+        foot(want, side, place, [0, 1, 0.5], toe, [0, toe[2], -toe[1]])
         grip(body, want, side, [s * 1.0, 8.2, 3.3], X * -s, [s, -0.4, -0.5])
+    pad = on_shin(body, -0.85, 0.1)
 
     def things():
         gear.slope(want["hip"], 78, long=6.4)
         gear.post(0, 0.0, 4.6)
         gear.cylinder((-2.0, 7.6, 3.2), (2.0, 7.6, 3.2), 0.5, "pad", 0.1)
-        gear.cylinder((-2.0, 2.7, 1.35), (2.0, 2.7, 1.35), 0.45, "pad", 0.1)
+        gear.cylinder(pad - X * 2.0, pad + X * 2.0, 0.45, "pad", 0.1)
         for s in (1, -1):
-            gear.tube([(s * 1.9, 5.5, 4.2), (s * 1.9, 2.7, 1.35)], 0.2)
+            gear.tube([(s * 1.9, 5.5, 4.2), pad + X * s * 1.9], 0.2)
 
     return want, things, dict(turn=78, height=-7)
 
@@ -224,8 +264,11 @@ def seated_leg_curl(body):
 def lying_leg_curl(body):
     want = dict(pelvis=turn(X, 92), chest=turn(X, 84), head=turn(X, 64), hip=[0, 5.25, 0])
     for side, s in SIDES:
-        foot(want, side, [s * 0.9, 8.6, -4.9], [0, -1, -0.3], [0, 0.35, -1], [0, -1, -0.3])
+        place = body.go([s * 0.9, 5.0, -8.3], [s * 0.9, 8.6, -4.9], via=[s * 0.9, 7.7, -7.5])
+        toe = body.go([0, -0.9, -0.5], [0, 0.35, -1])
+        foot(want, side, place, [0, -1, -0.3], toe, [0, toe[2], -toe[1]])
         grip(body, want, side, [s * 1.7, 3.6, 6.6], Z, [s, 0.3, -0.4])
+    pad = on_shin(body, -0.85, 0.1)
 
     def things():
         gear.box((0, 4.05, 1.2), (2.7, 0.7, 10.4), bevel=0.2)
@@ -233,19 +276,21 @@ def lying_leg_curl(body):
             gear.box((0, 1.9, z), (0.6, 3.7, 0.6), "frame", bevel=0.1)
             gear.box((0, 0.16, z), (3.4, 0.32, 0.7), "frame", bevel=0.1)
         gear.box((0, 0.5, 1.2), (0.5, 0.4, 7.4), "frame", bevel=0.1)
-        gear.cylinder((-1.9, 8.2, -4.0), (1.9, 8.2, -4.0), 0.45, "pad", 0.1)
+        gear.cylinder(pad - X * 1.9, pad + X * 1.9, 0.45, "pad", 0.1)
         for s in (1, -1):
-            gear.tube([(s * 1.8, 4.6, -4.2), (s * 1.8, 8.2, -4.0)], 0.2)
+            gear.tube([(s * 1.8, 4.6, -4.2), pad + X * s * 1.8], 0.2)
 
     return want, things, dict(turn=66, height=8)
 
 
 def hip_thrust(body, load="barbell", single=False, turned=60, height=-5):
-    want = dict(pelvis=turn(X, -88), chest=turn(X, -78), head=turn(X, -58), hip=[0, 4.6, 0])
+    want = dict(pelvis=turn(X, body.go(-46, -88)), chest=turn(X, body.go(-56, -78)))
+    want["head"], want["hip"] = turn(X, body.go(-34, -58)), body.go([0, 2.1, -0.9], [0, 4.6, 0])
     feet(want, 1.5, 3.9, 12, knee=[0.1, 1, 0.3])
     if single:
-        foot(want, "R", [-1.1, 6.6, 6.9], [0, 1, 0.3], [0, 0.9, 0.5], [0, 0.4, -0.9])
-    bar = np.array([0, 5.95, 0.15])
+        place = body.go([-1.1, 5.6, 5.6], [-1.1, 6.6, 6.9])
+        foot(want, "R", place, [0, 1, 0.3], [0, 0.9, 0.5], [0, 0.4, -0.9])
+    bar = body.go([0, 3.35, 0.45], [0, 5.95, 0.15])
     if load == "none":
         arms(body, want, [1, 0.1, -0.1], [0.6, 0.1, 0.8])
         load = lambda: None  # noqa: E731
@@ -267,7 +312,8 @@ def hip_thrust(body, load="barbell", single=False, turned=60, height=-5):
 
 
 def glute_bridge(body, single=False, frog=False, sliding=False):
-    want = dict(pelvis=turn(X, -112), chest=turn(X, -106), head=turn(X, -86), hip=[0, 3.7, 0])
+    want = dict(pelvis=turn(X, body.go(-90, -112)), chest=turn(X, body.go(-89, -106)))
+    want["head"], want["hip"] = turn(X, body.go(-80, -86)), [0, body.go(1.3, 3.7), 0]
     feet(want, 1.1, 3.4, 6, knee=[0.05, 1, 0.3])
     if single:
         foot(want, "R", [-1.0, 7.6, 6.4], [0, 1, 0.3], [0, 0.9, 0.4], [0, 0.4, -0.9])
@@ -275,9 +321,17 @@ def glute_bridge(body, single=False, frog=False, sliding=False):
         for side, s in SIDES:
             foot(want, side, [s * 0.5, 0.8, 3.2], [s, 0.45, 0.3], [s * 0.9, 0, 0.5], [0, 0.6, -0.2])
     if sliding:
-        want["hip"] = [0, 2.6, 0]
+        want.update(pelvis=turn(X, -112), chest=turn(X, -106), hip=[0, body.go(3.6, 2.6), 0])
         for side, s in SIDES:
-            foot(want, side, [s * 0.9, 0.85, 7.6], [0, 1, 0.3], [0, 0.9, 0.45], [0, 0.45, -0.9])
+            place, toe = body.go([s * 0.9, 0.8, 3.9], [s * 0.9, 0.85, 7.6]), [0, 0.9, 0.45]
+            foot(
+                want,
+                side,
+                place,
+                [0, 1, 0.3],
+                body.go([0, 0.2, 1], toe),
+                body.go([0, 1, -0.2], [0, 0.45, -0.9]),
+            )
     want["grip"] = 6
     for side, s in SIDES:
         want["hand" + side] = [s * 2.2, 0.35, 0.6]
@@ -291,11 +345,14 @@ def glute_bridge(body, single=False, frog=False, sliding=False):
 
 
 def calf_raise(body, turned=142, single=False, load=None):
-    want = standing(hip=10.55, wide=0.9)
+    want = standing(hip=float(body.go(9.55, 10.55)), wide=0.9)
+    toe = body.aim([0, 0.2, 1], [0, -0.8, 0.62])
     for side, s in SIDES:
-        foot(want, side, [s * 0.9, 2.05, -0.1], [0, 0, 1], [0, -0.8, 0.62], [0, 0.62, 0.8])
+        place = body.go([s * 0.9, 1.05, -0.3], [s * 0.9, 2.05, -0.1])
+        foot(want, side, place, [0, 0, 1], toe, [0, toe[2], -toe[1]])
     if single:
-        foot(want, "R", [-0.7, 4.2, -2.9], [0, -0.3, 1], [0, -0.9, -0.3], [0, -0.3, 0.9])
+        place = [-0.7, body.go(3.2, 4.2), -2.9]
+        foot(want, "R", place, [0, -0.3, 1], [0, -0.9, -0.3], [0, -0.3, 0.9])
     arms(body, want, [0.22, -1, -0.02], [0.1, -1, 0.16])
     if load == "smith":
         body.place(want)
@@ -309,19 +366,22 @@ def calf_raise(body, turned=142, single=False, load=None):
 
 def seated_calf_raise(body):
     want = seated(-2, seat=4.6)
+    toe, up = body.aim([0, 0.2, 1], [0, -0.6, 0.8]), body.go(-0.85, 0)
     for side, s in SIDES:
-        foot(want, side, [s * 1.0, 1.9, 3.9], [0, 1, 0.8], [0, -0.6, 0.8], [0, 0.8, 0.6])
-    grips(body, want, [0, 7.8, 5.0], 1.3, [1, -0.6, -0.4])
+        place = [s * 1.0, 1.9 + up, 3.9 - body.go(0.2, 0)]
+        foot(want, side, place, [0, 1, 0.8], toe, [0, toe[2], -toe[1]])
+    bar = np.array([0, 7.8 + up, 5.0])
+    grips(body, want, bar, 1.3, [1, -0.6, -0.4])
 
     def things():
         gear.box((0, 4.25, 0), (2.8, 0.7, 2.9), bevel=0.2)
         gear.box((0, 1.9, 0), (0.6, 3.9, 0.6), "frame", bevel=0.1)
-        gear.cylinder((-1.9, 6.75, 3.6), (1.9, 6.75, 3.6), 0.45, "pad", 0.1)
-        gear.cylinder((-1.9, 7.8, 5.0), (1.9, 7.8, 5.0), 0.17)
+        gear.cylinder((-1.9, 6.75 + up, 3.6), (1.9, 6.75 + up, 3.6), 0.45, "pad", 0.1)
+        gear.cylinder(bar - X * 1.9, bar + X * 1.9, 0.17)
         gear.box((0, 0.3, 4.7), (4.0, 0.6, 1.4), "frame", bevel=0.1)
         gear.box((0, 0.16, 2.2), (0.7, 0.32, 5.6), "frame", bevel=0.1)
-        gear.tube([(0, 6.9, 3.6), (0, 7.4, 6.4), (0, 0.4, 6.4)], 0.2)
-        gear.cylinder((-0.9, 7.2, 6.4), (0.9, 7.2, 6.4), 1.2, "rubber", 0.08)
+        gear.tube([(0, 6.9 + up, 3.6), (0, 7.4 + up, 6.4), (0, 0.4, 6.4)], 0.2)
+        gear.cylinder((-0.9, 7.2 + up, 6.4), (0.9, 7.2 + up, 6.4), 1.2, "rubber", 0.08)
 
     return want, things, dict(turn=112, height=6)
 
@@ -330,7 +390,8 @@ def tibialis_raise(body):
     """Leaning on a wall, the toes up."""
     want = standing(chest=turn(X, -8), pelvis=turn(X, -8), hip=9.1)
     for side, s in SIDES:
-        foot(want, side, [s * 0.9, 0.85, 2.0], [0, 0, 1], [0, 0.45, 0.9], [0, 0.9, -0.45])
+        toe = body.go([0, 0, 1], [0, 0.45, 0.9])
+        foot(want, side, [s * 0.9, 0.85, 2.0], [0, 0, 1], toe, [0, toe[2], -toe[1]])
     arms(body, want, [0.22, -1, 0.1], [0.05, -1, 0.2])
     wall = partial(gear.box, (0, 8.0, -2.0), (7.0, 16.0, 0.5), "frame", bevel=0.05)
     return want, wall, dict(turn=62, height=4)
@@ -340,7 +401,8 @@ def hip_machine(body, out=True):
     """Seated, the legs pushing pads apart or together."""
     want = seated(10 if out else -14)
     for side, s in SIDES:
-        foot(want, side, [s * 3.0, 0.9, 3.5], [s * 0.55, 1, 0.9], [s * 0.35, 0, 1])
+        place, knee = body.go([s * 1.1, 0.9, 3.9], [s * 3.0, 0.9, 3.5]), [s * 0.55, 1, 0.9]
+        foot(want, side, place, body.go([0, 1, 0.9], knee), [s * body.go(0.05, 0.35), 0, 1])
         grip(body, want, side, [s * 1.9, 4.9, 0.3], Z, [s, 0.2, -0.8])
 
     def things():
@@ -362,36 +424,45 @@ def hip_machine(body, out=True):
 
 def single_leg_rdl(body, load=True):
     """On one leg, the other one straight behind."""
-    want = dict(pelvis=turn(X, 74), chest=turn(X, 70), head=turn(X, 44), hip=[0, 8.6, -1.0])
+    lean = body.go(5, 72)
+    want = dict(pelvis=turn(X, lean + 2), chest=turn(X, lean - 2), head=turn(X, lean * 0.6))
+    want["hip"] = body.go([0, 9.1, -0.2], [0, 8.6, -1.0])
     foot(want, "L", [0.5, 0.74, 0], [0, 0.1, 1])
-    foot(want, "R", [-0.9, 9.0, -9.4], [0, -1, 0.2], [0, -0.9, -0.3], [0, -0.3, 0.9])
+    place = body.go([-0.8, 1.6, -1.8], [-0.9, 9.0, -9.4], via=[-0.9, 3.5, -7.0])
+    toe = body.go([0, -0.7, 0.7], [0, -0.9, -0.3])
+    foot(want, "R", place, body.go([0, 0, 1], [0, -1, 0.2]), toe, [0, toe[2], -toe[1]])
     arms(body, want, [0.1, -1, 0.12], [0.0, -1, 0.1], [-1, 0, 0.3] if load else None)
     return want, bells(want) if load else (lambda: None), dict(turn=74, height=8)
 
 
 def good_morning(body):
-    want = dict(pelvis=turn(X, 66), chest=turn(X, 62), head=turn(X, 40), hip=[0, 8.0, -2.3])
+    lean = body.go(4, 64)
+    want = dict(pelvis=turn(X, lean + 2), chest=turn(X, lean - 2), head=turn(X, lean * 0.62))
+    want["hip"] = body.go([0, 9.2, -0.2], [0, 8.0, -2.3])
     feet(want, 1.2, 0, 8)
     body.place(want)
     want["grip"] = 20
     head = body.where("head", [0, 8.0, -0.35])
     for side, s in SIDES:
         want["hand" + side] = head + [s * 1.0, 0.1, -0.1]
-        want["palm" + side] = hand(side, [-s * 0.5, 0.5, 0.5], [-s, -0.1, -0.1])
+        want["palm" + side] = hand(side, [-s * 0.5, 0.5, 0.5 - body.go(1.0, 0)], [-s, -0.1, -0.1])
         want["elbow" + side] = [s, 0.1, 0.1]
     return want, (lambda: None), dict(turn=112, height=6)
 
 
 def pull_through(body):
     """Hinged, the rope between the legs from a pulley behind."""
-    want = dict(pelvis=turn(X, 62), chest=turn(X, 56), head=turn(X, 30), hip=[0, 7.4, -2.4])
+    lean = body.go(2, 59)
+    want = dict(pelvis=turn(X, lean + 3), chest=turn(X, lean - 3), head=turn(X, lean / 2))
+    want["hip"] = body.go([0, 9.0, 0], [0, 7.4, -2.4])
     feet(want, 1.9, 0, 18)
-    grips(body, want, [0, 5.4, -1.0], 0.5, [1, 0.2, 0.4])
+    rope = body.go([0, 8.0, 1.5], [0, 5.4, -1.0], via=[0, 6.6, 0.8])
+    grips(body, want, rope, 0.5, [1, 0.2, 0.4])
     low_at = [0, 1.6, -9.0]
 
     def cable():
-        gear.cylinder([-0.9, 5.4, -1.0], [0.9, 5.4, -1.0], 0.14, "rubber")
-        gear.cable([0, 5.4, -1.0], low_at)
+        gear.cylinder(rope - X * 0.9, rope + X * 0.9, 0.14, "rubber")
+        gear.cable(rope, low_at)
         gear.pulley(low_at)
         gear.post(0, -9.6, 13.6)
 
@@ -401,8 +472,12 @@ def pull_through(body):
 def swing(body):
     """The top of a kettlebell swing."""
     want = standing(wide=1.8, out=18, hip=9.1)
-    grips(body, want, [0, 13.0, 6.0], 0.42, [1, -0.4, 0])
-    bell = partial(gear.kettlebell, [0, 13.0, 6.0], (0, 0.15, 1))
+    lean = body.go(58, 0)
+    want.update(pelvis=turn(X, lean), chest=turn(X, lean * 0.95), head=turn(X, lean * 0.6))
+    want["hip"] = body.go([0, 7.6, -2.2], [0, 9.1, 0])
+    at = body.go([0, 6.2, -1.2], [0, 13.0, 6.0], via=[0, 8.6, 4.6])
+    grips(body, want, at, 0.42, [1, -0.4, 0])
+    bell = partial(gear.kettlebell, at, body.aim([0, -0.7, -1], [0, -0.1, 1]))
     return want, bell, dict(turn=108, height=5)
 
 
@@ -410,7 +485,9 @@ def cable_kickback(body):
     want = standing(lean=24)
     want["hip"] = [0, 9.1, -0.6]
     foot(want, "R", [-0.6, 0.74, 0], [0, 0.1, 1])
-    foot(want, "L", [0.8, 3.3, -5.6], [0, -0.4, 1], [0, -0.8, 0.2], [0, 0.2, 0.8])
+    toe = body.go([0, -0.2, 1], [0, -0.8, 0.2])
+    place = body.go([0.8, 1.6, 0.8], [0.8, 3.3, -5.6])
+    foot(want, "L", place, [0, -0.4, 1], toe, [0, toe[2], -toe[1]])
     grips(body, want, [0, 11.6, 4.6], 1.6, [1, -0.6, 0])
     low_at = [0.8, 1.0, 5.4]
 
@@ -425,7 +502,7 @@ def cable_kickback(body):
 
 def back_extension(body, glutes=False):
     """On a 45 degree bench, the body hanging over the pad."""
-    lean = 96 if glutes else 84
+    lean = body.go(38, 96 if glutes else 84)
     want = dict(pelvis=turn(X, lean * 0.8), chest=turn(X, lean), head=turn(X, lean * 0.8))
     want["hip"] = [0, 7.2, 0]
     way = unit([0, -0.86, -0.62])
@@ -448,7 +525,7 @@ def back_extension(body, glutes=False):
 
 def nordic(body):
     """Kneeling, the body falling forward in one line."""
-    lean = 42
+    lean = body.go(3, 42)
     want = dict(pelvis=turn(X, lean), chest=turn(X, lean - 2), head=turn(X, lean - 10))
     way = turn(X, lean) @ Y
     want["hip"] = np.array([0, 0.6, 0]) + way * 4.2
@@ -464,7 +541,7 @@ def nordic(body):
 
 
 def reverse_nordic(body):
-    lean = -38
+    lean = body.go(-2, -38)
     want = dict(pelvis=turn(X, lean), chest=turn(X, lean + 2), head=turn(X, lean + 14))
     want["hip"] = np.array([0, 0.6, 0]) + turn(X, lean) @ Y * 4.2
     for side, s in SIDES:
@@ -474,21 +551,23 @@ def reverse_nordic(body):
 
 
 def sissy_squat(body):
-    want = dict(pelvis=turn(X, -34), chest=turn(X, -34), head=turn(X, -20), hip=[0, 6.6, 0.4])
+    lean = body.go(-3, -34)
+    want = dict(pelvis=turn(X, lean), chest=turn(X, lean), head=turn(X, lean * 0.6))
+    want["hip"] = body.go([0, 10.0, -0.1], [0, 6.6, 0.4])
     for side, s in SIDES:
         foot(want, side, [s * 0.8, 1.9, -0.6], [0, 0.1, 1], [0, -0.75, 0.66], [0, 0.66, 0.75])
     arms(body, want, [0.3, -0.6, 0.75], [-0.75, 0.55, 0.35])
     return want, (lambda: None), dict(turn=66, height=5)
 
 
-DUMBBELLS = dict(front="R", turned=-62)
+BACK = dict(front="R", turned=-62, step="back")
 POSES = {
     "barbell-back-squat": squat,
     "smith-machine-squat": partial(squat, load="smith", turned=36),
     "barbell-front-squat": front_squat,
     "goblet-squat": goblet_squat,
     "bodyweight-squat": free_squat,
-    "squat-pulse": partial(free_squat, hip=(5.6, -2.5), lean=(34, 22)),
+    "squat-pulse": partial(free_squat, hip=(5.2, -2.6), lean=(36, 24), top=(6.9, -2.2)),
     "deep-squat": partial(free_squat, hip=(3.3, -1.9), lean=(30, 18), wide=2.0),
     "heel-elevated-squat": partial(free_squat, heels=0.55, hip=(4.6, -1.7), lean=(22, 12)),
     "bench-squat": partial(free_squat, bench=True),
@@ -498,22 +577,22 @@ POSES = {
     "sissy-squat": sissy_squat,
     "lateral-lunge": side_lunge,
     "cossack-squat": partial(side_lunge, floor_sit=True),
-    "walking-lunge": lunging,
-    "forward-lunge": partial(lunging, load=None),
-    "reverse-lunge": partial(lunging, load=None, **DUMBBELLS),
-    "dumbbell-reverse-lunge": partial(lunging, **DUMBBELLS),
+    "walking-lunge": partial(lunging, step="front"),
+    "forward-lunge": partial(lunging, load=None, step="front"),
+    "reverse-lunge": partial(lunging, load=None, **BACK),
+    "dumbbell-reverse-lunge": partial(lunging, **BACK),
     "split-squat": partial(lunging, load=None, drop=5.6, lean=2),
     "bulgarian-split-squat": partial(lunging, rear=3.6, behind=-5.2, drop=5.0, lean=14),
     "bodyweight-bulgarian-split-squat": partial(
         lunging, load=None, rear=3.6, behind=-5.2, drop=5.0, lean=10
     ),
-    "smith-machine-reverse-lunge": partial(lunging, load="smith", turned=48),
+    "smith-machine-reverse-lunge": partial(lunging, load="smith", turned=48, step="back"),
     "smith-machine-bulgarian-split-squat": partial(
         lunging, load="smith", rear=3.6, behind=-5.2, drop=5.0, turned=48
     ),
     "dumbbell-step-up": step_up,
     "leg-press": leg_press,
-    "leg-press-calf-raise": partial(leg_press, far=8.2),
+    "leg-press-calf-raise": partial(leg_press, far=8.2, calves=True),
     "hack-squat": hack_squat,
     "leg-extension": leg_extension,
     "seated-leg-curl": seated_leg_curl,

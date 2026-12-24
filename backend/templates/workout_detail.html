@@ -59,8 +59,8 @@
     </header>
 
     <div class="nfg-ex-media-col">
-      {# Form photos in order (9:16), or someone doing it as a drawing; the muscle map last.
-         Swipe, tap a bar, or use the arrows. #}
+      {# Form photos in order (9:16), or a moving picture of someone doing it; the muscle map
+         last. Swipe, tap a bar, or use the arrows. #}
       <div class="nfg-ex-media{% if slides[0].kind == 'move' %} is-drawn{% endif %}{% if slides|length > 1 %} has-steps{% elif slides[0].kind == 'map' %} is-map{% endif %}" data-gallery>
         <div class="nfg-gallery" data-track data-no-page-swipe tabindex="0"
              aria-label="{{ w.name }} images{% if slides|length > 1 %}, {{ slides|length }} in all{% endif %}">
@@ -75,6 +75,13 @@
                 </div>
                 <p class="nfg-map-key"><span class="is-primary">Primary</span>{% if s.also %}<span class="is-secondary">Secondary</span>{% endif %}</p>
               </figure>
+            {% elif s.kind == 'move' and s.moving %}
+              <div class="nfg-moving" data-moving data-color="{{ s.color }}">
+                <canvas role="img" aria-label="{{ w.name }}, start to finish"></canvas>
+                <script type="application/json">{{ s.moving|safe }}</script>
+                <button class="nfg-moving-pause" type="button" data-moving-pause hidden>{{ ui.icon('pause-fill') }}{{ ui.icon('play-fill') }}</button>
+                <noscript><img class="nfg-move" src="{{ s.src }}" alt="{{ w.name }}"></noscript>
+              </div>
             {% elif s.kind == 'move' %}
               <img class="nfg-move" src="{{ s.src }}" alt="{{ w.name }}" fetchpriority="high" draggable="false">
             {% else %}
@@ -138,18 +145,15 @@
       {% endif %}
 
       {% if guide %}
-        {# The figure keeps moving on the left; the setup and every step slide by beside it. #}
+        {# A card for the setup and for every step. Nate's own form photos go beside them. #}
         <section class="nfg-form" aria-labelledby="formTitle">
           <h2 class="nfg-form-title" id="formTitle">How to do it</h2>
-          <div class="nfg-how" data-gallery data-how>
-            <div class="nfg-how-pic">
-              {% if form_photos %}
+          <div class="nfg-how{% if form_photos %} has-pic{% endif %}" data-gallery>
+            {% if form_photos %}
+              <div class="nfg-how-pic">
                 {% for src in form_photos %}<img src="{{ src }}" alt="" loading="lazy"{% if not loop.first %} hidden{% endif %}>{% endfor %}
-              {% else %}
-                {{ form_figure|safe }}
-                <button class="nfg-how-pause" type="button" data-how-pause aria-label="Pause the moving picture">{{ ui.icon('pause-fill') }}{{ ui.icon('play-fill') }}</button>
-              {% endif %}
-            </div>
+              </div>
+            {% endif %}
             <div class="nfg-how-side">
               <ol class="nfg-how-cards" data-track data-no-page-swipe tabindex="0" aria-label="How to do the {{ w.name }}, {{ guide|length }} cards">
                 {% for card in guide %}
@@ -240,24 +244,9 @@
       });
       sync();
     });
-
-    /* The moving figure: off for people who asked for less motion, resting out of sight. */
-    var pause = document.querySelector('[data-how-pause]');
-    var svg = pause && pause.parentNode.querySelector('svg.nfg-ff');
-    if (!svg || !svg.querySelector('animate')) { if (pause) pause.hidden = true; return; }
-    var off = calm, seen = true;
-    function apply() {
-      if (off || !seen) svg.pauseAnimations(); else svg.unpauseAnimations();
-      pause.classList.toggle('is-off', off);
-      pause.setAttribute('aria-label', off ? 'Play the moving picture' : 'Pause the moving picture');
-    }
-    pause.addEventListener('click', function () { off = !off; apply(); });
-    if ('IntersectionObserver' in window) {
-      new IntersectionObserver(function (e) { seen = e[e.length - 1].isIntersecting; apply(); }).observe(svg);
-    }
-    apply();
   })();
 </script>
+{% if slides[0].moving %}<script src="{{ url_for('static', filename='js/moving.js') }}" defer></script>{% endif %}
 {% endblock %}
 
 {% block overlays %}

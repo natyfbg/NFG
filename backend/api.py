@@ -127,6 +127,7 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import json
 import os
 import re
 import secrets
@@ -135,7 +136,7 @@ from functools import lru_cache, wraps
 from typing import Callable, Dict, List, Optional
 
 import bodyglyphs
-import formfigures
+import howto
 import macros as mx
 import nutrition
 import onboarding
@@ -594,13 +595,13 @@ def register(
                 "safety": list(doc.get("safety") or []),
                 "videos": video_links(doc),
                 "images": [absolute(u) for u in doc.get("images") or []],
-                # "How to do it": the website's step cards and its moving figure
+                # "How to do it": the website's step cards
                 "guide": [
-                    {k: card[k] for k in ("title", "lines", "tip")}
-                    for card in formfigures.guide(doc)
+                    {k: card[k] for k in ("title", "lines", "tip")} for card in howto.guide(doc)
                 ],
-                "figure": formfigures.figure_data(doc),
+                # someone doing it: a picture, and the same moving (null if nothing moves)
                 "drawing": drawing(os.path.join(app.static_folder, "img/body/m"), doc["slug"]),
+                "moving": json.loads(howto.moving(doc["slug"]) or "null"),
                 "easier": list(doc.get("regressions") or []),
                 "variations": variations(doc),
             }

@@ -20,15 +20,25 @@ from stance import (
     seated,
     standing,
     together,
+    walk,
 )
 
 BAR = np.array([0, 17.4, 0.3])  # a pull-up bar
 
 
 def pull_up(
-    body, wide=3.4, under=False, neutral=False, hip=10.9, turned=172, help=None, towel=False
+    body,
+    wide=3.4,
+    under=False,
+    neutral=False,
+    hip=10.9,
+    low=7.0,
+    turned=172,
+    help=None,
+    towel=False,
 ):
     """`hip`: how high the hips are; 10.9 with the chin over the bar, 7.0 hanging."""
+    hip = float(body.go(low, hip))
     up = (hip - 7.0) / 3.9
     want = dict(pelvis=turn(X, 4), chest=turn(X, -10 * up), head=turn(X, -10 * up))
     want["hip"] = [0, hip, -0.4]
@@ -69,27 +79,27 @@ def pull_up(
 
 def archer_pull_up(body):
     want = dict(
-        pelvis=turn(Z, 9) @ turn(X, 6),
-        chest=turn(Z, 11) @ turn(X, -8),
-        head=turn(Z, 4) @ turn(X, -8),
-        hip=[1.0, 9.55, -0.35],
+        pelvis=turn(Z, body.go(0, 9)) @ turn(X, 6),
+        chest=turn(Z, body.go(0, 11)) @ turn(X, body.go(0, -8)),
+        head=turn(Z, body.go(0, 4)) @ turn(X, body.go(0, -8)),
     )
+    want["hip"] = middle_at = body.go([-2.3, 8.3, -0.1], [1.0, 9.55, -0.35])
     grip(body, want, "L", [2.35, 18.1, 0.35], [-1, 0, 0], [0.6, -1, -0.25])
     grip(body, want, "R", [-7.0, 18.1, 0.35], [1, 0, 0], [-0.6, -1, -0.25])
     for side, s in SIDES:
-        want["foot" + side] = [0.55 + s * 0.5, 1.6, -1.5]
+        want["foot" + side] = middle_at + [s * 0.5 - body.go(0, 0.45), -7.95, -1.15]
         want["toe" + side], want["sole" + side] = unit([0, -0.75, 0.35]), [0, 0.35, 0.75]
     bar = partial(gear.cylinder, [-8.4, 18.1, 0.35], [5, 18.1, 0.35], 0.17)
     return want, bar, dict(turn=168)
 
 
 def pulldown(body, wide=3.7, under=False, single=False, neutral=False, band=False):
-    want = seated(-14)
+    want = seated(body.go(-6, -14))
     want["hip"][2] = 0.4
-    bar = np.array([0, 11.9, 1.5])
+    bar = body.go([0, 15.7, 1.7], [0, 11.9, 1.5])
     if single:
         arms(body, want, [0.2, -1, 0.25], [-0.15, 0.1, 1])
-        grip(body, want, "L", [2.1, 11.9, 1.2], [-1, 0, 0], [0.5, -1, -0.2])
+        grip(body, want, "L", bar + [2.1, 0, -0.3], [-1, 0, 0], [0.5, -1, -0.2])
         bar[0] = 2.1
         half = 0.9
     elif neutral:
@@ -119,12 +129,14 @@ def pulldown(body, wide=3.7, under=False, single=False, neutral=False, band=Fals
 
 
 def cable_row(body, wide=0):
-    want = dict(pelvis=turn(X, 2), chest=turn(X, -6), head=turn(X, 0), hip=[0, 3.6, 0])
+    want = dict(pelvis=turn(X, body.go(8, 2)), chest=turn(X, body.go(16, -6)), hip=[0, 3.6, 0])
+    want["head"] = turn(X, 0)
     if wide:
-        grips(body, want, [0, 6.3, 2.7], wide, [1, 0.1, -0.5])
+        grips(body, want, body.go([0, 6.0, 6.0], [0, 6.3, 2.7]), wide, [1, 0.1, -0.5])
     for side, s in SIDES:
         if not wide:
-            grip(body, want, side, [s * 0.75, 5.6, 2.6], [0, 1, 0.1], [s * 0.35, 0, -1])
+            place = body.go([s * 0.75, 5.6, 6.4], [s * 0.75, 5.6, 2.6])
+            grip(body, want, side, place, [0, 1, 0.1], [s * 0.35, 0, -1])
         foot(want, side, [s * 0.85, 3.4, 7.1], [0, 1, 0.1], [0, 1, 0.35], [0, 0.35, -1])
 
     def things():
@@ -144,6 +156,7 @@ def cable_row(body, wide=0):
 def machine_row(body, ends=(1.7, 8.6, 2.6), high=False):
     """Seated, the chest on a pad."""
     want = seated(4, forward=3.2, wide=1.7)
+    ends = body.go(np.add(ends, [0, 1.0 if high else 0.3, 3.0]), ends)
     for side, s in SIDES:
         thumb = [-s, 0.2, 0] if high else [0, 1, 0]
         elbow = [s * 0.8, -0.5, -1] if high else [s * 0.6, 0.1, -1]
@@ -177,8 +190,10 @@ def bent_row(body, lean=52, load="barbell", wide=2.6, turned=140, height=16):
     want = bent(body, lean)
     belly = body.where("spine04", [0, 1.9, 1.75])
     if load == "dumbbell":
-        arms(body, want, [0.28, 0.1, -1], [-0.04, -1, 0.12], [-1, 0, 0.2])
+        upper = body.aim([0.1, -1, 0.05], [0.28, 0.1, -1])
+        arms(body, want, upper, [-0.04, -1, 0.12], [-1, 0, 0.2])
         return want, bells(want), dict(turn=turned, height=height)
+    belly = body.go([0, 4.9, 1.9], belly)
     grips(body, want, belly, wide, [0.4, 1, -0.5])
     if load == "smith":
         bar = partial(gear.smith, belly, 13.5)
@@ -189,9 +204,9 @@ def bent_row(body, lean=52, load="barbell", wide=2.6, turned=140, height=16):
 
 def landmine_row(body, single=False):
     want = bent(body, 50)
-    end = np.array([0, 6.3, 1.5])
+    end = body.go([0, 4.7, 2.3], [0, 6.3, 1.5])
     if single:
-        end = np.array([1.5, 6.6, 1.2])
+        end = body.go([1.5, 4.7, 2.0], [1.5, 6.6, 1.2])
         arm(body, want, "R", [-0.1, -1, 0.35], [0.05, -1, 0.1])
         grip(body, want, "L", end, [-0.2, 0, 1], [0.35, 1, -0.7])
     else:
@@ -215,7 +230,7 @@ def one_arm_row(body):
     foot(want, "L", [2.2, ANKLE, -0.9], [0.1, 0, 1], [0.15, 0, 1])
     want["handR"], want["elbowR"] = [-1.5, 4.75, 3.9], [-1, 0, -0.4]
     want["palmR"] = hand("R", [0.1, 0, 1], [0, -1, 0])
-    arm(body, want, "L", [0.22, 0.28, -1], [0.02, -1, 0.12], Z)
+    arm(body, want, "L", body.aim([0.1, -1, 0.1], [0.22, 0.28, -1]), [0.02, -1, 0.12], Z)
     bench = partial(gear.bench, 6.0, -5.4)
     return want, together(bells(want, "L"), bench), dict(turn=125, height=28)
 
@@ -242,24 +257,26 @@ def on_pad(body, tilt=42):
 def supported_row(body, load="dumbbell"):
     want, bench = on_pad(body)
     if load == "dumbbell":
-        arms(body, want, [0.35, 0.05, -1], [-0.05, -1, 0.2], [-1, 0, 0.2])
+        upper = body.aim([0.1, -1, 0.1], [0.35, 0.05, -1])
+        arms(body, want, upper, [-0.05, -1, 0.2], [-1, 0, 0.2])
         return want, together(bells(want), bench), dict(turn=132, height=20)
-    arms(body, want, [0.75, 0.05, -0.9], [-0.05, -1, 0.15], [-1, 0, 0])
+    upper = body.aim([0.35, -1, 0.1], [0.75, 0.05, -0.9])
+    arms(body, want, upper, [-0.05, -1, 0.15], [-1, 0, 0])
     bar = partial(gear.barbell, middle(want), 1.3, 5.4)
     return want, together(bar, bench), dict(turn=142, height=20)
 
 
 def inverted_row(body, frame="smith"):
     """Under a bar, the body in one line, pulled up to it."""
-    lean = -66
+    way = np.radians(body.go(9, 25.1))  # up from the floor, around the heels
+    lean = body.go(-80, -66)
     want = dict(pelvis=turn(X, lean), chest=turn(X, lean - 4), head=turn(X, lean + 14))
-    want["hip"] = [0, 4.6, 0]
+    want["hip"] = [0, 0.95 + 8.61 * np.sin(way), 7.8 - 8.61 * np.cos(way)]
     for side, s in SIDES:
         want["foot" + side] = [s * 0.7, 0.95, 7.8]
         want["knee" + side], want["toe" + side] = [0, 1, 0.2], unit([0, 0.95, 0.4])
         want["sole" + side] = [0, 0.4, -0.95]
-    body.place(want)
-    over = (body.joint("shoulder", "L") + body.joint("shoulder", "R")) / 2 + [0, 2.2, 1.4]
+    over = np.array([0, 8.15, -3.0])
     if frame == "suspension":
         for side, s in SIDES:
             grip(body, want, side, over + X * s * 1.9, [0, 0.35, -1], [s * 0.5, -1, -0.3])
@@ -287,6 +304,8 @@ def inverted_row(body, frame="smith"):
 
 
 def deadlift(body, hip=(6.35, -2.3), lean=(62, 56), bar=(3.4, 0.95), turned=108, load=None):
+    hip, lean = body.go([9.2, -0.1], hip), body.go([2, 0], lean)
+    bar = body.go([7.9, 1.35], bar)
     want = dict(pelvis=turn(X, lean[0]), chest=turn(X, lean[1]), head=turn(X, lean[1] / 2))
     want["hip"] = [0, *hip]
     feet(want, 1.15, 0, 8)
@@ -312,7 +331,9 @@ def rack_pull(body):
 
 def door_row(body):
     """Leaning back from a door frame, pulling the chest to it."""
-    want = dict(pelvis=turn(X, -16), chest=turn(X, -20), head=turn(X, -10), hip=[0, 8.4, -0.4])
+    lean = body.go(-28, -18)
+    want = dict(pelvis=turn(X, lean + 2), chest=turn(X, lean - 2), head=turn(X, lean + 8))
+    want["hip"] = body.go([0, 8.0, -1.5], [0, 8.4, -0.4])
     feet(want, 0.8, 2.6, 6)
     for side, s in SIDES:
         grip(body, want, side, [s * 1.6, 11.4, 2.3], Y, [s * 0.8, -0.3, -1])
@@ -327,7 +348,7 @@ def door_row(body):
 
 def backpack_row(body):
     want = bent(body, 54)
-    belly = body.where("spine04", [0, 1.7, 2.2])
+    belly = body.go([0, 4.9, 2.0], body.where("spine04", [0, 1.7, 2.2]))
     for side, s in SIDES:
         grip(body, want, side, belly + X * s * 0.7, [-s, 0, 0.3], [s * 0.5, 1, -0.6])
     pack = partial(gear.box, belly - Y * 1.7, (2.6, 2.9, 1.7), "rubber", bevel=0.45)
@@ -337,12 +358,13 @@ def backpack_row(body):
 def straight_arm_pushdown(body):
     want = standing(lean=24)
     want["hip"][2] = -1.4
-    grips(body, want, [0, 9.3, 4.2], 1.5, [1, 0.2, -0.3])
+    bar = body.go([0, 14.6, 5.4], [0, 9.3, 4.2], via=[0, 11.8, 6.0])
+    grips(body, want, bar, 1.5, [1, 0.2, -0.3])
     top = [0, 17.2, 6.8]
 
     def things():
-        gear.cylinder((-2.3, 9.3, 4.2), (2.3, 9.3, 4.2), 0.17)
-        gear.cable((0, 9.3, 4.2), top)
+        gear.cylinder(bar - X * 2.3, bar + X * 2.3, 0.17)
+        gear.cable(bar, top)
         gear.pulley(top)
         gear.post(0, 7.6, 18.0)
 
@@ -350,19 +372,19 @@ def straight_arm_pushdown(body):
 
 
 def shrug(body, load="barbell"):
-    want = standing(shrug=17)
+    want = standing(shrug=float(body.go(-3, 17)))
     if load == "dumbbell":
         arms(body, want, [0.24, -1, 0.05], [0.04, -1, 0.1], [-1, 0, 0.4])
         return want, bells(want), dict(turn=164, above=NEAR)
-    grips(body, want, [0, 8.2, 1.3], 2.35, [0.6, 0, -1])
-    return want, partial(gear.barbell, [0, 8.2, 1.3], 1.7, 5.4), dict(turn=164, above=NEAR)
+    bar = body.go([0, 7.4, 1.3], [0, 8.2, 1.3])
+    grips(body, want, bar, 2.35, [0.6, 0, -1])
+    return want, partial(gear.barbell, bar, 1.7, 5.4), dict(turn=164, above=NEAR)
 
 
 def carry(body, sides="LR"):
     """Walking with a weight in one or both hands."""
     want = standing(wide=0.7, hip=9.0)
-    foot(want, "L", [0.7, ANKLE, 1.9], [0, 0.1, 1])
-    foot(want, "R", [-0.7, 1.5, -2.2], [0, 0, 1], [0, -0.55, 0.83], [0, 0.83, 0.55])
+    walk(body, want, 0.7, 1.9, 2.2)
     arms(body, want, [0.22, -1, 0], [0.04, -1, 0.1], Z)
     if sides != "LR":
         arm(body, want, "R", [-0.3, -1, 0.35], [0.05, -0.8, 0.7])
@@ -380,9 +402,9 @@ POSES = {
     "chin-up": partial(pull_up, wide=1.7, under=True),
     "partial-pull-up": partial(pull_up, hip=9.3),
     "negative-pull-up": partial(pull_up, wide=2.8, hip=9.9),
-    "scapular-pull-up": partial(pull_up, wide=2.8, hip=7.3),
+    "scapular-pull-up": partial(pull_up, wide=2.8, hip=7.4, low=6.7),
     "dead-hang": partial(pull_up, wide=2.4, hip=7.0),
-    "towel-dead-hang": partial(pull_up, wide=1.5, hip=6.0, towel=True),
+    "towel-dead-hang": partial(pull_up, wide=1.5, hip=6.0, low=6.0, towel=True),
     "assisted-pull-up": partial(pull_up, help="machine", turned=155),
     "band-assisted-pull-up": partial(pull_up, help="band"),
     "archer-pull-up": archer_pull_up,

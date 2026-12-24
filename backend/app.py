@@ -24,7 +24,7 @@ import bodymap
 import content_admin
 import curation
 import feedback
-import formfigures
+import howto
 import library_cache
 import mailer
 import musclecard
@@ -5498,7 +5498,14 @@ def _exercise_slides(w: dict) -> List[dict]:
     ]
     drawing = f"img/body/m/{w.get('slug')}.svg"
     if not slides and _has_figure(drawing):
-        slides.append({"kind": "move", "src": url_for("static", filename=drawing)})
+        slides.append(
+            {
+                "kind": "move",
+                "src": url_for("static", filename=drawing),
+                "moving": howto.moving(w["slug"]),
+                "color": bodyglyphs.exercise_args(w)[2],
+            }
+        )
     muscles = w.get("muscles") or {}
     if muscles.get("primary"):
         views = musclecard.body_map(muscles["primary"], muscles.get("secondary") or [])
@@ -5635,9 +5642,8 @@ def workout_detail(slug):
         "workout_detail.html",
         w=w,
         accent=accent,
-        guide=formfigures.guide(w),
+        guide=howto.guide(w),
         form_photos=_form_photos(w.get("slug") or ""),
-        form_figure=formfigures.figure_for(w),
         muscle_chips=_muscle_chips(w),
         slides=_exercise_slides(w),
         video_links=_video_links(w),

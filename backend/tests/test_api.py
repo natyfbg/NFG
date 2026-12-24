@@ -155,6 +155,7 @@ def test_exercises_list_and_detail(synced, client):
     paths = detail["drawing"]["paths"]
     assert detail["drawing"]["box"] == "0 0 400 500" and len(paths) > 3
     assert any("fill" not in p for p in paths) and any(p.get("fill") for p in paths)
+    assert detail["moving"]["size"] == [800, 1000] and not detail["moving"]["round"]
     missing = client.get("/api/v1/exercises/no-such-thing", headers=_auth(token))
     assert missing.status_code == 404 and missing.get_json()["error"]["code"] == "not_found"
 

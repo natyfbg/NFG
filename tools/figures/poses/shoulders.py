@@ -24,7 +24,8 @@ from stance import (
 def overhead(body, load="barbell", sit=False, wide=2.7, up=5.0, turned=14, thumb=None):
     want = seated(-6) if sit else standing(chest=turn(X, -4))
     body.place(want)
-    over = (body.joint("shoulder", "L") + body.joint("shoulder", "R")) / 2 + [0, up, 0.35]
+    over = (body.joint("shoulder", "L") + body.joint("shoulder", "R")) / 2
+    over = over + body.go([0, 1.0, 1.25], [0, up, 0.35], via=[0, 0.5 + up / 2, 1.05])
     seat = partial(gear.slope, want["hip"], 84, long=6.6) if sit else (lambda: None)
     if load == "dumbbell":
         for side, s in SIDES:
@@ -39,36 +40,42 @@ def overhead(body, load="barbell", sit=False, wide=2.7, up=5.0, turned=14, thumb
             "smith": partial(gear.smith, over),
         }
         load = kind[load]
-    return want, together(load, seat), dict(turn=turned, height=2, above=-99 if sit else NEAR)
+    camera = dict(turn=turned, height=2, above=-99 if sit else NEAR)
+    return want, together(load, seat), camera
 
 
 def arnold_press(body):
     """The low position: the dumbbells in front, palms to the face."""
     want = seated(-6)
-    arms(body, want, [0.35, -0.75, 0.75], [-0.05, 1, 0.12], [1, 0, 0.1])
+    upper = body.aim([0.45, 1, 0.05], [0.35, -0.75, 0.75])
+    thumb = body.go([-1, 0, 0.1], [1, 0, 0.1], via=[0.2, 0, -1])
+    arms(body, want, upper, body.aim([-0.12, 1, 0], [-0.05, 1, 0.12]), thumb)
     seat = partial(gear.slope, want["hip"], 84, long=6.6)
     return want, together(bells(want), seat), dict(turn=20, height=5)
 
 
 def machine_shoulder_press(body):
     want = seated(-6)
-    grips(body, want, [0, 13.6, 1.4], 2.6, [1, -1, 0.3])
+    y, z = body.go([10.7, 1.6], [13.6, 1.4])
+    grips(body, want, [0, y, z], 2.6, [1, -1, 0.3])
 
     def things():
         gear.slope(want["hip"], 84, long=6.4)
         gear.post(0, -2.6, 15.6)
         gear.box((0, 1.9, 0.5), (0.7, 3.6, 0.7), "frame", bevel=0.1)
         for s in (1, -1):
-            path = [(s * 1.8, 13.6, 1.4), (s * 3.9, 13.6, 1.4), (s * 3.9, 14.6, -2.0)]
+            path = [(s * 1.8, y, z), (s * 3.9, y, z), (s * 3.9, 14.6, -2.0)]
             gear.tube([*path, (0, 14.6, -2.6)], 0.2)
 
-    return want, things, dict(turn=18, height=5)
+    return want, things, dict(turn=18, height=5, to=1.3)
 
 
 def alternating_seated_press(body):
     want = seated(-10)
-    arm(body, want, "L", [0.12, 1, 0.05], [-0.06, 1, 0.02], [-1, 0, 0.2])
-    arm(body, want, "R", [-0.85, -0.5, 0.15], [0.02, 1, 0.05], [1, 0, 0.1])
+    upper = body.aim([0.85, -0.5, 0.15], [0.12, 1, 0.05])
+    arm(body, want, "L", upper, [-0.05, 1, 0.03], [-1, 0, 0.2])
+    upper = body.aim([-0.12, 1, 0.05], [-0.85, -0.5, 0.15])
+    arm(body, want, "R", upper, [0.03, 1, 0.04], [1, 0, 0.1])
     seat = partial(gear.slope, want["hip"], 80, long=6.6)
     return want, together(bells(want), seat), dict(turn=22, height=8)
 
@@ -76,7 +83,7 @@ def alternating_seated_press(body):
 def landmine_press(body):
     want = standing(lean=8, wide=1.1)
     foot(want, "R", [-1.1, 1.3, -2.0], [0, 0, 1], [0, -0.45, 0.9], [0, 0.9, 0.45])
-    end = np.array([1.7, 14.4, 4.4])
+    end = body.go([1.7, 12.2, 2.2], [1.7, 14.4, 4.4])
     arm(body, want, "R", [-0.3, -1, 0.1], [0.1, -1, 0.35])
     grip(body, want, "L", end, [-1, 0.3, 0.2], [0.5, -1, 0])
 
@@ -92,18 +99,24 @@ def landmine_press(body):
 # --- Raises --------------------------------------------------------------------------------
 
 
+def raised(body, upper, fore, hang=([0.2, -1, 0.05], [0.06, -1, 0.18])):
+    """An arm on its way up from where it hangs."""
+    return body.aim(hang[0], upper), body.aim(hang[1], fore)
+
+
 def lateral_raise(body, sit=False, lean=0, load="dumbbell"):
     """From behind, where the shoulder and both hands show."""
     want = seated(6) if sit else standing(lean=5)
     if lean:  # holding on to something, out to one side
         tilt = turn(Z, lean)
         want.update(pelvis=tilt, chest=tilt, head=turn(Z, lean * 0.5), hip=[1.4, 9.0, 0])
-        arm(body, want, "L", [1, -0.25, 0.1], [1, -0.05, 0.2], [0, 0.8, 1])
+        upper, fore = raised(body, [1, -0.25, 0.1], [1, -0.05, 0.2])
+        arm(body, want, "L", upper, fore, [0, 0.8, 1])
         grip(body, want, "R", [-3.4, 13.4, 0.8], Y, [-0.4, -1, -0.3])
         rail = partial(gear.cylinder, (-3.4, 0, 0.8), (-3.4, 16.8, 0.8), 0.22, "frame")
         base = partial(gear.box, (-3.4, 0.16, 0.8), (2.4, 0.32, 2.4), "frame", bevel=0.1)
         return want, together(bells(want, "L"), rail, base), dict(turn=158, height=8)
-    arms(body, want, [1, -0.55, 0.1], [1, -0.4, 0.2], [0, 0.8, 1])
+    arms(body, want, *raised(body, [1, -0.55, 0.1], [1, -0.4, 0.2]), [0, 0.8, 1])
     things = [bells(want)]
     if load == "bottle":
         things = [
@@ -113,7 +126,8 @@ def lateral_raise(body, sit=False, lean=0, load="dumbbell"):
     if sit:
         things.append(partial(gear.box, (0, 3.95, 0), (3.0, 0.7, 3.0), bevel=0.2))
         things.append(partial(gear.box, (0, 1.8, 0), (2.4, 3.6, 2.0), "frame", bevel=0.1))
-    return want, together(*things), dict(turn=152, height=12, above=-99 if sit else NEAR)
+    camera = dict(turn=152, height=12, above=-99 if sit else NEAR, to=1.3)
+    return want, together(*things), camera
 
 
 def cable_lateral_raise(body, lean=0, behind=False):
@@ -125,7 +139,11 @@ def cable_lateral_raise(body, lean=0, behind=False):
         grip(body, want, "R", [-3.7, 13.0, 0.6], Y, [-0.3, -1, -0.3])
     else:
         arm(body, want, "R", [-0.5, -1, -0.1], [0.55, -0.8, 0.5])
-    arm(body, want, "L", [1, -0.4, 0.1], [1, -0.25, 0.15], [0, 0.8, 1])
+    across = [0.05, -1, 0.3], [-0.2, -1, 0.35]
+    if behind:
+        across = [0.25, -1, -0.3], [0.05, -1, -0.15]
+    upper, fore = raised(body, [1, -0.4, 0.1], [1, -0.25, 0.15], across)
+    arm(body, want, "L", upper, fore, [0, 0.8, 1])
     low = [-4.2, 1.0, -1.6 if behind else 1.6]
 
     def things():
@@ -139,7 +157,7 @@ def cable_lateral_raise(body, lean=0, behind=False):
 
 def band_lateral_raise(body):
     want = standing(lean=3)
-    arms(body, want, [1, -0.45, 0.1], [1, -0.3, 0.2], [0, 0.8, 1])
+    arms(body, want, *raised(body, [1, -0.45, 0.1], [1, -0.3, 0.2]), [0, 0.8, 1])
 
     def band():
         for side, s in SIDES:
@@ -150,7 +168,7 @@ def band_lateral_raise(body):
 
 def machine_lateral_raise(body):
     want = seated(0)
-    arms(body, want, [1, -0.12, 0.1], [0.12, -0.1, 1], [0, 1, 0])
+    arms(body, want, body.aim([0.35, -1, 0.1], [1, -0.12, 0.1]), [0.12, -0.1, 1], [0, 1, 0])
     want.pop("fistL"), want.pop("fistR")
 
     def things():
@@ -170,15 +188,19 @@ def front_raise(body, load="barbell"):
     """Both arms straight ahead."""
     want = standing(chest=turn(X, -3))
     if load == "plate":
-        at = np.array([0, 13.4, 5.6])
+        at = body.go([0, 8.7, 2.6], [0, 13.4, 5.6], via=[0, 10.6, 5.3])
         for side, s in SIDES:
-            grip(body, want, side, at + X * s * 1.7, [0, 1, 0.15], [s, -0.5, -0.2])
+            thumb = body.go([0, 0.35, 1], [0, 1, 0.15])
+            grip(body, want, side, at + X * s * 1.7, thumb, [s, -0.5, -0.2])
         disc = together(
             partial(gear.cylinder, at - Z * 0.22, at + Z * 0.22, 1.75, "rubber", 0.08),
             partial(gear.cylinder, at - Z * 0.26, at + Z * 0.26, 0.5, "plate"),
         )
         return want, disc, dict(turn=42, height=6, above=NEAR)
-    arms(body, want, [0.02, -0.08, 1], [0.02, 0.02, 1], [-1, 0, 0])
+    upper, fore = body.aim([0.12, -1, 0.1], [0.02, -0.08, 1]), body.aim(
+        [0, -1, 0.2], [0.02, 0.02, 1]
+    )
+    arms(body, want, upper, fore, [-1, 0, 0])
     at = middle(want)
     if load == "cable":
         want["footL"], want["footR"] = [1.4, 0.74, -0.1], [-1.4, 0.74, -0.1]
@@ -198,8 +220,11 @@ def front_raise(body, load="barbell"):
 
 def alternating_front_raise(body, sit=False):
     want = seated(-3) if sit else standing(chest=turn(X, -2))
-    arm(body, want, "R", [-0.18, 0.02, 1], [-0.12, 0.06, 1], [0.7, 0.7, 0])
-    arm(body, want, "L", [0.24, -1, 0], [0.12, -1, 0.15], [-1, 0, 0.6])
+    up, down = ([0.18, 0.02, 1], [0.12, 0.06, 1]), ([0.24, -1, 0], [0.12, -1, 0.15])
+    upper, fore = (np.multiply(body.aim(a, b), (-1, 1, 1)) for a, b in zip(down, up))
+    arm(body, want, "R", upper, fore, body.go([1, 0, 0.6], [0.7, 0.7, 0]))
+    upper, fore = (body.aim(a, b) for a, b in zip(up, down))
+    arm(body, want, "L", upper, fore, body.go([-0.7, 0.7, 0], [-1, 0, 0.6]))
     things = [bells(want)]
     if sit:
         things.append(partial(gear.slope, want["hip"], 87, long=5.6))
@@ -211,14 +236,17 @@ def reverse_fly(body, load="dumbbell"):
     want = dict(pelvis=turn(X, 66), chest=turn(X, 62), head=turn(X, 40), hip=[0, 7.9, -2.0])
     for side, s in SIDES:
         foot(want, side, [s * 1.1, 0.74, 0], [0, 0, 1])
-    arms(body, want, [1, 0.12, 0.15], [1, 0.05, 0.3], [0.1, 0.7, 1])
+    hang = [0.1, -1, 0.15], [-0.15, -1, 0.2]
+    arms(body, want, *raised(body, [1, 0.12, 0.15], [1, 0.05, 0.3], hang), [0.1, 0.7, 1])
     return want, bells(want), dict(turn=150, height=24)
 
 
 def standing_reverse_fly(body, high=0.0):
     """Between two crossed cables."""
     want = standing()
-    arms(body, want, [1, 0.0 + high, 0.25], [1, 0.05 + high, 0.35], [0, 1, 0])
+    start = [0.05, 0, 1], [-0.3, 0.03, 1]
+    ends = [1, 0.0 + high, 0.25], [1, 0.05 + high, 0.35]
+    arms(body, want, *raised(body, *ends, start), [0, 1, 0])
 
     def things():
         for side, s in SIDES:
@@ -233,14 +261,17 @@ def standing_reverse_fly(body, high=0.0):
 
 def pull_apart(body):
     want = standing()
-    arms(body, want, [1, -0.02, 0.35], [1, 0.02, 0.45], [0, 1, 0])
-    band = partial(gear.tube, [want["fistR"], [0, 13.4, 2.0], want["fistL"]], 0.14, "rubber")
+    start = [0.02, 0, 1], [0.02, 0.02, 1]
+    arms(body, want, *raised(body, [1, -0.02, 0.35], [1, 0.02, 0.45], start), [0, 1, 0])
+    chest = [0, 13.4, max(2.0, middle(want)[2])]
+    band = partial(gear.tube, [want["fistR"], chest, want["fistL"]], 0.14, "rubber")
     return want, band, dict(turn=170, height=8, above=NEAR)
 
 
 def reverse_pec_deck(body):
     want = seated(3, forward=3.4, wide=1.7)
-    arms(body, want, [1, 0, 0.35], [0.9, 0, 0.75], [0, 1, 0])
+    start = [0.05, 0, 1], [-0.15, 0, 1]
+    arms(body, want, *raised(body, [1, 0, 0.35], [0.9, 0, 0.75], start), [0, 1, 0])
 
     def things():
         gear.box((0, 3.95, 0.2), (2.6, 0.7, 2.8), bevel=0.2)
@@ -258,7 +289,8 @@ def on_pad_reverse_fly(body):
     from poses.back import on_pad
 
     want, bench = on_pad(body)
-    arms(body, want, [1, 0.1, 0.05], [1, 0, 0.3], [0.1, 0.7, 1])
+    hang = [0.1, -1, 0.1], [-0.05, -1, 0.2]
+    arms(body, want, *raised(body, [1, 0.1, 0.05], [1, 0, 0.3], hang), [0.1, 0.7, 1])
     return want, together(bells(want), bench), dict(turn=152, height=22)
 
 
@@ -267,8 +299,8 @@ def on_pad_reverse_fly(body):
 
 def upright_row(body, load="ez"):
     want = standing()
-    grips(body, want, [0, 12.6, 1.75], 0.95, [1, 0.35, 0.1])
-    at = np.array([0, 12.6, 1.75])
+    at = body.go([0, 8.2, 1.5], [0, 12.6, 1.75])
+    grips(body, want, at, 0.95, body.go([1, -0.2, -0.2], [1, 0.35, 0.1]))
     if load == "ez":
         return want, partial(gear.ez_bar, at), dict(turn=12, height=4, above=NEAR)
     low = [0, 1.0, 3.6]
@@ -284,10 +316,12 @@ def upright_row(body, load="ez"):
 
 def face_pull(body, top=15.6):
     want = standing(lean=-5)
-    ends = [[s * 2.7, 15.3, 1.3] for _, s in SIDES]
+    start = 14.9 - (15.6 - top) * 0.12
+    ends = [body.go([s * 0.6, start, 5.4], [s * 2.7, 15.3, 1.3]) for _, s in SIDES]
     for (side, s), end in zip(SIDES, ends):
         grip(body, want, side, end, [s * 0.2, 0.5, -1], [s, -0.3, -0.35])
-    knot, top = [0, 15.0 - (15.6 - top) * 0.25, 4.4], [0, top, 10.4]
+    height = 15.0 - (15.6 - top) * 0.25
+    knot, top = body.go([0, height, 6.6], [0, height, 4.4]), [0, top, 10.4]
 
     def things():
         for end in ends:
@@ -302,7 +336,8 @@ def face_pull(body, top=15.6):
 def rotation(body, outward=True):
     """The elbow at the side, the forearm turning out or in against a cable."""
     want = standing()
-    fore = [0.75, 0.05, 0.75] if outward else [-0.55, 0.05, 0.9]
+    inside, outside = [-0.6, 0.05, 0.85], [0.8, 0.05, 0.7]
+    fore = body.aim(inside, outside) if outward else body.aim(outside, inside)
     arm(body, want, "L", [0.16, -1, 0.02], fore, Y)
     arm(body, want, "R", [-0.24, -1, 0], [-0.05, -1, 0.15])
     side = -1 if outward else 1

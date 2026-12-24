@@ -6,47 +6,36 @@ from pathlib import Path
 
 import numpy as np
 
-HERE = Path(__file__).resolve().parent
+SOURCE = Path(__file__).resolve().with_name("raster.c")
 BUILT = Path.home() / ".cache" / "qiltsim-figures" / "raster.so"
+NOTHING, FAR = 255, 1e9
 
 
 def _library():
-    source = HERE / "raster.c"
-    if not BUILT.exists() or BUILT.stat().st_mtime < source.stat().st_mtime:
+    if not BUILT.exists() or BUILT.stat().st_mtime < SOURCE.stat().st_mtime:
         BUILT.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run(
-            ["cc", "-O3", "-shared", "-fPIC", "-o", str(BUILT), str(source), "-lm"], check=True
+            ["cc", "-O3", "-shared", "-fPIC", "-o", str(BUILT), str(SOURCE), "-lm"], check=True
         )
     return ctypes.CDLL(str(BUILT))
 
 
-class Canvas:
-    """`what` starts as 255 (nothing), `depth` as far away."""
-
-    def __init__(self, width, height):
-        self.what = np.full((height, width), 255, np.uint8)
-        self.depth = np.full((height, width), 1e9, np.float32)
-        self._draw = _library().raster
-
-    def add(self, points, triangles, number=0, layout=None, atlas=None):
-        """`points`: x, y (pixels, down) and depth. With `layout` (every corner's place on the
-        atlas) the numbers come from there."""
-        points = np.ascontiguousarray(points, np.float32)
-        triangles = np.ascontiguousarray(triangles, np.int32)
-        if layout is not None:
-            layout = np.ascontiguousarray(layout, np.float32)
-        at = lambda a: None if a is None else a.ctypes.data_as(ctypes.c_void_p)  # noqa: E731
-        height, width = self.what.shape
-        self._draw(
-            at(points),
-            at(triangles),
-            at(layout),
-            ctypes.c_int64(len(triangles)),
-            at(atlas),
-            ctypes.c_int(0 if atlas is None else len(atlas)),
-            ctypes.c_int(number),
-            ctypes.c_int(width),
-            ctypes.c_int(height),
-            at(self.depth),
-            at(self.what),
-        )
+def raster(points, triangles, numbers, width, height):
+    """(what, depth) of every pixel. `points`: x, y (pixels, down) and depth."""
+    what = np.full((height, width), NOTHING, np.uint8)
+    depth = np.full((height, width), FAR, np.float32)
+    points = np.ascontiguousarray(points, np.float32)
+    triangles = np.ascontiguousarray(triangles, np.int32)
+    numbers = np.ascontiguousarray(np.broadcast_to(numbers, len(triangles)), np.uint8)
+    at = lambda a: a.ctypes.data_as(ctypes.c_void_p)  # noqa: E731
+    _library().raster(
+        at(points),
+        at(triangles),
+        at(numbers),
+        ctypes.c_int64(len(triangles)),
+        ctypes.c_int(width),
+        ctypes.c_int(height),
+        at(depth),
+        at(what),
+    )
+    return what, depth

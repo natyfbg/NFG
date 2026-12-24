@@ -86,48 +86,6 @@ export const MAP = {
   dark: { main: '#f0453a', help: '#f5b731' },
 };
 
-/** The moving figure (the site's --ff- colours); its shirt is the muscle's colour. */
-const everyday = {
-  skin: '#d8a07a',
-  'skin-far': '#b5805e',
-  hair: '#2a1e18',
-  shorts: '#2f3431',
-  'shorts-far': '#1f2321',
-  shoe: '#4a4f4c',
-  'shoe-far': '#353937',
-  metal: '#8b918d',
-  iron: '#3f4542',
-  'iron-far': '#2f3431',
-  'iron-rim': '#737a76',
-  pad: '#7b827e',
-  frame: '#a3a9a5',
-  cable: '#858c88',
-  wall: 'rgba(20,20,19,.16)',
-  wood: '#c9b18f',
-  'wood-top': '#b0956f',
-  floor: 'rgba(20,20,19,.2)',
-};
-export const FIGURE = {
-  light: everyday,
-  dark: {
-    ...everyday,
-    shorts: '#4b524e',
-    'shorts-far': '#353b38',
-    shoe: '#e9e5da',
-    'shoe-far': '#b9b5ab',
-    metal: '#c4c8c5',
-    iron: '#565d59',
-    'iron-far': '#3e4441',
-    'iron-rim': '#8a918d',
-    frame: '#7c837f',
-    cable: '#9aa19d',
-    wall: 'rgba(255,255,255,.16)',
-    wood: '#6b5b45',
-    'wood-top': '#857257',
-    floor: 'rgba(255,255,255,.22)',
-  },
-};
-
 export const font = {
   medium: 'Inter_500Medium',
   semi: 'Inter_600SemiBold',
@@ -191,17 +149,19 @@ export function legible(hex: string, { c, dark }: Theme): string {
   return `rgb(${parts.join(',')})`;
 }
 
-/** A darker step of a colour: 0.26 is a quarter of the way to black. */
-export const shade = (hex: string, share: number) =>
-  `rgb(${rgb(hex)
-    .map((v) => Math.round(v * (1 - share)))
-    .join(',')})`;
+const channels = (color: string) =>
+  color[0] === '#' ? rgb(color) : (color.match(/\d+/g) ?? []).map(Number);
+
+/** A see-through colour on another one, as one opaque colour. */
+export function blend(color: string, under: string, share: number): string {
+  const back = channels(under);
+  const mixed = channels(color).map((v, i) => Math.round(back[i] + (v - back[i]) * share));
+  return `rgb(${mixed.join(',')})`;
+}
 
 /** A card's background in its own colour, as strong as the website's (`--tint-split`). */
 export function wash(hex: string, { c, dark }: Theme, share = dark ? 0.16 : 0.19): string {
-  const under = rgb(c.surface);
-  const mixed = rgb(hex).map((v, i) => Math.round(under[i] + (v - under[i]) * share));
-  return `rgb(${mixed.join(',')})`;
+  return blend(hex, c.surface, share);
 }
 
 /** A muscle colour that stays readable on the dark theme (mixed a third toward white). */

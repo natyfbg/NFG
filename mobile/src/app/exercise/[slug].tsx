@@ -90,10 +90,10 @@ export default function ExerciseScreen() {
           />
         ))}
 
-        {data.guide?.length && data.figure ? (
+        {data.guide?.length ? (
           <View style={{ gap: 10 }}>
             <T kind="heading">How to do it</T>
-            <HowTo cards={data.guide} figure={data.figure} color={color} />
+            <HowTo cards={data.guide} color={color} />
           </View>
         ) : (
           <>
