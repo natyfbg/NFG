@@ -133,3 +133,21 @@ def test_mixer_group_counts_match_what_it_builds(library, level):
         built = sb.build_mix(pool, [g], level)
         assert bool(counts.get(g)) == bool(built["count"]), g
         assert built["count"] <= counts.get(g, 0), g
+
+
+@pytest.mark.parametrize("env", ["home", "hybrid", "gym"])
+@pytest.mark.parametrize("level", sb.LEVELS)
+def test_full_body_in_the_mixer_covers_the_whole_body(library, env, level):
+    pool = _pool(library, env)
+    assert sb.mix_counts(pool, level)["full_body"] > 20
+    built = sb.build_mix(pool, ["full_body"], level, popularity.RANK)
+    items = [i for t in built["tiers"] for i in t["items"]]
+    assert len(items) == built["count"] == sb.MIXER_COUNTS[level][1]
+    hit = {g for i in items for g in i["primary_groups"]}
+    assert {"quads", "chest", "back", "core"} <= hit and hit & {"glutes", "hamstrings"}
+    assert all(i["mix_primary"] for i in items)
+    mixed = sb.build_mix(pool, ["full_body", "biceps", "cardio"], level, popularity.RANK)
+    names = [i for t in mixed["tiers"] for i in t["items"]]
+    assert len(names) == len(items)
+    assert any("biceps" in i["mix_primary"] for i in names)
+    assert any(i.get("category") == "cardio" for i in names)

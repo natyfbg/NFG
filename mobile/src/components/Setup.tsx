@@ -1,9 +1,11 @@
+import { useState } from 'react';
+import { View } from 'react-native';
+
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { Env, ENVS, Level, LEVELS, usePrefs } from '@/lib/prefs';
 
-import { Segmented, T } from './ui';
-import { View } from 'react-native';
+import { Button, Segmented, Sheet, T } from './ui';
 
 /** Your level and where you train. Saved on the phone, and to the account for members. */
 export function useSetup() {
@@ -39,5 +41,27 @@ export function Setup({ labels }: { labels?: boolean }) {
         />
       </View>
     </View>
+  );
+}
+
+/** "Intermediate · Gym": opens the choice where a screen has no room for it. */
+export function SetupButton({ levelOnly }: { levelOnly?: boolean }) {
+  const { level, env } = usePrefs();
+  const [open, setOpen] = useState(false);
+  const name = LEVELS.find(([k]) => k === level)?.[1] ?? '';
+  const place = ENVS.find(([k]) => k === env)?.[1];
+  return (
+    <>
+      <Button
+        title={levelOnly ? name : `${name} · ${place}`}
+        kind="line"
+        small
+        onPress={() => setOpen(true)}
+      />
+      <Sheet open={open} onClose={() => setOpen(false)} title="Level and setting">
+        <Setup labels />
+        <Button title="Done" onPress={() => setOpen(false)} style={{ marginTop: 4 }} />
+      </Sheet>
+    </>
   );
 }

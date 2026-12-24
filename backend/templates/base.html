@@ -78,7 +78,7 @@
   {% set page_ep = request.endpoint or '' %}
   {# Sub-pages name the page "one step back" (block back_url); a right-swipe goes there. #}
   {% set back_url = self.back_url() | trim %}
-  <body class="bg-light{% if page_ep in ['home','workouts','programs_index','recipes'] %} has-mobile-swipe-rail has-top-level-swipe{% endif %}"
+  <body class="bg-light{% if page_ep in ['home','workouts','programs_index','recipes'] %} has-top-level-swipe{% endif %}"
         {% if page_ep in ['home','workouts','programs_index','recipes'] %}data-top-level-swipe="true"{% endif %}
         data-back-url="{% block back_url %}{% endblock %}">
     {% set ep = request.endpoint or '' %}
@@ -274,19 +274,6 @@
       <a href="{{ url_for('terms_page') }}">Terms</a>
       <a href="{{ url_for('feedback') }}">Feedback</a>
     </footer>
-
-    {% if ep in swipe_eps %}
-      <div class="mobile-swipe-rail" id="mobile-swipe-rail" aria-hidden="true">
-        <div class="rail-hit">
-          <span class="rail-track">
-            <span class="rail-dot {% if ep == 'home' %}active{% endif %}"></span>
-            <span class="rail-dot {% if ep == 'workouts' %}active{% endif %}"></span>
-            <span class="rail-dot {% if ep == 'programs_index' %}active{% endif %}"></span>
-            <span class="rail-dot {% if ep == 'recipes' %}active{% endif %}"></span>
-          </span>
-        </div>
-      </div>
-    {% endif %}
 
     <!-- Bottom navigation (mobile floating pill) -->
     <nav class="bottom-nav" aria-label="Primary">
@@ -601,7 +588,6 @@
 
         const zone = document.getElementById('swipe-zone');
         const shell = document.getElementById('page-shell');
-        const rail = document.getElementById('mobile-swipe-rail');
         if (!zone || !shell || active < 0 || document.body.dataset.topLevelSwipe !== 'true') return;
 
         const isMobile = () => window.matchMedia('(max-width: 991.98px)').matches;
@@ -653,12 +639,10 @@
           if (!isMobile() || navigating) return;
           if (e.pointerType === 'mouse' && e.button !== 0) return;
           if (e.pointerType === 'touch' && !e.isPrimary) return;
-          const fromRail = rail && rail.contains(e.target);
-          if (!fromRail && !zone.contains(e.target)) return;
-          if (!fromRail && e.target.closest(BLOCK)) return;
+          if (!zone.contains(e.target) || e.target.closest(BLOCK)) return;
           if (e.clientX < EDGE_GUARD || window.innerWidth - e.clientX < EDGE_GUARD) return;
           swiped = false;
-          state = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, locked: fromRail, lastX: e.clientX, lastT: performance.now(), v: 0 };
+          state = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, locked: false, lastX: e.clientX, lastT: performance.now(), v: 0 };
         }, { passive: true, capture: true });
 
         window.addEventListener('pointermove', (e) => {

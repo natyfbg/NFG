@@ -54,12 +54,9 @@ export type SwapOption = {
   tag: string;
   used: boolean;
 };
-export type SessionItem = Exercise & {
+export type PlanItem = Exercise & { sets: number; reps: string; rest: string; note: string };
+export type SessionItem = PlanItem & {
   slot: string;
-  sets: number;
-  reps: string;
-  rest: string;
-  note: string;
   added_by: string;
   swapped_from: string;
   options: SwapOption[];
@@ -81,6 +78,15 @@ export type Session = {
   secondary_minutes: number;
   swapped: number;
   adds: { key: string; label: string; on: boolean }[];
+  train_key: string;
+};
+
+/** What the Muscle Mixer builds. `hits`: the picked muscles an exercise trains. */
+export type Mix = {
+  groups: string[];
+  title: string;
+  minutes: number;
+  tiers: { label: string; items: (PlanItem & { hits: { main: string[]; also: string[] } })[] }[];
   train_key: string;
 };
 
@@ -141,6 +147,7 @@ export type Workout = {
 /** The website's Start fields: where a workout comes from. */
 export type StartFrom =
   | { from: 'session'; p: string; level: string; env: string; add: string[] }
+  | { from: 'mix'; g: string[]; level: string; env: string }
   | { from: 'program'; hub: string; week: number; day: string; level: string; env: string };
 
 export type HistoryEntry = {

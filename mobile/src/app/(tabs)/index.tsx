@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, View, ViewStyle } from 'react-native';
 
 import { SplitFigure } from '@/components/BodyFigure';
+import { MixFigure } from '@/components/BodyPicker';
 import { Icon } from '@/components/Icon';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Setup } from '@/components/Setup';
@@ -12,6 +13,9 @@ import { api } from '@/lib/api';
 import { usePrefs } from '@/lib/prefs';
 import { Colors, radius, useStyles, useTheme, wash } from '@/lib/theme';
 import type { ProgramCard, SessionCard } from '@/lib/types';
+
+/** The muscles lit up on the Mixer's card. */
+const MIXED = ['shoulders', 'core', 'quads', 'back', 'glutes', 'calves'];
 
 export default function Home() {
   const s = useStyles(make);
@@ -104,6 +108,22 @@ export default function Home() {
       ) : (
         <Waiting error={error} retry={refetch} />
       )}
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push('/mix')}
+        style={({ pressed }) => [s.going, pressed && { opacity: 0.8 }]}
+      >
+        <View style={{ flex: 1, gap: 4 }}>
+          <T kind="heading">Muscle Mixer</T>
+          <T kind="small" muted>
+            Tap any muscles and get a workout for them.
+          </T>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          <MixFigure side="mf" width={46} picked={MIXED} />
+          <MixFigure side="mb" width={46} picked={MIXED} />
+        </View>
+      </Pressable>
     </Page>
   );
 }

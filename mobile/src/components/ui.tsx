@@ -125,13 +125,22 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
   return <View style={[s.card, style]}>{children}</View>;
 }
 
-export function Chip(props: { label: string; on?: boolean; dot?: string; onPress?: () => void }) {
+export function Chip(props: {
+  label: string;
+  on?: boolean;
+  dot?: string;
+  /** After the label. */
+  icon?: IconName;
+  hint?: string;
+  onPress?: () => void;
+}) {
   const { c } = useTheme();
-  const { label, on, dot, onPress } = props;
+  const { label, on, dot, icon, onPress } = props;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: !!on }}
+      accessibilityLabel={props.hint}
       disabled={!onPress}
       onPress={onPress}
       hitSlop={{ top: 4, bottom: 4 }}
@@ -148,6 +157,7 @@ export function Chip(props: { label: string; on?: boolean; dot?: string; onPress
       <T kind="label" color={on ? c.onInk : c.text}>
         {label}
       </T>
+      {icon ? <Icon name={icon} size={12} color={on ? c.onInk : c.muted} /> : null}
     </Pressable>
   );
 }

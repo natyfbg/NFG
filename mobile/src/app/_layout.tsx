@@ -163,6 +163,7 @@ function Screens() {
         <Stack.Protected guard={auth.signedIn} redirectTo="welcome">
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="session/[key]" />
+          <Stack.Screen name="mix" options={{ title: 'Muscle Mixer' }} />
           <Stack.Screen name="exercise/[slug]" />
           <Stack.Screen name="train" options={{ headerShown: false }} />
           <Stack.Screen name="history" options={{ title: 'History' }} />

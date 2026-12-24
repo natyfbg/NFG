@@ -2,9 +2,11 @@
 
 - src/art/body.ts: the front and back figures (men and women) from backend/bodymap_paths.py,
   each region with the muscles it stands for, so the app can colour any muscle itself.
+- src/art/mixer.ts: the muscle groups (backend/taxonomy.py) and, for the Muscle Mixer, a
+  simple outline of each muscle on the man's front and back, to tell what a tap landed on.
 - src/art/icons.ts: the icons listed below, from backend/templates/icons, plus the logo mark.
 
-Run it again after changing those files or adding an icon here.
+Run it again after changing those files or adding an icon here (needs: pip install svgelements).
 """
 
 import json
@@ -17,6 +19,8 @@ sys.path.insert(0, str(ROOT / "backend"))
 
 import bodymap  # noqa: E402
 import bodymap_paths as art  # noqa: E402
+import taxonomy as tx  # noqa: E402
+from svgelements import Path as SvgPath  # noqa: E402
 
 OUT = ROOT / "mobile" / "src" / "art"
 ICONS = """arrow-counterclockwise arrow-left-right arrow-right box-arrow-right check-lg chevron-down
@@ -48,6 +52,49 @@ def body() -> str:
     return f"{HEAD}export const BODY: {kind} = {data};\n"
 
 
+def outline(d: str) -> list:
+    """The shapes of a path as flat lists of points, a dozen or so each."""
+    shapes = []
+    for part in SvgPath(d).as_subpaths():
+        part = SvgPath(part)
+        length = part.length(error=0.01)
+        if length < 12:
+            continue
+        n = max(6, min(16, round(length / 14)))
+        points = [part.point(i / n, error=0.01) for i in range(n)]
+        shapes.append([round(v) for p in points for v in (p.x, p.y)])
+    return shapes
+
+
+def mixer() -> str:
+    groups = [
+        {
+            "key": key,
+            "label": group["label"],
+            "color": group["color"],
+            "onBody": key not in bodymap.NON_BODY_GROUPS,
+        }
+        for key, group in tx.MUSCLE_GROUPS.items()
+    ]
+    taps = {
+        name: [
+            {"i": i, "g": r["group"], "p": [s for d in r["paths"] for s in outline(d)]}
+            for i, r in enumerate(bodymap.body_regions(view))
+            if r["group"]
+        ]
+        for name, view in (("mf", "front"), ("mb", "back"))
+    }
+    dump = {"separators": (",", ":"), "ensure_ascii": False}
+    return (
+        f"{HEAD}export type MuscleGroup = "
+        "{ key: string; label: string; color: string; onBody: boolean };\n"
+        f"export const GROUPS: MuscleGroup[] = {json.dumps(groups, **dump)};\n"
+        "/** i: the region's place in BODY, g: its group, p: its shapes as x, y, x, y... */\n"
+        "export const TAPS: Record<'mf' | 'mb', { i: number; g: string; p: number[][] }[]> = "
+        f"{json.dumps(taps, **dump)};\n"
+    )
+
+
 def icon(path: Path) -> dict:
     svg = path.read_text(encoding="utf-8")
     return {
@@ -72,8 +119,6 @@ def icons() -> str:
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "body.ts").write_text(body(), encoding="utf-8")
-    (OUT / "icons.ts").write_text(icons(), encoding="utf-8")
-    print(
-        "body.ts", (OUT / "body.ts").stat().st_size, "icons.ts", (OUT / "icons.ts").stat().st_size
-    )
+    for name, text in (("body", body()), ("mixer", mixer()), ("icons", icons())):
+        (OUT / f"{name}.ts").write_text(text, encoding="utf-8")
+        print(f"{name}.ts", len(text))
