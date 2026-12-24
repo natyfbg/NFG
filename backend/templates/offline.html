@@ -8,13 +8,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <meta name="theme-color" content="#101112">
+    <meta name="theme-color" content="#ffffff">
     <title>You're offline – {{ app_name }}</title>
     <script>
       (function () {
         var m = /(^|; )nfg_theme=(light|dark)/.exec(document.cookie);
         var t = m ? m[2] : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
         document.documentElement.dataset.theme = t;
+        if (t === 'dark') document.querySelector('meta[name="theme-color"]').content = '#101112';
       })();
     </script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css', v=asset_v) }}">

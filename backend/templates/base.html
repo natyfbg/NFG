@@ -17,7 +17,7 @@
     {# Bootstrap from our own domain, trimmed to what we use (assets.py). #}
     <link href="{{ bootstrap_css }}" rel="stylesheet">
 
-    <meta name="theme-color" content="#101112">
+    <meta name="theme-color" content="{{ '#101112' if theme_pref == 'dark' else '#ffffff' }}">
     <meta name="color-scheme" content="{{ {'light': 'only light', 'dark': 'dark'}.get(theme_pref, 'light dark') }}">
     <meta name="view-transition" content="same-origin">
     <script>
@@ -25,7 +25,11 @@
          Runs before the stylesheet so there is no flash. */
       (function () {
         var root = document.documentElement;
-        var apply = function (t) { root.dataset.theme = t; root.dataset.bsTheme = t; };
+        var bar = document.querySelector('meta[name="theme-color"]');
+        var apply = window.nfgTheme = function (t) {
+          root.dataset.theme = t; root.dataset.bsTheme = t;
+          bar.content = t === 'dark' ? '#101112' : '#ffffff';  /* the phone's bar matches the top bar */
+        };
         var mq = window.matchMedia('(prefers-color-scheme: dark)');
         if (!root.dataset.theme) apply(mq.matches ? 'dark' : 'light');
         mq.addEventListener('change', function (e) {
@@ -59,11 +63,11 @@
     {% if brand_icon_32 %}<link rel="icon" type="image/png" sizes="32x32" href="{{ brand_icon_32 }}">{% endif %}
     {% if brand_icon_180 %}<link rel="apple-touch-icon" href="{{ brand_icon_180 }}">{% endif %}
     {% if pwa_enabled %}
-      {# Add to Home Screen: opens full-screen with the top bar's colour (pwa.py). #}
+      {# Add to Home Screen: opens full-screen (pwa.py). #}
       <link rel="manifest" href="{{ url_for('pwa_manifest') }}">
       <meta name="mobile-web-app-capable" content="yes">
       <meta name="apple-mobile-web-app-capable" content="yes">
-      <meta name="apple-mobile-web-app-status-bar-style" content="black">
+      <meta name="apple-mobile-web-app-status-bar-style" content="{{ 'black' if theme_pref == 'dark' else 'default' }}">
     {% endif %}
 
     <!-- App CSS (moved out of base.html for maintainability) -->
@@ -714,7 +718,7 @@
         var dark = window.matchMedia('(prefers-color-scheme: dark)');
         var apply = function (choice) {
           var t = choice === 'system' ? (dark.matches ? 'dark' : 'light') : choice;
-          root.dataset.theme = t; root.dataset.bsTheme = t;
+          window.nfgTheme(t);
           var scheme = document.querySelector('meta[name="color-scheme"]');
           if (scheme) scheme.content = choice === 'light' ? 'only light' : (choice === 'dark' ? 'dark' : 'light dark');
           var base = 'nfg_theme=' + (choice === 'system' ? '' : choice) + '; path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');

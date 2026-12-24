@@ -63,12 +63,13 @@ def test_home_shows_session_builder(client, library):
     assert 'value="quads"' not in html
 
 
-def test_home_split_card_lists_focus_options(client, library):
+def test_home_split_card_shows_its_muscles(client, library):
     html = client.get("/").get_data(as_text=True)
     push = html[html.index('href="/workouts/mix?p=push"') :]
     push = push[: push.index("</a>")]
-    assert "Push" in push and "Chest · shoulders · triceps" in push
-    assert "Focus: Chest" in push  # the chest-focus variant has an exercise
+    assert "Push" in push and "img/body/push.svg" in push
+    # The focus options are on the session's own page (the chest one has an exercise).
+    assert "Chest focus" in client.get("/workouts/mix?p=push").get_data(as_text=True)
 
 
 def _push_count(html):
