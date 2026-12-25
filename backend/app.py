@@ -325,7 +325,7 @@ def _detect_image_ext(stream) -> Optional[str]:
     """Return the save extension if the stream decodes as an allowed image, else None."""
     try:
         stream.seek(0)
-        with Image.open(stream) as img:
+        with Image.open(stream, formats=list(IMAGE_FORMAT_EXTS)) as img:
             fmt = (img.format or "").upper()
             img.verify()
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError, SyntaxError, ValueError):
