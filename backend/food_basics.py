@@ -5,6 +5,7 @@ USDA FoodData Central's own numbers (public domain), read in December 2026. A li
     in 100 g | what people measure it in, the likeliest first, in grams
 The likelier food goes first: that's the order people see. Cooked foods are the ones without
 added oil where USDA has that, and "4 oz" stands in where USDA gives no household measure.
+After a change: `python mobile/scripts/make_foods.py` (the app has the list on the phone).
 """
 
 LIST = """

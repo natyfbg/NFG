@@ -1,38 +1,9 @@
 {% extends "base.html" %}
 {% import "_components.html" as ui %}
+{% from "_food_rows.html" import food_row with context %}
 
 {% block title %}{{ q or 'Look up a food' }} – {{ app_name }}{% endblock %}
 {% block back_url %}{{ url_for('macros') }}{% endblock %}
-
-{% macro food_row(f, open=False) %}
-  <details class="nfg-food"{% if open %} open{% endif %}>
-    <summary>
-      <span class="nfg-food-what"><b>{{ f.name }}</b>
-        <small>{% if f.brand and f.brand|lower not in f.name|lower %}{{ f.brand }} · {% endif %}{{ f.per.kcal|round|int }} kcal, {{ f.per.protein|round|int }} g protein in 100 {{ f.unit }}</small></span>
-      {{ ui.icon('chevron-down') }}
-    </summary>
-    <form class="nfg-food-add" method="post" action="{{ url_for('macros_log_add') }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <input type="hidden" name="date" value="{{ day.isoformat() }}">
-      <input type="hidden" name="name" value="{% if f.brand and f.brand|lower not in f.name|lower %}{{ f.brand }} {% endif %}{{ f.name }}">
-      <input type="hidden" name="per" value="{{ [f.per.kcal, f.per.protein, f.per.carbs, f.per.fat]|join('|') }}">
-      <input type="hidden" name="unit" value="{{ f.unit }}">
-      <div class="nfg-food-amount">
-        <label class="nfg-field"><span>How many</span><input type="number" name="count" inputmode="decimal" min="0" step="any" value="1" required></label>
-        <label class="nfg-field"><span>Of what</span>
-          <select name="size">
-            {% for p in f.portions %}<option value="{{ p.amount }}">{{ p.label }} ({{ p.amount|round|int }} {{ f.unit }})</option>{% endfor %}
-            {% if not f.portions %}<option value="100">100 {{ f.unit }}</option>{% endif %}
-            <option value="1" data-start="100">{{ 'milliliters' if f.unit == 'ml' else 'grams' }}</option>
-            <option value="{{ 29.57 if f.unit == 'ml' else 28.35 }}" data-start="{{ 8 if f.unit == 'ml' else 4 }}">{{ 'fluid ounces' if f.unit == 'ml' else 'ounces' }}</option>
-          </select>
-        </label>
-      </div>
-      <p class="nfg-food-live" data-live aria-live="polite" hidden></p>
-      <button class="nfg-act is-primary" type="submit">{{ ui.icon('plus-lg') }} Add to today</button>
-    </form>
-  </details>
-{% endmacro %}
 
 {% block page %}
 <div class="nfg-discover nfg-find">
@@ -47,6 +18,9 @@
     <button class="nfg-act is-ghost" type="submit">Search</button>
   </form>
 
+  <div class="nfg-foods" data-typed hidden></div>
+
+  <div data-found>
   {% if problem %}
     <p class="nfg-empty" role="status">{{ problem }} <a href="{{ url_for('macros') }}#add-title">Type them in</a></p>
   {% endif %}
@@ -54,34 +28,15 @@
     <section class="nfg-section">
       <h2 class="nfg-section-title">{{ title }}</h2>
       <div class="nfg-foods">
-        {% for f in found[key] %}{{ food_row(f, open=(found.foods|length + found.brands|length == 1)) }}{% endfor %}
+        {% for f in found[key] %}{{ food_row(f, day, open=(found.foods|length + found.brands|length == 1)) }}{% endfor %}
       </div>
     </section>
   {% endfor %}
+  </div>
   <p class="nfg-food-credit">Numbers from <a href="https://fdc.nal.usda.gov/" rel="noopener">USDA FoodData Central</a> and, for barcodes, <a href="https://world.openfoodfacts.org/" rel="noopener">Open Food Facts</a>, made by volunteers (<a href="https://opendatacommons.org/licenses/odbl/1-0/" rel="noopener">Open Database License</a>). If the label says something else, go by the label.</p>
 </div>
 {% endblock %}
 
 {% block overlays %}
-<script>
-  /* The numbers for the amount picked, as it changes. The server works out what's saved. */
-  document.querySelectorAll('.nfg-food-add').forEach(function (form) {
-    var per = form.elements.per.value.split('|').map(Number);
-    var count = form.elements.count, size = form.elements.size, live = form.querySelector('[data-live]');
-    function show() {
-      var amount = parseFloat(count.value) * parseFloat(size.value) / 100;
-      live.hidden = !(amount > 0);
-      if (live.hidden) return;
-      live.innerHTML = '<b>' + Math.round(per[0] * amount).toLocaleString('en-US') + ' kcal</b> · ' +
-        Math.round(per[1] * amount) + ' g protein · ' + Math.round(per[2] * amount) + ' g carbs · ' +
-        Math.round(per[3] * amount) + ' g fat';
-    }
-    size.addEventListener('change', function () {
-      count.value = size.selectedOptions[0].dataset.start || 1;
-      show();
-    });
-    count.addEventListener('input', show);
-    show();
-  });
-</script>
+<script src="{{ url_for('static', filename='js/foods.js', v=asset_v) }}" defer></script>
 {% endblock %}

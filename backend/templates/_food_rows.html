@@ -1,0 +1,35 @@
+{# A food that was looked up: its name, and how much of it to add. Asked for by itself while
+   someone types (static/js/foods.js), imported by food_find.html. #}
+{% import "_components.html" as ui %}
+
+{% macro food_row(f, day, open=False) %}
+  <details class="nfg-food"{% if open %} open{% endif %}>
+    <summary>
+      <span class="nfg-food-what"><b>{{ f.name }}</b>
+        <small>{% if f.brand and f.brand|lower not in f.name|lower %}{{ f.brand }} · {% endif %}{{ f.per.kcal|round|int }} kcal, {{ f.per.protein|round|int }} g protein in 100 {{ f.unit }}</small></span>
+      {{ ui.icon('chevron-down') }}
+    </summary>
+    <form class="nfg-food-add" method="post" action="{{ url_for('macros_log_add') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="date" value="{{ day.isoformat() }}">
+      <input type="hidden" name="name" value="{% if f.brand and f.brand|lower not in f.name|lower %}{{ f.brand }} {% endif %}{{ f.name }}">
+      <input type="hidden" name="per" value="{{ [f.per.kcal, f.per.protein, f.per.carbs, f.per.fat]|join('|') }}">
+      <input type="hidden" name="unit" value="{{ f.unit }}">
+      <div class="nfg-food-amount">
+        <label class="nfg-field"><span>How many</span><input type="number" name="count" inputmode="decimal" min="0" step="any" value="1" required></label>
+        <label class="nfg-field"><span>Of what</span>
+          <select name="size">
+            {% for p in f.portions %}<option value="{{ p.amount }}">{{ p.label }} ({{ p.amount|round|int }} {{ f.unit }})</option>{% endfor %}
+            {% if not f.portions %}<option value="100">100 {{ f.unit }}</option>{% endif %}
+            <option value="1" data-start="100">{{ 'milliliters' if f.unit == 'ml' else 'grams' }}</option>
+            <option value="{{ 29.57 if f.unit == 'ml' else 28.35 }}" data-start="{{ 8 if f.unit == 'ml' else 4 }}">{{ 'fluid ounces' if f.unit == 'ml' else 'ounces' }}</option>
+          </select>
+        </label>
+      </div>
+      <p class="nfg-food-live" data-live aria-live="polite" hidden></p>
+      <button class="nfg-act is-primary" type="submit">{{ ui.icon('plus-lg') }} Add to today</button>
+    </form>
+  </details>
+{% endmacro %}
+
+{% for f in foods %}{{ food_row(f, day) }}{% endfor %}

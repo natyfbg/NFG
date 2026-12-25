@@ -2,6 +2,8 @@
 are cut-down copies of real ones; nothing here goes out to either."""
 
 import datetime as dt
+import importlib.util
+import pathlib
 
 import foods
 import pytest
@@ -220,6 +222,43 @@ def test_everyday_foods_come_first(make):
     found = make(lists).search("egg", "me")["foods"]
     assert found[0] == boiled and found[-1]["name"] == "Egg, Benedict"
     assert len({f["id"] for f in found}) == len(found)
+
+
+def test_everyday_foods_while_typing():
+    """The same words and answers as in mobile/src/lib/everyday.test.ts."""
+    for typed, first in {
+        **{"eg": "Egg, boiled", "eggs": "Egg, boiled", "ban": "Banana", "ham": "Ham, sliced"},
+        **{"chick": "Chicken breast, grilled, no skin", "oats": "Oats, dry"},
+        **{"chicken th": "Chicken thigh, grilled, no skin"},
+        **{"Greek yog": "Greek yogurt, plain, nonfat"},
+    }.items():
+        assert foods.everyday(typed, typing=True)[0]["name"] == first, typed
+    for nothing in ("", " ", "snickers", "egg snickers", "%%"):
+        assert foods.everyday(nothing, typing=True) == []
+    assert foods.everyday("chick") == []  # searched, not typed: whole words
+
+
+def test_the_app_has_the_same_everyday_foods():
+    mobile = pathlib.Path(__file__).resolve().parents[2] / "mobile"
+    if not mobile.exists():
+        pytest.skip("only the backend is here")
+    spec = importlib.util.spec_from_file_location("f", mobile / "scripts" / "make_foods.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    kept = script.OUT.read_text(encoding="utf-8")
+    assert kept == script.text(), "Run python mobile/scripts/make_foods.py"
+
+
+def test_the_site_offers_everyday_foods_while_typing(client, nfg_app):
+    ask = "/macros/find?typing=1&q="
+    assert client.get(ask + "eg").status_code == 302  # no targets yet: Macros asks for them first
+    client.post("/macros/profile", data=PROFILE)
+    page = client.get(ask + "chick").get_data(as_text=True)
+    assert "<html" not in page and page.count('class="nfg-food"') == foods.OURS
+    assert "Chicken breast, grilled, no skin" in page and 'name="per"' in page
+    for nothing in ("c", "", "snickers"):
+        assert "nfg-food" not in client.get(ask + nothing).get_data(as_text=True)
+    assert "data-typed" in client.get("/macros").get_data(as_text=True)
 
 
 def test_everyday_foods_need_nobody_else(make):

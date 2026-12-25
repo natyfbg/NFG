@@ -237,20 +237,30 @@ def _same(word: str, asked: str) -> bool:
     )
 
 
-def everyday(q: str) -> List[dict]:
+def everyday(q: str, typing: bool = False) -> List[dict]:
     """The foods on our own list that have every word asked for. USDA has 666 kinds of "egg"
     and sends Egg Benedict first; a boiled one isn't in its first 50. For "potato": the
-    potatoes, then what has it in its name (chips), then what goes by it (fries)."""
+    potatoes, then what has it in its name (chips), then what goes by it (fries).
+    `typing`: the last word may be only begun ("chick"); whole words still come first. The
+    app does the same on the phone (mobile/src/lib/everyday.ts: change both)."""
     asked, found = _words(q), []
 
-    def has(words: List[str], a: str) -> bool:
-        return any(_same(w, a) for w in words)
+    def fits(word: str, i: int, begun: bool) -> bool:
+        return _same(word, asked[i]) or (
+            begun and i == len(asked) - 1 and word.startswith(asked[i])
+        )
+
+    def has_all(words: List[str], begun: bool) -> bool:
+        return all(any(fits(w, i, begun) for w in words) for i in range(len(asked)))
 
     for place, (fdc, name, also, per, portions) in enumerate(BASICS):
         words, head = _words(name), _words(name.split(",")[0])
-        if asked and all(has(words + also.split(), a) for a in asked):
-            itself = all(any(_same(w, a) for a in asked) for w in head)
-            named = all(has(words, a) for a in asked)
+        every = words + also.split()
+        begun = not has_all(every, False)
+        if asked and (not begun or (typing and has_all(every, True))):
+            # A word only begun can't tell chicken from chickpeas: the likelier goes first.
+            itself = not begun and all(any(_same(w, a) for a in asked) for w in head)
+            named = has_all(words, begun)
             food = {
                 "id": f"usda-{fdc}",
                 "name": name,
@@ -260,8 +270,8 @@ def everyday(q: str) -> List[dict]:
                 "per": dict(zip(("kcal", "protein", "carbs", "fat"), per)),
                 "portions": [{"label": label, "amount": amount} for label, amount in portions],
             }
-            found.append((0 if itself else 1 if named else 2, place, food))
-    return [food for _, _, food in sorted(found, key=lambda f: f[:2])][:OURS]
+            found.append((begun, 0 if itself else 1 if named else 2, place, food))
+    return [food for *_, food in sorted(found, key=lambda f: f[:3])][:OURS]
 
 
 def best_first(foods: List[dict], q: str) -> List[dict]:

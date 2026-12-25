@@ -9,6 +9,7 @@ import { SearchBox } from '@/components/SearchBox';
 import { Button, Card, Chip, Field, Page, Sheet, T, Waiting } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { typed } from '@/lib/diary';
+import { everyday } from '@/lib/everyday';
 import { newEntryId, useDiary } from '@/lib/food';
 import { amountOf, fullName, portionOf, sizes } from '@/lib/foods';
 import { thousands } from '@/lib/format';
@@ -67,8 +68,6 @@ export default function AddFood() {
     setCode(null);
     setAsked(q.trim().length > 1 ? q.trim() : '');
   };
-  const problem = (asked ? found.error : code ? scanned.error : null) as ApiError | null;
-  const waiting = (asked && found.isFetching) || (code && scanned.isFetching);
   const row = (x: Food) => (
     <Pressable
       key={x.id}
@@ -99,9 +98,16 @@ export default function AddFood() {
         {list.map(row)}
       </View>
     ) : null;
-  const lists = asked ? found.data : undefined;
+  // While typing, and until (or instead of) an answer: the everyday foods on the phone. The
+  // answer starts with the same ones, so nothing moves when it comes.
+  const now = text.trim();
+  const answered = !!asked && asked === now;
+  const lists = answered ? found.data : undefined;
+  const problem = (answered ? found.error : code ? scanned.error : null) as ApiError | null;
+  const waiting = (answered && found.isFetching) || (!!code && scanned.isFetching);
   const none = lists && !lists.foods.length && !lists.brands.length;
-  const looking = !!(lists && !none) || !!(code && scanned.data);
+  const foods = lists ? lists.foods : everyday(now);
+  const looking = !!foods.length || !!lists?.brands.length || !!(code && scanned.data);
 
   return (
     <>
@@ -127,16 +133,15 @@ export default function AddFood() {
             <Icon name="upc-scan" size={21} color={c.onGold} />
           </Pressable>
         </View>
-        {text.trim().length > 1 && text.trim() !== asked ? (
+        {now.length > 1 && !answered ? (
           <Button
-            title={`Search “${text.trim()}”`}
+            title={foods.length ? `Search all foods for “${now}”` : `Search “${now}”`}
             kind="line"
             small
             onPress={() => search(text)}
           />
         ) : null}
 
-        {waiting ? <Waiting /> : null}
         {!waiting && (problem || none) ? (
           <Card style={{ gap: 4 }}>
             <T kind="strong" accessibilityLiveRegion="polite">
@@ -150,20 +155,25 @@ export default function AddFood() {
               {none
                 ? 'Try fewer words, or type the numbers in below.'
                 : problem?.offline
-                  ? 'Type the numbers in below: that works without it.'
+                  ? looking
+                    ? 'Add one of these from your phone, or type the numbers in below.'
+                    : 'Type the numbers in below: that works without it.'
                   : problem?.message}
             </T>
           </Card>
         ) : null}
-        {!waiting && looking ? (
+        {looking ? (
           <>
             {code && scanned.data ? group('Scanned', [scanned.data]) : null}
-            {group('Foods', lists?.foods)}
+            {group('Foods', foods)}
+            {waiting ? <Waiting /> : null}
             {group('Brands', lists?.brands)}
-            <Credit />
+            {waiting ? null : <Credit />}
           </>
+        ) : waiting ? (
+          <Waiting />
         ) : null}
-        {!waiting && !looking ? (
+        {!waiting && (!looking || problem) ? (
           <ByHand
             form={form}
             setForm={setForm}
