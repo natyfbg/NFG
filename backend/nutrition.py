@@ -867,6 +867,9 @@ def register(
         if not profile_for(key):
             return redirect(url_for("macros"))
         q = " ".join((request.args.get("q") or "").split())[:60]
+        if request.args.get("typing"):  # static/js/foods.js: our own list, nobody else asked
+            ours = foods.everyday(q, typing=True) if len(q) > 1 else []
+            return render_template("_food_rows.html", foods=ours, day=today())
         found, problem, code = {"foods": [], "brands": []}, "", re.sub(r"[\s-]", "", q)
         try:
             if re.fullmatch(r"[0-9]{8,14}", code):

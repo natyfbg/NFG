@@ -30,28 +30,76 @@ import type { Option, RecipeList } from '@/lib/types';
 
 const GOAL: Record<string, string> = { cut: 'Cut', maintain: 'Maintain', bulk: 'Bulk' };
 
+/** The Recipes tab, as on the website: recipes with today's macros on top, and the tracker. */
 export default function Food() {
-  // In the address, so adding a recipe can come back to Today.
+  // In the address, so adding something eaten can come back to the tracker.
   const router = useRouter();
   const params = useLocalSearchParams<{ tab?: string }>();
-  const tab = params.tab === 'recipes' ? 'recipes' : 'today';
+  const tab = params.tab === 'today' ? 'today' : 'recipes';
   const setTab = (next: 'today' | 'recipes') => router.setParams({ tab: next });
   return (
     <Page top bottom={useTabBarSpace()}>
       <T kind="title" accessibilityRole="header">
-        Food
+        {tab === 'today' ? 'Macros' : 'Recipes'}
       </T>
       <Segmented
-        label="Food"
+        label="Recipes or macros"
         options={[
-          ['today', 'Today'],
           ['recipes', 'Recipes'],
+          ['today', 'Macros'],
         ]}
         value={tab}
         onChange={setTab}
       />
-      {tab === 'today' ? <Today /> : <Recipes />}
+      {tab === 'today' ? <Today /> : <Recipes onTracker={() => setTab('today')} />}
     </Page>
+  );
+}
+
+/** Today so far, on top of the recipes: one tap to the tracker. */
+function Summary({ onTracker }: { onTracker: () => void }) {
+  const { c } = useTheme();
+  const router = useRouter();
+  const { day } = useFoodDay();
+  if (!day) return null;
+  const { targets, totals } = day;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={
+        targets
+          ? `Today: ${thousands(totals.kcal)} of ${thousands(targets.kcal)} calories. Open the tracker`
+          : 'Work out your macros'
+      }
+      onPress={targets ? onTracker : () => router.push('/targets')}
+      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+    >
+      {targets ? (
+        <Card style={{ gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <T kind="label" muted style={{ flex: 1 }}>
+              Today · {GOAL[targets.goal] ?? 'Goal'}
+            </T>
+            <T kind="label" color={c.goldText}>
+              Tracker
+            </T>
+            <Icon name="arrow-right" size={13} color={c.goldText} />
+          </View>
+          <Rings totals={totals} targets={targets} />
+        </Card>
+      ) : (
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <Icon name="pie-chart" size={24} color={c.goldText} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <T kind="strong">Work out your macros</T>
+            <T kind="small" muted>
+              Your daily calories, protein, carbs and fat. One minute.
+            </T>
+          </View>
+          <Icon name="arrow-right" size={16} color={c.goldText} />
+        </Card>
+      )}
+    </Pressable>
   );
 }
 
@@ -203,7 +251,7 @@ function Go(props: { title: string; action: string; onPress: () => void }) {
   );
 }
 
-function Recipes() {
+function Recipes({ onTracker }: { onTracker: () => void }) {
   const s = useStyles(make);
   const theme = useTheme();
   const { c, dark } = theme;
@@ -236,6 +284,7 @@ function Recipes() {
     ) : null;
   return (
     <>
+      <Summary onTracker={onTracker} />
       <View style={{ gap: 8 }}>
         <View style={{ flexDirection: 'row', gap: 8, marginBottom: 2 }}>
           <View style={{ flex: 1 }}>

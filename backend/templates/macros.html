@@ -87,7 +87,8 @@
       </label>
       <button class="nfg-act is-ghost" type="submit">Search</button>
     </form>
-    <form class="nfg-quickadd" method="post" action="{{ url_for('macros_log_add') }}">
+    <div class="nfg-foods" data-typed hidden></div>
+    <form class="nfg-quickadd" data-found method="post" action="{{ url_for('macros_log_add') }}">
       {{ add_hidden() }}
       <label class="nfg-field nfg-quickadd-name">
         <span>What</span>
@@ -328,6 +329,7 @@
 {% endblock %}
 
 {% block overlays %}
+<script src="{{ url_for('static', filename='js/foods.js', v=asset_v) }}" defer></script>
 <script type="application/json" id="macro-targets">{{ targets_all|tojson }}</script>
 <script>
   (function () {

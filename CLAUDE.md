@@ -867,9 +867,16 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   boiled one isn't in its first 50, so no order of ours can find it. `food_basics.py` is our
   own list of 174 everyday foods (USDA's numbers, one line each, the likelier food first) and
   comes before their answer; it also answers when they can't. A food people miss: add a line
-  there. A new order of their answers needs a new key prefix in `_named`, or people see the
+  there and run `python mobile/scripts/make_foods.py`. A new order of their answers needs a new key prefix in `_named`, or people see the
   old one for a month.
   The sums are written twice and must agree: `nutrition.helping`, `mobile/src/lib/foods.ts`.
+- 2026-12-24 — **"Recipes" is the fourth tab on both** (Nate's call; the app said Food): recipes
+  with today's rings on top, the tracker ("Macros") one tap away, as on the site.
+- 2026-12-24 — **Everyday foods while typing** (Nate: yes): the app has the 174 foods on the
+  phone (`mobile/src/art/foods.ts`, written by `mobile/scripts/make_foods.py`; a test says when
+  to run it), so they show at once and with no signal. The site asks its own server
+  (`/macros/find?typing=1`, `static/js/foods.js`). `foods.everyday` and `lib/everyday.ts` must
+  agree: 2,995 random searches gave the same answers. Nobody outside is asked while typing.
 - 2026-12-24 — **First look at the app on Nate's phone**, and the app beside the site, screen by
   screen. Only a phone showed it: the bar's gold was 14 px short (React Native's `100%` leaves
   out the padding) and the keyboard covers low boxes on new Androids (`KeyboardRoom`); the
