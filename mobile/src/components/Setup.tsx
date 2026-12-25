@@ -54,11 +54,17 @@ export function SetupButton({ levelOnly }: { levelOnly?: boolean }) {
     <>
       <Button
         title={levelOnly ? name : `${name} · ${place}`}
+        label={`Change level${levelOnly ? '' : ' and place'}: ${name}${levelOnly ? '' : `, ${place}`}`}
         kind="line"
         small
+        opens
         onPress={() => setOpen(true)}
       />
-      <Sheet open={open} onClose={() => setOpen(false)} title="Level and setting">
+      <Sheet
+        open={open}
+        onClose={() => setOpen(false)}
+        title={levelOnly ? 'Your level' : 'Level and place'}
+      >
         <Setup labels />
         <Button title="Done" onPress={() => setOpen(false)} style={{ marginTop: 4 }} />
       </Sheet>

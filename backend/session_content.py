@@ -31,7 +31,7 @@ from __future__ import annotations
 import logging
 import re
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Dict, Iterable, List, Optional, Sequence
 
 import program_content
 import session_builder as sb
@@ -49,18 +49,6 @@ MORE_SWAPS = 4  # library matches offered after the hand-picked swaps...
 MIN_SWAPS = 3  # ...and enough of them that every exercise has this many options
 MOVE_SECONDS = 40  # one set of reps, one side
 WARMUP_SECONDS = 60  # one warm-up move with no time of its own
-
-# What each level is for (the line under the level switch).
-LEVEL_PURPOSE = {
-    "beginner": ("Form builder", "stop each set with 2–3 clean reps left"),
-    "intermediate": ("Strength and endurance", "stop each set with 1–2 reps left"),
-    "advanced": ("Strength-focused muscle", "stop the last set with 0–2 reps left"),
-}
-STRETCH_PURPOSE = {
-    "beginner": ("Easy holds", "ease in and keep breathing; mild tension, never pain"),
-    "intermediate": ("Longer holds", "sink a little deeper on each breath out"),
-    "advanced": ("Long, deep holds", "slow and controlled, all the way to your end range"),
-}
 
 
 # -----------------------------------------------------------------------------
@@ -248,11 +236,6 @@ def same_everywhere(preset_key: str) -> bool:
 def list_key(preset_key: str, level: str, env: str) -> str:
     """What saved swaps belong to: one session at one level and setting."""
     return ":".join([preset_key, level, ANY_ENV if same_everywhere(preset_key) else env])
-
-
-def purpose(preset: dict, level: str) -> Tuple[str, str]:
-    table = STRETCH_PURPOSE if preset.get("split") == "stretch" else LEVEL_PURPOSE
-    return table[sb.norm_level(level)]
 
 
 # -----------------------------------------------------------------------------

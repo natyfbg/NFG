@@ -792,7 +792,6 @@ def register(
         adds = session_adds(preset)
         plan = session_plan(preset, env, level, adds)
         split = next(s for s in tx.SESSION_SPLITS if s["key"] == preset["split"])
-        name, text = session_content.purpose(preset, level)
         return {
             "key": preset["key"],
             "label": preset["label"],
@@ -802,7 +801,6 @@ def register(
             "level": level,
             "env": env,
             "any_setting": session_content.same_everywhere(preset["key"]),
-            "purpose": {"name": name, "text": text},
             "warmup": {
                 "minutes": plan["warmup_minutes"],
                 "items": [

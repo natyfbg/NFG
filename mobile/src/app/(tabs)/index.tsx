@@ -7,7 +7,7 @@ import { MixFigure } from '@/components/BodyPicker';
 import { Icon } from '@/components/Icon';
 import { Picks } from '@/components/Picks';
 import { ProgressBar } from '@/components/ProgressBar';
-import { Setup } from '@/components/Setup';
+import { SetupButton } from '@/components/Setup';
 import { useTabBarSpace } from '@/components/TabBar';
 import { IconButton, Page, T, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -77,7 +77,12 @@ export default function Home() {
           <Icon name="chevron-right" size={14} color={c.muted} />
         </Pressable>
       ) : null}
-      <Setup />
+      <View style={s.pick}>
+        <T kind="heading" style={{ flexGrow: 1 }}>
+          Pick a session
+        </T>
+        <SetupButton />
+      </View>
       {data ? (
         <View style={s.grid}>
           {data.items.map((card) => (
@@ -131,6 +136,7 @@ export default function Home() {
 }
 
 const make = (c: Colors) => ({
+  pick: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 } as ViewStyle,
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 } as ViewStyle,
   mark: {
     width: 32,

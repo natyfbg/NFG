@@ -204,7 +204,8 @@ def _swap(client, slot, pick, **extra):
 
 def test_session_page(client, site):
     html = _page(client)
-    assert "Warm-up · 3 min" in html and "Form builder" in html
+    assert "Warm-up · 3 min" in html
+    assert "<span>Beginner · Gym</span>" in html  # level and place: one button, one pop-up
     assert "Main lifts" in html and "Secondary lifts" in html and "optional" in html
     assert html.index("Barbell Bench Press") < html.index("Cable Pushdown")
     assert 'value="barbell-bench-press|machine-chest-press"' in html
