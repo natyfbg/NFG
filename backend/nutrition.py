@@ -21,6 +21,7 @@ import math
 import re
 from typing import Callable, Dict, List, Optional
 
+import foods
 import macros as mx
 import onboarding
 import recipes_content as rc
@@ -146,8 +147,27 @@ def food_entry(values) -> tuple:
         }
         entry["kcal"] = round(entry["kcal"])
         return entry, None
+    if values.get("per"):
+        return helping(values)
     entry, errors = mx.parse_entry(values)
     return (None, BAD_NUMBERS) if errors else (entry, None)
+
+
+def helping(values) -> tuple:
+    """An amount of a food that was looked up: `per` (kcal, protein, carbs and fat in 100 g,
+    with | between them), `size` (what one of it weighs) times `count`."""
+    per = [mx._num(n) for n in str(values.get("per")).split("|")]
+    size, count = mx._num(values.get("size")), mx._num(values.get("count") or 1)
+    if len(per) != 4 or any(n is None or n < 0 for n in per) or not size or not count:
+        return None, BAD_NUMBERS
+    amount = size * count
+    got = {k: round(n * amount / 100, 1) for k, n in zip(("kcal", "protein", "carbs", "fat"), per)}
+    if amount <= 0 or any(got[k] > most for k, most in mx.ENTRY_LIMITS.items()):
+        return None, "That's a lot for one line. Split it up?"
+    unit = "ml" if values.get("unit") == "ml" else "g"
+    tail = f" ({round(amount):g} {unit})"
+    name = " ".join(str(values.get("name") or "").split()) or "Food"
+    return dict(got, kcal=round(got["kcal"]), name=name[: 80 - len(tail)] + tail), None
 
 
 # The calculator and the targets, shared by the website's forms and the app's API.
@@ -462,7 +482,15 @@ def ring(value: float, target: float, radius: float = 42) -> dict:
 # -----------------------------------------------------------------------------
 # Routes
 # -----------------------------------------------------------------------------
-def register(app, *, db, owner_key: Callable[[], str], is_safe_path: Callable[[str], bool]) -> None:
+def register(
+    app,
+    *,
+    db,
+    owner_key: Callable[[], str],
+    is_safe_path: Callable[[str], bool],
+    food_lists: foods.Foods,
+    saved_recipes: Callable[[], List[str]] = lambda: [],
+) -> None:
     try:
         db.macro_profiles.create_index([("viewer_id", 1)], unique=True)
         db.food_log.create_index([("viewer_id", 1), ("date", 1)])
@@ -505,17 +533,20 @@ def register(app, *, db, owner_key: Callable[[], str], is_safe_path: Callable[[s
         if left is not None:
             sorts.insert(0, (rc.FITS, f"Fits the {left:,} kcal left today"))
         sort = request.args.get("sort") if request.args.get("sort") in dict(sorts) else ""
+        hearts = set(saved_recipes())
+        saved = "1" if hearts and request.args.get("saved") else ""
         shown = [
             r
             for r in rc.pick(RECIPES, sort, left)
             if (not meal or r["meal"] == meal)
             and (not tag or tag in r["tags"])
             and (not goal or goal in r["goals"])
+            and (not saved or r["slug"] in hearts)
             and rc.matches(r, q)
         ]
 
         def link(**changes):
-            args = {"q": q, "meal": meal, "tag": tag, "goal": goal, "sort": sort}
+            args = {"q": q, "meal": meal, "tag": tag, "goal": goal, "saved": saved, "sort": sort}
             args.update(changes)
             return url_for("recipes", **{k: v for k, v in args.items() if v})
 
@@ -533,6 +564,9 @@ def register(app, *, db, owner_key: Callable[[], str], is_safe_path: Callable[[s
             goal=goal,
             sort=sort,
             sorts=sorts,
+            hearts=hearts,
+            saved=saved,
+            saved_url=link(saved="" if saved else "1"),
             lead=(lead, rc.UNITS[lead]),
             finder={"sorts": rc.SORTS, "units": rc.UNITS, "fits": rc.FITS, "left": left},
             meals=rc.MEALS,
@@ -586,6 +620,7 @@ def register(app, *, db, owner_key: Callable[[], str], is_safe_path: Callable[[s
         return render_template(
             "recipe_detail.html",
             recipe=recipe,
+            is_saved=recipe["slug"] in saved_recipes(),
             view=view,
             share=share,
             profile=profile,
@@ -826,6 +861,24 @@ def register(app, *, db, owner_key: Callable[[], str], is_safe_path: Callable[[s
         flash(f"Added {entry['name']} to today.", "success")
         return redirect(back_to(url_for("macros")))
 
+    def macros_find():
+        """Look a food up by name or barcode, then say how much of it."""
+        key = owner_key()
+        if not profile_for(key):
+            return redirect(url_for("macros"))
+        q = " ".join((request.args.get("q") or "").split())[:60]
+        found, problem, code = {"foods": [], "brands": []}, "", re.sub(r"[\s-]", "", q)
+        try:
+            if re.fullmatch(r"[0-9]{8,14}", code):
+                found = {"foods": [], "brands": [food_lists.barcode(code, key)]}
+            elif q:
+                found = food_lists.search(q, key)
+                if not found["foods"] and not found["brands"]:
+                    problem = f"Nothing called “{q}”. Try fewer words, or type the numbers in."
+        except foods.LookupFailed as e:
+            problem = e.message
+        return render_template("food_find.html", q=q, found=found, problem=problem, day=today())
+
     def macros_log_delete(entry_id):
         key = owner_key()
         try:
@@ -860,6 +913,7 @@ def register(app, *, db, owner_key: Callable[[], str], is_safe_path: Callable[[s
     app.add_url_rule("/recipes", "recipes", recipes)
     app.add_url_rule("/recipes/<slug>", "recipe_detail", recipe_detail)
     app.add_url_rule("/macros", "macros", macros_page)
+    app.add_url_rule("/macros/find", "macros_find", macros_find)
     app.add_url_rule("/macros/profile", "macros_profile", macros_profile, methods=["POST"])
     app.add_url_rule("/macros/goal", "macros_goal", macros_goal, methods=["POST"])
     app.add_url_rule("/macros/targets", "macros_targets", macros_targets, methods=["POST"])

@@ -81,6 +81,12 @@
       <h2 class="nfg-section-title" id="add-title">Add food</h2>
       <a class="nfg-section-link" href="{{ url_for('recipes') }}">From a recipe</a>
     </div>
+    <form class="nfg-food-search" method="get" action="{{ url_for('macros_find') }}" role="search">
+      <label class="nfg-searchbar">{{ ui.icon('search') }}
+        <input type="search" name="q" placeholder="Food, brand or barcode" aria-label="Search foods, brands or a barcode" maxlength="60" autocomplete="off" enterkeyhint="search" required>
+      </label>
+      <button class="nfg-act is-ghost" type="submit">Search</button>
+    </form>
     <form class="nfg-quickadd" method="post" action="{{ url_for('macros_log_add') }}">
       {{ add_hidden() }}
       <label class="nfg-field nfg-quickadd-name">
@@ -108,7 +114,7 @@
               {% else %}
                 {% for k in ('name', 'kcal', 'protein', 'carbs', 'fat') %}<input type="hidden" name="{{ k }}" value="{{ r[k] }}">{% endfor %}
               {% endif %}
-              <button class="nfg-recent-chip" type="submit">{{ ui.icon('plus-lg') }} {{ r.name }} <small>{{ r.kcal|round|int }}</small></button>
+              <button class="nfg-recent-chip" type="submit">{{ ui.icon('plus-lg') }} <span class="nfg-recent-name">{{ r.name }}</span> <small>{{ r.kcal|round|int }}</small></button>
             </form>
           {% endfor %}
         {% endcall %}

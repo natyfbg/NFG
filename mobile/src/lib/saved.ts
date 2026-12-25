@@ -1,4 +1,4 @@
-/* What someone keeps: exercises and programs with a heart, and their own workouts. One list
+/* What someone keeps: exercises, programs and recipes with a heart, and their own workouts. One list
    from the server, read by every screen, so a heart or a saved workout shows at once. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
@@ -42,7 +42,8 @@ function useChange() {
   );
 }
 
-type Hearted = { kind: 'exercises'; exercise: Exercise } | { kind: 'programs'; slug: string };
+type Hearted =
+  { kind: 'exercises'; exercise: Exercise } | { kind: 'programs' | 'recipes'; slug: string };
 
 /** Whether it has a heart, and the tap that changes it. Undefined until we know. */
 export function useHeart(what: Hearted): { on: boolean; flip: () => void } | undefined {
@@ -51,9 +52,9 @@ export function useHeart(what: Hearted): { on: boolean; flip: () => void } | und
   const slug = what.kind === 'exercises' ? what.exercise.slug : what.slug;
   const put = (on: boolean) =>
     change((s) => {
-      if (what.kind === 'programs') {
-        const rest = s.programs.filter((x) => x !== slug);
-        return { ...s, programs: on ? [slug, ...rest] : rest };
+      if (what.kind !== 'exercises') {
+        const rest = (s[what.kind] ?? []).filter((x) => x !== slug);
+        return { ...s, [what.kind]: on ? [slug, ...rest] : rest };
       }
       const rest = s.exercises.filter((x) => x.slug !== slug);
       return { ...s, exercises: on ? [brief(what.exercise), ...rest] : rest };
@@ -69,9 +70,9 @@ export function useHeart(what: Hearted): { on: boolean; flip: () => void } | und
   });
   if (!data) return undefined;
   const on =
-    what.kind === 'programs'
-      ? data.programs.includes(slug)
-      : data.exercises.some((x) => x.slug === slug);
+    what.kind === 'exercises'
+      ? data.exercises.some((x) => x.slug === slug)
+      : !!data[what.kind]?.includes(slug);
   return {
     on,
     flip: () => {

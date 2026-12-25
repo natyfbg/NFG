@@ -80,9 +80,11 @@ Saved (what "My workouts" on the website keeps for the caller)
     GET  /saved               all of it at once, so the phone can show it with no signal:
                               `workouts` (their own, the last one changed first: items with
                               sets, reps and rest, minutes, last_done, train_key),
-                              `exercises` and `programs` (slugs) with a heart, `recent` (slugs
+                              `exercises`, `programs` and `recipes` (slugs) with a heart,
+                              `recent` (slugs
                               they logged lately), `rest_options`
-    POST /saved/exercises/<slug>, /saved/programs/<slug>     {on: true|false} the heart
+    POST /saved/exercises/<slug>, /saved/programs/<slug>, /saved/recipes/<slug>
+                              {on: true|false} the heart
     POST /saved/workouts      a new one -> 201 {"workout"}: {title, items: [{slug, sets, reps,
                               rest}]}, or a copy of a session, a mix, a program day (the
                               Start fields) or a finished workout (from=history, id);
@@ -149,6 +151,12 @@ Macros (the day is the phone's: send `date` as YYYY-MM-DD, within a day of UTC)
                               it later: `date` up to 30 days back, and a `client_id` so
                               sending it twice adds it once (200 the first one)
     DELETE /macros/log/<id>
+    GET  /foods?q=            foods by name: {"foods": plain ones, "brands": packaged ones}, each
+                              with its numbers in 100 g (or ml) and household portions; see
+                              foods.py. When someone asks, never while they type
+    GET  /foods/barcode/<code>   {"food"} (?type= what the camera calls the code); 404
+                              not_found (`name` when only its numbers are missing), 400
+                              invalid; both: 503 busy, or off (no USDA key yet)
     GET  /macros/progress     ?period=week|month|year&weeks=12|26|52: `weight` (a year of
                               weigh-ins with their trend), `moved` (in words, for a month,
                               a quarter, a year), `intake` (calories a day, or a
@@ -176,6 +184,7 @@ from functools import lru_cache, wraps
 from typing import Callable, Dict, List, Optional
 
 import bodyglyphs
+import foods
 import howto
 import macros as mx
 import nutrition
@@ -217,8 +226,10 @@ def bearer() -> str:
     return value.strip() if scheme.lower() == "bearer" and value.strip() else ""
 
 
-def err(status: int, code: str, message: str):
-    return jsonify({"error": {"code": code, "message": message}}), status
+def err(status: int, code: str, message: str, **more):
+    """`more` only what isn't empty."""
+    more = {k: v for k, v in more.items() if v}
+    return jsonify({"error": {"code": code, "message": message, **more}}), status
 
 
 def payload() -> Dict[str, str]:
@@ -338,6 +349,7 @@ def register(
     reset_program: Callable[[str, dict], None] = lambda owner, track: None,
     saved_items: Callable[..., dict] = lambda owner, limit=0: {"exercises": [], "programs": []},
     set_heart: Callable[..., bool] = lambda kind, slug, on: False,
+    food_lists: Optional[foods.Foods] = None,
     save_profile: Callable[[object, dict], None] = lambda user_id, fields: None,
     program_view: Callable[..., Optional[dict]] = lambda slug, level, env, prefer: None,
     program_day_done: Callable[..., None] = lambda view, week, day, done: None,
@@ -1594,19 +1606,19 @@ def register(
                 "workouts": saved_json(trr.saved_docs(db, owner)),
                 "exercises": [exercise_summary(d) for d in hearts["exercises"]],
                 "programs": [p.get("slug") for p in hearts["programs"]],
+                "recipes": hearts["recipes"],
                 "recent": trr.recent_slugs(db, owner),
                 "rest_options": list(tr.REST_OPTIONS),
             }
         )
 
-    @bp.post("/saved/<any(exercises, programs):kind>/<slug>")
+    @bp.post("/saved/<any(exercises, programs, recipes):kind>/<slug>")
     @need_token
     def saved_heart(kind, slug):
         on = bool(form_data().get("on"))
         if not set_heart(kind[:-1], slug, on):
-            return err(
-                404, "not_found", GONE if kind == "exercises" else "No program by that name."
-            )
+            gone = {"exercises": GONE, "recipes": "No recipe by that name."}
+            return err(404, "not_found", gone.get(kind, "No program by that name."))
         return jsonify({"on": on})
 
     def new_items(slugs: List[str]) -> List[dict]:
@@ -1912,6 +1924,25 @@ def register(
                 return field_errors(errors)
             nutrition.save_targets(db, owner_key(), goal, values)
         return jsonify(calculator_json(my_macros()))
+
+    def looked_up(ask: Callable[[], object]):
+        try:
+            return jsonify(ask())
+        except foods.LookupFailed as e:
+            status = {"invalid": 400, "not_found": 404}.get(e.code, 503)
+            return err(status, e.code, e.message, name=e.name)
+
+    @bp.get("/foods")
+    @need_token
+    def foods_by_name():
+        q = request.args.get("q") or ""
+        return looked_up(lambda: food_lists.search(q, owner_key()))
+
+    @bp.get("/foods/barcode/<code>")
+    @need_token
+    def food_by_barcode(code):
+        kind = request.args.get("type") or ""
+        return looked_up(lambda: {"food": food_lists.barcode(code, owner_key(), kind)})
 
     @bp.post("/macros/log")
     @need_token

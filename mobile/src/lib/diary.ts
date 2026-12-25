@@ -23,6 +23,9 @@ export function readDiary(raw: string | null): DiaryOp[] {
   }
 }
 
+/** The number that's more than one line may hold. */
+export const tooMuch = (m: Macros) => KEYS.find((k) => m[k] > MOST[k]);
+
 /** What someone typed as a line in the log, or what's wrong with it. */
 export function typed(
   form: Record<keyof Macros | 'name', string>,
@@ -40,7 +43,7 @@ export function typed(
     kcal: kcal ?? Math.round(all.protein * 4 + all.carbs * 4 + all.fat * 9),
     ...all,
   };
-  const over = KEYS.find((k) => entry[k] > MOST[k]);
+  const over = tooMuch(entry);
   // Left-out calories can add up to more than one line may hold; the server allows that.
   if (over && !(over === 'kcal' && kcal === null))
     return { problem: `That’s a lot for one line: ${MOST[over]} at most. Split it up?` };

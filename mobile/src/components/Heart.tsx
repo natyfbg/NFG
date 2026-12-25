@@ -3,12 +3,14 @@ import type { Exercise } from '@/lib/types';
 
 import { IconButton } from './ui';
 
-/** The heart at the top of an exercise or a program. */
-export function Heart(props: { exercise: Exercise } | { program: string }) {
+/** The heart at the top of an exercise, a program or a recipe. */
+export function Heart(props: { exercise: Exercise } | { program: string } | { recipe: string }) {
   const heart = useHeart(
-    'program' in props
-      ? { kind: 'programs', slug: props.program }
-      : { kind: 'exercises', exercise: props.exercise },
+    'exercise' in props
+      ? { kind: 'exercises', exercise: props.exercise }
+      : 'program' in props
+        ? { kind: 'programs', slug: props.program }
+        : { kind: 'recipes', slug: props.recipe },
   );
   if (!heart) return null;
   return (

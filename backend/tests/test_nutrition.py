@@ -553,3 +553,34 @@ def test_the_weight_view_shows_logs_and_removes(with_profile, nfg_app):
     assert profile["weight_kg"] == 83.0  # targets go back to the weigh-in before
     with_profile.post("/macros/weight", data={"weight": "7"})
     assert nfg_app.db.weight_log.count_documents({"viewer_id": GUEST}) == 4
+
+
+# --------------------------------------------------------------------------
+# Hearts
+# --------------------------------------------------------------------------
+def test_a_recipe_with_a_heart_is_easy_to_find_again(client, nfg_app):
+    assert 'data-set="saved"' not in client.get("/recipes").get_data(as_text=True)
+    slug = nutrition.RECIPES[5]["slug"]
+    page = client.get(f"/recipes/{slug}").get_data(as_text=True)
+    assert 'aria-pressed="false"' in page
+    client.post(f"/favorites/recipe/{slug}/toggle", data={"next": f"/recipes/{slug}"})
+    assert 'aria-pressed="true"' in client.get(f"/recipes/{slug}").get_data(as_text=True)
+    page = client.get("/recipes?saved=1").get_data(as_text=True)
+    assert _cards(page) == [slug]
+    assert client.post("/favorites/recipe/nope/toggle").status_code == 404
+    client.post(f"/favorites/recipe/{slug}/toggle")
+    page = client.get("/recipes?saved=1").get_data(as_text=True)  # none left: no filter
+    assert len(_cards(page)) == len(nutrition.RECIPES)
+
+
+def test_the_app_has_the_same_hearts(client, nfg_app):
+    token = client.post("/api/v1/auth/guest").get_json()["token"]
+    h, slug = {"Authorization": f"Bearer {token}"}, nutrition.RECIPES[0]["slug"]
+    assert client.get("/api/v1/saved", headers=h).get_json()["recipes"] == []
+    assert client.post(f"/api/v1/saved/recipes/{slug}", json={"on": True}, headers=h).get_json()[
+        "on"
+    ]
+    assert client.get("/api/v1/saved", headers=h).get_json()["recipes"] == [slug]
+    assert (
+        client.post("/api/v1/saved/recipes/nope", json={"on": True}, headers=h).status_code == 404
+    )

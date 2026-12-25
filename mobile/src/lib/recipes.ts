@@ -6,8 +6,16 @@ import type { Recipe, RecipeList, RecipeSort } from './types.ts';
 /** `fits` isn't a number to sort by: what fits the calories left today, most protein first. */
 export const FITS = 'fits';
 
-export type RecipeFilter = { q: string; meal: string; tag: string; goal: string; sort: string };
-export const ALL: RecipeFilter = { q: '', meal: '', tag: '', goal: '', sort: '' };
+export type RecipeFilter = {
+  q: string;
+  meal: string;
+  tag: string;
+  goal: string;
+  sort: string;
+  /** Only the ones with a heart. */
+  saved: boolean;
+};
+export const ALL: RecipeFilter = { q: '', meal: '', tag: '', goal: '', sort: '', saved: false };
 
 const PROTEIN: RecipeSort = {
   ...{ key: 'protein', label: '', by: 'protein', down: true, unit: 'g protein' },
@@ -27,13 +35,19 @@ export function caloriesLeft(
   return left >= Math.min(...list.items.map((r) => r.kcal)) ? left : null;
 }
 
-export function pick(list: RecipeList, f: RecipeFilter, left: number | null): Recipe[] {
+export function pick(
+  list: RecipeList,
+  f: RecipeFilter,
+  left: number | null,
+  hearts: string[] = [],
+): Recipe[] {
   const words = f.q.toLowerCase().split(/\s+/).filter(Boolean);
   const found = list.items.filter(
     (r) =>
       (!f.meal || r.meal === f.meal) &&
       (!f.tag || r.tags.includes(f.tag)) &&
       (!f.goal || r.goals.includes(f.goal)) &&
+      (!f.saved || !hearts.length || hearts.includes(r.slug)) &&
       (f.sort !== FITS || left === null || r.kcal <= left) &&
       words.every((w) => forms(w).some((x) => (r.find ?? r.name.toLowerCase()).includes(x))),
   );

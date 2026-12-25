@@ -8,7 +8,7 @@ import { QueryClient, useQuery } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import Constants from 'expo-constants';
 import { useFonts } from 'expo-font';
-import { type ErrorBoundaryProps, Stack } from 'expo-router';
+import { type ErrorBoundaryProps, Stack, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
@@ -16,6 +16,7 @@ import { useEffect } from 'react';
 import { Linking, View } from 'react-native';
 
 import { Button, T } from '@/components/ui';
+import { planWeighIn, whenReminderTapped } from '@/lib/alerts';
 import { api, ApiError } from '@/lib/api';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { FoodProvider } from '@/lib/food';
@@ -138,6 +139,16 @@ function Screens() {
     void SystemUI.setBackgroundColorAsync(c.bg);
   }, [c.bg]);
 
+  const { weighInDay, set } = prefs;
+  const router = useRouter();
+  useEffect(() => {
+    if (!ready || !weighInDay) return;
+    if (auth.signedIn) return whenReminderTapped(() => router.push('/progress'));
+    // Signed out: the reminder was theirs.
+    set({ weighInDay: 0 });
+    void planWeighIn(null).catch(() => {});
+  }, [ready, weighInDay, auth.signedIn, set, router]);
+
   // The oldest version the server still talks to. No signal: nothing to say about it.
   const server = useQuery({
     queryKey: ['version'],
@@ -176,6 +187,7 @@ function Screens() {
           <Stack.Screen name="program/[slug]/day" />
           <Stack.Screen name="recipe/[slug]" />
           <Stack.Screen name="targets" options={{ title: 'Your targets' }} />
+          <Stack.Screen name="add-food" options={{ title: 'Add food' }} />
           <Stack.Screen name="progress" options={{ title: 'Progress' }} />
           <Stack.Screen name="account" options={{ title: 'Account' }} />
         </Stack.Protected>

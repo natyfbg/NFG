@@ -41,9 +41,9 @@
 
 {# Recipe card: a colour tile by meal (no photos yet) with the protein up front. #}
 {# `lead`: the number it's sorted by and its unit, shown big (static/js/recipes.js changes it). #}
-{% macro recipe_card(r, lead=('protein', 'g protein'), hidden=False) %}
+{% macro recipe_card(r, lead=('protein', 'g protein'), hidden=False, saved=False) %}
   <a class="nfg-rcard" href="{{ url_for('recipe_detail', slug=r.slug) }}" style="--meal: {{ r.color }};"
-     data-recipe="{{ {'meal': r.meal, 'tags': r.tags, 'goals': r.goals, 'n': r.numbers}|tojson|forceescape }}" data-find="{{ r.search_text }}"{% if hidden %} hidden{% endif %}>
+     data-recipe="{{ {'meal': r.meal, 'tags': r.tags, 'goals': r.goals, 'n': r.numbers}|tojson|forceescape }}" data-find="{{ r.search_text }}"{% if saved %} data-saved{% endif %}{% if hidden %} hidden{% endif %}>
     <span class="nfg-rcard-tile">
       <span class="nfg-rcard-meal">{{ r.meal_label }}</span>
       <span class="nfg-rcard-protein"><b data-lead>{{ r.numbers[lead[0]] }}</b><small data-unit>{{ lead[1] }}</small></span>

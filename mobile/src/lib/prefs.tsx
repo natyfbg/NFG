@@ -15,6 +15,8 @@ export type Prefs = {
   theme: ThemeChoice;
   /** A notification when rest ends (alerts.ts). */
   restAlerts: boolean;
+  /** The day of the weekly weigh-in reminder, 1 for Sunday; 0 for none. */
+  weighInDay: number;
 };
 
 export const LEVELS: [Level, string][] = [
@@ -35,6 +37,7 @@ const DEFAULTS: Prefs = {
   units: 'imperial',
   theme: 'system',
   restAlerts: false,
+  weighInDay: 0,
 };
 
 type Value = Prefs & { ready: boolean; set: (next: Partial<Prefs>) => void };

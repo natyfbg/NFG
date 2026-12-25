@@ -15,6 +15,7 @@
     var r = JSON.parse(el.dataset.recipe);
     r.el = el;
     r.find = el.dataset.find;
+    r.saved = 'saved' in el.dataset;
     return r;
   });
   // By meal, then the most protein: the order it has with nothing asked.
@@ -36,6 +37,7 @@
     if (state.meal && r.meal !== state.meal) return false;
     if (state.tag && r.tags.indexOf(state.tag) < 0) return false;
     if (state.goal && r.goals.indexOf(state.goal) < 0) return false;
+    if (state.saved && !r.saved) return false;
     if (state.sort === how.fits && r.n.kcal > how.left) return false;
     return state.q.toLowerCase().split(/\s+/).filter(Boolean).every(function (word) {
       return forms(word).some(function (f) { return r.find.indexOf(f) >= 0; });

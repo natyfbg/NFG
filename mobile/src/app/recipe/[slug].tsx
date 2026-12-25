@@ -3,6 +3,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { Heart } from '@/components/Heart';
 import { Button, Card, Chip, Footer, IconButton, Page, Sheet, T, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { helping } from '@/lib/diary';
@@ -49,7 +50,9 @@ export default function RecipeScreen() {
   ];
   return (
     <>
-      <Stack.Screen options={{ title: data.meal_label }} />
+      <Stack.Screen
+        options={{ title: data.meal_label, headerRight: () => <Heart recipe={data.slug} /> }}
+      />
       <Page
         footer={
           <Footer>

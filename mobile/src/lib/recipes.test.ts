@@ -40,3 +40,12 @@ test('what fits today', () => {
   assert.equal(caloriesLeft(list, { ...day(0), targets: null }), null);
   assert.deepEqual(slugs({ sort: FITS }, 500), ['scramble', 'pudding']);
 });
+
+test('only the ones with a heart, and all of them when the last heart is gone', () => {
+  const f = { ...ALL, saved: true };
+  assert.deepEqual(
+    pick(list, f, null, ['chili', 'oats']).map((r) => r.slug),
+    ['oats', 'chili'],
+  );
+  assert.equal(pick(list, f, null, []).length, 4);
+});

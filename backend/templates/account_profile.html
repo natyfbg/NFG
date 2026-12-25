@@ -69,7 +69,7 @@
   </section>
 
   {# Saved #}
-  {% if saved_programs or saved_exercises %}
+  {% if saved_programs or saved_exercises or saved_recipes %}
     <section class="nfg-section">
       {{ ui.section_head(None, "Saved") }}
       {% if saved_programs %}
@@ -77,6 +77,16 @@
           {% for p in saved_programs %}
             <a class="nfg-list-row" href="{{ url_for('program_detail', slug=p.slug) }}">
               <span class="nfg-list-main"><span class="nfg-list-title">{{ p.title }}</span><span class="nfg-list-meta">{{ p.duration_label or 'Program' }}</span></span>
+              {{ ui.icon('chevron-right') }}
+            </a>
+          {% endfor %}
+        </div>
+      {% endif %}
+      {% if saved_recipes %}
+        <div class="nfg-list">
+          {% for r in saved_recipes %}
+            <a class="nfg-list-row" href="{{ url_for('recipe_detail', slug=r.slug) }}">
+              <span class="nfg-list-main"><span class="nfg-list-title">{{ r.name }}</span><span class="nfg-list-meta">{{ r.macros.kcal }} kcal · {{ r.macros.protein }} g protein</span></span>
               {{ ui.icon('chevron-right') }}
             </a>
           {% endfor %}
