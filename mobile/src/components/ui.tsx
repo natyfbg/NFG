@@ -1,5 +1,5 @@
 /* The small set of parts every screen is made of. */
-import { ReactNode, useState } from 'react';
+import { ReactNode, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -15,6 +15,7 @@ import {
   TextProps,
   TextStyle,
   View,
+  ViewInstance,
   ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -165,6 +166,16 @@ export function Chip(props: {
   );
 }
 
+/** A fact in a pill, not a button. */
+export function Tag({ label }: { label: string }) {
+  const { c } = useTheme();
+  return (
+    <View style={[styles.tag, { backgroundColor: c.inset }]}>
+      <T kind="label">{label}</T>
+    </View>
+  );
+}
+
 export function Segmented<K extends string>(props: {
   options: [K, string][];
   value: K;
@@ -238,6 +249,27 @@ export function Field({
   );
 }
 
+/** A screen that ends where the keyboard starts. New Androids don't make room for it any
+    more: it lies over the page, and hid the boxes low down. The screen has to know how far
+    down the window it starts (under a header) to get out of the way. */
+export function KeyboardRoom({ children }: { children: ReactNode }) {
+  const { c } = useTheme();
+  const box = useRef<ViewInstance>(null);
+  const [from, setFrom] = useState(0);
+  return (
+    <View
+      ref={box}
+      collapsable={false}
+      style={{ flex: 1, backgroundColor: c.bg }}
+      onLayout={() => box.current?.measureInWindow((_x, y) => setFrom(Math.max(0, y || 0)))}
+    >
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={from}>
+        {children}
+      </KeyboardAvoidingView>
+    </View>
+  );
+}
+
 /** A page that scrolls, with room for the phone's edges. */
 export function Page(props: {
   children: ReactNode;
@@ -245,13 +277,9 @@ export function Page(props: {
   bottom?: number;
   footer?: ReactNode;
 }) {
-  const { c } = useTheme();
   const edge = useSafeAreaInsets();
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: c.bg }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <KeyboardRoom>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
@@ -264,7 +292,7 @@ export function Page(props: {
         {props.children}
       </ScrollView>
       {props.footer}
-    </KeyboardAvoidingView>
+    </KeyboardRoom>
   );
 }
 
@@ -388,6 +416,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 7,
   },
+  tag: { paddingHorizontal: 11, paddingVertical: 5, borderRadius: radius.pill },
   dot: { width: 8, height: 8, borderRadius: 4 },
   reveal: { position: 'absolute', right: 14, top: 0, bottom: 0, justifyContent: 'center' },
   empty: { alignItems: 'center', gap: 10, paddingVertical: 48, paddingHorizontal: 24 },

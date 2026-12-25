@@ -6714,6 +6714,16 @@ def account_password():
     return redirect(url_for("account_profile"))
 
 
+def _days_trained(owner_key: str) -> int:
+    """Days with a workout in the log or a program day ticked, each day once."""
+    mine = {"viewer_id": owner_key}
+    logged = db.training_sessions.distinct("local_date", {**mine, "status": "done"})
+    ticked = db.program_day_progress.find(
+        {**mine, "completed_at": {"$ne": None}}, {"_id": 0, "completed_at": 1}
+    )
+    return len({d for d in logged if d} | {r["completed_at"].date().isoformat() for r in ticked})
+
+
 @app.route("/account")
 def account_profile():
     if not getattr(current_user, "is_authenticated", False):
@@ -6738,7 +6748,7 @@ def account_profile():
         )
     )
     plans = [c for c in _program_cards(hubs) if c.get("started")]
-    completed_days = db.program_day_progress.count_documents({"viewer_id": owner_key})
+    completed_days = _days_trained(owner_key)
     recent_days = list(
         db.program_day_progress.find({"viewer_id": owner_key}).sort([("completed_at", -1)]).limit(5)
     )

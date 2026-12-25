@@ -86,6 +86,12 @@ export const MAP = {
   dark: { main: '#f0453a', help: '#f5b731' },
 };
 
+/** Protein, carbs and fat, as on the website: always next to the word, never on its own. */
+export const MACRO = {
+  light: { protein: '#c8402f', carbs: '#2f7fc1', fat: '#b07812' },
+  dark: { protein: '#d85a48', carbs: '#3f86c8', fat: '#c08a1e' },
+};
+
 /** Lines and bars in charts: a gold that reads on the card, like the site's. */
 export const CHART = {
   light: { line: '#c98a00', wash: 'rgba(255,194,31,.2)' },

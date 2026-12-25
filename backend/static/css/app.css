@@ -4720,7 +4720,7 @@ body:has(.offcanvas.showing) .bottom-nav{ z-index: 1030; }
 .nfg-ring.is-big .nfg-ring-track, .nfg-ring.is-big .nfg-ring-fill{ stroke-width: 10; }
 .nfg-ring-fill[stroke-dasharray^="0.0 "], .nfg-ring-fill[stroke-dasharray^="0.00 "], .nfg-ring-fill[stroke-dasharray^="0 "]{ opacity: 0; }
 .nfg-ring-center{ position: absolute; top: 0; left: 0; right: 0; display: grid; place-content: center; justify-items: center; line-height: 1.05; pointer-events: none; }
-.nfg-ring:not(.is-big) .nfg-ring-center{ height: 76px; display: flex; align-items: baseline; justify-content: center; padding-top: 30px; }
+.nfg-ring:not(.is-big) .nfg-ring-center{ height: 76px; }
 .nfg-ring.is-big .nfg-ring-center{ height: 108px; }
 /* The Today card on phones: four rings on one row that fits, two rows on the smallest. */
 @media (max-width: 430px){
@@ -4728,7 +4728,7 @@ body:has(.offcanvas.showing) .bottom-nav{ z-index: 1030; }
   .nfg-macro-card .nfg-ring.is-big svg{ width: 102px; height: 102px; }
   .nfg-macro-card .nfg-ring.is-big .nfg-ring-center{ height: 102px; }
   .nfg-macro-card .nfg-ring:not(.is-big) svg{ width: 66px; height: 66px; }
-  .nfg-macro-card .nfg-ring:not(.is-big) .nfg-ring-center{ height: 66px; padding-top: 25px; }
+  .nfg-macro-card .nfg-ring:not(.is-big) .nfg-ring-center{ height: 66px; }
   .nfg-macro-card .nfg-ring:not(.is-big) .nfg-ring-center b{ font-size: .82rem; }
   .nfg-macro-card .nfg-ring:not(.is-big) .nfg-ring-center small{ font-size: .62rem; }
 }
@@ -5500,7 +5500,10 @@ html[data-saved-copy] .alert-dismissible{ display: none; }
 .nfg-train-resume-body small{ opacity: .75; }
 .nfg-train-resume-go{ display: inline-flex; align-items: center; gap: .3rem; font-weight: 800; font-size: .88rem; }
 .nfg-train-hist-row{ grid-template-columns: auto minmax(0, 1fr) auto; }
-.nfg-train-hist-dots{ display: inline-flex; flex-direction: column; flex-wrap: wrap; gap: 3px; height: 34px; width: 14px; align-content: flex-start; }
+.nfg-train-hist-date{ display: grid; justify-items: center; width: 2.4rem; line-height: 1.15; }
+.nfg-train-hist-date small{ font-size: .76rem; font-weight: 700; color: var(--app-text-muted); }
+.nfg-train-hist-date b{ font-size: 1.15rem; font-weight: 850; }
+.nfg-train-hist-dots{ display: inline-flex; flex-direction: column; flex-wrap: wrap; justify-content: center; gap: 3px; height: 34px; width: 14px; align-content: flex-start; }
 .nfg-train-hist-dots i{ width: 5px; height: 5px; border-radius: 999px; background: var(--dot); }
 .nfg-train-older{ margin-top: .8rem; }
 .nfg-train-empty{ display: grid; gap: .8rem; padding: 1rem 1.1rem; border-radius: var(--radius-md); background: var(--app-surface-muted); color: var(--app-text-muted); }

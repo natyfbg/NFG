@@ -870,6 +870,17 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   there. A new order of their answers needs a new key prefix in `_named`, or people see the
   old one for a month.
   The sums are written twice and must agree: `nutrition.helping`, `mobile/src/lib/foods.ts`.
+- 2026-12-24 — **First look at the app on Nate's phone**, and the app beside the site, screen by
+  screen. Only a phone showed it: the bar's gold was 14 px short (React Native's `100%` leaves
+  out the padding) and the keyboard covers low boxes on new Androids (`KeyboardRoom`); the
+  rules are in `mobile/README.md`. Food in the app has the site's rings (`Rings.tsx`) and a
+  Scan button where "Recipes" stood twice; programs and recipes look like the site's. On the
+  site: "days trained" counts logged workouts too (`_days_trained`), logged workouts show
+  their date like the app. 1,300 pages crawled as guest and as member: no dead links.
+- 2026-12-24 — **Packages with known holes updated**: Flask, Werkzeug (a crafted form could use
+  up the memory), Jinja2, Pillow, Brotli, python-dotenv; uploads only open as PNG, JPEG, GIF
+  or WebP. `pip-audit -r backend/requirements.txt` shows what's left: pymongo and dnspython,
+  which talk to the database and get a round of their own (none of theirs reaches us today).
 - 2026-12-24 — **Hearts on recipes** (Nate: yes): the same `favorites` as exercises; a
   "Saved" filter shows once there's one. **Weekly weigh-in reminder** (Nate: "maybe as long
   as the feature isn't bloated or you can hide it in settings"): one switch in the app's

@@ -1,5 +1,7 @@
 """Account page (plans, macros, saved, preferences, password) and Admin → Coach's Picks."""
 
+import datetime
+
 import pytest
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -34,6 +36,28 @@ def test_account_shows_profile_and_empty_states(member):
     assert "Pick a Coach&#39;s Plan" in html or "Pick a Coach's Plan" in html
     assert "Work out your daily calories" in html
     assert "Preferences" in html and "Change password" in html and "Sign out" in html
+
+
+def test_days_trained_counts_logged_workouts_too_each_day_once(member, nfg_app):
+    client, key, _ = member
+    done = {"viewer_id": key, "status": "done", "title": "Push", "items": []}
+    at = datetime.datetime(2026, 12, 25, 18)
+    nfg_app.db.training_sessions.insert_many(
+        [
+            dict(done, local_date="2026-12-24", finished_at=at),
+            dict(done, local_date="2026-12-25", finished_at=at),
+            dict(done, local_date="2026-12-25", finished_at=at),
+            dict(done, local_date="2026-12-26", finished_at=at, status="active"),
+        ]
+    )
+    # One on a day with a workout, one on a day without.
+    for k, d in (("push", 0), ("pull", 3)):
+        nfg_app.db.program_day_progress.insert_one(
+            {"viewer_id": key, "day_key": k, "completed_at": at - datetime.timedelta(days=d)}
+        )
+    assert "<b>3</b> days trained" in client.get("/account").get_data(as_text=True)
+    page = client.get("/train").get_data(as_text=True)
+    assert "<small>Fri</small><b>25</b>" in page and "Fri 25 Dec" in page
 
 
 def test_account_lists_plans_and_macros(member, nfg_app):

@@ -5,7 +5,7 @@ import { Pressable, ScrollView, View, ViewStyle } from 'react-native';
 
 import { Choice, FilterButton } from '@/components/Finder';
 import { Icon } from '@/components/Icon';
-import { ProgressBar } from '@/components/ProgressBar';
+import { MACRO_NAMES, MacroName, Rings } from '@/components/Rings';
 import { SearchBox } from '@/components/SearchBox';
 import { useTabBarSpace } from '@/components/TabBar';
 import {
@@ -26,14 +26,9 @@ import { thousands } from '@/lib/format';
 import { ALL, caloriesLeft, FITS, pick, type RecipeFilter, sortOf } from '@/lib/recipes';
 import { useSaved } from '@/lib/saved';
 import { Colors, gutter, radius, tint, useStyles, useTheme, meal as mealWash } from '@/lib/theme';
-import type { Macros, Option, RecipeList } from '@/lib/types';
+import type { Option, RecipeList } from '@/lib/types';
 
 const GOAL: Record<string, string> = { cut: 'Cut', maintain: 'Maintain', bulk: 'Bulk' };
-const MACROS: [keyof Macros, string][] = [
-  ['protein', 'Protein'],
-  ['carbs', 'Carbs'],
-  ['fat', 'Fat'],
-];
 
 export default function Food() {
   // In the address, so adding a recipe can come back to Today.
@@ -55,12 +50,12 @@ export default function Food() {
         value={tab}
         onChange={setTab}
       />
-      {tab === 'today' ? <Today onRecipes={() => setTab('recipes')} /> : <Recipes />}
+      {tab === 'today' ? <Today /> : <Recipes />}
     </Page>
   );
 }
 
-function Today({ onRecipes }: { onRecipes: () => void }) {
+function Today() {
   const s = useStyles(make);
   const { c } = useTheme();
   const router = useRouter();
@@ -69,36 +64,26 @@ function Today({ onRecipes }: { onRecipes: () => void }) {
 
   if (!data) return <Waiting error={error} retry={refetch} />;
   const { targets, totals } = data;
-  const left = targets ? Math.round(targets.kcal - totals.kcal) : 0;
   return (
     <>
       <Card style={{ gap: 14 }}>
-        <View>
-          <T kind="title">
-            {targets ? thousands(Math.abs(left)) : thousands(totals.kcal)}{' '}
-            <T muted>{!targets ? 'kcal today' : left >= 0 ? 'kcal left' : 'kcal over'}</T>
-          </T>
-          {targets ? (
-            <T kind="small" muted>
-              {thousands(totals.kcal)} of {thousands(targets.kcal)} eaten
+        {targets ? (
+          <Rings totals={totals} targets={targets} />
+        ) : (
+          <>
+            <T kind="title">
+              {thousands(totals.kcal)} <T muted>kcal today</T>
             </T>
-          ) : null}
-        </View>
-        {targets ? <ProgressBar percent={(totals.kcal / targets.kcal) * 100} /> : null}
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          {MACROS.map(([k, label]) => (
-            <View key={k} style={{ flex: 1, gap: 5 }}>
-              <T kind="label" muted>
-                {label}
-              </T>
-              <T kind="strong">
-                {Math.round(totals[k])}
-                {targets ? <T kind="small" muted>{` / ${targets[k]} g`}</T> : ' g'}
-              </T>
-              {targets ? <ProgressBar percent={(totals[k] / (targets[k] || 1)) * 100} /> : null}
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              {MACRO_NAMES.map(([k, label]) => (
+                <View key={k} style={{ flex: 1, gap: 5 }}>
+                  <MacroName name={k} label={label} />
+                  <T kind="strong">{Math.round(totals[k])} g</T>
+                </View>
+              ))}
             </View>
-          ))}
-        </View>
+          </>
+        )}
         <View style={{ marginBottom: -8 }}>
           {targets ? (
             <Go
@@ -126,7 +111,13 @@ function Today({ onRecipes }: { onRecipes: () => void }) {
           style={{ flex: 1 }}
           onPress={() => router.push('/add-food')}
         />
-        <Button title="Recipes" kind="line" style={{ flex: 1 }} onPress={onRecipes} />
+        <Button
+          title="Scan"
+          label="Scan a barcode"
+          icon="upc-scan"
+          kind="line"
+          onPress={() => router.push({ pathname: '/add-food', params: { scan: '1' } })}
+        />
       </View>
 
       {problem ? (
@@ -190,7 +181,7 @@ function Today({ onRecipes }: { onRecipes: () => void }) {
           ))}
         </View>
       ) : (
-        <Empty title="Nothing logged yet" text="Add what you ate, or pick one of the recipes." />
+        <Empty title="Nothing logged yet" text="Look it up, scan it, or pick one of the recipes." />
       )}
     </>
   );

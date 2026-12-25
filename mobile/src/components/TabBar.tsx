@@ -56,15 +56,19 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
         </Pressable>
       ) : null}
       <View style={[s.float, s.bar]} accessibilityRole="tablist">
-        <Svg style={s.back} width="100%" height="100%" pointerEvents="none">
-          <Defs>
-            <LinearGradient id="bar" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={LOOK.top} />
-              <Stop offset="1" stopColor={LOOK.gold} />
-            </LinearGradient>
-          </Defs>
-          <Rect width="100%" height="100%" rx={radius.lg + 1} fill="url(#bar)" />
-        </Svg>
+        {/* The gold has a box of its own: on a phone (not in a browser) "100%" leaves out the
+            bar's padding, and the gold stopped short of the edge. */}
+        <View style={s.back} pointerEvents="none">
+          <Svg width="100%" height="100%">
+            <Defs>
+              <LinearGradient id="bar" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={LOOK.top} />
+                <Stop offset="1" stopColor={LOOK.gold} />
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" rx={radius.lg + 1} fill="url(#bar)" />
+          </Svg>
+        </View>
         {state.routes.map((route, i) => {
           const on = state.index === i;
           const press = () => {
@@ -123,6 +127,7 @@ const make = (_: Colors) => ({
     padding: 6,
     borderWidth: 1,
     borderColor: LOOK.edge,
+    backgroundColor: LOOK.gold,
   } as ViewStyle,
   back: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 } as ViewStyle,
   tab: {

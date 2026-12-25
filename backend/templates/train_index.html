@@ -6,10 +6,10 @@
 
 {% macro history_row(e) %}
   <a class="nfg-list-row nfg-train-hist-row" href="{{ url_for('train_history_detail', session_id=e.id) }}">
-    <span class="nfg-train-hist-dots" aria-hidden="true">{% for c in e.colors %}<i style="--dot: {{ c }};"></i>{% endfor %}</span>
+    <span class="nfg-train-hist-date" aria-hidden="true"><small>{{ e.weekday }}</small><b>{{ e.day }}</b></span>
     <span class="nfg-list-main">
       <span class="nfg-list-title">{{ e.title }}</span>
-      <span class="nfg-list-meta">{{ e.date }} · {{ e.duration }} · {{ e.summary.sets }} set{{ 's' if e.summary.sets != 1 }}{% if e.volume %} · {{ e.volume }}{% endif %}</span>
+      <span class="nfg-list-meta"><span class="visually-hidden">{{ e.date }} · </span>{{ e.duration }} · {{ e.summary.sets }} set{{ 's' if e.summary.sets != 1 }}{% if e.volume %} · {{ e.volume }}{% endif %}</span>
     </span>
     {{ ui.icon('chevron-right') }}
   </a>
