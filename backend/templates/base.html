@@ -26,14 +26,15 @@
       (function () {
         var root = document.documentElement;
         var bar = document.querySelector('meta[name="theme-color"]');
-        var apply = window.nfgTheme = function (t) {
+        var apply = window.nfgTheme = function (t, auto) {
           root.dataset.theme = t; root.dataset.bsTheme = t;
+          root.toggleAttribute('data-theme-auto', !!auto);
           bar.content = t === 'dark' ? '#101112' : '#ffffff';  /* the phone's bar matches the top bar */
         };
         var mq = window.matchMedia('(prefers-color-scheme: dark)');
-        if (!root.dataset.theme) apply(mq.matches ? 'dark' : 'light');
+        if (!root.dataset.theme) apply(mq.matches ? 'dark' : 'light', true);
         mq.addEventListener('change', function (e) {
-          if (!/(^|; )nfg_theme=/.test(document.cookie)) apply(e.matches ? 'dark' : 'light');
+          if (!/(^|; )nfg_theme=/.test(document.cookie)) apply(e.matches ? 'dark' : 'light', true);
         });
         /* The device's time-zone offset, so the macros tracker's "today" is the
            viewer's own day (it resets at their midnight). */
@@ -702,7 +703,7 @@
         var dark = window.matchMedia('(prefers-color-scheme: dark)');
         var apply = function (choice) {
           var t = choice === 'system' ? (dark.matches ? 'dark' : 'light') : choice;
-          window.nfgTheme(t);
+          window.nfgTheme(t, choice === 'system');
           var scheme = document.querySelector('meta[name="color-scheme"]');
           if (scheme) scheme.content = choice === 'light' ? 'only light' : (choice === 'dark' ? 'dark' : 'light dark');
           var base = 'nfg_theme=' + (choice === 'system' ? '' : choice) + '; path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');

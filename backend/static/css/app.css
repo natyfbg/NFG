@@ -194,6 +194,9 @@
   --gold-b: #ffc233;
   --gold-active: #ffd166;
 }
+/* Auto (nobody picked Light or Dark): say the page can do both, or a browser that forces
+   dark pages (Samsung Internet) repaints the light look and the gold comes out brown. */
+:root[data-theme-auto]{ color-scheme: light dark; }
 
 
 /* Basic page scaling */

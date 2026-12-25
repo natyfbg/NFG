@@ -361,7 +361,9 @@ def test_light_means_light_even_when_the_browser_darkens_sites(client):
     client.set_cookie("nfg_theme", "dark")
     assert '<meta name="color-scheme" content="dark">' in client.get("/").get_data(as_text=True)
     with open("static/css/app.css", encoding="utf-8") as f:
-        assert "color-scheme: only light;" in f.read()
+        css = f.read()
+    assert "color-scheme: only light;" in css
+    assert ":root[data-theme-auto]{ color-scheme: light dark; }" in css
 
 
 def test_theme_route_sets_and_clears_the_cookie(client):
