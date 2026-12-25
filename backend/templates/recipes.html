@@ -44,9 +44,9 @@
   {# Search, filters and sort. Without JS the links and the form reload the page; with it
      static/js/recipes.js does it all here, at once. #}
   <div class="nfg-rfind" data-recipes="{{ finder|tojson|forceescape }}"
-       data-state="{{ {'q': q, 'meal': meal, 'tag': tag, 'goal': goal, 'sort': sort}|tojson|forceescape }}">
+       data-state="{{ {'q': q, 'meal': meal, 'tag': tag, 'goal': goal, 'saved': saved, 'sort': sort}|tojson|forceescape }}">
   <form class="nfg-rfilters" method="get" action="{{ url_for('recipes') }}" role="search">
-    {% for k, v in (('meal', meal), ('tag', tag), ('goal', goal)) if v %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    {% for k, v in (('meal', meal), ('tag', tag), ('goal', goal), ('saved', saved)) if v %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
     <label class="nfg-searchbar">{{ ui.icon('search') }}
       <input type="search" name="q" value="{{ q }}" placeholder="Search recipes or ingredients" aria-label="Search recipes or ingredients" maxlength="60" autocomplete="off">
     </label>
@@ -58,6 +58,9 @@
       {% endfor %}
     {% endcall %}
     {% call ui.rail() %}
+      {% if hearts %}
+        <a class="nfg-rchip{% if saved %} is-on{% endif %}" href="{{ saved_url }}" data-set="saved" data-value="1"{% if saved %} aria-current="true"{% endif %}>{{ ui.icon('heart-fill') }} Saved</a>
+      {% endif %}
       {% for key, label, href in tag_links %}
         <a class="nfg-rchip{% if key == tag %} is-on{% endif %}" href="{{ href }}" data-set="tag" data-value="{{ key }}"{% if key == tag %} aria-current="true"{% endif %}>{{ label }}</a>
       {% endfor %}
@@ -81,7 +84,7 @@
 
   {% if total %}
     <div class="nfg-rgrid" data-list>
-      {% for r in recipes %}{{ nut.recipe_card(r, lead, hidden=loop.index > found) }}{% endfor %}
+      {% for r in recipes %}{{ nut.recipe_card(r, lead, hidden=loop.index > found, saved=(r.slug in hearts)) }}{% endfor %}
     </div>
     <section class="nfg-prog-empty" data-none{% if found %} hidden{% endif %}>
       <h2>No recipes match</h2>

@@ -13,7 +13,17 @@
 
   <header class="nfg-recipe-hero">
     <span class="nfg-recipe-kicker">{{ recipe.meal_label }} · {{ recipe.minutes }} min{% if recipe.wait %} + {{ recipe.wait }}{% endif %}</span>
-    <h1 class="nfg-recipe-title">{{ recipe.name }}</h1>
+    <div class="nfg-title-row">
+      <h1 class="nfg-recipe-title">{{ recipe.name }}</h1>
+      <form class="nfg-save-form" method="post" action="{{ url_for('favorite_toggle', item_type='recipe', slug=recipe.slug) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+        <button class="nfg-save-btn{% if is_saved %} is-saved{% endif %}" type="submit"
+                aria-pressed="{{ 'true' if is_saved else 'false' }}">
+          {{ ui.icon('heart-fill' if is_saved else 'heart') }}<span>{{ 'Saved' if is_saved else 'Save' }}</span>
+        </button>
+      </form>
+    </div>
     {% if recipe.summary %}<p class="nfg-recipe-summary">{{ recipe.summary }}</p>{% endif %}
     <span class="nfg-recipe-tags">
       {% for label in recipe.tag_labels %}<span>{{ label }}</span>{% endfor %}

@@ -10,6 +10,8 @@ type Props = {
   onChange: (text: string) => void;
   /** What it searches. */
   label?: string;
+  /** For a search that waits for the keyboard's Search key. */
+  onSubmit?: () => void;
 };
 
 export function SearchBox({ label = 'Search exercises', ...props }: Props) {
@@ -26,6 +28,7 @@ export function SearchBox({ label = 'Search exercises', ...props }: Props) {
         onChangeText={props.onChange}
         autoCorrect={false}
         returnKeyType="search"
+        onSubmitEditing={props.onSubmit}
         style={s.input}
       />
       {props.value ? (

@@ -492,6 +492,8 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
 - The server is the source of truth for workouts; the app only lays unsent ticks on top.
 - `APP_MIN_VERSION` (Render env) makes older apps show "Time to update": only for a change
   they can't live with.
+- `app.json` asks for the camera (barcodes) and says no to the microphone; `expo-camera`
+  would add it by itself.
 - Endpoints ship before the app version that needs them; never remove or rename a field an
   installed app reads (old versions stay on phones).
 - Render deploys only `backend/`, so changes in `mobile/` never touch the website.
@@ -852,6 +854,20 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-24 — **Look a food up** (Nate: yes), on the site and in the app; the camera reads
+  barcodes in the app only. `foods.py`: names from USDA FoodData Central (public domain;
+  needs `USDA_API_KEY` in Render, free), barcodes from Open Food Facts (no key; Open
+  Database License: name it, link it, keep it apart), then USDA's brands. Both lists hold
+  numbers that can't be right (a yogurt with 167 g of macros in 100 g): `_per` drops them.
+  Both have limits for the whole site, so answers are kept a month (`food_lookups`, no trace
+  of who asked), nothing is looked up while someone types, one person gets 30 new questions
+  in 5 minutes, and at most 3 of a worker's threads ever wait for them. A looked-up food is
+  logged as plain numbers, so it works with no signal and with "add again" like any other.
+  The sums are written twice and must agree: `nutrition.helping`, `mobile/src/lib/foods.ts`.
+- 2026-12-24 — **Hearts on recipes** (Nate: yes): the same `favorites` as exercises; a
+  "Saved" filter shows once there's one. **Weekly weigh-in reminder** (Nate: "maybe as long
+  as the feature isn't bloated or you can hide it in settings"): one switch in the app's
+  Account, off by default, a day to pick, 8 in the morning, made on the phone.
 - 2026-12-24 — **The last gaps between the site and the app.** Food and weight are logged
   with no signal and sent when it's back; what was eaten lately can be added again with a
   tap (the site had this); a line that came from a recipe opens it. Home has the Coach's

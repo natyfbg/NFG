@@ -218,6 +218,7 @@ export type Saved = {
   exercises: Exercise[];
   /** Slugs. */
   programs: string[];
+  recipes?: string[];
   /** What they logged lately (slugs). */
   recent: string[];
   rest_options: string[];
@@ -423,6 +424,17 @@ export type FoodEntry = Macros & {
   servings: number | null;
   /** What this phone called it before the server knew it (diary.ts). */
   client?: string;
+};
+/** A food someone looked up, its numbers in 100 g (or 100 ml). */
+export type Food = {
+  id: string;
+  name: string;
+  brand: string;
+  source: 'usda' | 'off';
+  unit: 'g' | 'ml';
+  per: Macros;
+  /** The likeliest first: "1 medium breast", 120. */
+  portions: { label: string; amount: number }[];
 };
 export type FoodDay = {
   date: string;

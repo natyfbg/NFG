@@ -13,7 +13,6 @@ import {
   Card,
   Chip,
   Empty,
-  Field,
   IconButton,
   Page,
   Segmented,
@@ -22,10 +21,10 @@ import {
   Waiting,
 } from '@/components/ui';
 import { api } from '@/lib/api';
-import { typed } from '@/lib/diary';
 import { newEntryId, useDiary, useFoodDay } from '@/lib/food';
 import { thousands } from '@/lib/format';
 import { ALL, caloriesLeft, FITS, pick, type RecipeFilter, sortOf } from '@/lib/recipes';
+import { useSaved } from '@/lib/saved';
 import { Colors, gutter, radius, tint, useStyles, useTheme, meal as mealWash } from '@/lib/theme';
 import type { Macros, Option, RecipeList } from '@/lib/types';
 
@@ -65,7 +64,6 @@ function Today({ onRecipes }: { onRecipes: () => void }) {
   const s = useStyles(make);
   const { c } = useTheme();
   const router = useRouter();
-  const [adding, setAdding] = useState(false);
   const { day: data, error, refetch } = useFoodDay();
   const { ops, waiting, problem, add, take } = useDiary();
 
@@ -126,7 +124,7 @@ function Today({ onRecipes }: { onRecipes: () => void }) {
           title="Add food"
           icon="plus-lg"
           style={{ flex: 1 }}
-          onPress={() => setAdding(true)}
+          onPress={() => router.push('/add-food')}
         />
         <Button title="Recipes" kind="line" style={{ flex: 1 }} onPress={onRecipes} />
       </View>
@@ -145,7 +143,7 @@ function Today({ onRecipes }: { onRecipes: () => void }) {
             {data.recent.map((e) => (
               <Chip
                 key={`${e.name}${e.kcal}`}
-                label={`${e.name} · ${thousands(e.kcal)}`}
+                label={`${e.name.length > 26 ? `${e.name.slice(0, 25).trim()}…` : e.name} · ${thousands(e.kcal)}`}
                 hint={`Add ${e.name} again, ${thousands(e.kcal)} kcal`}
                 icon="plus-lg"
                 onPress={() => add({ ...e, id: newEntryId(), client: undefined })}
@@ -194,7 +192,6 @@ function Today({ onRecipes }: { onRecipes: () => void }) {
       ) : (
         <Empty title="Nothing logged yet" text="Add what you ate, or pick one of the recipes." />
       )}
-      <AddFood open={adding} onClose={() => setAdding(false)} />
     </>
   );
 }
@@ -215,64 +212,6 @@ function Go(props: { title: string; action: string; onPress: () => void }) {
   );
 }
 
-const BLANK = { name: '', kcal: '', protein: '', carbs: '', fat: '' };
-
-function AddFood({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { c } = useTheme();
-  const { add } = useDiary();
-  const [form, setForm] = useState(BLANK);
-  const [wrong, setWrong] = useState('');
-  const save = () => {
-    const entry = typed(form, newEntryId());
-    if ('problem' in entry) return setWrong(entry.problem);
-    add(entry);
-    setWrong('');
-    setForm(BLANK);
-    onClose();
-  };
-  const number = (key: 'kcal' | 'protein' | 'carbs' | 'fat', label: string) => (
-    <View style={{ flex: 1 }}>
-      <Field
-        label={label}
-        value={form[key]}
-        onChangeText={(v) => setForm({ ...form, [key]: v.replace(/[^\d.,]/g, '') })}
-        keyboardType="decimal-pad"
-        inputMode="decimal"
-        maxLength={6}
-      />
-    </View>
-  );
-  return (
-    <Sheet open={open} onClose={onClose} title="Add food">
-      <Field
-        label="What was it? (optional)"
-        placeholder="Chicken and rice"
-        value={form.name}
-        onChangeText={(name) => setForm({ ...form, name })}
-        autoCapitalize="sentences"
-        maxLength={80}
-      />
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        {number('kcal', 'Calories')}
-        {number('protein', 'Protein (g)')}
-      </View>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        {number('carbs', 'Carbs (g)')}
-        {number('fat', 'Fat (g)')}
-      </View>
-      <T kind="small" muted={!wrong} color={wrong ? c.danger : undefined}>
-        {wrong ||
-          'Fill in what you know. Calories are worked out from the rest if you leave them empty.'}
-      </T>
-      <Button
-        title="Add to today"
-        disabled={!form.kcal && !form.protein && !form.carbs && !form.fat}
-        onPress={save}
-      />
-    </Sheet>
-  );
-}
-
 function Recipes() {
   const s = useStyles(make);
   const theme = useTheme();
@@ -280,6 +219,7 @@ function Recipes() {
   const router = useRouter();
   const [filter, setFilter] = useState(ALL);
   const [open, setOpen] = useState(false);
+  const hearts = useSaved().data?.recipes ?? [];
   const change = (next: Partial<RecipeFilter>) => setFilter((old) => ({ ...old, ...next }));
   const { data, error, refetch } = useQuery({
     queryKey: ['recipes'],
@@ -289,7 +229,7 @@ function Recipes() {
   const today = useFoodDay();
   if (!data) return <Waiting error={error} retry={refetch} />;
   const left = caloriesLeft(data, today.day);
-  const shown = pick(data, filter, left);
+  const shown = pick(data, filter, left, hearts);
   const lead = sortOf(data, filter.sort);
   const { meal, tag, goal, sort } = filter;
   const sorts: [string, string][] = [
@@ -331,6 +271,14 @@ function Recipes() {
         <Row>
           {drop(sorts.find(([k]) => k && k === sort)?.[1], { sort: '' })}
           {drop(goalLabel(goals.find((g) => g.key === goal)), { goal: '' })}
+          {hearts.length ? (
+            <Chip
+              label="Saved"
+              icon="heart-fill"
+              on={filter.saved}
+              onPress={() => change({ saved: !filter.saved })}
+            />
+          ) : null}
           {data.tags.map((t) => (
             <Chip
               key={t.key}

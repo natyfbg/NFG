@@ -4775,6 +4775,7 @@ body:has(.offcanvas.showing) .bottom-nav{ z-index: 1030; }
 .nfg-rsort svg{ width: .75rem; height: .75rem; }
 .nfg-rsort.is-on select{ background: var(--solid-bg); border-color: var(--solid-bg); color: var(--solid-fg); }
 .nfg-rsort.is-on svg{ color: var(--solid-fg); }
+.nfg-rchip .nfg-icon{ margin-right: .35rem; font-size: .8em; }
 .nfg-rcard[hidden], .nfg-rfind [data-none][hidden], .nfg-rcount [hidden]{ display: none; }
 .nfg-rchip{
   flex: none;
@@ -4915,6 +4916,26 @@ body:has(.offcanvas.showing) .bottom-nav{ z-index: 1030; }
 }
 .nfg-macro-today-small{ display: flex; gap: .5rem; }
 .nfg-macro-add-head, .nfg-progress-head{ display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; }
+/* Looking a food up: the search above "What", and its page (food_find.html). */
+.nfg-food-search{ display: flex; gap: .5rem; margin-top: .55rem; }
+.nfg-food-search .nfg-searchbar{ flex: 1; min-width: 0; }
+.nfg-food-search .nfg-act{ flex: none; }
+.nfg-foods{ display: grid; gap: .5rem; margin-top: .55rem; }
+.nfg-food{ border-radius: var(--radius-md); background: var(--app-surface-strong); border: 1px solid var(--app-border); }
+.nfg-food summary{ list-style: none; display: flex; align-items: center; gap: .7rem; min-height: 60px; padding: .6rem .85rem; cursor: pointer; }
+.nfg-food summary::-webkit-details-marker{ display: none; }
+.nfg-food-what{ flex: 1; min-width: 0; display: grid; gap: .1rem; }
+.nfg-food-what b{ font-weight: 750; line-height: 1.3; overflow-wrap: anywhere; }
+.nfg-food-what small{ color: var(--app-text-muted); font-size: .8rem; font-weight: 600; }
+.nfg-food summary .nfg-icon{ flex: none; color: var(--app-text-soft); }
+.nfg-food[open] summary .nfg-icon{ transform: rotate(180deg); }
+.nfg-food-add{ display: grid; gap: .6rem; padding: 0 .85rem .85rem; }
+.nfg-food-amount{ display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: .5rem; }
+.nfg-food-live{ margin: 0; font-size: .86rem; font-weight: 650; color: var(--app-text-muted); }
+.nfg-food-live b{ color: var(--app-text); font-weight: 850; }
+.nfg-food-add .nfg-act{ justify-content: center; }
+.nfg-food-credit{ margin-top: 1rem; font-size: .78rem; color: var(--app-text-muted); }
+.nfg-food-credit a{ color: inherit; }
 .nfg-quickadd{
   display: grid;
   gap: .55rem;
@@ -5001,6 +5022,7 @@ body:has(.offcanvas.showing) .bottom-nav{ z-index: 1030; }
   color: var(--app-text);
   font-size: .84rem; font-weight: 700; white-space: nowrap;
 }
+.nfg-recent-name{ max-width: 13rem; overflow: hidden; text-overflow: ellipsis; }
 .nfg-recent-chip small{ color: var(--app-text-soft); font-weight: 700; }
 .nfg-recent-chip .nfg-icon{ width: .85rem; height: .85rem; }
 .nfg-log{ display: grid; margin: .5rem 0 0; padding: 0; list-style: none; border-top: 1px solid var(--app-border); }

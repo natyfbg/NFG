@@ -24,6 +24,7 @@ import bodymap
 import content_admin
 import curation
 import feedback
+import foods
 import howto
 import library_cache
 import mailer
@@ -3616,7 +3617,7 @@ def set_theme():
 
 DEFAULT_ENV = "gym"  # the setting that shows everything, until someone picks Home or Hybrid
 MIX_MAX_GROUPS = 6
-FAVORITE_ITEM_TYPES = {"exercise"}
+FAVORITE_ITEM_TYPES = {"exercise", "recipe"}
 LEVEL_ORDER = {"Beginner": 0, "Intermediate": 1, "Advanced": 2}
 
 try:
@@ -3823,7 +3824,7 @@ def _saved_exercises(owner_key: str, limit: int = 12) -> List[dict]:
 
 
 def _set_heart(kind: str, slug: str, on: Optional[bool] = None) -> bool:
-    """Save an exercise or a program for the caller, or stop (None: the other way round
+    """Save an exercise, a recipe or a program for the caller, or stop (None: the other way round
     from now). False if there's nothing by that name."""
     owner = _progress_owner_key()
     if kind == "program":
@@ -3831,7 +3832,9 @@ def _set_heart(kind: str, slug: str, on: Optional[bool] = None) -> bool:
         found = db.programs.find_one(_public_program_query({"slug": slug}), {"_id": 1})
     else:
         table, key = db.favorites, {"viewer_id": owner, "item_type": kind, "item_slug": slug}
-        found = db.workouts.find_one(_public_workout_query({"slug": slug}), {"_id": 1})
+        found = slug in nutrition.BY_SLUG
+        if kind == "exercise":
+            found = db.workouts.find_one(_public_workout_query({"slug": slug}), {"_id": 1})
     if not found or not owner:
         return False
     if on is None:
@@ -3853,7 +3856,8 @@ def favorite_toggle(item_type, slug):
         abort(404)
     next_url = (request.form.get("next") or "").strip()
     if not _is_safe_local_path(next_url):
-        next_url = url_for("workout_detail", slug=slug)
+        page = "recipe_detail" if item_type == "recipe" else "workout_detail"
+        next_url = url_for(page, slug=slug)
     return redirect(next_url)
 
 
@@ -5673,7 +5677,19 @@ def workout_detail(slug):
 # Recipes + Search
 # -----------------------------------------------------------------------------
 # Recipes, macros calculator and tracker: nutrition.py (content files, no recipe sync).
-nutrition.register(app, db=db, owner_key=_progress_owner_key, is_safe_path=_is_safe_local_path)
+food_lists = foods.Foods(
+    db,
+    usda_key=(os.getenv("USDA_API_KEY") or "").strip(),
+    contact=(os.getenv("CONTACT_EMAIL") or "").strip(),
+)
+nutrition.register(
+    app,
+    db=db,
+    owner_key=_progress_owner_key,
+    is_safe_path=_is_safe_local_path,
+    food_lists=food_lists,
+    saved_recipes=lambda: _favorite_slugs(_progress_owner_key(), "recipe"),
+)
 onboarding.register(
     app,
     is_safe_path=_is_safe_local_path,
@@ -5979,7 +5995,11 @@ def _training_saved_items(owner: str, limit: int = 60) -> dict:
                 _public_program_query({"kind": "hub", "slug": {"$in": list(saved_program_slugs)}})
             ).sort([("order", 1), ("created_at", -1)])
         )
-    return {"exercises": _saved_exercises(owner, limit), "programs": programs}
+    return {
+        "exercises": _saved_exercises(owner, limit),
+        "programs": programs,
+        "recipes": _favorite_slugs(owner, "recipe"),
+    }
 
 
 training_routes.register(
@@ -6091,6 +6111,7 @@ api.register(
     exercise_usage=_popular_usage,
     saved_items=_training_saved_items,
     set_heart=_set_heart,
+    food_lists=food_lists,
     save_profile=_api_save_profile,
     program_view=_api_program,
     program_day_done=_api_program_day_done,
@@ -6488,7 +6509,7 @@ VIEWER_COLLECTIONS = (
     "feedback",
 )
 CONTACT_EMAIL = (os.getenv("CONTACT_EMAIL") or "").strip()
-PRIVACY_UPDATED = "10 December 2026"
+PRIVACY_UPDATED = "24 December 2026"
 TERMS_UPDATED = "18 November 2026"
 # Daily database backups (kept off Render, by the person running Qiltsim) are deleted after
 # this many days, so deleted accounts and data are fully gone by then. privacy.html and
@@ -6744,6 +6765,11 @@ def account_profile():
         recent_days=recent_days,
         saved_programs=saved_programs,
         saved_exercises=saved_exercises,
+        saved_recipes=[
+            nutrition.BY_SLUG[s]
+            for s in _favorite_slugs(owner_key, "recipe")
+            if s in nutrition.BY_SLUG
+        ],
         macros=nutrition.today_summary(db, owner_key),
         macro_goals=nutrition.mx.GOALS,
         level=level,

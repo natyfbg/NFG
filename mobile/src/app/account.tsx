@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
-import { RestAlertSetting } from '@/components/RestAlerts';
+import { AlertSettings } from '@/components/RestAlerts';
 import { Setup } from '@/components/Setup';
 import { Button, Card, Field, Page, Segmented, Sheet, T } from '@/components/ui';
 import { SITE } from '@/lib/api';
@@ -88,7 +88,7 @@ export default function Account() {
         </View>
       </Card>
 
-      <RestAlertSetting />
+      <AlertSettings />
 
       <Card style={{ paddingVertical: 4 }}>
         {member ? link('Password and a copy of your data', '/account#your-data') : null}

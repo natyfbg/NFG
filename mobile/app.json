@@ -44,6 +44,14 @@
           "color": "#ffc233",
           "enableRemoteNotifications": false
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Qiltsim uses the camera to read the barcode on a product. No picture is kept or sent.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
       ]
     ],
     "experiments": {
