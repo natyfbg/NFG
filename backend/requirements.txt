@@ -4,9 +4,9 @@ Werkzeug==3.1.9
 Jinja2==3.1.6
 
 # Database + environment
-pymongo==4.8.0
+pymongo==4.20.3
 python-dotenv==1.2.4
-dnspython==2.6.1  # enables mongodb+srv URIs (Atlas/Render-friendly)
+dnspython==2.9.2  # enables mongodb+srv URIs (Atlas/Render-friendly)
 
 # Auth + forms
 Flask-Login==0.6.3
