@@ -1,6 +1,7 @@
 """Looking a food up, so its numbers don't have to be typed.
 
-By name: USDA FoodData Central (public domain): plain foods, and brands sold in the US.
+By name: first our own short list of what people log every day (`food_basics.py`, USDA's
+numbers), then USDA FoodData Central (public domain): plain foods, and brands sold in the US.
 By barcode: Open Food Facts (made by volunteers, Open Database License: say where it comes
 from, and keep it apart from other data), then USDA's brands.
 
@@ -28,6 +29,8 @@ from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from typing import Callable, Deque, Dict, List, Optional, Tuple
 
+from food_basics import BASICS
+
 log = logging.getLogger("nfg.foods")
 
 USDA = "https://api.nal.usda.gov/fdc/v1/foods/search"
@@ -39,7 +42,8 @@ OFF_FIELDS = (
 PLAIN = ["Survey (FNDDS)", "Foundation", "SR Legacy"]
 BRANDS = ["Branded"]
 ASK = 25  # answers to choose from...
-SHOWN = 12  # ...and how many are shown of each kind
+SHOWN = 12  # ...and how many are shown of each kind,
+OURS = 6  # at most this many of them from our own list
 SECONDS = 6
 MOST_BYTES = 4_000_000
 KEEP = dt.timedelta(days=30)
@@ -89,7 +93,7 @@ def _unfold(short: str) -> str:
 def clean_code(raw: str, kind: str = "") -> Optional[str]:
     """A barcode as Open Food Facts has it (13 digits, or 8 for a small EAN), or None."""
     code = re.sub(r"[\s-]", "", str(raw or ""))
-    if not code.isascii() or not code.isdigit():
+    if not code.isascii() or not code.isdigit() or not code.strip("0"):
         return None
     if len(code) == 14 and code[0] == "0":
         code = code[1:]
@@ -233,9 +237,37 @@ def _same(word: str, asked: str) -> bool:
     )
 
 
+def everyday(q: str) -> List[dict]:
+    """The foods on our own list that have every word asked for. USDA has 666 kinds of "egg"
+    and sends Egg Benedict first; a boiled one isn't in its first 50. For "potato": the
+    potatoes, then what has it in its name (chips), then what goes by it (fries)."""
+    asked, found = _words(q), []
+
+    def has(words: List[str], a: str) -> bool:
+        return any(_same(w, a) for w in words)
+
+    for place, (fdc, name, also, per, portions) in enumerate(BASICS):
+        words, head = _words(name), _words(name.split(",")[0])
+        if asked and all(has(words + also.split(), a) for a in asked):
+            itself = all(any(_same(w, a) for a in asked) for w in head)
+            named = all(has(words, a) for a in asked)
+            food = {
+                "id": f"usda-{fdc}",
+                "name": name,
+                "brand": "",
+                "source": "usda",
+                "unit": "g",
+                "per": dict(zip(("kcal", "protein", "carbs", "fat"), per)),
+                "portions": [{"label": label, "amount": amount} for label, amount in portions],
+            }
+            found.append((0 if itself else 1 if named else 2, place, food))
+    return [food for _, _, food in sorted(found, key=lambda f: f[:2])][:OURS]
+
+
 def best_first(foods: List[dict], q: str) -> List[dict]:
     """USDA's order puts "Coconut milk" and "Crackers, milk" before "Milk, whole". Every word
-    asked for, then starting with one of them, then the plainest name; else their order."""
+    asked for, then starting with one of them, then those with a household measure ("1 cup"),
+    then the plainest name; else their order."""
     asked = _words(q)
 
     def rank(pair: Tuple[int, dict]):
@@ -246,11 +278,13 @@ def best_first(foods: List[dict], q: str) -> List[dict]:
         # "Chicken breast, grilled" is one; "Chicken breast tenders" is something else.
         head = _words(food["name"].split(",")[0])
         other = sum(1 for w in head if not any(_same(w, a) for a in asked))
-        return (missing, not starts, other, len(name), i)
+        return (missing, not starts, other, not food["portions"], len(name), i)
 
     out, seen = [], set()
     for _, food in sorted(enumerate(foods), key=rank):
-        sig = (food["name"].lower(), food["brand"].lower(), round(food["per"]["kcal"]))
+        # USDA has three "Broccoli, raw"; two bars by one maker can be different bars.
+        brand = food["brand"].lower()
+        sig = (food["name"].lower(), brand, round(food["per"]["kcal"]) if brand else 0)
         if sig not in seen:
             seen.add(sig)
             out.append(food)
@@ -359,7 +393,21 @@ class Foods:
         words = " ".join(_words(q))[:60]
         if len(words) < 2:
             return {"foods": [], "brands": []}
-        known = self._known(f"q:{words}")
+        ours = everyday(words)
+        try:
+            theirs = self._named(words, who)
+        except LookupFailed:
+            if not ours:
+                raise
+            theirs = {"foods": [], "brands": []}
+        have = {f["id"] for f in ours} | {f["name"].lower() for f in ours}
+        more = [f for f in theirs["foods"] if not have & {f["id"], f["name"].lower()}]
+        return {"foods": (ours + more)[:SHOWN], "brands": theirs["brands"]}
+
+    def _named(self, words: str, who: str) -> dict:
+        """USDA's answer, from the month's memory if it's there. (`q2`: a new order means a
+        new key, or people would see the old one for a month.)"""
+        known = self._known(f"q2:{words}")
         if known:
             return known
         if not self.usda_key:
@@ -374,7 +422,7 @@ class Foods:
             }
 
         got = self._ask(who, question)
-        return self._keep(f"q:{words}", got, bool(got["foods"] or got["brands"]))
+        return self._keep(f"q2:{words}", got, bool(got["foods"] or got["brands"]))
 
     def barcode(self, raw: str, who: str, kind: str = "") -> dict:
         """The food with this barcode. LookupFailed: "invalid", "not_found" (`name` if only

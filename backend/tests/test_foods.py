@@ -5,6 +5,7 @@ import datetime as dt
 
 import foods
 import pytest
+from food_basics import BASICS
 
 NUTELLA, OREO, CHOBANI = "3017620422003", "044000032029", "894700010045"
 
@@ -112,7 +113,16 @@ def test_barcodes_in_every_shape_become_one():
     # UPC-E, as a camera reads it, is the short form of a UPC-A
     assert foods.clean_code("04252614", "upc_e") == "0042100005264"
     assert foods.clean_code("96385074") == "96385074"  # EAN-8
-    for bad in ("", None, "12", "3017620422004", "30176204220x3", "٣٠١٧٦٢٠٤٢٢٠٠٣", "9" * 40):
+    for bad in (
+        "",
+        None,
+        "12",
+        "00000000",
+        "3017620422004",
+        "30176204220x3",
+        "٣٠١٧٦٢٠٤٢٢٠٠٣",
+        "9" * 40,
+    ):
         assert foods.clean_code(bad) is None, bad
 
 
@@ -166,7 +176,13 @@ def test_a_product_keeps_its_serving_and_its_unit():
 # --------------------------------------------------------------------------
 # By name
 # --------------------------------------------------------------------------
-def test_the_plainest_match_comes_first_and_the_answer_is_kept(make):
+@pytest.fixture
+def only_theirs(monkeypatch):
+    """Without our own list of everyday foods."""
+    monkeypatch.setattr(foods, "BASICS", ())
+
+
+def test_the_plainest_match_comes_first_and_the_answer_is_kept(make, only_theirs):
     lists = Lists(plain=MILKS, brands=YOGURTS)
     found = make(lists).search("  Milk ", "me")
     assert [f["name"] for f in found["foods"]] == [
@@ -178,7 +194,53 @@ def test_the_plainest_match_comes_first_and_the_answer_is_kept(make):
     assert len(lists.asked) == 2
 
 
-def test_the_food_itself_comes_before_what_is_made_of_it(make):
+def test_everyday_foods_come_first(make):
+    """What USDA sends first for these: Egg Benedict, baked bananas, salmon salad, tuna cakes."""
+    for q, first in {
+        **{"egg": "Egg, boiled", "eggs": "Egg, boiled", "banana": "Banana"},
+        **{"chicken": "Chicken breast, grilled, no skin", "salmon": "Salmon, baked"},
+        **{"tuna": "Tuna, canned in water", "rice": "White rice, cooked", "bacon": "Bacon, cooked"},
+        **{"steak": "Steak, cooked", "bread": "White bread", "milk": "Milk, 2%"},
+        **{"greek yogurt": "Greek yogurt, plain, nonfat", "oatmeal": "Oatmeal, cooked"},
+        **{"ground beef": "Ground beef, cooked", "whey protein": "Whey protein powder"},
+    }.items():
+        names = [f["name"] for f in foods.everyday(q)]
+        assert names and names[0].startswith(first), (q, names)
+        assert len(names) <= foods.OURS
+    assert not foods.everyday("") and not foods.everyday("snickers")
+    # Theirs follow, without the ones we already have.
+    boiled = foods.everyday("egg")[0]
+    fdc = int(boiled["id"].split("-")[1])
+    lists = Lists(
+        plain=[
+            usda(1, "Survey (FNDDS)", "Egg, Benedict", 288, 13.6, 9.7, 21.4),
+            usda(fdc, "Survey (FNDDS)", "Egg, whole, boiled or poached", 143, 12.4, 0.96, 9.96),
+        ]
+    )
+    found = make(lists).search("egg", "me")["foods"]
+    assert found[0] == boiled and found[-1]["name"] == "Egg, Benedict"
+    assert len({f["id"] for f in found}) == len(found)
+
+
+def test_everyday_foods_need_nobody_else(make):
+    for lists, key in ((Lists(status="down"), "a-key"), (Lists(), "")):
+        found = make(lists, key).search("egg", "me")
+        assert found["foods"][0]["name"] == "Egg, boiled" and found["brands"] == []
+        fails(lambda: make(lists, key).search("snickers", "me"), "busy" if key else "off")
+
+
+def test_the_everyday_list_is_sound():
+    """Real numbers: the calories follow from the rest, and a measure is a real amount."""
+    assert len({r[0] for r in BASICS}) == len(BASICS) == len({r[1].lower() for r in BASICS})
+    for fdc, name, also, (kcal, protein, carbs, fat), portions in BASICS:
+        assert isinstance(fdc, int) and name == name.strip() and also == also.lower()
+        assert foods._per(dict(kcal=kcal, protein=protein, carbs=carbs, fat=fat)), name
+        by_hand = 4 * protein + 4 * carbs + 9 * fat
+        assert abs(kcal - by_hand) <= max(25, 0.3 * kcal) or "alcohol" in also, name
+        assert portions and all(label and 1 <= amount <= 700 for label, amount in portions), name
+
+
+def test_the_food_itself_comes_before_what_is_made_of_it(make, only_theirs):
     tenders = usda(10, "SR Legacy", "Chicken breast tenders, breaded, raw", 263, 14.7, 15, 15.8)
     found = make(Lists(plain=[tenders, CHICKEN])).search("chicken breast", "me")["foods"]
     assert found[0]["name"].startswith("Chicken breast, grilled")
@@ -199,7 +261,7 @@ def test_they_get_the_words_and_never_who_asked(make):
         assert headers["User-Agent"].startswith("Qiltsim/")
 
 
-def test_without_a_key_names_are_off_and_barcodes_still_work(make):
+def test_without_a_key_names_are_off_and_barcodes_still_work(make, only_theirs):
     lists = Lists(products={NUTELLA: SPREAD})
     service = make(lists, key="")
     assert "switched on" in fails(lambda: service.search("milk", "me"), "off").message
@@ -207,7 +269,7 @@ def test_without_a_key_names_are_off_and_barcodes_still_work(make):
     assert fails(lambda: service.barcode(OREO, "me"), "not_found").message == foods.UNKNOWN
 
 
-def test_a_bad_day_over_there_is_a_sentence_here(make):
+def test_a_bad_day_over_there_is_a_sentence_here(make, only_theirs):
     for status in ("down", 500, 429):
         service = make(Lists(status=status))
         assert fails(lambda: service.search("milk", "me"), "busy").message == foods.BUSY
@@ -217,7 +279,7 @@ def test_a_bad_day_over_there_is_a_sentence_here(make):
     assert make(Lists(plain=MILKS)).search("milk", "me")["foods"]
 
 
-def test_when_the_hour_is_used_up_we_stop_asking(make):
+def test_when_the_hour_is_used_up_we_stop_asking(make, only_theirs):
     lists = Lists(status=429)
     service = make(lists)
     fails(lambda: service.search("milk", "me"), "busy")
@@ -226,7 +288,7 @@ def test_when_the_hour_is_used_up_we_stop_asking(make):
     assert len(lists.asked) == n
 
 
-def test_one_person_cannot_use_it_all_up(make):
+def test_one_person_cannot_use_it_all_up(make, only_theirs):
     service = make(Lists(plain=MILKS))
     for i in range(foods.PER_PERSON[0]):
         service.search(f"milk {i}", "greedy")
@@ -303,7 +365,7 @@ def test_the_site_finds_a_food_and_logs_an_amount_of_it(client, nfg_app, lists):
     assert client.get("/macros/find?q=chicken").status_code == 302  # the calculator first
     client.post("/macros/profile", data=PROFILE)
     page = client.get("/macros/find?q=chicken").get_data(as_text=True)
-    assert "Chicken breast, grilled without sauce" in page and "1 medium breast (120 g)" in page
+    assert "Chicken breast, grilled, no skin" in page and "1 medium breast (120 g)" in page
     assert "Open Food Facts" in page and "USDA FoodData Central" in page
     form = {"name": "Chicken breast", "per": "176|29.62|0.0|5.45", "size": "120", "count": "2"}
     client.post("/macros/log", data=form)
@@ -344,5 +406,5 @@ def test_the_app_looks_foods_up(client, lists):
     assert miss.status_code == 404 and miss.get_json()["error"]["name"] == "Yogurt"
     assert client.get("/api/v1/foods/barcode/123", headers=h).status_code == 400
     lists.status = "down"
-    assert client.get("/api/v1/foods?q=bread", headers=h).get_json()["error"]["code"] == "busy"
+    assert client.get("/api/v1/foods?q=snickers", headers=h).get_json()["error"]["code"] == "busy"
     assert client.get("/api/v1/foods?q=chicken").status_code == 401

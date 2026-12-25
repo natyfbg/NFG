@@ -863,6 +863,12 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   of who asked), nothing is looked up while someone types, one person gets 30 new questions
   in 5 minutes, and at most 3 of a worker's threads ever wait for them. A looked-up food is
   logged as plain numbers, so it works with no signal and with "add again" like any other.
+  Searched live with the key: USDA has 666 kinds of "egg" and sends Egg Benedict first, a
+  boiled one isn't in its first 50, so no order of ours can find it. `food_basics.py` is our
+  own list of 174 everyday foods (USDA's numbers, one line each, the likelier food first) and
+  comes before their answer; it also answers when they can't. A food people miss: add a line
+  there. A new order of their answers needs a new key prefix in `_named`, or people see the
+  old one for a month.
   The sums are written twice and must agree: `nutrition.helping`, `mobile/src/lib/foods.ts`.
 - 2026-12-24 — **Hearts on recipes** (Nate: yes): the same `favorites` as exercises; a
   "Saved" filter shows once there's one. **Weekly weigh-in reminder** (Nate: "maybe as long
