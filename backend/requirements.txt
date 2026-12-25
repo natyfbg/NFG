@@ -1,11 +1,11 @@
 # Core Flask stack
-Flask==3.0.3
-Werkzeug==3.0.3
-Jinja2==3.1.4
+Flask==3.1.3
+Werkzeug==3.1.9
+Jinja2==3.1.6
 
 # Database + environment
 pymongo==4.8.0
-python-dotenv==1.0.1
+python-dotenv==1.2.4
 dnspython==2.6.1  # enables mongodb+srv URIs (Atlas/Render-friendly)
 
 # Auth + forms
@@ -15,10 +15,10 @@ Flask-WTF==1.2.1
 # Production server (Render or Docker)
 gunicorn==22.0.0
 Flask-Compress==1.17  # gzip/brotli for HTML, CSS, JS, SVG (Render doesn't compress for us)
-Brotli==1.1.0
+Brotli==1.2.1
 
 # Image processing
-Pillow==10.4.0
+Pillow==13.0.0
 
 # Exercise content files (content/exercises/*.yaml, read by content_sync.py)
 PyYAML==6.0.2

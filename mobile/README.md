@@ -39,6 +39,10 @@ phone can reach it and set the address first (PowerShell):
 - Look up the Expo docs for SDK 58 before using an API; it changes every release.
 - Add packages with `npx expo install <name>` so the versions match the SDK.
 - Before a commit: `npm run typecheck`, `npm test`, `npx prettier --check src`.
+- A browser is not a phone. On a phone `100%` of something absolute leaves out its parent's
+  padding (the bar's gold stopped short of its edge): give it a box without padding. The
+  keyboard lies over the page: a screen with boxes to type in is a `Page` or `KeyboardRoom`.
+  A thick border on one side bends around round corners: use a strip.
 - `outbox.ts` and `diary.ts` decide what's lost and what isn't: change them with a test.
 - A new endpoint must be live on qiltsim.com before an app version that needs it.
 - The app sends something new off the phone (or adds an SDK that does)? The privacy page and

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ReactNode, useState } from 'react';
 import { Linking, Pressable, View, ViewStyle } from 'react-native';
 
@@ -27,7 +27,8 @@ export default function AddFood() {
   const { add } = useDiary();
   const [text, setText] = useState('');
   const [asked, setAsked] = useState('');
-  const [scanning, setScanning] = useState(false);
+  // From the Scan button on Food the camera opens at once.
+  const [scanning, setScanning] = useState(useLocalSearchParams<{ scan?: string }>().scan === '1');
   const [code, setCode] = useState<{ code: string; type: string } | null>(null);
   const [food, setFood] = useState<Food | null>(null);
   const [form, setForm] = useState(BLANK);

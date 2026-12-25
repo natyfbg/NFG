@@ -3,7 +3,6 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { Href, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
@@ -20,7 +19,17 @@ import { Thumb } from '@/components/BodyFigure';
 import { ExercisePicker } from '@/components/ExercisePicker';
 import { Icon } from '@/components/Icon';
 import { RestAlertOffer } from '@/components/RestAlerts';
-import { Button, Card, Footer, IconButton, Page, Sheet, T, Waiting } from '@/components/ui';
+import {
+  Button,
+  Card,
+  Footer,
+  IconButton,
+  KeyboardRoom,
+  Page,
+  Sheet,
+  T,
+  Waiting,
+} from '@/components/ui';
 import { clock, MAX_EXERCISES, nextItem, swapFor } from '@/lib/outbox';
 import { usePrefs } from '@/lib/prefs';
 import { useCatalog } from '@/lib/saved';
@@ -153,10 +162,7 @@ export default function Train() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: c.bg }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <KeyboardRoom>
       <View style={{ paddingTop: edge.top + 4, backgroundColor: c.bg }}>
         <View style={s.head}>
           <IconButton icon="chevron-down" label="Back to the app" onPress={leave} />
@@ -537,7 +543,7 @@ export default function Train() {
           onPress={() => discard.mutate()}
         />
       </Sheet>
-    </KeyboardAvoidingView>
+    </KeyboardRoom>
   );
 }
 

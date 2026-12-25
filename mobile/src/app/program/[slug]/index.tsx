@@ -6,7 +6,7 @@ import { Pressable, View, ViewStyle } from 'react-native';
 import { Heart } from '@/components/Heart';
 import { Icon } from '@/components/Icon';
 import { ProgressBar } from '@/components/ProgressBar';
-import { Button, Card, Page, Segmented, Sheet, T, Waiting } from '@/components/ui';
+import { Button, Card, Page, Segmented, Sheet, T, Tag, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { usePrefs } from '@/lib/prefs';
 import { Colors, tint, useStyles, useTheme } from '@/lib/theme';
@@ -68,6 +68,17 @@ export default function ProgramScreen() {
           <T kind="title" accessibilityRole="header">
             {data.title}
           </T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingVertical: 2 }}>
+            {[
+              `${data.weeks.length} weeks`,
+              data.weeks[0]?.days.length ? `${data.weeks[0].days.length} days a week` : '',
+              data.goal,
+            ]
+              .filter(Boolean)
+              .map((fact) => (
+                <Tag key={fact} label={fact} />
+              ))}
+          </View>
           {data.summary ? <T muted>{data.summary}</T> : null}
         </View>
 

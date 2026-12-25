@@ -4,13 +4,23 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Heart } from '@/components/Heart';
+import { MACRO_NAMES, MacroName } from '@/components/Rings';
 import { Button, Card, Chip, Footer, IconButton, Page, Sheet, T, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { helping } from '@/lib/diary';
-import { newEntryId, useDiary } from '@/lib/food';
+import { newEntryId, useDiary, useFoodDay } from '@/lib/food';
 import { meal as mealWash, radius, useTheme } from '@/lib/theme';
 import type { RecipeDetail } from '@/lib/types';
 
+/** As the website says it. */
+const GOALS: Record<string, string> = { cut: 'cut', maintain: 'maintain', bulk: 'bulk' };
+const tile = {
+  flex: 1,
+  alignItems: 'center',
+  gap: 2,
+  paddingVertical: 10,
+  borderRadius: radius.sm,
+} as const;
 const AMOUNTS: [number, string][] = [
   [0.5, 'Half'],
   [1, '1 serving'],
@@ -33,6 +43,7 @@ export default function RecipeScreen() {
     queryFn: () => api<RecipeDetail>(`/recipes/${slug}`),
   });
   const { add } = useDiary();
+  const targets = useFoodDay().day?.targets;
 
   if (!data) {
     return (
@@ -42,12 +53,8 @@ export default function RecipeScreen() {
     );
   }
   const servings = cooking ?? data.servings;
-  const macros: [string, string][] = [
-    [String(data.kcal), 'kcal'],
-    [`${data.protein} g`, 'protein'],
-    [`${data.carbs} g`, 'carbs'],
-    [`${data.fat} g`, 'fat'],
-  ];
+  const goals = data.goals.map((g) => GOALS[g]).filter(Boolean);
+  const part = (of: number, whole: number) => Math.round((100 * of) / (whole || 1));
   return (
     <>
       <Stack.Screen
@@ -78,21 +85,39 @@ export default function RecipeScreen() {
         </View>
 
         <Card style={{ gap: 8 }}>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            {macros.map(([value, label]) => (
-              <View key={label} style={{ flex: 1 }}>
-                <T kind="heading" numberOfLines={1} adjustsFontSizeToFit>
-                  {value}
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <T kind="label" muted style={{ flex: 1 }}>
+              Per serving
+            </T>
+            {goals.length ? (
+              <T kind="label" muted>
+                Good for {goals.join(goals.length === 2 ? ' or ' : ', ')}
+              </T>
+            ) : null}
+          </View>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            <View style={[tile, { backgroundColor: c.inset }]}>
+              <T kind="heading">{data.kcal}</T>
+              <T kind="label" muted style={{ fontSize: 12 }}>
+                kcal
+              </T>
+            </View>
+            {MACRO_NAMES.map(([k, label]) => (
+              <View key={k} style={[tile, { backgroundColor: c.inset }]}>
+                <T kind="heading">
+                  {data[k]}
+                  <T kind="label"> g</T>
                 </T>
-                <T kind="small" muted>
-                  {label}
-                </T>
+                <MacroName name={k} label={label.toLowerCase()} small />
               </View>
             ))}
           </View>
-          <T kind="small" muted>
-            Per serving
-          </T>
+          {targets ? (
+            <T kind="small" muted>
+              {part(data.protein, targets.protein)}% of your protein and{' '}
+              {part(data.kcal, targets.kcal)}% of your calories for the day.
+            </T>
+          ) : null}
         </Card>
 
         <View style={{ gap: 6 }}>

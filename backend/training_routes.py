@@ -797,19 +797,17 @@ def register(
     # ---- My workouts, history -------------------------------------------------
     def entry(doc: dict, u: str) -> dict:
         s = tr.summary(doc)
+        date = _local_date_label(doc.get("local_date") or "")  # "Fri 25 Dec"
         return {
             "id": str(doc["_id"]),
             "title": doc.get("title") or "Workout",
-            "date": _local_date_label(doc.get("local_date") or ""),
+            "date": date,
+            "weekday": date.split(" ")[0],
+            "day": date.split(" ")[1] if date else "",
             "month": (doc.get("local_date") or "")[:7],
             "summary": s,
             "duration": tr.show_duration(s["minutes"]),
             "volume": tr.show_volume(s["volume_kg"], u) if s["volume_kg"] else "",
-            "colors": [
-                color_for(it.get("group") or "")
-                for it in doc.get("items") or []
-                if tr.done_rows(it)
-            ][:8],
         }
 
     def saved_card(doc: dict) -> dict:
