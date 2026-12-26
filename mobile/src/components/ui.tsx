@@ -22,17 +22,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { IconName } from '@/art/icons';
 import { ApiError } from '@/lib/api';
-import { Colors, font, gutter, radius, useStyles, useTheme } from '@/lib/theme';
+import { Colors, font, gutter, on as textOn, radius, useStyles, useTheme } from '@/lib/theme';
 
 import { Icon } from './Icon';
 
 const sizes = {
   title: { fontFamily: font.heavy, fontSize: 28, lineHeight: 34, letterSpacing: -0.6 },
   heading: { fontFamily: font.bold, fontSize: 19, lineHeight: 25, letterSpacing: -0.3 },
-  strong: { fontFamily: font.semi, fontSize: 16, lineHeight: 22 },
+  strong: { fontFamily: font.bold, fontSize: 16, lineHeight: 22, letterSpacing: -0.1 },
   body: { fontFamily: font.medium, fontSize: 16, lineHeight: 24 },
   small: { fontFamily: font.medium, fontSize: 14, lineHeight: 20 },
   label: { fontFamily: font.semi, fontSize: 13, lineHeight: 18 },
+  note: { fontFamily: font.medium, fontSize: 12.5, lineHeight: 17 },
 } satisfies Record<string, TextStyle>;
 
 type TProps = TextProps & { kind?: keyof typeof sizes; muted?: boolean; color?: string };
@@ -133,9 +134,13 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
 }
 
 export function Chip(props: {
-  label: string;
+  label?: string;
+  /** Before the label, or alone (then with a hint). */
+  lead?: IconName;
   on?: boolean;
   dot?: string;
+  /** Filled with a colour of its own while it's on. */
+  fill?: string;
   /** After the label. */
   icon?: IconName;
   hint?: string;
@@ -143,6 +148,8 @@ export function Chip(props: {
 }) {
   const { c } = useTheme();
   const { label, on, dot, icon, onPress } = props;
+  const full = props.fill ?? c.ink;
+  const ink = !on ? c.text : props.fill ? textOn(props.fill) : c.onInk;
   return (
     <Pressable
       accessibilityRole="button"
@@ -154,26 +161,42 @@ export function Chip(props: {
       style={({ pressed }) => [
         styles.chip,
         {
-          backgroundColor: on ? c.ink : c.surface,
-          borderColor: on ? c.ink : c.border,
+          backgroundColor: on ? full : c.surface,
+          borderColor: on ? full : c.border,
           opacity: pressed ? 0.7 : 1,
         },
       ]}
     >
       {dot ? <View style={[styles.dot, { backgroundColor: dot }]} /> : null}
-      <T kind="label" color={on ? c.onInk : c.text}>
-        {label}
-      </T>
-      {icon ? <Icon name={icon} size={12} color={on ? c.onInk : c.muted} /> : null}
+      {props.lead ? <Icon name={props.lead} size={16} color={ink} /> : null}
+      {label ? (
+        <T kind="label" color={ink}>
+          {label}
+        </T>
+      ) : null}
+      {icon ? <Icon name={icon} size={12} color={on ? ink : c.muted} /> : null}
     </Pressable>
   );
 }
 
-/** A fact in a pill, not a button. */
-export function Tag({ label }: { label: string }) {
+/** A small number beside a heading. */
+export function Count({ n }: { n: number }) {
   const { c } = useTheme();
   return (
-    <View style={[styles.tag, { backgroundColor: c.inset }]}>
+    <View style={[styles.count, { backgroundColor: c.inset }]}>
+      <T kind="label">{n}</T>
+    </View>
+  );
+}
+
+/** A fact in a pill, not a button; `inCard` on a card, where white wouldn't show. */
+export function Tag({ label, inCard }: { label: string; inCard?: boolean }) {
+  const { c } = useTheme();
+  const look = inCard
+    ? { backgroundColor: c.inset, borderColor: c.inset }
+    : { backgroundColor: c.surface, borderColor: c.border };
+  return (
+    <View style={[styles.tag, look]}>
       <T kind="label">{label}</T>
     </View>
   );
@@ -395,14 +418,14 @@ const styles = StyleSheet.create({
   button: {
     minHeight: 52,
     paddingHorizontal: 20,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     borderWidth: 1.5,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
-  buttonSmall: { minHeight: 40, paddingHorizontal: 14, borderRadius: radius.sm },
+  buttonSmall: { minHeight: 40, paddingHorizontal: 14 },
   iconButton: {
     width: 40,
     height: 40,
@@ -419,7 +442,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 7,
   },
-  tag: { paddingHorizontal: 11, paddingVertical: 5, borderRadius: radius.pill },
+  tag: { paddingHorizontal: 11, paddingVertical: 4, borderRadius: radius.pill, borderWidth: 1 },
+  count: {
+    minWidth: 24,
+    alignItems: 'center',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+  },
   dot: { width: 8, height: 8, borderRadius: 4 },
   reveal: { position: 'absolute', right: 14, top: 0, bottom: 0, justifyContent: 'center' },
   empty: { alignItems: 'center', gap: 10, paddingVertical: 48, paddingHorizontal: 24 },

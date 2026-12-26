@@ -53,6 +53,19 @@ def test_program_page_has_the_setup_the_weeks_and_what_is_next(client, live):
     assert first["exercises"] and first["minutes"] and first["color"].startswith("#")
     assert p["next"]["week"] == 1 and p["next"]["key"] == first["key"]
     assert p["progress"]["done_days"] == 0 and not p["progress"]["started"]
+    # the cards on the page: what the plan is, and the first exercises of a day
+    assert p["about"] and p["about"] != p["summary"] and p["session_minutes"]
+    assert len(p["next"]["names"]) == 3 and p["next"]["names"] == first["names"]
+    day = client.get(_day_url(p), headers=h).get_json()
+    assert [d["key"] for d in day["days"]] == [d["key"] for d in p["weeks"][0]["days"]]
+
+
+def test_the_program_for_their_goal_comes_first(client, live):
+    h = _guest(client)
+    asked = client.get("/api/v1/programs?goal=lose_fat", headers=h).get_json()["items"]
+    assert [p["for_you"] for p in asked][0] and asked[0]["slug"] == PROGRAM
+    plain = client.get("/api/v1/programs", headers=h).get_json()["items"]
+    assert not any(p["for_you"] for p in plain)
 
 
 def test_program_setup_follows_the_ask_then_what_they_usually_pick(client, live):
@@ -113,6 +126,8 @@ def test_recipes_list_and_detail(client, live):
     full = client.get(f"/api/v1/recipes/{one['slug']}", headers=h).get_json()
     assert full["steps"] and list(full["ingredients"]) == [str(n) for n in range(1, 9)]
     assert full["ingredients"]["1"] != full["ingredients"]["4"]
+    for line in full["ingredients"]["2"]:  # the same line whole, and in two columns
+        assert line["text"] == " ".join(x for x in (line["amount"], line["item"]) if x)
     assert client.get("/api/v1/recipes/nope", headers=h).status_code == 404
 
 
@@ -241,7 +256,26 @@ def test_a_program_says_how_it_works_and_can_start_over(client, live):
 def test_coachs_picks_come_with_their_pictures(client, live):
     picks = client.get("/api/v1/picks", headers=_guest(client)).get_json()
     assert picks["title"] and picks["items"][0]["works"]["primary"]
-    assert any(item["drawing"] for item in picks["items"])
+    assert any(item["pic"] for item in picks["items"])
+
+
+def test_an_exercise_comes_with_its_picture_and_more_like_it(client, live):
+    h = _guest(client)
+    x = client.get("/api/v1/exercises/barbell-bench-press", headers=h).get_json()
+    asked = client.get(f"/static/img/body/m/{x['slug']}.svg?v={x['pic']}")
+    assert x["pic"] and asked.status_code == 200
+    near = {v["slug"] for v in x["variations"]} | {x["slug"]}
+    assert len(x["like"]) == 10 and not near & {y["slug"] for y in x["like"]}
+    assert all(y["pic"] for y in x["like"])
+
+
+def test_the_account_page_counts_the_days_trained(client, live):
+    h = _guest(client)
+    w = _start(client, h, PUSH).get_json()["workout"]
+    _log(client, h, w, weight="50", reps="10")
+    client.post("/api/v1/workout/finish", json={"wid": w["id"]}, headers=h)
+    assert client.get("/api/v1/me?days=1", headers=h).get_json()["days_trained"] == 1
+    assert "days_trained" not in client.get("/api/v1/me", headers=h).get_json()
 
 
 # --------------------------------------------------------------------------

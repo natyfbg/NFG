@@ -5003,13 +5003,6 @@ GROUP_ORDER = [
     "mobility",
 ]
 LANDING_VISIBLE = 6
-EQUIPMENT_WHERE = {"home": "Anywhere", "hybrid": "Home kit & gym", "gym": "Gym"}
-
-
-def _equipment_where(key: str) -> str:
-    if key == "bodyweight":
-        return "Anywhere"
-    return EQUIPMENT_WHERE[tx.EQUIPMENT[key]["tier"]]
 
 
 def _ordered_group_cards(env: str) -> List[dict]:
@@ -5038,7 +5031,7 @@ def workouts():
             "key": key,
             "label": _equipment_label(key),
             "count": eq_counts[key],
-            "where": _equipment_where(key),
+            "where": tx.equipment_where(key),
             "color": tx.BODYWEIGHT_COLOR if key == "bodyweight" else tx.EQUIPMENT[key]["color"],
             "href": url_for("workouts_browse", eq=key),
         }
@@ -6107,6 +6100,9 @@ api.register(
     mix_plan=_api_mix,
     library_for_env=_library_for_env,
     group_cards=_group_cards,
+    drawing_version=_drawing_version,
+    days_trained=lambda owner: _days_trained(owner),
+    related_exercises=lambda doc, but: _related_exercises(doc, but),
     exercise_usage=_popular_usage,
     saved_items=_training_saved_items,
     set_heart=_set_heart,

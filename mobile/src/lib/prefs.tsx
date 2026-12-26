@@ -17,6 +17,10 @@ export type Prefs = {
   restAlerts: boolean;
   /** The day of the weekly weigh-in reminder, 1 for Sunday; 0 for none. */
   weighInDay: number;
+  /** What they train for (GOALS in art/library.ts); "" until they say. */
+  goal: string;
+  /** Asked for the level, place and goal once (or told not now): Home stops asking. */
+  asked: boolean;
 };
 
 export const LEVELS: [Level, string][] = [
@@ -38,6 +42,8 @@ const DEFAULTS: Prefs = {
   theme: 'system',
   restAlerts: false,
   weighInDay: 0,
+  goal: '',
+  asked: false,
 };
 
 type Value = Prefs & { ready: boolean; set: (next: Partial<Prefs>) => void };

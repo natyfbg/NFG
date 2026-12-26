@@ -555,6 +555,13 @@ EQUIPMENT_TILES: List[str] = [
 BODYWEIGHT_LABEL = "Bodyweight"
 BODYWEIGHT_COLOR = "#2E7D5B"
 
+
+def equipment_where(key: str) -> str:
+    """Where a piece of equipment is found, for its card on the Exercises page."""
+    tier = "home" if key == "bodyweight" else EQUIPMENT[key]["tier"]
+    return {"home": "Anywhere", "hybrid": "Home kit & gym", "gym": "Gym"}[tier]
+
+
 # Training settings (Nate's planner, Key tab):
 #   Home   = bodyweight, household items (chair, towel, doorway count as nothing)
 #            and a pull-up bar

@@ -1,9 +1,17 @@
-import { TextInput, TextStyle, View, ViewStyle } from 'react-native';
+import { useEffect, useRef } from 'react';
+import {
+  Pressable,
+  TextInput,
+  type TextInputInstance,
+  TextStyle,
+  View,
+  ViewStyle,
+} from 'react-native';
 
 import { Colors, font, radius, useStyles, useTheme } from '@/lib/theme';
 
 import { Icon } from './Icon';
-import { IconButton } from './ui';
+import { IconButton, T } from './ui';
 
 type Props = {
   value: string;
@@ -12,15 +20,24 @@ type Props = {
   label?: string;
   /** For a search that waits for the keyboard's Search key. */
   onSubmit?: () => void;
+  /** Opens the keyboard, once the page has slid in (an Android misses it before that). */
+  focus?: boolean;
 };
 
-export function SearchBox({ label = 'Search exercises', ...props }: Props) {
+export function SearchBox({ label = 'Search exercises', focus, ...props }: Props) {
   const s = useStyles(make);
   const { c } = useTheme();
+  const box = useRef<TextInputInstance>(null);
+  useEffect(() => {
+    if (!focus) return;
+    const timer = setTimeout(() => box.current?.focus(), 350);
+    return () => clearTimeout(timer);
+  }, [focus]);
   return (
     <View style={s.search}>
       <Icon name="search" size={17} color={c.muted} />
       <TextInput
+        ref={box}
         accessibilityLabel={label}
         placeholder={label}
         placeholderTextColor={c.muted}
@@ -38,15 +55,32 @@ export function SearchBox({ label = 'Search exercises', ...props }: Props) {
   );
 }
 
+/** Looks like the search box; a tap goes to the page that searches. */
+export function SearchButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const s = useStyles(make);
+  const { c } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="search"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [s.search, pressed && { opacity: 0.7 }]}
+    >
+      <Icon name="search" size={17} color={c.muted} />
+      <T muted>{label}</T>
+    </Pressable>
+  );
+}
+
 const make = (c: Colors) => ({
   search: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     minHeight: 50,
-    paddingLeft: 14,
-    paddingRight: 4,
-    borderRadius: radius.md,
+    paddingLeft: 16,
+    paddingRight: 6,
+    borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: c.borderStrong,
     backgroundColor: c.surface,

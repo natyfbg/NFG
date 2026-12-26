@@ -187,6 +187,7 @@ function Screens() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="session/[key]" />
           <Stack.Screen name="mix" options={{ title: 'Muscle Mixer' }} />
+          <Stack.Screen name="browse" options={{ title: 'Browse exercises' }} />
           <Stack.Screen name="exercise/[slug]" />
           <Stack.Screen name="train" options={{ headerShown: false }} />
           <Stack.Screen name="mine/index" options={{ title: 'My workouts' }} />

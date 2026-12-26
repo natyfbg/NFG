@@ -18,7 +18,7 @@ import type { CatalogEntry } from '@/lib/types';
 import { buzz } from '@/lib/workout';
 
 import { Thumb } from './BodyFigure';
-import { FinderBar, useFinder } from './Finder';
+import { PickerBar, useFinder } from './Finder';
 import { Icon } from './Icon';
 import { Button, Empty, Footer, IconButton, T, Waiting } from './ui';
 
@@ -127,7 +127,7 @@ function Inside({ onClose, title, here, env: asked, single, onPick }: Props) {
           <IconButton icon="x-lg" label="Close" size={16} onPress={onClose} />
         </View>
       </View>
-      <FinderBar finder={finder} muscles />
+      <PickerBar finder={finder} />
       <SectionList
         sections={sections}
         keyExtractor={(x) => x.slug}

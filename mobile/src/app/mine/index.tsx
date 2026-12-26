@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ReactNode, useState } from 'react';
 import { Pressable, View, ViewStyle } from 'react-native';
@@ -6,6 +6,8 @@ import { Pressable, View, ViewStyle } from 'react-native';
 import { Thumb } from '@/components/BodyFigure';
 import { HistoryList, HistoryRow, useHistory } from '@/components/HistoryList';
 import { Icon } from '@/components/Icon';
+import { usePrograms } from '@/components/ProgramCard';
+import { Heading } from '@/components/Rail';
 import { Button, Page, Segmented, T, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { shortDate } from '@/lib/dates';
@@ -13,7 +15,7 @@ import { emptyWorkout, localDay } from '@/lib/outbox';
 import { usePrefs } from '@/lib/prefs';
 import { useSaved } from '@/lib/saved';
 import { Colors, gutter, radius, useStyles, useTheme } from '@/lib/theme';
-import type { ProgramCard, SavedWorkout, Works } from '@/lib/types';
+import type { SavedWorkout, Works } from '@/lib/types';
 import { useWorkout } from '@/lib/workout';
 
 type Tab = 'workouts' | 'history' | 'saved';
@@ -118,13 +120,14 @@ function Workouts({ onHistory }: { onHistory: () => void }) {
       </View>
       {past.entries.length ? (
         <View style={{ gap: 8, paddingTop: 8 }}>
-          <T kind="heading">Recent</T>
+          <Heading
+            title="Recent"
+            more={past.entries.length > 3 ? 'All history' : undefined}
+            onMore={onHistory}
+          />
           {past.entries.slice(0, 3).map((x) => (
             <HistoryRow key={x.id} item={x} waiting={past.waiting.includes(x)} />
           ))}
-          {past.entries.length > 3 ? (
-            <Button title="All history" kind="quiet" small onPress={onHistory} />
-          ) : null}
         </View>
       ) : null}
     </Page>
@@ -135,10 +138,7 @@ function Hearts() {
   const { c } = useTheme();
   const router = useRouter();
   const { data, error, refetch } = useSaved();
-  const all = useQuery({
-    queryKey: ['programs'],
-    queryFn: () => api<{ items: ProgramCard[] }>('/programs'),
-  }).data?.items;
+  const all = usePrograms().data?.items;
   if (!data) {
     return (
       <Page>

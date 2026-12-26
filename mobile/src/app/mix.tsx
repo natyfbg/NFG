@@ -5,12 +5,12 @@ import { Pressable, View, ViewStyle } from 'react-native';
 
 import { GROUPS } from '@/art/mixer';
 import { BodyPicker } from '@/components/BodyPicker';
-import { ExerciseRow } from '@/components/ExerciseRow';
+import { ExerciseRow, Rows } from '@/components/ExerciseRow';
 import { MOST } from '@/components/MixLine';
 import { SaveWorkout } from '@/components/SaveWorkout';
 import { SetupButton } from '@/components/Setup';
 import { StartWorkout } from '@/components/StartWorkout';
-import { Button, Chip, Page, Sheet, T, Waiting } from '@/components/ui';
+import { Button, Chip, Count, Page, Sheet, T, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { usePrefs } from '@/lib/prefs';
 import { tint, useTheme } from '@/lib/theme';
@@ -18,10 +18,9 @@ import type { Mix, StartFrom } from '@/lib/types';
 import { buzz } from '@/lib/workout';
 
 const LABEL = new Map(GROUPS.map((g) => [g.key, g.label]));
-const names = (keys: string[]) => keys.map((k) => LABEL.get(k) ?? k).join(', ');
 
 export default function Mixer() {
-  const { dark } = useTheme();
+  const { c, dark } = useTheme();
   const { level, env } = usePrefs();
   // Muscles picked on Home's line come along.
   const { g } = useLocalSearchParams<{ g?: string }>();
@@ -52,24 +51,29 @@ export default function Mixer() {
   // Full Body, Cardio and Mobility show their own state, right under the body.
   const onBody = picked.filter((k) => GROUPS.some((g) => g.key === k && g.onBody));
   const mix = picked.length ? data : undefined;
-  /** With one muscle picked, every row would say the same one. */
-  const many = picked.length > 1 || picked[0] === 'full_body';
   const count = mix?.tiers.reduce((n, t) => n + t.items.length, 0) ?? 0;
   const chip = (key: string, label: string, color: string) => (
     <Chip
       key={key}
       label={label}
-      dot={tint(color, dark)}
+      dot={picked.includes(key) ? undefined : tint(color, dark)}
+      fill={color}
       on={picked.includes(key)}
       onPress={() => toggle(key)}
     />
   );
+  /** With one muscle picked, every row would say the same one. */
+  const many = picked.length > 1 || picked[0] === 'full_body';
+  // The numbers run on through the parts.
+  const before = (part: number) =>
+    mix?.tiers.slice(0, part).reduce((n, t) => n + t.items.length, 0) ?? 0;
 
   const from: StartFrom = { from: 'mix', g: picked, level, env };
   return (
     <>
       <Stack.Screen
         options={{
+          title: mix?.title || 'Muscle Mixer',
           headerRight: () =>
             count ? <SaveWorkout key={JSON.stringify(from)} from={from} /> : null,
         }}
@@ -114,6 +118,7 @@ export default function Mixer() {
                 <Chip
                   key={key}
                   on
+                  fill={GROUPS.find((x) => x.key === key)?.color}
                   label={LABEL.get(key) ?? key}
                   icon="x-lg"
                   hint={`Remove ${LABEL.get(key)}`}
@@ -126,22 +131,32 @@ export default function Mixer() {
             </View>
             {mix ? (
               <View style={{ gap: 8, opacity: isPlaceholderData ? 0.5 : 1 }}>
-                <T kind="heading">Your workout</T>
-                {mix.tiers.map((tier) => (
+                <View style={row}>
+                  <T kind="heading">Your workout</T>
+                  <Count n={count} />
+                  <T kind="label" muted style={{ marginLeft: 'auto' }}>
+                    about {mix.minutes} min
+                  </T>
+                </View>
+                {mix.tiers.map((tier, part) => (
                   <View key={tier.label} style={{ gap: 8 }}>
                     {tier.label ? (
                       <T kind="label" muted>
                         {tier.label}
                       </T>
                     ) : null}
-                    {tier.items.map((item) => (
-                      <ExerciseRow
-                        key={item.slug}
-                        item={item}
-                        color="#6A44A8"
-                        extra={many ? names([...item.hits.main, ...item.hits.also]) : ''}
-                      />
-                    ))}
+                    <Rows>
+                      {tier.items.map((item, i) => (
+                        <ExerciseRow
+                          key={item.slug}
+                          item={item}
+                          n={before(part) + i + 1}
+                          first={!i}
+                          color={c.text}
+                          hits={many ? item.hits : undefined}
+                        />
+                      ))}
+                    </Rows>
                   </View>
                 ))}
                 {!count ? (

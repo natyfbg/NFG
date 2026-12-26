@@ -3,18 +3,21 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View, ViewStyle } from 'react-native';
 
+import { DayMark } from '@/components/DayMark';
 import { Heart } from '@/components/Heart';
 import { Icon } from '@/components/Icon';
 import { ProgressBar } from '@/components/ProgressBar';
+import { Heading, Rail } from '@/components/Rail';
 import { Button, Card, Page, Segmented, Sheet, T, Tag, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { usePrefs } from '@/lib/prefs';
-import { Colors, tint, useStyles, useTheme } from '@/lib/theme';
+import { Colors, on, radius, tint, useStyles, useTheme, wash } from '@/lib/theme';
 import type { DayCard, Option, Program } from '@/lib/types';
 
 export default function ProgramScreen() {
   const s = useStyles(make);
-  const { c, dark } = useTheme();
+  const theme = useTheme();
+  const { c } = theme;
   const router = useRouter();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { level, env } = usePrefs();
@@ -58,153 +61,211 @@ export default function ProgramScreen() {
       params: { slug, week: String(week), day: day.key, level: data.level, env: data.env },
     });
   const pairs = (list: Option[]) => list.map((o): [string, string] => [o.key, o.label]);
-  const shown = picked ?? data.next?.week ?? 1;
+  const { next, progress } = data;
+  const shown = data.weeks.find((w) => w.number === (picked ?? next?.week ?? 1)) ?? data.weeks[0];
+  const nextWeek = data.weeks.find((w) => w.number === next?.week);
+  const nextDay = (nextWeek?.days.findIndex((d) => d.key === next?.key) ?? 0) + 1;
+  const facts = [
+    `${data.weeks.length} weeks`,
+    data.weeks[0]?.days.length ? `${data.weeks[0].days.length} days a week` : '',
+    data.session_minutes ? `~${data.session_minutes} min` : '',
+    data.goal,
+  ].filter(Boolean);
+  // An older server only says what this setup is, not what the plan is.
+  const [about, summary] = data.about ? [data.about, data.summary] : [data.summary, ''];
 
   return (
     <>
       <Stack.Screen options={{ title: '', headerRight: () => <Heart program={data.slug} /> }} />
       <Page>
-        <View style={{ gap: 6 }}>
+        <View style={{ gap: 8 }}>
           <T kind="title" accessibilityRole="header">
             {data.title}
           </T>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingVertical: 2 }}>
-            {[
-              `${data.weeks.length} weeks`,
-              data.weeks[0]?.days.length ? `${data.weeks[0].days.length} days a week` : '',
-              data.goal,
-            ]
-              .filter(Boolean)
-              .map((fact) => (
-                <Tag key={fact} label={fact} />
-              ))}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {facts.map((fact) => (
+              <Tag key={fact} label={fact} />
+            ))}
           </View>
-          {data.summary ? <T muted>{data.summary}</T> : null}
+          {about ? <T muted>{about}</T> : null}
         </View>
 
-        <View style={{ gap: 8 }}>
-          {data.levels.length > 1 ? (
-            <Segmented
-              label="Your level"
-              options={pairs(data.levels)}
-              value={data.level}
-              onChange={(v) => setSetup({ level: v, env: data.env })}
-            />
-          ) : null}
-          {data.envs.length > 1 ? (
-            <Segmented
-              label="Where you train"
-              options={pairs(data.envs)}
-              value={data.env}
-              onChange={(v) => setSetup({ level: data.level, env: v })}
-            />
-          ) : null}
-        </View>
+        {data.levels.length > 1 || data.envs.length > 1 ? (
+          <Card style={{ gap: 8, padding: 12 }}>
+            {data.levels.length > 1 ? (
+              <Segmented
+                label="Your level"
+                options={pairs(data.levels)}
+                value={data.level}
+                onChange={(v) => setSetup({ level: v, env: data.env })}
+              />
+            ) : null}
+            {data.envs.length > 1 ? (
+              <Segmented
+                label="Where you train"
+                options={pairs(data.envs)}
+                value={data.env}
+                onChange={(v) => setSetup({ level: data.level, env: v })}
+              />
+            ) : null}
+            {summary && summary !== about ? (
+              <T kind="small" muted style={{ paddingHorizontal: 4 }}>
+                {summary}
+              </T>
+            ) : null}
+          </Card>
+        ) : null}
 
-        {data.next ? (
-          <Card style={{ gap: 12 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <View style={[s.mark, { backgroundColor: tint(data.next.color || c.muted, dark) }]} />
-              <View style={{ flex: 1 }}>
-                <T kind="label" muted>
-                  {data.progress.started ? 'Next up' : 'Start here'} · Week {data.next.week}
-                </T>
-                <T kind="heading">{data.next.name}</T>
-                <T kind="small" muted>
-                  {data.next.exercises} exercises · {data.next.minutes} min
+        {next ? (
+          <Card style={{ gap: 10, paddingLeft: 20, overflow: 'hidden' }}>
+            <View style={[s.edge, { backgroundColor: next.color || c.gold }]} />
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <T kind="label" color={c.goldText} style={{ flex: 1 }}>
+                {progress.started ? 'Next up' : 'Start here'}
+              </T>
+              <T kind="label" muted>
+                {[`Week ${next.week} of ${data.weeks.length}`, nextWeek?.title]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </T>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={[s.pill, { backgroundColor: next.color || c.ink }]}>
+                <T kind="label" color={next.color ? on(next.color) : c.onInk}>
+                  Day {nextDay}
                 </T>
               </View>
+              <T kind="title" style={{ flex: 1, fontSize: 24, lineHeight: 30 }}>
+                {next.name}
+              </T>
             </View>
+            <T kind="small" muted>
+              {[next.focus, `${next.exercises} exercises`, `~${next.minutes} min`]
+                .filter(Boolean)
+                .join(' · ')}
+            </T>
+            {next.names?.length ? (
+              <View
+                style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}
+              >
+                {next.names.map((name) => (
+                  <Tag inCard key={name} label={name} />
+                ))}
+                {next.exercises > next.names.length ? (
+                  <T kind="label" muted>
+                    +{next.exercises - next.names.length} more
+                  </T>
+                ) : null}
+              </View>
+            ) : null}
             <Button
-              title="Open this day"
-              onPress={() => data.next && openDay(data.next.week, data.next)}
+              title={progress.started ? 'Open this day' : `Start week ${next.week}`}
+              onPress={() => openDay(next.week, next)}
             />
           </Card>
         ) : null}
 
-        {data.progress.started ? (
+        {progress.started ? (
           <View style={{ gap: 6 }}>
-            <ProgressBar percent={data.progress.percent} />
+            <ProgressBar percent={progress.percent} />
             <T kind="small" muted>
-              {data.progress.done_days} of {data.progress.total_days} days done
-              {data.progress.finished ? '. You finished the program.' : ''}
+              {progress.done_days} of {progress.total_days} days done
+              {progress.finished ? '. You finished the program.' : ''}
             </T>
           </View>
         ) : null}
 
-        <View style={{ gap: 8, opacity: isPlaceholderData ? 0.5 : 1 }}>
-          <T kind="heading">Weeks</T>
-          {data.weeks.map((w) => {
-            const on = w.number === shown;
-            const done = w.days.filter((d) => d.done).length;
-            return (
-              <Card key={w.number} style={{ paddingVertical: 2 }}>
+        <View style={{ gap: 10 }}>
+          <Heading title="Weeks" />
+          <Rail>
+            {data.weeks.map((w) => {
+              const lit = w.number === shown?.number;
+              return (
                 <Pressable
+                  key={w.number}
                   accessibilityRole="button"
-                  accessibilityState={{ expanded: on }}
+                  accessibilityState={{ selected: lit }}
                   accessibilityLabel={`Week ${w.number}${w.open ? '' : ', opens after the week before'}`}
-                  onPress={() => setPicked(on ? 0 : w.number)}
-                  style={s.week}
+                  onPress={() => setPicked(w.number)}
+                  style={({ pressed }) => [
+                    s.tile,
+                    lit && { borderColor: c.gold, borderWidth: 2 },
+                    pressed && { opacity: 0.7 },
+                  ]}
                 >
-                  <View style={{ flex: 1 }}>
-                    <T kind="strong">Week {w.number}</T>
-                    {w.title ? (
-                      <T kind="small" muted numberOfLines={1}>
-                        {w.title}
-                      </T>
-                    ) : null}
-                  </View>
-                  {w.complete ? (
-                    <Icon name="check-lg" size={17} color={c.success} />
-                  ) : !w.open ? (
-                    <Icon name="lock" size={14} color={c.muted} />
-                  ) : (
-                    <T kind="label" muted>
-                      {done}/{w.days.length}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    <T kind="heading" muted={!w.open}>
+                      {w.number}
                     </T>
-                  )}
-                </Pressable>
-                {on ? (
-                  <>
-                    {w.notes ? (
-                      <T kind="small" muted style={{ paddingBottom: 10 }}>
-                        {w.notes}
-                      </T>
-                    ) : null}
-                    {w.open ? null : (
-                      <T kind="small" muted style={{ paddingBottom: 10 }}>
-                        Opens when the weeks before it are done. You can look ahead.
-                      </T>
+                    {w.complete ? (
+                      <Icon name="check-lg" size={14} color={c.success} />
+                    ) : w.open ? null : (
+                      <Icon name="lock" size={11} color={c.muted} />
                     )}
+                  </View>
+                  <T kind="note" muted numberOfLines={1}>
+                    {w.title}
+                  </T>
+                  <View style={{ flexDirection: 'row', gap: 4 }}>
                     {w.days.map((d) => (
-                      <Pressable
-                        key={d.key}
-                        accessibilityRole="button"
-                        onPress={() => openDay(w.number, d)}
-                        style={({ pressed }) => [s.day, pressed && { opacity: 0.6 }]}
-                      >
-                        <View
-                          style={[s.mark, { height: 28, backgroundColor: tint(d.color, dark) }]}
-                        />
-                        <View style={{ flex: 1 }}>
-                          <T kind="strong">{d.name}</T>
-                          <T kind="small" muted numberOfLines={1}>
-                            {d.focus || `${d.exercises} exercises`} · {d.minutes} min
-                          </T>
-                        </View>
-                        <Icon
-                          name={d.done ? 'check-lg' : 'chevron-right'}
-                          size={d.done ? 17 : 13}
-                          color={d.done ? c.success : c.muted}
-                        />
-                      </Pressable>
+                      <View key={d.key} style={[s.bit, d.done && { backgroundColor: c.success }]} />
                     ))}
-                  </>
-                ) : null}
-              </Card>
-            );
-          })}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </Rail>
         </View>
+
+        {shown ? (
+          <View style={{ gap: 10, opacity: isPlaceholderData ? 0.5 : 1 }}>
+            <Heading
+              title={[`Week ${shown.number}`, shown.title].filter(Boolean).join(' · ')}
+              text={
+                shown.open
+                  ? shown.notes
+                  : 'Opens when the weeks before it are done. You can look ahead.'
+              }
+            />
+            {shown.days.map((d, i) => {
+              const color = d.color || '#6D4C9F';
+              const isNext = next?.week === shown.number && next.key === d.key;
+              return (
+                <Pressable
+                  key={d.key}
+                  accessibilityRole="button"
+                  onPress={() => openDay(shown.number, d)}
+                  style={({ pressed }) => [
+                    s.day,
+                    isNext && { borderColor: tint(color, theme.dark) },
+                    pressed && { opacity: 0.7 },
+                  ]}
+                >
+                  <View style={[s.edge, { backgroundColor: color }]} />
+                  <DayMark n={i + 1} color={color} on={isNext} done={d.done} />
+                  <View style={{ flex: 1, gap: 1 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <T kind="strong" style={{ flexShrink: 1 }}>
+                        {d.name}
+                      </T>
+                      {isNext ? (
+                        <View style={[s.next, { backgroundColor: wash(color, theme) }]}>
+                          <T kind="note">Next</T>
+                        </View>
+                      ) : null}
+                    </View>
+                    <T kind="note" muted numberOfLines={2}>
+                      {[d.focus, `${d.exercises} exercises`, `~${d.minutes} min`]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </T>
+                  </View>
+                  <Icon name="chevron-right" size={13} color={c.muted} />
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
 
         {data.phases?.length || data.rules?.length ? (
           <Card style={{ paddingVertical: 2 }}>
@@ -282,14 +343,35 @@ export default function ProgramScreen() {
 
 const make = (c: Colors) => ({
   dot: { width: 6, height: 6, borderRadius: 3, marginTop: 7, backgroundColor: c.gold } as ViewStyle,
-  mark: { width: 5, height: 44, borderRadius: 3 } as ViewStyle,
+  edge: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 5 } as ViewStyle,
+  pill: { paddingHorizontal: 11, paddingVertical: 4, borderRadius: radius.pill } as ViewStyle,
+  next: { paddingHorizontal: 8, paddingVertical: 1, borderRadius: radius.pill } as ViewStyle,
+  tile: {
+    width: 88,
+    minHeight: 78,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingHorizontal: 6,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.surface,
+  } as ViewStyle,
+  bit: { width: 7, height: 7, borderRadius: 4, backgroundColor: c.borderStrong } as ViewStyle,
   week: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 } as ViewStyle,
   day: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    minHeight: 60,
-    borderTopWidth: 1,
-    borderTopColor: c.border,
+    minHeight: 66,
+    paddingLeft: 17,
+    paddingRight: 14,
+    paddingVertical: 10,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderColor: c.border,
+    backgroundColor: c.surface,
+    overflow: 'hidden',
   } as ViewStyle,
 });

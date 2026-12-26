@@ -9,6 +9,7 @@ import type { Library } from '@/lib/types';
 
 import { BodyFigure } from './BodyFigure';
 import { MovePicture } from './MovePicture';
+import { Heading } from './Rail';
 import { Button, T } from './ui';
 
 /** The ones to see first, like on the website; the rest are behind "Show all". */
@@ -23,8 +24,8 @@ export function GroupGrid(props: { groups: Library['groups']; onPick: (key: stri
   const place = (key: string) => (FIRST.includes(key) ? FIRST.indexOf(key) : FIRST.length);
   const groups = props.groups.filter((g) => g.count).sort((a, b) => place(a.key) - place(b.key));
   return (
-    <View style={{ gap: 12, paddingBottom: 4 }}>
-      <T kind="heading">Muscle groups</T>
+    <View style={{ gap: 10 }}>
+      <Heading title="Muscle groups" />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {groups.slice(0, all ? undefined : FIRST.length).map((g) => {
           const art = ART.get(g.key);
@@ -58,7 +59,7 @@ export function GroupGrid(props: { groups: Library['groups']; onPick: (key: stri
                 )}
               </View>
               <T kind="strong">{g.label}</T>
-              <T kind="small" muted>
+              <T kind="note" muted>
                 {g.count} exercises
               </T>
             </Pressable>
@@ -73,9 +74,6 @@ export function GroupGrid(props: { groups: Library['groups']; onPick: (key: stri
           onPress={() => setAll(!all)}
         />
       ) : null}
-      <T kind="heading" style={{ paddingTop: 8 }}>
-        All exercises
-      </T>
     </View>
   );
 }

@@ -51,7 +51,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const saved = issued.me.training_profile;
       const level = LEVELS.find(([k]) => k === saved?.level)?.[0] as Level | undefined;
       const env = ENVS.find(([k]) => k === saved?.env)?.[0] as Env | undefined;
-      setPrefs({ ...(level && { level }), ...(env && { env }) });
+      setPrefs({
+        ...(level && { level, asked: true }),
+        ...(env && { env }),
+        ...(saved?.goal && { goal: saved.goal }),
+      });
     },
     [queries, setPrefs],
   );

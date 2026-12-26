@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { View } from 'react-native';
 
-import { ExerciseRow } from '@/components/ExerciseRow';
+import { ExerciseRow, Rows } from '@/components/ExerciseRow';
 import { StartWorkout } from '@/components/StartWorkout';
 import { Button, Empty, Page, T, Waiting } from '@/components/ui';
 import { WorkoutEditor } from '@/components/WorkoutEditor';
@@ -81,16 +81,11 @@ export default function MyWorkout() {
           </T>
         </View>
         {count ? (
-          <View style={{ gap: 8 }}>
-            {workout.items.map((item) => (
-              <ExerciseRow
-                key={item.key}
-                item={item}
-                color={c.muted}
-                extra={item.rest ? `rest ${item.rest}` : ''}
-              />
+          <Rows>
+            {workout.items.map((item, i) => (
+              <ExerciseRow key={item.key} item={item} n={i + 1} first={!i} color={c.muted} />
             ))}
-          </View>
+          </Rows>
         ) : (
           <Empty title="Nothing in it yet" text="Add the exercises you want, in your order.">
             <Button title="Add exercises" small onPress={() => setEditing(true)} />

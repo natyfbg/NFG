@@ -32,7 +32,7 @@ const light: Colors = {
   surface: '#ffffff',
   inset: '#ecece9',
   text: '#141413',
-  muted: '#575754',
+  muted: '#555552',
   border: '#e4e4e1',
   borderStrong: '#cbcbc7',
   gold: '#ffc21f',

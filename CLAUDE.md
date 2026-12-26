@@ -854,6 +854,19 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-25 — **The app's pages are the website's pages** (Nate: "the app and the website are
+  not fully the same, for one exercises page is completely different"): every page of both
+  photographed side by side and closed one by one. Exercises is the website's landing now
+  (search, filters, muscles, New in the library, Equipment, Level, A–Z) and every list is its
+  own page, `/browse`, so back works; no more endless list. Pictures of the exercises come
+  from the website (`static/img/body/m`, `pic` is the `?v=`) and stay on the phone. The same
+  went for Home (greeting, Set up, Coach's Plans, saved), exercise pages (last time and best on
+  top, More like this), sessions, the Mixer and program days (one numbered list, `Rows`), the
+  program page, the workout in progress, recipes and the account. What still differs on
+  purpose or waits is in `claude/qiltsim-todo.md`. The bar's dark tile hangs on the pager's
+  own position, so it goes with the finger and doesn't wait for a page to draw. New fields
+  only (`pic`, `like`, `about`, `names`, `days`, `amount`/`item`, `for_you`, `/me?days=1`):
+  the app copes without them until the server has them.
 - 2026-12-25 — **Home shows every session at once** (Nate picked idea A from a picture): six
   cards, two in a row, and the Muscle Mixer on one line that scrolls ("Tap the body" opens the
   Mixer; Build shows once something is picked). Colour cards got more shade in light mode

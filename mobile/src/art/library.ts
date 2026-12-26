@@ -1,0 +1,7 @@
+// Written by scripts/make_art.py. Don't edit by hand.
+export const EQUIPMENT: { key: string; where: string; color: string }[] = [{"key": "bodyweight", "where": "Anywhere", "color": "#2E7D5B"}, {"key": "dumbbell", "where": "Home kit & gym", "color": "#B4532A"}, {"key": "barbell", "where": "Gym", "color": "#3A3A34"}, {"key": "cable", "where": "Gym", "color": "#2F5D8A"}, {"key": "machine", "where": "Gym", "color": "#4B4FA0"}, {"key": "bands", "where": "Home kit & gym", "color": "#B83B5E"}, {"key": "yoga_mat", "where": "Anywhere", "color": "#2F7F7A"}, {"key": "pullup_bar", "where": "Anywhere", "color": "#6D4C9F"}, {"key": "smith", "where": "Gym", "color": "#5B5F9E"}, {"key": "bench", "where": "Home kit & gym", "color": "#6B6B60"}, {"key": "kettlebell", "where": "Home kit & gym", "color": "#7A5C3E"}, {"key": "cardio_machine", "where": "Gym", "color": "#C0392B"}];
+/** Easiest first. */
+export const LEVEL_CARDS: { label: string; blurb: string }[] = [{"label": "Beginner", "blurb": "Simple, stable moves to learn the pattern"}, {"label": "Intermediate", "blurb": "More load, balance and coordination"}, {"label": "Advanced", "blurb": "Heavy, technical or explosive lifts"}];
+export const GOALS: [string, string][] = [["lose_fat", "Lose fat"], ["build_muscle", "Build muscle"], ["recomp", "Both"], ["stay_fit", "Stay fit"]];
+/** What each goal means for calories. */
+export const GOAL_MACROS: Record<string, string> = {"lose_fat": "cut", "build_muscle": "bulk", "recomp": "maintain", "stay_fit": "maintain"};

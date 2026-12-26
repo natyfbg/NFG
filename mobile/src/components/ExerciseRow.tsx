@@ -2,29 +2,49 @@ import { useRouter } from 'expo-router';
 import { ReactNode } from 'react';
 import { Pressable, View, ViewStyle } from 'react-native';
 
-import { Colors, radius, useStyles } from '@/lib/theme';
+import { GROUPS } from '@/art/mixer';
+import { Colors, legible, on, radius, tint, useStyles, useTheme } from '@/lib/theme';
 import type { PlanItem } from '@/lib/types';
 
 import { Thumb } from './BodyFigure';
 import { T } from './ui';
 
 type Props = {
-  item: Pick<PlanItem, 'slug' | 'name' | 'group' | 'works' | 'sets' | 'reps'> & { note?: string };
-  /** For its drawing, when the exercise has no group of its own. */
+  /** One with no `slug` has no page to open. */
+  item: Pick<PlanItem, 'slug' | 'name' | 'group' | 'works' | 'reps'> & {
+    sets: number | string;
+    rest?: string;
+    note?: string;
+  };
+  /** Its place in the workout, and whether it's the first of its list. */
+  n: number;
+  first?: boolean;
+  /** The workout's own: for the number, and the drawing of one with no group. */
   color: string;
-  /** After the sets and reps. */
+  /** After the sets and reps, instead of the rest. */
   extra?: string;
+  /** Muscle groups it was picked for: the main ones, and the ones it also works. */
+  hits?: { main: string[]; also: string[] };
   /** A button at the end of the row. */
   children?: ReactNode;
 };
 
-/** An exercise in a workout that hasn't started: what it is, how much; tap for how to do it. */
-export function ExerciseRow({ item, color, extra, children }: Props) {
+/** A workout that hasn't started, as the website lists it: one card, a line per exercise. */
+export function Rows({ children }: { children: ReactNode }) {
   const s = useStyles(make);
+  return <View style={s.rows}>{children}</View>;
+}
+
+/** An exercise in it: what it is, how much; tap for how to do it. */
+export function ExerciseRow({ item, n, first, color, extra, hits, children }: Props) {
+  const s = useStyles(make);
+  const theme = useTheme();
   const router = useRouter();
-  const amount = item.sets > 1 ? `${item.sets} × ${item.reps || 'reps'}` : item.reps || '1 set';
+  const amount =
+    Number(item.sets) !== 1 ? `${item.sets} × ${item.reps || 'reps'}` : item.reps || '1 set';
   return (
     <View style={s.row}>
+      {first ? null : <View style={s.line} />}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${item.name}, how to do it`}
@@ -32,18 +52,34 @@ export function ExerciseRow({ item, color, extra, children }: Props) {
         onPress={() => router.push({ pathname: '/exercise/[slug]', params: { slug: item.slug } })}
         style={({ pressed }) => [s.main, pressed && { opacity: 0.7 }]}
       >
-        <Thumb works={item.works} color={item.group?.color ?? color} />
+        <T
+          kind="strong"
+          color={color.startsWith('#') ? legible(color, theme) : undefined}
+          style={{ width: 22, textAlign: 'center' }}
+        >
+          {n}
+        </T>
+        <Thumb works={item.works} color={item.group?.color ?? color} size={52} />
         <View style={{ flex: 1, gap: 2 }}>
           <T kind="strong" numberOfLines={2}>
             {item.name}
           </T>
           <T kind="small" muted>
-            {[amount, extra].filter(Boolean).join(' · ')}
+            <T kind="label">{amount}</T>
+            {(extra ?? (item.rest ? `rest ${item.rest}` : '')) && '   '}
+            {extra ?? (item.rest ? `rest ${item.rest}` : '')}
           </T>
           {item.note ? (
-            <T kind="small" muted numberOfLines={2}>
+            <T kind="note" muted numberOfLines={3}>
               {item.note}
             </T>
+          ) : null}
+          {hits ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5, paddingTop: 3 }}>
+              {[...hits.main, ...hits.also].map((key, i) => (
+                <Hit key={key} group={key} main={i < hits.main.length} />
+              ))}
+            </View>
           ) : null}
         </View>
       </Pressable>
@@ -52,18 +88,51 @@ export function ExerciseRow({ item, color, extra, children }: Props) {
   );
 }
 
+/** A picked muscle this one trains: filled when it's what it's for. */
+function Hit({ group, main }: { group: string; main: boolean }) {
+  const { c, dark } = useTheme();
+  const found = GROUPS.find((g) => g.key === group);
+  if (!found) return null;
+  return (
+    <View
+      style={{
+        ...{ paddingHorizontal: 9, paddingVertical: 2, borderRadius: radius.pill },
+        borderWidth: 1,
+        borderColor: main ? found.color : tint(found.color, dark),
+        backgroundColor: main ? found.color : 'transparent',
+      }}
+    >
+      <T kind="note" color={main ? on(found.color) : c.text}>
+        {found.label}
+      </T>
+    </View>
+  );
+}
+
 const make = (c: Colors) => ({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingLeft: 10,
-    paddingRight: 8,
-    paddingVertical: 10,
-    borderRadius: radius.md,
+  rows: {
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: c.border,
     backgroundColor: c.surface,
+    overflow: 'hidden',
   } as ViewStyle,
-  main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 } as ViewStyle,
+  row: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 8 } as ViewStyle,
+  // Under the names, clear of the pictures.
+  line: {
+    position: 'absolute',
+    top: 0,
+    left: 104,
+    right: 0,
+    height: 1,
+    backgroundColor: c.border,
+  } as ViewStyle,
+  main: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingLeft: 8,
+    paddingVertical: 10,
+  } as ViewStyle,
 });

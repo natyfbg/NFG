@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import type { MaterialTopTabBarProps } from 'expo-router/js-top-tabs';
-import { Pressable, View, ViewStyle } from 'react-native';
+import { Animated, Pressable, useWindowDimensions, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
@@ -21,6 +21,8 @@ const ICONS: Record<string, [IconName, IconName]> = {
 const BAR = 64;
 const RESUME = 50;
 const GAP = 8;
+const SIDE = 10; // clear of the screen's edge
+const PAD = 6; // inside the bar, and between the tabs
 
 /** How much a tab screen leaves free at its end so nothing hides behind the floating bar
     (on top of the phone's own edge, which every page leaves already). */
@@ -30,12 +32,23 @@ export function useTabBarSpace(): number {
 }
 
 /** Four places on a floating bar like the website's, and the workout in progress above
-    them so it's one tap from anywhere. */
-export function TabBar({ state, descriptors, emitter, navigateToTab }: MaterialTopTabBarProps) {
+    them so it's one tap from anywhere. The dark tile hangs on the pages' own place
+    (`position`), moved by the phone itself: it goes along with the finger, and doesn't wait
+    for a page to be drawn. */
+export function TabBar(props: MaterialTopTabBarProps) {
+  const { state, descriptors, emitter, position, jumpTo } = props;
   const s = useStyles(make);
+  const screen = useWindowDimensions().width;
   const edge = useSafeAreaInsets();
   const router = useRouter();
   const { workout } = useWorkout();
+  const count = state.routes.length;
+  const wide = (screen - 2 * (SIDE + 1 + PAD) - (count - 1) * PAD) / count;
+  const tile = position.interpolate({
+    inputRange: [0, count - 1],
+    outputRange: [0, (count - 1) * (wide + PAD)],
+    extrapolate: 'clamp',
+  });
   return (
     <View pointerEvents="box-none" style={[s.wrap, { bottom: Math.max(edge.bottom, 12) }]}>
       {workout ? (
@@ -69,34 +82,62 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: MaterialT
             <Rect width="100%" height="100%" rx={radius.lg + 1} fill="url(#bar)" />
           </Svg>
         </View>
+        <Animated.View
+          pointerEvents="none"
+          style={[s.tile, { width: wide, transform: [{ translateX: tile }] }]}
+        >
+          <View style={s.mark} />
+        </Animated.View>
         {state.routes.map((route, i) => {
           const on = state.index === i;
+          const { title } = descriptors[route.key].options;
+          const face = (filled: boolean) => (
+            <>
+              <Icon
+                name={ICONS[route.name][filled ? 1 : 0]}
+                size={20}
+                color={filled ? LOOK.onTile : LOOK.ink}
+              />
+              <T
+                kind="label"
+                color={filled ? LOOK.onTile : LOOK.ink}
+                style={s.name}
+                numberOfLines={1}
+              >
+                {title}
+              </T>
+            </>
+          );
+          const lit = position.interpolate({
+            inputRange: [i - 1, i, i + 1],
+            outputRange: [0, 1, 0],
+            extrapolate: 'clamp',
+          });
+          const dim = position.interpolate({
+            inputRange: [i - 1, i, i + 1],
+            outputRange: [1, 0, 1],
+            extrapolate: 'clamp',
+          });
           const press = () => {
             const event = emitter.emit({
               type: 'tabPress',
               target: route.key,
               canPreventDefault: true,
             });
-            if (!on && !event.defaultPrevented) navigateToTab(route.key);
+            if (!on && !event.defaultPrevented) jumpTo(route.key);
           };
           return (
             <Pressable
               // Not route.key: that changes when a tab loads, and a tap under way would be lost.
               key={route.name}
               accessibilityRole="tab"
+              accessibilityLabel={title}
               accessibilityState={{ selected: on }}
               onPress={press}
-              style={({ pressed }) => [s.tab, on && s.on, pressed && !on && s.pressed]}
+              style={({ pressed }) => [s.tab, pressed && !on && s.pressed]}
             >
-              {on ? <View style={s.mark} /> : null}
-              <Icon
-                name={ICONS[route.name][on ? 1 : 0]}
-                size={20}
-                color={on ? LOOK.onTile : LOOK.ink}
-              />
-              <T kind="label" color={on ? LOOK.onTile : LOOK.ink} style={s.name} numberOfLines={1}>
-                {descriptors[route.key].options.title}
-              </T>
+              <Animated.View style={[s.face, { opacity: dim }]}>{face(false)}</Animated.View>
+              <Animated.View style={[s.face, { opacity: lit }]}>{face(true)}</Animated.View>
             </Pressable>
           );
         })}
@@ -106,7 +147,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: MaterialT
 }
 
 const make = (_: Colors) => ({
-  wrap: { position: 'absolute', left: 10, right: 10, gap: GAP } as ViewStyle,
+  wrap: { position: 'absolute', left: SIDE, right: SIDE, gap: GAP } as ViewStyle,
   float: {
     borderRadius: radius.lg + 2,
     boxShadow: '0 8px 24px rgba(0,0,0,.26)',
@@ -123,22 +164,30 @@ const make = (_: Colors) => ({
   } as ViewStyle,
   bar: {
     flexDirection: 'row',
-    gap: 6,
+    gap: PAD,
     height: BAR,
-    padding: 6,
+    padding: PAD,
     borderWidth: 1,
     borderColor: LOOK.edge,
     backgroundColor: LOOK.gold,
   } as ViewStyle,
   back: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 } as ViewStyle,
-  tab: {
-    flex: 1,
+  tile: {
+    position: 'absolute',
+    left: PAD,
+    top: PAD,
+    bottom: PAD,
+    alignItems: 'center',
+    borderRadius: 14,
+    backgroundColor: LOOK.tile,
+  } as ViewStyle,
+  tab: { flex: 1, borderRadius: 14 } as ViewStyle,
+  face: {
+    ...{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
-    borderRadius: 14,
   } as ViewStyle,
-  on: { backgroundColor: LOOK.tile } as ViewStyle,
   pressed: { backgroundColor: 'rgba(23,23,20,.12)' } as ViewStyle,
   mark: {
     position: 'absolute',

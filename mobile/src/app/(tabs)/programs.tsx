@@ -1,14 +1,12 @@
-import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
+import { usePrograms } from '@/components/ProgramCard';
 import { ProgressBar } from '@/components/ProgressBar';
 import { useTabBarSpace } from '@/components/TabBar';
 import { Card, Empty, Page, T, Tag, Waiting } from '@/components/ui';
-import { api } from '@/lib/api';
 import { legible, tint, useTheme } from '@/lib/theme';
-import type { ProgramCard } from '@/lib/types';
 
 /** 3, 4, 5 -> "3–5 days a week" */
 const days = (list: number[]) => {
@@ -22,10 +20,7 @@ const strip = { position: 'absolute', left: 0, right: 0, top: 0, height: 4 } as 
 export default function Programs() {
   const router = useRouter();
   const theme = useTheme();
-  const { data, error, refetch } = useQuery({
-    queryKey: ['programs'],
-    queryFn: () => api<{ items: ProgramCard[] }>('/programs'),
-  });
+  const { data, error, refetch } = usePrograms();
   return (
     <Page top bottom={useTabBarSpace()}>
       <T kind="title" accessibilityRole="header">
@@ -80,7 +75,7 @@ export default function Programs() {
                 {[days(p.days_per_week), p.session_minutes ? `About ${p.session_minutes} min` : '']
                   .filter(Boolean)
                   .map((fact) => (
-                    <Tag key={fact} label={fact} />
+                    <Tag inCard key={fact} label={fact} />
                   ))}
               </View>
             )}

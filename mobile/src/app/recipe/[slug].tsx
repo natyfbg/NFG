@@ -4,12 +4,13 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Heart } from '@/components/Heart';
+import { Icon } from '@/components/Icon';
 import { MACRO_NAMES, MacroName } from '@/components/Rings';
-import { Button, Card, Chip, Footer, IconButton, Page, Sheet, T, Waiting } from '@/components/ui';
+import { Button, Card, Chip, IconButton, Page, Sheet, T, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { helping } from '@/lib/diary';
 import { newEntryId, useDiary, useFoodDay } from '@/lib/food';
-import { meal as mealWash, radius, useTheme } from '@/lib/theme';
+import { blend, legible, meal as mealWash, radius, useTheme } from '@/lib/theme';
 import type { RecipeDetail } from '@/lib/types';
 
 /** As the website says it. */
@@ -21,12 +22,26 @@ const tile = {
   paddingVertical: 10,
   borderRadius: radius.sm,
 } as const;
+const pill = { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill } as const;
+const step = {
+  width: 26,
+  height: 26,
+  borderRadius: 13,
+  alignItems: 'center',
+  justifyContent: 'center',
+} as const;
+const tip = {
+  flexDirection: 'row',
+  gap: 10,
+  padding: 14,
+  borderRadius: radius.sm,
+} as const;
 const AMOUNTS: [number, string][] = [
   [0.5, 'Half'],
   [1, '1 serving'],
-  [1.5, '1½'],
-  [2, '2'],
-  [3, '3'],
+  [1.5, '1½ servings'],
+  [2, '2 servings'],
+  [3, '3 servings'],
 ];
 
 export default function RecipeScreen() {
@@ -52,6 +67,7 @@ export default function RecipeScreen() {
       </Page>
     );
   }
+  const strong = legible(data.color, theme);
   const servings = cooking ?? data.servings;
   const goals = data.goals.map((g) => GOALS[g]).filter(Boolean);
   const part = (of: number, whole: number) => Math.round((100 * of) / (whole || 1));
@@ -60,13 +76,7 @@ export default function RecipeScreen() {
       <Stack.Screen
         options={{ title: data.meal_label, headerRight: () => <Heart recipe={data.slug} /> }}
       />
-      <Page
-        footer={
-          <Footer>
-            <Button title="I ate this" icon="plus-lg" onPress={() => setEating(true)} />
-          </Footer>
-        }
-      >
+      <Page>
         <View
           style={{
             gap: 6,
@@ -75,13 +85,22 @@ export default function RecipeScreen() {
             backgroundColor: mealWash(data.color, theme),
           }}
         >
+          <T kind="label" color={blend(data.color, c.text, 0.45)}>
+            {[data.meal_label, `${data.minutes} min`, data.wait].filter(Boolean).join(' · ')}
+          </T>
           <T kind="title" accessibilityRole="header">
             {data.name}
           </T>
           {data.summary ? <T>{data.summary}</T> : null}
-          <T kind="label">
-            {[`${data.minutes} min`, data.wait, ...data.tag_labels].filter(Boolean).join(' · ')}
-          </T>
+          {data.tag_labels.length ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingTop: 2 }}>
+              {data.tag_labels.map((tag) => (
+                <View key={tag} style={[pill, { backgroundColor: c.surface }]}>
+                  <T kind="note">{tag}</T>
+                </View>
+              ))}
+            </View>
+          ) : null}
         </View>
 
         <Card style={{ gap: 8 }}>
@@ -118,6 +137,25 @@ export default function RecipeScreen() {
               {part(data.kcal, targets.kcal)}% of your calories for the day.
             </T>
           ) : null}
+          <View style={{ flexDirection: 'row', gap: 8, paddingTop: 4 }}>
+            <Button
+              title={AMOUNTS.find(([n]) => n === amount)?.[1] ?? ''}
+              label="How much did you eat?"
+              kind="line"
+              opens
+              style={{ flex: 2 }}
+              onPress={() => setEating(true)}
+            />
+            <Button
+              title="Add to today"
+              icon="plus-lg"
+              style={{ flex: 3 }}
+              onPress={() => {
+                add(helping(data, amount, newEntryId()));
+                router.dismissTo({ pathname: '/food', params: { tab: 'today' } });
+              }}
+            />
+          </View>
         </Card>
 
         <View style={{ gap: 6 }}>
@@ -144,35 +182,51 @@ export default function RecipeScreen() {
           {(data.ingredients[String(servings)] ?? []).map((line) => (
             <View
               key={line.text}
-              style={{ paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: c.border }}
+              style={{
+                ...{ flexDirection: 'row', gap: 12, paddingVertical: 9 },
+                ...{ borderBottomWidth: 1, borderBottomColor: c.border },
+              }}
             >
-              <T>
-                {line.text}
-                {line.note ? <T kind="small" muted>{`  ${line.note}`}</T> : null}
+              {line.item === undefined ? null : (
+                <T kind="strong" style={{ width: 76, lineHeight: 24 }}>
+                  {line.amount}
+                </T>
+              )}
+              <T style={{ flex: 1 }}>
+                {line.item ?? line.text}
+                {line.note ? <T kind="small" muted>{`  (${line.note})`}</T> : null}
               </T>
             </View>
           ))}
         </View>
 
         <View style={{ gap: 10 }}>
-          <T kind="heading">Steps</T>
+          <T kind="heading">Method</T>
           {data.steps.map((text, i) => (
             <View key={i} style={{ flexDirection: 'row', gap: 12 }}>
-              <T kind="strong" color={c.goldText} style={{ width: 18, lineHeight: 24 }}>
-                {i + 1}
-              </T>
+              <View style={[step, { backgroundColor: strong }]}>
+                <T kind="label" color={theme.dark ? c.bg : '#ffffff'}>
+                  {i + 1}
+                </T>
+              </View>
               <T style={{ flex: 1 }}>{text}</T>
             </View>
           ))}
         </View>
         {data.tip ? (
-          <Card>
-            <T kind="label" muted>
-              Tip
+          <View style={[tip, { backgroundColor: c.inset }]}>
+            <View style={{ paddingTop: 2 }}>
+              <Icon name="lightbulb" size={16} color={c.goldText} />
+            </View>
+            <T kind="small" style={{ flex: 1 }}>
+              {data.tip}
             </T>
-            <T>{data.tip}</T>
-          </Card>
+          </View>
         ) : null}
+        <T kind="note" muted>
+          Macros are worked out from the ingredients (USDA values) and rounded. Brands vary a
+          little.
+        </T>
       </Page>
 
       <Sheet open={eating} onClose={() => setEating(false)} title="How much did you eat?">
@@ -185,14 +239,7 @@ export default function RecipeScreen() {
           About {Math.round((data.kcal * amount) / 5) * 5} kcal ·{' '}
           {Math.round(data.protein * amount)} g protein
         </T>
-        <Button
-          title="Add to today"
-          onPress={() => {
-            add(helping(data, amount, newEntryId()));
-            setEating(false);
-            router.dismissTo({ pathname: '/food', params: { tab: 'today' } });
-          }}
-        />
+        <Button title="Done" onPress={() => setEating(false)} />
       </Sheet>
     </>
   );
