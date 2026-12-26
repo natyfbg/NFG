@@ -861,6 +861,9 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   program's first visit keeps both rows, that's the one question there. The line that said
   what a level is for ("Form builder") is gone, also from the API. Picks redraw the page in
   place and the pop-up stays open. Searching "chick" keeps the chicken shown while typing.
+- 2026-12-25 — **Ready for the first Android build** (`mobile/eas.json`, steps in
+  `mobile/README.md`): `preview` is an APK installed from a link, so testing on a phone
+  doesn't wait for Google Play. Permissions the app never uses are blocked in `app.json`.
 - 2026-12-25 — **Database driver**: pymongo 4.20.3, dnspython 2.9.2 (security fixes, #54).
 - 2026-12-24 — **Look a food up** (Nate: yes), on the site and in the app; the camera reads
   barcodes in the app only. `foods.py`: names from USDA FoodData Central (public domain;

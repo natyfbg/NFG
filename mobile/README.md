@@ -14,6 +14,19 @@ It uses https://qiltsim.com. To point it at a server on your computer, start the
 phone can reach it and set the address first (PowerShell):
 `$env:EXPO_PUBLIC_API_URL="http://192.168.1.20:5000"; npx expo start`
 
+## Build the real app (Android)
+
+Built on Expo's servers from `eas.json`; the free plan is enough. In this folder:
+
+1. Once: `npx eas-cli@latest login`, then `npx eas-cli@latest init` (it writes the project's id
+   into `app.json`: commit that, it's not a secret).
+2. `npx eas-cli@latest build --platform android --profile preview`. The first time, let it make
+   a new Android keystore: Expo keeps it, and every later version is signed with it.
+3. Open the link it prints on the phone and install. No Google Play account needed.
+
+`preview` is an APK to install from a link, `production` the bundle Google Play takes. Build
+numbers go up by themselves.
+
 ## Where things are
 
 | Path                                                                                | What                                                                                                                                                                     |
