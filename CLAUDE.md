@@ -854,6 +854,10 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-25 — **Home shows every session at once** (Nate picked idea A from a picture): six
+  cards, two in a row, and the Muscle Mixer on one line that scrolls ("Tap the body" opens the
+  Mixer; Build shows once something is picked). Colour cards got more shade in light mode
+  (`--tint-split` 32%, `--tint-group` 31%, `--tint-meal` 36%). Site and app.
 - 2026-12-25 — **Swiping in the app, like the site** (Nate): between the four tabs (the pages
   follow the finger, the other tabs load one by one after the first) and right-swipe to go
   back on every other page (`SwipeBack.tsx`, the site's distances). Sideways lists, pictures

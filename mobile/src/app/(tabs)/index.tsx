@@ -1,10 +1,10 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { Pressable, View, ViewStyle } from 'react-native';
+import { Pressable, useWindowDimensions, View, ViewStyle } from 'react-native';
 
 import { SplitFigure } from '@/components/BodyFigure';
-import { MixFigure } from '@/components/BodyPicker';
 import { Icon } from '@/components/Icon';
+import { MixLine } from '@/components/MixLine';
 import { Picks } from '@/components/Picks';
 import { ProgressBar } from '@/components/ProgressBar';
 import { SetupButton } from '@/components/Setup';
@@ -15,14 +15,12 @@ import { usePrefs } from '@/lib/prefs';
 import { Colors, radius, useStyles, useTheme, wash } from '@/lib/theme';
 import type { ProgramCard, SessionCard } from '@/lib/types';
 
-/** The muscles lit up on the Mixer's card. */
-const MIXED = ['shoulders', 'core', 'quads', 'back', 'glutes', 'calves'];
-
 export default function Home() {
   const s = useStyles(make);
   const theme = useTheme();
   const { c } = theme;
   const router = useRouter();
+  const { width } = useWindowDimensions();
   const { level, env } = usePrefs();
   const { data, error, refetch } = useQuery({
     queryKey: ['sessions', level, env],
@@ -98,15 +96,13 @@ export default function Home() {
                 pressed && { opacity: 0.8 },
               ]}
             >
-              <View style={s.figure}>
-                <SplitFigure split={card.split} color={card.color} size={116} />
+              <View style={s.figure} pointerEvents="none">
+                <SplitFigure split={card.split} color={card.color} size={width < 360 ? 68 : 84} />
               </View>
               <T kind="heading">{card.label}</T>
-              <T kind="small" muted numberOfLines={2} style={{ minHeight: 40 }}>
-                {card.covers}
-              </T>
-              <T kind="label" muted>
-                {card.exercises} exercises · {card.minutes} min
+              <T kind="small" muted style={{ marginTop: 'auto', fontSize: 12, lineHeight: 16 }}>
+                {card.exercises} exercises{'\n'}
+                {card.minutes} min
               </T>
             </Pressable>
           ))}
@@ -114,22 +110,7 @@ export default function Home() {
       ) : (
         <Waiting error={error} retry={refetch} />
       )}
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => router.push('/mix')}
-        style={({ pressed }) => [s.going, pressed && { opacity: 0.8 }]}
-      >
-        <View style={{ flex: 1, gap: 4 }}>
-          <T kind="heading">Muscle Mixer</T>
-          <T kind="small" muted>
-            Tap any muscles and get a workout for them.
-          </T>
-        </View>
-        <View style={{ flexDirection: 'row', gap: 6 }}>
-          <MixFigure side="mf" width={46} picked={MIXED} />
-          <MixFigure side="mb" width={46} picked={MIXED} />
-        </View>
-      </Pressable>
+      <MixLine />
       <Picks />
     </Page>
   );
@@ -156,17 +137,19 @@ const make = (c: Colors) => ({
     borderColor: c.border,
     backgroundColor: c.surface,
   } as ViewStyle,
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 } as ViewStyle,
+  // Every session at once, two in a row: its name and size left, its muscles right.
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 } as ViewStyle,
   card: {
     flexGrow: 1,
     flexBasis: '46%',
-    maxWidth: '50%',
-    padding: 14,
-    gap: 3,
-    borderRadius: radius.lg,
+    height: 94,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    overflow: 'hidden',
+    borderRadius: radius.lg - 2,
     borderWidth: 1,
     borderColor: c.border,
     backgroundColor: c.surface,
   } as ViewStyle,
-  figure: { alignItems: 'center', marginBottom: 6 } as ViewStyle,
+  figure: { position: 'absolute', right: -10, bottom: -4 } as ViewStyle,
 });

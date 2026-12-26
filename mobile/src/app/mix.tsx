@@ -1,11 +1,12 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View, ViewStyle } from 'react-native';
 
 import { GROUPS } from '@/art/mixer';
 import { BodyPicker } from '@/components/BodyPicker';
 import { ExerciseRow } from '@/components/ExerciseRow';
+import { MOST } from '@/components/MixLine';
 import { SaveWorkout } from '@/components/SaveWorkout';
 import { SetupButton } from '@/components/Setup';
 import { StartWorkout } from '@/components/StartWorkout';
@@ -16,15 +17,15 @@ import { tint, useTheme } from '@/lib/theme';
 import type { Mix, StartFrom } from '@/lib/types';
 import { buzz } from '@/lib/workout';
 
-/** The website's limit: the oldest pick makes room for the next one. */
-const MOST = 6;
 const LABEL = new Map(GROUPS.map((g) => [g.key, g.label]));
 const names = (keys: string[]) => keys.map((k) => LABEL.get(k) ?? k).join(', ');
 
 export default function Mixer() {
   const { dark } = useTheme();
   const { level, env } = usePrefs();
-  const [picked, setPicked] = useState<string[]>([]);
+  // Muscles picked on Home's line come along.
+  const { g } = useLocalSearchParams<{ g?: string }>();
+  const [picked, setPicked] = useState<string[]>(() => g?.split(',').filter(Boolean) ?? []);
   const [settled, setSettled] = useState(picked);
   const [listOpen, setListOpen] = useState(false);
 

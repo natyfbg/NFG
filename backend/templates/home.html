@@ -79,15 +79,15 @@
           <h2 class="nfg-today-label">Pick a session</h2>
           {{ setup }}
         </div>
-        {% call ui.rail() %}
+        <div class="nfg-split-grid">
           {% for sp in splits %}
             <a class="nfg-split-card" href="{{ sp.href }}" style="--split-color: {{ sp.color }};">
               <span class="nfg-split-fig" style="--fig: url({{ drawing_url(sp.key ~ '.svg') }});"></span>
               <span class="nfg-split-name">{{ sp.label }}</span>
-              <span class="nfg-split-count">{{ sp.count }} exercise{{ 's' if sp.count != 1 }}{% if sp.minutes %} · {{ sp.minutes }} min{% endif %}</span>
+              <span class="nfg-split-count">{{ sp.count }} exercise{{ 's' if sp.count != 1 }}{% if sp.minutes %}<br>{{ sp.minutes }} min{% endif %}</span>
             </a>
           {% endfor %}
-        {% endcall %}
+        </div>
       </div>
     {% else %}
       <div class="nfg-today-set">{{ setup }}</div>
@@ -96,8 +96,12 @@
     {% if mix_chips %}
       <form class="nfg-session-form" action="{{ url_for('workouts_mix') }}" method="get" data-mix-max="{{ mix_max }}"
             data-preview="{{ url_for('workouts_mix_preview', level=level, env=env) }}">
-        <h2 class="nfg-today-label">Or mix muscles</h2>
-        <div class="nfg-session-chips">
+        <div class="nfg-mixline-head">
+          <h2 class="nfg-today-label">Or mix muscles</h2>
+          <a class="nfg-mixline-more" href="{{ url_for('workouts_mix') }}" data-mix-more>Tap the body{{ ui.icon('chevron-right') }}</a>
+          <button class="nfg-btn nfg-session-go" type="submit">Build</button>
+        </div>
+        <div class="nfg-session-chips" data-no-page-swipe>
           {% for c in mix_chips %}
             <label class="nfg-mixchip" style="--group-color: {{ c.color }};">
               <input type="checkbox" name="g" value="{{ c.key }}"{% if not c.available %} disabled data-none{% endif %}>
@@ -106,7 +110,6 @@
           {% endfor %}
         </div>
         <p class="nfg-mixpreview" data-mix-preview aria-live="polite" hidden></p>
-        <button class="nfg-btn nfg-session-go" type="submit">Build a workout</button>
       </form>
     {% endif %}
   </section>
@@ -168,8 +171,8 @@
       form.querySelectorAll('input[name="g"]').forEach(function (b) {
         b.disabled = b.hasAttribute('data-none') || (!b.checked && keys.length >= max);
       });
-      button.disabled = !keys.length;
-      button.textContent = keys.length ? 'Build a workout' : 'Pick one or more muscles';
+      button.hidden = !keys.length;
+      form.querySelector('[data-mix-more]').hidden = !!keys.length;
       if (!keys.length) { line.hidden = true; return; }
       var url = form.dataset.preview + keys.map(function (k) { return '&g=' + encodeURIComponent(k); }).join('');
       fetch(url, { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (w) {

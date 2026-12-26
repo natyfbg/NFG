@@ -282,6 +282,7 @@ def test_new_bests_on_the_summary(synced, client):
     assert "New best" not in client.get(third.headers["Location"]).get_data(as_text=True)
 
 
-def test_home_mix_button_says_build(synced, client):
+def test_home_has_the_mixer_on_one_line(synced, client):
     html = client.get("/").get_data(as_text=True)
-    assert "Build a workout" in html and "Show exercises" not in html
+    line = html[html.index("Or mix muscles") :]
+    assert "Tap the body" in line and ">Build</button>" in line and 'value="chest"' in line
