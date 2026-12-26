@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ReactNode, useState } from 'react';
 import { Pressable, View, ViewStyle } from 'react-native';
 
+import { GOAL_MACROS } from '@/art/library';
 import { Button, Card, Field, Page, Segmented, Sheet, T, Waiting } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { thousands } from '@/lib/format';
@@ -185,7 +186,7 @@ function Questions({ data, onSaved }: { data: Calculator; onSaved: (next: Calcul
     weight_lb: text(was?.weight_lb),
     weight_kg: text(was?.weight_kg),
     activity: was?.activity ?? '',
-    goal: was?.goal ?? 'maintain',
+    goal: was?.goal ?? GOAL_MACROS[prefs.goal] ?? 'maintain',
   });
   const save = useMutation({
     mutationFn: () =>

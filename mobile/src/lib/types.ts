@@ -12,6 +12,8 @@ export type Exercise = {
   mechanics: string;
   image: string;
   works: Works;
+  /** Which version of its drawing; missing from an older server. */
+  pic?: string;
   draft: boolean;
 };
 
@@ -30,6 +32,8 @@ export type ExerciseDetail = Exercise & {
   moving?: Moving | null;
   videos: { key: string; label: string; url: string }[];
   variations: { slug: string; name: string; kind: 'easier' | 'harder' }[];
+  /** More like this one; missing from an older server. */
+  like?: Exercise[];
 };
 
 /** One card of "How to do it". */
@@ -114,11 +118,14 @@ export type Session = {
 };
 
 /** What the Muscle Mixer builds. `hits`: the picked muscles an exercise trains. */
+export type MixItem = PlanItem & { hits: { main: string[]; also: string[] } };
 export type Mix = {
   groups: string[];
   title: string;
   minutes: number;
-  tiers: { label: string; items: (PlanItem & { hits: { main: string[]; also: string[] } })[] }[];
+  tiers: { label: string; items: MixItem[] }[];
+  /** Others that fit, not in the workout; missing from an older server. */
+  more?: MixItem[];
   train_key: string;
 };
 
@@ -170,6 +177,7 @@ export type SwapChoice = {
 /** An exercise from the whole library, ready to join a workout with no signal. */
 export type CatalogEntry = SwapChoice & {
   level: string;
+  pic?: string;
   /** Where it can be done: home, hybrid, gym. */
   envs: string[];
   /** Its muscle groups; the first `main` of them are what it's for. */
@@ -298,7 +306,8 @@ export type Me = {
   kind: 'guest' | 'member';
   username?: string;
   email?: string;
-  training_profile?: { level?: string | null; env?: string | null };
+  member_since?: string | null;
+  training_profile?: { level?: string | null; env?: string | null; goal?: string | null };
 };
 
 /* ---- programs ---- */
@@ -311,6 +320,9 @@ export type ProgramCard = {
   weeks: number | null;
   days_per_week: number[];
   session_minutes: number | string | null;
+  category?: string;
+  /** The one that suits their goal. */
+  for_you?: boolean;
   progress: { status: string; percent: number; finished: boolean } | null;
 };
 export type DayCard = {
@@ -321,6 +333,8 @@ export type DayCard = {
   color: string;
   minutes: number;
   exercises: number;
+  /** The first few of them; missing from an older server. */
+  names?: string[];
   done: boolean;
 };
 export type NextDay = (DayCard & { week: number }) | null;
@@ -329,7 +343,10 @@ export type Program = {
   slug: string;
   title: string;
   goal: string;
+  /** The whole plan, and (`summary`) this setup of it. */
+  about?: string;
   summary: string;
+  session_minutes?: number | string | null;
   accent: string;
   level: string;
   env: string;
@@ -364,6 +381,8 @@ export type ProgramDay = {
   week_notes: string;
   open: boolean;
   day: DayCard;
+  /** Every day of the week. */
+  days?: DayCard[];
   items: {
     exercise: Exercise | null;
     name: string;
@@ -414,7 +433,8 @@ export type RecipeDetail = Recipe & {
   steps: string[];
   tip: string;
   tag_labels: string[];
-  ingredients: Record<string, { text: string; note: string }[]>;
+  /** `amount` and `item` are its text in two; missing from an older server. */
+  ingredients: Record<string, { text: string; note: string; amount?: string; item?: string }[]>;
 };
 export type FoodEntry = Macros & {
   id: string;
@@ -485,5 +505,7 @@ export type Calculator = {
     weight_lb: number;
   } | null;
   targets: (Macros & { goal: string; custom: boolean; tdee: number; calculated: Macros }) | null;
+  /** Every goal's targets; missing from an older server. */
+  all?: Record<string, Macros & { custom: boolean }>;
 };
 type Units = 'imperial' | 'metric';

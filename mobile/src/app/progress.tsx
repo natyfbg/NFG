@@ -1,9 +1,9 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View, ViewStyle } from 'react-native';
 
-import { BarChart, Legend, LineChart } from '@/components/Chart';
+import { Legend, LineChart } from '@/components/Chart';
+import { Horizon, Intake, useProgress } from '@/components/Intake';
 import {
   Button,
   Card,
@@ -15,7 +15,6 @@ import {
   T,
   Waiting,
 } from '@/components/ui';
-import { api } from '@/lib/api';
 import { along, daysBefore } from '@/lib/chart';
 import { shortDate } from '@/lib/dates';
 import { inUnits, isWeight, weighedNow } from '@/lib/diary';
@@ -34,25 +33,15 @@ const TABS: [Tab, string][] = [
 ];
 const DAYS: Record<WeightPeriod, number> = { month: 30, quarter: 91, year: 365 };
 const GOAL: Record<string, string> = { cut: 'cut', maintain: 'maintain', bulk: 'bulk' };
-type Horizon = '12' | '26' | '52';
 
 /** Weight and calories over time, and where they lead. */
 export default function ProgressScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ tab?: Tab }>();
   const tab = TABS.some(([k]) => k === params.tab) ? (params.tab as Tab) : 'weight';
-  const { units } = usePrefs();
   const [period, setPeriod] = useState<IntakePeriod>('week');
   const [weeks, setWeeks] = useState<Horizon>('12');
-  const date = useToday();
-  const { data, error, refetch } = useQuery({
-    // Under 'food': whatever changes what was eaten, or the targets, changes this too.
-    // Not by date: with no signal in the morning, yesterday's charts are better than none.
-    queryKey: ['food', 'progress', units, period, weeks],
-    queryFn: () =>
-      api<Progress>('/macros/progress', { query: { units, date, period, weeks: Number(weeks) } }),
-    placeholderData: keepPreviousData,
-  });
+  const { data, error, refetch } = useProgress(period, weeks);
   const targets = (
     <Empty
       title="Your targets come first"
@@ -240,56 +229,6 @@ function Weight({ data }: { data: Progress }) {
           text="Log your weight now and then. After a few times you'll see where it's really going."
         />
       )}
-    </>
-  );
-}
-
-function Intake(props: {
-  intake: NonNullable<Progress['intake']>;
-  period: IntakePeriod;
-  setPeriod: (p: IntakePeriod) => void;
-}) {
-  const { intake, period, setPeriod } = props;
-  const { bars, target, logged_days: logged } = intake;
-  const year = intake.period === 'year';
-  return (
-    <>
-      <Segmented
-        label="How far back"
-        options={[
-          ['week', 'Week'],
-          ['month', 'Month'],
-          ['year', 'Year'],
-        ]}
-        value={period}
-        onChange={setPeriod}
-      />
-      <Card style={{ gap: 12 }}>
-        <View>
-          <T kind="title">
-            {logged ? thousands(intake.average_kcal) : '0'} <T muted>kcal a day</T>
-          </T>
-          <T kind="small" muted>
-            {logged
-              ? `${intake.days_on_target} of ${logged} logged ${logged === 1 ? 'day' : 'days'} on target`
-              : 'Log a few days and your intake shows up here.'}
-          </T>
-        </View>
-        <BarChart
-          key={intake.period}
-          bars={bars.map((b) => ({ key: b.key, value: b.kcal, short: b.short }))}
-          target={target}
-          tick={thousands}
-          label={`Calories ${year ? 'by week' : 'by day'}, average ${thousands(intake.average_kcal)}, target ${thousands(target)}.`}
-          readout={(i) => {
-            const b = bars[i];
-            const when = year ? `Week of ${b.label}` : b.label;
-            if (!b.logged) return `${when}: nothing logged`;
-            return `${when}: ${thousands(b.kcal)} kcal${year ? ' a day' : ''}${b.on_target ? ', on target' : ''}`;
-          }}
-        />
-        <Legend items={[['goal', `Target ${thousands(target)} kcal`]]} />
-      </Card>
     </>
   );
 }

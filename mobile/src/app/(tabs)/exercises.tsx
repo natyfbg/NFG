@@ -1,118 +1,244 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useEffect, useRef } from 'react';
-import { FlatList, FlatListInstance, Pressable, View, ViewStyle } from 'react-native';
+import { useMemo } from 'react';
+import { Pressable, ScrollView, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Thumb } from '@/components/BodyFigure';
-import { FinderBar, useFinder } from '@/components/Finder';
+import { EQUIPMENT, LEVEL_CARDS } from '@/art/library';
+import { ExerciseCard, useRailWidth } from '@/components/ExerciseCard';
+import { FilterChips, useFinder } from '@/components/Finder';
 import { GroupGrid } from '@/components/GroupGrid';
 import { Icon } from '@/components/Icon';
+import { Heading, Rail } from '@/components/Rail';
+import { SearchButton } from '@/components/SearchBox';
 import { useTabBarSpace } from '@/components/TabBar';
-import { Button, Empty, T, Waiting } from '@/components/ui';
+import { T, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
-import { ANY } from '@/lib/catalog';
-import { Colors, gutter, radius, useStyles, useTheme } from '@/lib/theme';
-import type { CatalogEntry, Library } from '@/lib/types';
+import { ANY, type Filter, find } from '@/lib/catalog';
+import { blend, Colors, gutter, radius, tint, useStyles, useTheme } from '@/lib/theme';
+import type { Library } from '@/lib/types';
 
+const NEWEST = 10;
+const some = (n: number) => `${n} exercise${n === 1 ? '' : 's'}`;
+
+/** The way in to the library, as on the website: by muscle, what's new, equipment, level.
+    Searching and every list are a page of their own (/browse), so going back works. */
 export default function Exercises() {
-  const s = useStyles(make);
   const { c } = useTheme();
   const edge = useSafeAreaInsets();
   const space = useTabBarSpace();
   const router = useRouter();
   const finder = useFinder();
-  const { catalog, items, plain } = finder;
+  const { catalog } = finder;
   const library = useQuery({ queryKey: ['library'], queryFn: () => api<Library>('/library') });
+  const card = useRailWidth();
 
-  // Another question, another list: from its top.
-  const list = useRef<FlatListInstance>(null);
-  useEffect(() => {
-    list.current?.scrollToOffset({ offset: 0, animated: false });
-  }, [finder.filter]);
+  const browse = (params: { [K in keyof Filter]?: string } & { focus?: string } = {}) =>
+    router.push({ pathname: '/browse', params });
+  const picked = (filter: Filter) => {
+    finder.change(ANY); // this page keeps nothing: the answer is on the next one
+    if (JSON.stringify(filter) !== JSON.stringify(ANY)) {
+      browse({ ...filter, groups: filter.groups.join() });
+    }
+  };
 
-  const row = ({ item }: { item: CatalogEntry }) => (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => router.push({ pathname: '/exercise/[slug]', params: { slug: item.slug } })}
-      style={({ pressed }) => [s.row, pressed && { opacity: 0.7 }]}
-    >
-      <Thumb works={item.works} color={item.group?.color ?? c.muted} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <T kind="strong" numberOfLines={2}>
-          {item.name}
-        </T>
-        <T kind="small" muted numberOfLines={1}>
-          {[item.group?.label, item.equipment].filter(Boolean).join(' · ')}
-        </T>
-      </View>
-      <Icon name="chevron-right" size={14} color={c.muted} />
-    </Pressable>
-  );
-
+  const data = catalog.data;
+  const newest = useMemo(() => (data ? find(data, { sort: 'new' }).slice(0, NEWEST) : []), [data]);
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: edge.top + 12 }}>
-      <T
-        kind="title"
-        accessibilityRole="header"
-        style={{ paddingHorizontal: gutter, paddingBottom: 12 }}
-      >
+    <ScrollView
+      style={{ flex: 1, backgroundColor: c.bg, marginTop: edge.top }}
+      stickyHeaderIndices={[1]}
+      contentContainerStyle={{ paddingBottom: edge.bottom + 24 + space }}
+    >
+      <T kind="title" accessibilityRole="header" style={{ padding: gutter, paddingVertical: 12 }}>
         Exercises
       </T>
-      <FinderBar finder={finder} muscles={!plain} />
-      <FlatList
-        ref={list}
-        data={items}
-        keyExtractor={(x) => x.slug}
-        renderItem={row}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        contentContainerStyle={{
-          paddingHorizontal: gutter,
-          paddingBottom: edge.bottom + 24 + space,
-          gap: 8,
-        }}
-        ListHeaderComponent={
-          plain && library.data ? (
-            <GroupGrid
-              groups={library.data.groups}
-              onPick={(key) => finder.change({ groups: [key] })}
-            />
-          ) : items.length ? (
-            <T kind="label" muted accessibilityLiveRegion="polite">
-              {items.length === 1 ? '1 exercise' : `${items.length} exercises`}
-            </T>
-          ) : undefined
-        }
-        ListEmptyComponent={
-          catalog.data ? (
-            <Empty title="Nothing found" text="Try fewer words or filters, or another muscle.">
-              <Button
-                title="Clear search and filters"
-                kind="line"
-                small
-                onPress={() => {
-                  finder.setTyped('');
-                  finder.change(ANY);
-                }}
+      <View style={{ backgroundColor: c.bg }}>
+        <View style={{ paddingHorizontal: gutter }}>
+          <SearchButton
+            label={data ? `Search ${data.items.length} exercises` : 'Search exercises'}
+            onPress={() => browse({ focus: '1' })}
+          />
+        </View>
+        <FilterChips finder={finder} onPicked={picked} />
+      </View>
+      <View style={{ paddingHorizontal: gutter, paddingTop: 8, gap: 26 }}>
+        {library.data ? (
+          <GroupGrid groups={library.data.groups} onPick={(groups) => browse({ groups })} />
+        ) : null}
+        {data ? (
+          <>
+            <View style={{ gap: 10 }}>
+              <Heading
+                title="New in the library"
+                more="See all"
+                onMore={() => browse({ sort: 'new' })}
               />
-            </Empty>
-          ) : (
-            <Waiting error={catalog.error} retry={catalog.refetch} />
-          )
-        }
-      />
-    </View>
+              <Rail>
+                {newest.map((x) => (
+                  <ExerciseCard key={x.slug} x={x} width={card} />
+                ))}
+              </Rail>
+            </View>
+            <View style={{ gap: 10 }}>
+              <Heading title="Equipment" />
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                {EQUIPMENT.map((kit) => (
+                  <KitCard
+                    key={kit.key}
+                    where={kit.where}
+                    color={kit.color}
+                    label={data.equipment.find((x) => x.key === kit.key)?.label ?? ''}
+                    count={data.items.filter((x) => x.eq.includes(kit.key)).length}
+                    onPress={() => browse({ eq: kit.key })}
+                  />
+                ))}
+              </View>
+            </View>
+            <View style={{ gap: 10 }}>
+              <Heading title="Level" />
+              {LEVEL_CARDS.map((level, i) => (
+                <LevelCard
+                  key={level.label}
+                  {...level}
+                  rank={i}
+                  count={data.items.filter((x) => x.level === level.label).length}
+                  onPress={() => browse({ level: level.label })}
+                />
+              ))}
+            </View>
+            <View style={{ gap: 10 }}>
+              <GoTo label="Browse all exercises" onPress={() => browse()} />
+              <GoTo label="A–Z list" onPress={() => browse({ sort: 'name' })} />
+            </View>
+          </>
+        ) : (
+          <Waiting error={catalog.error} retry={catalog.refetch} />
+        )}
+      </View>
+    </ScrollView>
+  );
+}
+
+function KitCard(props: {
+  label: string;
+  where: string;
+  color: string;
+  count: number;
+  onPress: () => void;
+}) {
+  const s = useStyles(make);
+  const { c, dark } = useTheme();
+  const { label, color, count } = props;
+  if (!label || !count) return null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label}, ${some(count)}`}
+      onPress={props.onPress}
+      style={({ pressed }) => [
+        s.kit,
+        {
+          backgroundColor: blend(color, c.surface, dark ? 0.14 : 0.13),
+          borderColor: blend(color, c.surface, dark ? 0.4 : 0.32),
+        },
+        pressed && { opacity: 0.7 },
+      ]}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <T kind="strong" color={blend(color, c.text, 0.5)} style={{ flex: 1 }} numberOfLines={1}>
+          {label}
+        </T>
+        <View style={[s.dot, { backgroundColor: tint(color, dark) }]} />
+      </View>
+      <View>
+        <T kind="label">{some(count)}</T>
+        <T kind="note" muted numberOfLines={1}>
+          {props.where}
+        </T>
+      </View>
+    </Pressable>
+  );
+}
+
+const LEVEL_COLORS = ['#2E8A5F', '#C79A1E', '#B23A3A'];
+
+function LevelCard(props: {
+  label: string;
+  blurb: string;
+  rank: number;
+  count: number;
+  onPress: () => void;
+}) {
+  const s = useStyles(make);
+  const { c, dark } = useTheme();
+  const { label, rank, count } = props;
+  if (!count) return null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label}, ${some(count)}`}
+      onPress={props.onPress}
+      style={({ pressed }) => [s.wide, pressed && { opacity: 0.7 }]}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 26 }}>
+        {[11, 18, 26].map((height, i) => (
+          <View
+            key={height}
+            style={{
+              ...{ width: 7, height, borderRadius: 3 },
+              backgroundColor: i <= rank ? tint(LEVEL_COLORS[rank], dark) : c.borderStrong,
+            }}
+          />
+        ))}
+      </View>
+      <View style={{ flex: 1 }}>
+        <T kind="strong">{label}</T>
+        <T kind="note" muted>
+          {props.blurb}
+        </T>
+      </View>
+      <T kind="label" muted>
+        {some(count)}
+      </T>
+    </Pressable>
+  );
+}
+
+function GoTo({ label, onPress }: { label: string; onPress: () => void }) {
+  const s = useStyles(make);
+  const { c } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [s.wide, pressed && { opacity: 0.7 }]}
+    >
+      <T kind="strong" style={{ flex: 1 }}>
+        {label}
+      </T>
+      <Icon name="arrow-right" size={16} color={c.muted} />
+    </Pressable>
   );
 }
 
 const make = (c: Colors) => ({
-  row: {
+  kit: {
+    ...{ flexGrow: 1, flexBasis: '46%', maxWidth: '49%' },
+    ...{ minHeight: 88, paddingHorizontal: 14, paddingVertical: 12 },
+    justifyContent: 'space-between',
+    gap: 6,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+  } as ViewStyle,
+  dot: { width: 9, height: 9, borderRadius: 5 } as ViewStyle,
+  wide: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    padding: 10,
-    paddingRight: 14,
+    gap: 14,
+    minHeight: 54,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: c.border,

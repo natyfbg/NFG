@@ -1,19 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { Pressable, View, ViewStyle } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { Thumb } from '@/components/BodyFigure';
+import { DayMark } from '@/components/DayMark';
+import { ExerciseRow, Rows } from '@/components/ExerciseRow';
 import { SaveWorkout } from '@/components/SaveWorkout';
 import { StartWorkout } from '@/components/StartWorkout';
-import { Button, Page, T, Waiting } from '@/components/ui';
+import { Button, Page, T, Tag, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
-import { Colors, radius, useStyles, useTheme } from '@/lib/theme';
+import { useTheme } from '@/lib/theme';
 import type { ProgramDay, StartFrom } from '@/lib/types';
 
 type Params = { slug: string; week: string; day: string; level: string; env: string };
 
 export default function ProgramDayScreen() {
-  const s = useStyles(make);
   const { c } = useTheme();
   const router = useRouter();
   const queries = useQueryClient();
@@ -41,6 +41,9 @@ export default function ProgramDayScreen() {
     );
   }
 
+  const days = data.days ?? [];
+  const at = days.findIndex((d) => d.key === data.day.key);
+  const after = at >= 0 ? days[at + 1] : undefined;
   const from: StartFrom = { from: 'program', hub: slug, week: Number(week), day, level, env };
   return (
     <>
@@ -66,23 +69,45 @@ export default function ProgramDayScreen() {
           ) : undefined
         }
       >
-        <View style={{ gap: 4 }}>
-          <T kind="label" muted>
-            Week {data.week}
-          </T>
-          <T kind="title" accessibilityRole="header">
-            {data.day.name}
-          </T>
-          <T muted>
-            {[data.day.focus, `${data.day.exercises} exercises`, `${data.day.minutes} min`]
-              .filter(Boolean)
-              .join(' · ')}
-          </T>
-          {data.day.done ? (
-            <T kind="label" color={c.success}>
-              Done
-            </T>
-          ) : null}
+        <View style={{ gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ flex: 1 }}>
+              <T kind="label" muted>
+                {[`Week ${data.week}`, data.week_title, at >= 0 ? `Day ${at + 1}` : '']
+                  .filter(Boolean)
+                  .join(' · ')}
+              </T>
+              <T kind="title" accessibilityRole="header">
+                {data.day.name}
+              </T>
+            </View>
+            {/* The week's days: a tap goes to that one. */}
+            <View style={{ flexDirection: 'row', gap: 6 }}>
+              {days.length > 1
+                ? days.map((d, i) => (
+                    <Pressable
+                      key={d.key}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: i === at }}
+                      accessibilityLabel={`Day ${i + 1}, ${d.name}${d.done ? ', done' : ''}`}
+                      disabled={i === at}
+                      hitSlop={{ top: 6, bottom: 6, left: 3, right: 3 }}
+                      onPress={() => router.setParams({ day: d.key })}
+                    >
+                      <DayMark n={i + 1} color={d.color || '#6D4C9F'} on={i === at} done={d.done} />
+                    </Pressable>
+                  ))
+                : null}
+            </View>
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {[
+              data.day.focus,
+              `${data.day.exercises} exercises`,
+              `~${data.day.minutes} min`,
+              data.day.done ? 'Done' : '',
+            ].map((fact) => (fact ? <Tag key={fact} label={fact} /> : null))}
+          </View>
         </View>
         {data.week_notes ? (
           <T kind="small" muted>
@@ -100,61 +125,34 @@ export default function ProgramDayScreen() {
           </T>
         ) : null}
 
-        <View style={{ gap: 8 }}>
+        <Rows>
           {data.items.map((item, i) => (
-            <Pressable
+            <ExerciseRow
               key={i}
-              accessibilityRole="button"
-              disabled={!item.exercise}
-              onPress={() =>
-                item.exercise &&
-                router.push({
-                  pathname: '/exercise/[slug]',
-                  params: { slug: item.exercise.slug },
-                })
-              }
-              style={({ pressed }) => [s.row, pressed && { opacity: 0.7 }]}
-            >
-              {item.exercise ? (
-                <Thumb
-                  works={item.exercise.works}
-                  color={item.exercise.group?.color ?? data.day.color}
-                />
-              ) : null}
-              <View style={{ flex: 1, gap: 2 }}>
-                <T kind="strong" numberOfLines={2}>
-                  {item.name}
-                </T>
-                <T kind="small" muted>
-                  {[`${item.sets} × ${item.reps}`, item.rest ? `rest ${item.rest}` : '']
-                    .filter(Boolean)
-                    .join(' · ')}
-                </T>
-                {item.note || item.at_home ? (
-                  <T kind="small" muted numberOfLines={3}>
-                    {[item.note, item.at_home ? `At home: ${item.at_home}` : '']
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </T>
-                ) : null}
-              </View>
-            </Pressable>
+              n={i + 1}
+              first={!i}
+              color={item.exercise?.group?.color ?? data.day.color}
+              item={{
+                ...item,
+                slug: item.exercise?.slug ?? '',
+                group: item.exercise?.group ?? null,
+                works: item.exercise?.works ?? { primary: [], secondary: [] },
+                note: [item.note, item.at_home ? `At home: ${item.at_home}` : '']
+                  .filter(Boolean)
+                  .join(' · '),
+              }}
+            />
           ))}
-        </View>
+        </Rows>
+        {after ? (
+          <Button
+            title={`Next: Day ${at + 2} · ${after.name}`}
+            icon="arrow-right"
+            kind="line"
+            onPress={() => router.setParams({ day: after.key })}
+          />
+        ) : null}
       </Page>
     </>
   );
 }
-
-const make = (c: Colors) => ({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 10,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: c.border,
-    backgroundColor: c.surface,
-  } as ViewStyle,
-});

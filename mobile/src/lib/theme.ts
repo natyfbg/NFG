@@ -32,7 +32,7 @@ const light: Colors = {
   surface: '#ffffff',
   inset: '#ecece9',
   text: '#141413',
-  muted: '#575754',
+  muted: '#555552',
   border: '#e4e4e1',
   borderStrong: '#cbcbc7',
   gold: '#ffc21f',
@@ -146,7 +146,7 @@ export const on = (hex: string) =>
   1.05 / (luminance(rgb(hex)) + 0.05) >= 4.5 ? '#ffffff' : '#141413';
 
 /** The same for food: the meals' colours are paler, so they need more of it. */
-export const meal = (hex: string, theme: Theme) => wash(hex, theme, theme.dark ? 0.24 : 0.26);
+export const meal = (hex: string, theme: Theme) => wash(hex, theme, theme.dark ? 0.24 : 0.36);
 
 /** A colour as small text on a card: darkened (or lightened on dark) until it reads well. */
 export function legible(hex: string, { c, dark }: Theme): string {
@@ -172,7 +172,7 @@ export function blend(color: string, under: string, share: number): string {
 }
 
 /** A card's background in its own colour, as strong as the website's (`--tint-split`). */
-export function wash(hex: string, { c, dark }: Theme, share = dark ? 0.16 : 0.19): string {
+export function wash(hex: string, { c, dark }: Theme, share = dark ? 0.16 : 0.31): string {
   return blend(hex, c.surface, share);
 }
 

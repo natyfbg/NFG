@@ -4,6 +4,8 @@
   each region with the muscles it stands for, so the app can colour any muscle itself.
 - src/art/mixer.ts: the muscle groups (backend/taxonomy.py) and, for the Muscle Mixer, a
   simple outline of each muscle on the man's front and back, to tell what a tap landed on.
+- src/art/library.ts: the equipment and level cards of the Exercises tab (backend/taxonomy.py)
+  and the goals to pick from (backend/onboarding.py).
 - src/art/moves.ts: someone moving, for the Cardio and Mobility cards (they have no muscles).
 - src/art/icons.ts: the icons listed below, from backend/templates/icons, plus the logo mark.
 
@@ -21,6 +23,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 import bodyglyphs  # noqa: E402
 import bodymap  # noqa: E402
 import bodymap_paths as art  # noqa: E402
+import onboarding  # noqa: E402
 import taxonomy as tx  # noqa: E402
 from svgelements import Path as SvgPath  # noqa: E402
 
@@ -99,6 +102,25 @@ def mixer() -> str:
     )
 
 
+def library() -> str:
+    keys = ["bodyweight", *tx.EQUIPMENT_TILES]
+    color = {k: tx.EQUIPMENT[k]["color"] for k in tx.EQUIPMENT_TILES}
+    color["bodyweight"] = tx.BODYWEIGHT_COLOR
+    equipment = [{"key": k, "where": tx.equipment_where(k), "color": color[k]} for k in keys]
+    levels = [{k: lvl[k] for k in ("label", "blurb")} for lvl in tx.LEVELS.values()]
+    goals = [[key, goal["label"]] for key, goal in onboarding.GOALS.items()]
+    macros = {key: goal["macros"] for key, goal in onboarding.GOALS.items()}
+    return (
+        f"{HEAD}export const EQUIPMENT: {{ key: string; where: string; color: string }}[] = "
+        f"{json.dumps(equipment)};\n"
+        "/** Easiest first. */\n"
+        f"export const LEVEL_CARDS: {{ label: string; blurb: string }}[] = {json.dumps(levels)};\n"
+        f"export const GOALS: [string, string][] = {json.dumps(goals)};\n"
+        "/** What each goal means for calories. */\n"
+        f"export const GOAL_MACROS: Record<string, string> = {json.dumps(macros)};\n"
+    )
+
+
 def moves() -> str:
     """The website's Cardio and Mobility drawings (tools/figures)."""
     data = {}
@@ -148,6 +170,7 @@ if __name__ == "__main__":
     for name, text in (
         ("body", body()),
         ("mixer", mixer()),
+        ("library", library()),
         ("moves", moves()),
         ("icons", icons()),
     ):

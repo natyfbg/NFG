@@ -10,6 +10,9 @@ Expo SDK 58, React Native, TypeScript. It talks to the website's JSON API (`back
 3. Scan the QR code (Expo Go on Android, the Camera app on iPhone). Phone and computer need
    the same Wi-Fi; if that doesn't work, `npx expo start --tunnel`.
 
+New code came in and the app won't start? `npm install` again (there may be new packages),
+then `npx expo start -c`.
+
 It uses https://qiltsim.com. To point it at a server on your computer, start the site so the
 phone can reach it and set the address first (PowerShell):
 `$env:EXPO_PUBLIC_API_URL="http://192.168.1.20:5000"; npx expo start`
@@ -29,23 +32,24 @@ numbers go up by themselves.
 
 ## Where things are
 
-| Path                                                                                | What                                                                                                                                                                     |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/app/`                                                                          | The screens. The file name is the address (Expo Router).                                                                                                                 |
-| `src/components/ui.tsx`                                                             | Text, buttons, cards, chips, sheets: every screen is made of these.                                                                                                      |
-| `src/lib/theme.ts`                                                                  | Every colour, light and dark.                                                                                                                                            |
-| `src/lib/api.ts`, `types.ts`                                                        | The one place that calls the server, and what it answers.                                                                                                                |
-| `src/lib/auth.tsx`                                                                  | Guest, member, sign in, sign out. The token lives in the phone's keychain.                                                                                               |
-| `src/lib/workout.tsx`, `outbox.ts`                                                  | The workout in progress. Ticks, finishes and whole workouts are kept on the phone and sent in order, so a gym with no signal loses nothing.                              |
-| `src/lib/diary.ts`, `food.tsx`                                                      | Food and weight: kept on the phone first and sent in order, like workouts.                                                                                               |
-| `src/lib/saved.ts`, `catalog.ts`                                                    | My workouts and hearts, and every exercise on the phone to search, filter (`components/Finder.tsx`) and add with no signal.                                              |
-| `src/app/add-food.tsx`, `lib/foods.ts`, `lib/everyday.ts`, `components/Scanner.tsx` | Looking a food up by name or barcode, and how much of it. Everyday foods (`src/art/foods.ts`, written by `scripts/make_foods.py`) show while typing, with no signal too. |
-| `src/lib/recipes.ts`                                                                | Searching, sorting and filtering recipes, as the website does it.                                                                                                        |
-| `src/components/Chart.tsx`                                                          | Every chart, drawn on the phone; the sums are in `src/lib/chart.ts`.                                                                                                     |
-| `src/lib/alerts.ts`                                                                 | "Rest is over" on a locked phone, and the weekly weigh-in reminder. Both off until someone turns them on.                                                                |
-| `src/art/`                                                                          | Body drawings, muscle groups and icons, written by `scripts/make_art.py` from the website's. Don't edit.                                                                 |
-| `assets/`                                                                           | Icon, splash and notification mark, written by `scripts/make_icons.py` (the website's icons too) from `mark.svg`.                                                        |
-| `store/`                                                                            | The Google Play icon, feature graphic and description.                                                                                                                   |
+| Path                                                                                | What                                                                                                                                                                       |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/`                                                                          | The screens. The file name is the address (Expo Router).                                                                                                                   |
+| `src/components/ui.tsx`                                                             | Text, buttons, cards, chips, sheets: every screen is made of these.                                                                                                        |
+| `src/lib/theme.ts`                                                                  | Every colour, light and dark.                                                                                                                                              |
+| `src/lib/api.ts`, `types.ts`                                                        | The one place that calls the server, and what it answers.                                                                                                                  |
+| `src/lib/auth.tsx`                                                                  | Guest, member, sign in, sign out. The token lives in the phone's keychain.                                                                                                 |
+| `src/lib/workout.tsx`, `outbox.ts`                                                  | The workout in progress. Ticks, finishes and whole workouts are kept on the phone and sent in order, so a gym with no signal loses nothing.                                |
+| `src/lib/diary.ts`, `food.tsx`                                                      | Food and weight: kept on the phone first and sent in order, like workouts.                                                                                                 |
+| `src/lib/saved.ts`, `catalog.ts`                                                    | My workouts and hearts, and every exercise on the phone to search, filter (`components/Finder.tsx`) and add with no signal.                                                |
+| `src/app/add-food.tsx`, `lib/foods.ts`, `lib/everyday.ts`, `components/Scanner.tsx` | Looking a food up by name or barcode, and how much of it. Everyday foods (`src/art/foods.ts`, written by `scripts/make_foods.py`) show while typing, with no signal too.   |
+| `src/app/browse.tsx`, `components/ExerciseCard.tsx`                                 | Every list of exercises (a search, a muscle, the newest, A–Z), with the website's pictures. They come from the website and stay on the phone; the muscles show until then. |
+| `src/lib/recipes.ts`                                                                | Searching, sorting and filtering recipes, as the website does it.                                                                                                          |
+| `src/components/Chart.tsx`                                                          | Every chart, drawn on the phone; the sums are in `src/lib/chart.ts`.                                                                                                       |
+| `src/lib/alerts.ts`                                                                 | "Rest is over" on a locked phone, and the weekly weigh-in reminder. Both off until someone turns them on.                                                                  |
+| `src/art/`                                                                          | Body drawings, muscle groups and icons, written by `scripts/make_art.py` from the website's. Don't edit.                                                                   |
+| `assets/`                                                                           | Icon, splash and notification mark, written by `scripts/make_icons.py` (the website's icons too) from `mark.svg`.                                                          |
+| `store/`                                                                            | The Google Play icon, feature graphic and description.                                                                                                                     |
 
 ## Rules
 
@@ -56,6 +60,10 @@ numbers go up by themselves.
   padding (the bar's gold stopped short of its edge): give it a box without padding. The
   keyboard lies over the page: a screen with boxes to type in is a `Page` or `KeyboardRoom`.
   A thick border on one side bends around round corners: use a strip.
+- Swiping: the tabs are `expo-router/js-top-tabs` with our own bar at the bottom, and every
+  other page goes back on a right-swipe (`components/SwipeBack.tsx`). Anything on a page that
+  swipes sideways itself goes in `<OwnSwipe>`.
+- A release build shrinks the code (R8), Expo Go doesn't: try the real build before a release.
 - `outbox.ts` and `diary.ts` decide what's lost and what isn't: change them with a test.
 - A new endpoint must be live on qiltsim.com before an app version that needs it.
 - The app sends something new off the phone (or adds an SDK that does)? The privacy page and

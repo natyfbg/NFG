@@ -72,6 +72,7 @@ export function HistoryRow({ item, waiting }: { item: HistoryEntry; waiting: boo
           </T>
         </View>
       ) : null}
+      <Icon name="chevron-right" size={13} color={c.muted} />
     </Pressable>
   );
 }

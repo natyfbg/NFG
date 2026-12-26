@@ -10,6 +10,7 @@ import type { ExerciseDetail } from '@/lib/types';
 import { BodyFigure } from './BodyFigure';
 import { MovePicture } from './MovePicture';
 import { MovingPicture } from './MovingPicture';
+import { OwnSwipe } from './SwipeBack';
 import { IconButton, T } from './ui';
 
 const TALL = 400;
@@ -40,41 +41,43 @@ export function ExerciseViewer({ data, color }: { data: ExerciseDetail; color: s
       style={[frame, { height: TALL, overflow: 'hidden' }]}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
     >
-      <ScrollView
-        ref={slider}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        scrollEventThrottle={32}
-        onScroll={(e) => width && setAt(Math.round(e.nativeEvent.contentOffset.x / width))}
-      >
-        {/* Two children, not one with both: paging counts them. */}
-        {width ? (
-          <View
-            accessible
-            accessibilityRole="image"
-            accessibilityLabel={data.name}
-            style={{ width, alignItems: 'center', paddingTop: 22 }}
-          >
-            {data.moving ? (
-              <MovingPicture
-                {...size}
-                moving={data.moving}
-                color={color}
-                background={background}
-                playing={playing && focused && at === 0}
-              />
-            ) : (
-              <MovePicture {...size} drawing={data.drawing} color={color} />
-            )}
-          </View>
-        ) : null}
-        {width ? (
-          <View style={{ width, height: TALL, justifyContent: 'center', paddingTop: 16 }}>
-            <Muscles data={data} height={280} />
-          </View>
-        ) : null}
-      </ScrollView>
+      <OwnSwipe>
+        <ScrollView
+          ref={slider}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          scrollEventThrottle={32}
+          onScroll={(e) => width && setAt(Math.round(e.nativeEvent.contentOffset.x / width))}
+        >
+          {/* Two children, not one with both: paging counts them. */}
+          {width ? (
+            <View
+              accessible
+              accessibilityRole="image"
+              accessibilityLabel={data.name}
+              style={{ width, alignItems: 'center', paddingTop: 22 }}
+            >
+              {data.moving ? (
+                <MovingPicture
+                  {...size}
+                  moving={data.moving}
+                  color={color}
+                  background={background}
+                  playing={playing && focused && at === 0}
+                />
+              ) : (
+                <MovePicture {...size} drawing={data.drawing} color={color} />
+              )}
+            </View>
+          ) : null}
+          {width ? (
+            <View style={{ width, height: TALL, justifyContent: 'center', paddingTop: 16 }}>
+              <Muscles data={data} height={280} />
+            </View>
+          ) : null}
+        </ScrollView>
+      </OwnSwipe>
       {data.moving && at === 0 ? (
         <View style={{ position: 'absolute', left: 0, bottom: 0 }}>
           <IconButton

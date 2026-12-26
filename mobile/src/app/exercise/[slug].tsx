@@ -3,12 +3,15 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
+import { GROUPS } from '@/art/mixer';
 import { AddToWorkout } from '@/components/AddToWorkout';
 import { LineChart } from '@/components/Chart';
+import { ExerciseCard } from '@/components/ExerciseCard';
 import { ExerciseViewer } from '@/components/ExerciseViewer';
 import { Heart } from '@/components/Heart';
 import { HowTo } from '@/components/HowTo';
 import { Icon } from '@/components/Icon';
+import { Heading, Rail } from '@/components/Rail';
 import { StartWorkout } from '@/components/StartWorkout';
 import { Button, Card, Page, T, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -68,10 +71,10 @@ export default function ExerciseScreen() {
         </T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: -4 }}>
           {data.muscles.primary.map((m) => (
-            <Tag key={m.key} label={m.label} fill={m.color ?? color} />
+            <Tag key={m.key} label={m.label} fill={m.color ?? color} muscle={m.key} />
           ))}
           {data.muscles.secondary.map((m) => (
-            <Tag key={m.key} label={m.label} edge={tint(m.color ?? color, dark)} />
+            <Tag key={m.key} label={m.label} edge={tint(m.color ?? color, dark)} muscle={m.key} />
           ))}
           {[data.equipment, data.level].filter(Boolean).map((x) => (
             <Tag key={x} label={x} />
@@ -79,12 +82,25 @@ export default function ExerciseScreen() {
         </View>
 
         <AddToWorkout slug={data.slug} name={data.name} />
+        {history ? (
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={{ paddingTop: 2 }}>
+              <Icon name="clock-history" size={15} color={c.muted} />
+            </View>
+            <T kind="small" muted style={{ flex: 1 }}>
+              Last time ({history.last_date}): <T kind="label">{history.last_text}</T>
+              {history.recent.length > 1 ? (
+                <>
+                  {' '}
+                  · best <T kind="label">{history.best_text}</T>
+                </>
+              ) : null}
+            </T>
+          </View>
+        ) : null}
 
         <ExerciseViewer data={data} color={color} />
 
-        <T style={{ borderLeftWidth: 3, borderLeftColor: tint(color, dark), paddingLeft: 13 }}>
-          {data.summary}
-        </T>
         {data.videos.map((v) => (
           <Button
             key={v.key}
@@ -94,21 +110,13 @@ export default function ExerciseScreen() {
             onPress={() => void Linking.openURL(v.url)}
           />
         ))}
+        <T style={{ borderLeftWidth: 3, borderLeftColor: tint(color, dark), paddingLeft: 13 }}>
+          {data.summary}
+        </T>
 
-        {data.guide?.length ? (
-          <View style={{ gap: 10 }}>
-            <T kind="heading">How to do it</T>
-            <HowTo cards={data.guide} color={color} />
-          </View>
-        ) : (
-          <>
-            <Steps title="Set up" items={data.setup} numbered />
-            <Steps title="Do it" items={data.steps} numbered />
-          </>
-        )}
         {history ? (
           <Card style={{ gap: 10 }}>
-            <T kind="heading">Your history</T>
+            <Heading title="Your history" />
             <View style={{ flexDirection: 'row', gap: 16 }}>
               <View style={{ flex: 1 }}>
                 <T kind="label" muted>
@@ -132,6 +140,18 @@ export default function ExerciseScreen() {
             <Past history={history} />
           </Card>
         ) : null}
+
+        {data.guide?.length ? (
+          <View style={{ gap: 10 }}>
+            <T kind="heading">How to do it</T>
+            <HowTo cards={data.guide} color={color} />
+          </View>
+        ) : (
+          <>
+            <Steps title="Set up" items={data.setup} numbered />
+            <Steps title="Do it" items={data.steps} numbered />
+          </>
+        )}
 
         <Pressable
           accessibilityRole="button"
@@ -193,6 +213,16 @@ export default function ExerciseScreen() {
                 </Card>
               </Pressable>
             ))}
+          </View>
+        ) : null}
+        {data.like?.length ? (
+          <View style={{ gap: 10 }}>
+            <Heading title="More like this" />
+            <Rail>
+              {data.like.map((x) => (
+                <ExerciseCard key={x.slug} x={x} width={118} brief />
+              ))}
+            </Rail>
           </View>
         ) : null}
       </Page>
@@ -286,11 +316,19 @@ function Steps({ title, items, numbered }: { title: string; items: string[]; num
   );
 }
 
-/** A fact about the exercise: filled for a muscle it works, outlined for one that helps. */
-function Tag({ label, fill, edge }: { label: string; fill?: string; edge?: string }) {
+/** A fact about the exercise: filled for a muscle it works, outlined for one that helps. A
+    muscle goes to the exercises for it. */
+function Tag(props: { label: string; fill?: string; edge?: string; muscle?: string }) {
+  const { label, fill, edge, muscle } = props;
   const { c } = useTheme();
+  const router = useRouter();
+  const group = muscle && GROUPS.find((g) => g.onBody && g.muscles.includes(muscle));
   return (
-    <View
+    <Pressable
+      accessibilityRole={group ? 'link' : undefined}
+      disabled={!group}
+      hitSlop={{ top: 5, bottom: 5 }}
+      onPress={() => group && router.push({ pathname: '/browse', params: { groups: group.key } })}
       style={{
         paddingHorizontal: 12,
         paddingVertical: 5,
@@ -303,6 +341,6 @@ function Tag({ label, fill, edge }: { label: string; fill?: string; edge?: strin
       <T kind="label" color={fill ? on(fill) : c.text}>
         {label}
       </T>
-    </View>
+    </Pressable>
   );
 }

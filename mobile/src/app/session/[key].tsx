@@ -3,12 +3,12 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View, ViewStyle } from 'react-native';
 
-import { ExerciseRow } from '@/components/ExerciseRow';
+import { ExerciseRow, Rows } from '@/components/ExerciseRow';
 import { Icon } from '@/components/Icon';
 import { SaveWorkout } from '@/components/SaveWorkout';
 import { SetupButton } from '@/components/Setup';
 import { StartWorkout } from '@/components/StartWorkout';
-import { Button, Card, Chip, IconButton, Page, Sheet, T, Waiting } from '@/components/ui';
+import { Button, Card, Chip, Count, IconButton, Page, Sheet, T, Waiting } from '@/components/ui';
 import { api, queryString } from '@/lib/api';
 import { usePrefs } from '@/lib/prefs';
 import { Colors, radius, useStyles, useTheme } from '@/lib/theme';
@@ -64,18 +64,21 @@ export default function SessionScreen() {
   }
 
   const count = data.main.length;
+  const stretch = data.split.key === 'stretch';
   const several = data.focuses.length > 1;
   // About the title's own width, so the button only moves to a second line for long names.
   const room = data.label.length * 13 + 26;
   const from: StartFrom = { from: 'session', p: focus, level, env, add: adds };
   /** The same for as long as the workout is: "Saved" is about this one. */
   const which = [focus, level, env, ...[...data.main, ...data.secondary].map((i) => i.slug)].join();
-  const row = (item: SessionItem) => (
+  const row = (before: number) => (item: SessionItem, i: number) => (
     <ExerciseRow
       key={item.slot + item.slug}
       item={item}
+      n={before + i + 1}
+      first={!i}
       color={data.split.color}
-      extra={item.swapped_from ? 'your pick' : ''}
+      extra={item.swapped_from ? `rest ${item.rest} · your pick` : undefined}
     >
       {item.options.length ? (
         <IconButton
@@ -148,13 +151,12 @@ export default function SessionScreen() {
               onPress={() => setWarmOpen(!warmOpen)}
               style={s.fold}
             >
-              <T kind="strong" style={{ flex: 1 }}>
-                Warm up
+              <Icon name="stopwatch" size={16} color={c.muted} />
+              <T kind="label">Warm-up · {data.warmup.minutes} min</T>
+              <T kind="small" muted numberOfLines={1} style={{ flex: 1 }}>
+                {warmOpen ? '' : data.warmup.items.map((w) => w.name).join(' · ')}
               </T>
-              <T kind="small" muted>
-                {data.warmup.minutes} min
-              </T>
-              <Icon name={warmOpen ? 'dash-lg' : 'plus-lg'} size={14} color={c.muted} />
+              <Icon name={warmOpen ? 'dash-lg' : 'chevron-down'} size={13} color={c.muted} />
             </Pressable>
             {warmOpen
               ? data.warmup.items.map((w) => (
@@ -179,16 +181,22 @@ export default function SessionScreen() {
         ) : null}
 
         <View style={{ opacity: isPlaceholderData ? 0.5 : 1, gap: 8 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
-            <T kind="heading" style={{ flex: 1 }}>
-              Main lifts
-            </T>
-            <T kind="label" muted>
-              {count} exercises · {data.minutes} min
+          <View style={s.head}>
+            <T kind="heading">{stretch ? 'Stretches' : 'Main lifts'}</T>
+            <Count n={count} />
+            <T kind="label" muted style={{ marginLeft: 'auto' }}>
+              about {data.minutes} min{data.warmup.items.length ? ' with warm-up' : ''}
             </T>
           </View>
           {count ? (
-            data.main.map(row)
+            <>
+              <Rows>{data.main.map(row(0))}</Rows>
+              <T kind="note" muted>
+                {stretch
+                  ? 'Stretching one side at a time? Do one hold on each side.'
+                  : 'Top reps on every set? Add a little weight next time, or take a harder swap.'}
+              </T>
+            </>
           ) : (
             <T muted>Nothing for this level and setting yet. Try another one.</T>
           )}
@@ -196,31 +204,33 @@ export default function SessionScreen() {
 
         {data.secondary.length ? (
           <View style={{ gap: 8 }}>
-            <T kind="heading">Secondary lifts</T>
-            <T kind="small" muted>
-              Time left? Carry on with these, about {data.secondary_minutes} more minutes.
-            </T>
-            {data.secondary.map(row)}
+            <View style={s.head}>
+              <T kind="heading">Secondary lifts</T>
+              <Count n={data.secondary.length} />
+              <T kind="label" muted style={{ marginLeft: 'auto' }}>
+                optional · {data.secondary_minutes} min more
+              </T>
+            </View>
+            <Rows>{data.secondary.map(row(count))}</Rows>
           </View>
         ) : null}
 
         {data.adds.length ? (
-          <View style={{ gap: 10 }}>
-            <T kind="heading">Add to it</T>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {data.adds.map((a) => (
-                <Chip
-                  key={a.key}
-                  label={a.label}
-                  on={adds.includes(a.key)}
-                  onPress={() =>
-                    setAdds((old) =>
-                      old.includes(a.key) ? old.filter((x) => x !== a.key) : [...old, a.key],
-                    )
-                  }
-                />
-              ))}
-            </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {data.adds.map((a) => (
+              <Chip
+                key={a.key}
+                lead={adds.includes(a.key) ? 'check-lg' : 'plus-lg'}
+                label={a.label}
+                hint={`Add ${a.label}`}
+                on={adds.includes(a.key)}
+                onPress={() =>
+                  setAdds((old) =>
+                    old.includes(a.key) ? old.filter((x) => x !== a.key) : [...old, a.key],
+                  )
+                }
+              />
+            ))}
           </View>
         ) : null}
       </Page>
@@ -299,6 +309,7 @@ const make = (c: Colors) => ({
   top: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 } as ViewStyle,
   name: { flexGrow: 1, flexShrink: 1 } as ViewStyle,
   mark: { width: 5, alignSelf: 'stretch', borderRadius: 3 } as ViewStyle,
+  head: { flexDirection: 'row', alignItems: 'center', gap: 8 } as ViewStyle,
   fold: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 } as ViewStyle,
   warm: {
     flexDirection: 'row',

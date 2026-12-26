@@ -7,6 +7,7 @@ import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 import { evenly, fitting, nearest, type Scale, scale } from '@/lib/chart';
 import { CHART, font, useTheme } from '@/lib/theme';
 
+import { OwnSwipe } from './SwipeBack';
 import { T } from './ui';
 
 const TOP = 10;
@@ -53,52 +54,57 @@ function Frame(props: FrameProps) {
       <T kind="small" muted accessibilityLiveRegion="polite">
         {props.readout(now)}
       </T>
-      <View
-        accessible
-        accessibilityRole="image"
-        accessibilityLabel={props.label}
-        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-        onStartShouldSetResponder={() => true}
-        onMoveShouldSetResponder={() => true}
-        onResponderGrant={pick}
-        onResponderMove={pick}
-        style={{ height }}
-      >
-        {width ? (
-          <View style={{ pointerEvents: 'none' }}>
-            <Svg width={width} height={height}>
-              {range.ticks.map((t) => (
-                <Line
-                  key={t}
-                  x1={left}
-                  x2={width}
-                  y1={box.y(t)}
-                  y2={box.y(t)}
-                  stroke={c.border}
-                  strokeWidth={1}
-                />
-              ))}
-              {range.ticks.map((t) => (
-                <SvgText key={t} x={left - 7} y={box.y(t) + 4} textAnchor="end" {...words}>
-                  {tick(t)}
-                </SvgText>
-              ))}
-              {props.children(box, now)}
-              {fitting(props.under, wide).map((u) => (
-                <SvgText
-                  key={`${u.at}${u.text}`}
-                  x={box.x(u.at)}
-                  y={height - 6}
-                  textAnchor={u.anchor ?? 'middle'}
-                  {...words}
-                >
-                  {u.text}
-                </SvgText>
-              ))}
-            </Svg>
-          </View>
-        ) : null}
-      </View>
+      <OwnSwipe>
+        <View
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel={props.label}
+          onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+          onStartShouldSetResponder={() => true}
+          onMoveShouldSetResponder={() => true}
+          onResponderGrant={(e) => {
+            pick(e);
+            return true; // sliding along the chart is the chart's: no page swipe meanwhile
+          }}
+          onResponderMove={pick}
+          style={{ height }}
+        >
+          {width ? (
+            <View style={{ pointerEvents: 'none' }}>
+              <Svg width={width} height={height}>
+                {range.ticks.map((t) => (
+                  <Line
+                    key={t}
+                    x1={left}
+                    x2={width}
+                    y1={box.y(t)}
+                    y2={box.y(t)}
+                    stroke={c.border}
+                    strokeWidth={1}
+                  />
+                ))}
+                {range.ticks.map((t) => (
+                  <SvgText key={t} x={left - 7} y={box.y(t) + 4} textAnchor="end" {...words}>
+                    {tick(t)}
+                  </SvgText>
+                ))}
+                {props.children(box, now)}
+                {fitting(props.under, wide).map((u) => (
+                  <SvgText
+                    key={`${u.at}${u.text}`}
+                    x={box.x(u.at)}
+                    y={height - 6}
+                    textAnchor={u.anchor ?? 'middle'}
+                    {...words}
+                  >
+                    {u.text}
+                  </SvgText>
+                ))}
+              </Svg>
+            </View>
+          ) : null}
+        </View>
+      </OwnSwipe>
     </View>
   );
 }

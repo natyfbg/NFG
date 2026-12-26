@@ -26,6 +26,7 @@ Routes (all under /api/v1):
                               token in the header moves the guest's data to the account
     POST /auth/logout         revokes the token used
     GET  /me                  {kind: guest} or the member's name, email, training profile
+                              (?days=1: and `days_trained`)
     POST /me/profile          {level, env, goal}: any of them, saved on the account (a guest's
                               stay on the phone: nothing is kept, the reply is the same)
     GET  /me/export           everything kept for the caller, as JSON (the website's download)
@@ -42,7 +43,8 @@ Routes (all under /api/v1):
                               cards), `drawing` (someone doing it, the website's picture as
                               paths; one without a `fill` takes the group's colour) and
                               `moving` (the same, moving: tools/figures/move.py)
-    GET  /programs            published programs, with the caller's progress if started
+    GET  /programs            published programs, with the caller's progress if started;
+                              ?goal (else the account's) puts the one that suits it first
     GET  /programs/<slug>     every week and day, the setup (?level&env; none: where they
                               last trained in it, else ?prefer_level&prefer_env, else the
                               account's), progress, `next` (the day to train), and how it
@@ -62,7 +64,7 @@ Routes (all under /api/v1):
 Sessions (Push, Pull, Lower, Arms, Core, Stretching; level and env in the query or the
 body, else the account's, else beginner / gym)
     GET  /sessions            one card per split: exercises and minutes, and its focuses
-    GET  /picks               the Coach's Picks: {title, subtitle, items (with `drawing`)}
+    GET  /picks               the Coach's Picks: {title, subtitle, items}
     GET  /sessions/<key>      one session as this caller has it (their swaps, ?add=calves):
                               warm-up, main and secondary exercises with sets, reps, rest,
                               note and what each can be swapped for (`options`), minutes
@@ -72,7 +74,8 @@ body, else the account's, else beginner / gym)
     GET  /mix                 the Muscle Mixer (?g=chest&g=triceps, up to 6): the workout it
                               builds, in `tiers` (all the picked muscles first), each
                               exercise with the picked muscles it trains (`main`, `also`);
-                              `counts` is how many exercises each muscle has here
+                              `counts` is how many exercises each muscle has here, `more`
+                              others that fit but aren't in it
     `train_key` is the source key a workout started from it gets: the same key on the
     workout in progress means "Resume".
 
@@ -165,7 +168,8 @@ Macros (the day is the phone's: send `date` as YYYY-MM-DD, within a day of UTC)
     POST /macros/weight       {date (up to 30 days back), weight}: one a day, the last one
                               counts; targets follow
     DELETE /macros/weight/<date>
-    GET  /macros/profile      the calculator's questions, this caller's answers and targets
+    GET  /macros/profile      the calculator's questions, this caller's answers and targets,
+                              and (`all`) the targets of every goal
     POST /macros/profile      {units, sex, age, height_ft + height_in + weight_lb (or
                               height_cm + weight_kg), activity, goal}; 400 has `fields`
     POST /macros/targets      {goal} | {kcal, protein, carbs, fat} by hand | {reset: true}
@@ -344,6 +348,9 @@ def register(
     mix_plan: Callable[..., dict] = lambda groups, env, level: {},
     library_for_env: Callable[[str], List[dict]] = lambda env: [],
     group_cards: Callable[[str], List[dict]] = lambda env: [],
+    drawing_version: Callable[[str], str] = lambda rel: "",
+    days_trained: Callable[[str], int] = lambda owner: 0,
+    related_exercises: Callable[[dict, List[str]], List[dict]] = lambda doc, but: [],
     exercise_usage: Callable[[], Dict[str, int]] = lambda: {},
     coach_picks: Callable[[], dict] = lambda: {},
     reset_program: Callable[[str, dict], None] = lambda owner, track: None,
@@ -554,7 +561,9 @@ def register(
     @bp.get("/me")
     @need_token
     def me():
-        return jsonify(me_json())
+        """Who's asking. ?days=1 also counts the days they've trained (the Account page)."""
+        more = {"days_trained": days_trained(owner_key())} if request.args.get("days") else {}
+        return jsonify(dict(me_json(), **more))
 
     @bp.post("/me/profile")
     @need_token
@@ -619,6 +628,11 @@ def register(
     def picture(doc: dict) -> Optional[dict]:
         return drawing(os.path.join(app.static_folder, "img/body/m"), doc.get("slug") or "")
 
+    def picture_version(doc: dict) -> str:
+        """For the address of its drawing (static/img/body/m/<slug>.svg?v=...), so a phone can
+        keep it for good. "": it has none."""
+        return drawing_version(f"img/body/m/{doc.get('slug')}.svg")
+
     def exercise_summary(doc: dict) -> dict:
         images = doc.get("images") or []
         return {
@@ -633,6 +647,7 @@ def register(
                 absolute(images[0]) if images else absolute("/static/img/exercise-placeholder.svg")
             ),
             "works": works_json(doc),
+            "pic": picture_version(doc),
             "draft": (doc.get("publish_status") or "published") != "published",
         }
 
@@ -640,6 +655,8 @@ def register(
         muscles = doc.get("muscles") or {}
         instructions = doc.get("instructions") or {}
         out = exercise_summary(doc)
+        versions = variations(doc)
+        near = [doc["slug"]] + [v["slug"] for v in versions]
         out.update(
             {
                 "summary": visitor_text(doc.get("info") or ""),
@@ -668,7 +685,8 @@ def register(
                 "drawing": picture(doc),
                 "moving": json.loads(howto.moving(doc["slug"]) or "null"),
                 "easier": list(doc.get("regressions") or []),
-                "variations": variations(doc),
+                "variations": versions,
+                "like": [exercise_summary(d) for d in related_exercises(doc, near)],
             }
         )
         return out
@@ -738,6 +756,7 @@ def register(
                 dict(
                     choice_json(doc, new, u),
                     level=doc.get("level") or "",
+                    pic=picture_version(doc),
                     envs=list(doc.get("environments") or []),
                     groups=main + [k for k in doc.get("muscle_groups") or [] if k not in main],
                     main=len(main),
@@ -850,7 +869,7 @@ def register(
     @need_token
     def picks():
         got = coach_picks()
-        items = [dict(exercise_summary(d), drawing=picture(d)) for d in got.get("items") or []]
+        items = [exercise_summary(d) for d in got.get("items") or []]
         return jsonify(
             {
                 "title": got.get("title") or "Coach's Picks",
@@ -903,7 +922,8 @@ def register(
             {"label": tier["label"], "items": [item_json(i) for i in tier["items"]]}
             for tier in plan["tiers"]
         ]
-        return jsonify(dict(plan, level=level, env=env, tiers=tiers))
+        more = [item_json(i) for i in plan["more"]]
+        return jsonify(dict(plan, level=level, env=env, tiers=tiers, more=more))
 
     # ---- programs -----------------------------------------------------------------
     def days_list(value) -> List[int]:
@@ -914,8 +934,12 @@ def register(
     @bp.get("/programs")
     @need_token
     def programs():
+        goal = request.args.get("goal")
+        if goal is None and g.api_token.get("kind") == "member":
+            user = db.users.find_one({"_id": g.api_token["user_id"]}, {"training_profile": 1})
+            goal = ((user or {}).get("training_profile") or {}).get("goal")
         items = []
-        for card in program_cards():
+        for card in onboarding.with_recommendation(goal or "", program_cards()):
             weeks = (card.get("duration_label") or "").split(" ")[0]
             items.append(
                 {
@@ -927,6 +951,8 @@ def register(
                     "weeks": int(weeks) if weeks.isdigit() else None,
                     "days_per_week": days_list(card.get("days_per_week")),
                     "session_minutes": card.get("session_minutes"),
+                    "category": card.get("category") or "",
+                    "for_you": bool(card.get("for_you")),
                     "progress": (
                         {
                             "status": card.get("status") or "",
@@ -961,6 +987,7 @@ def register(
             "color": day.get("color") or "",
             "minutes": day.get("minutes") or 0,
             "exercises": len(day["items"]),
+            "names": [it["name"] for it in day["items"][:3]],
             "done": bool(day.get("done")),
         }
 
@@ -976,7 +1003,9 @@ def register(
             "slug": hub["slug"],
             "title": hub.get("title") or "Program",
             "goal": hub.get("goal") or "",
+            "about": visitor_text(hub.get("summary") or ""),
             "summary": visitor_text(track.get("summary") or hub.get("summary") or ""),
+            "session_minutes": hub.get("session_minutes"),
             "accent": hub.get("accent") or "",
             "level": view["level"],
             "env": view["env"],
@@ -1070,6 +1099,7 @@ def register(
                 "week_notes": visitor_text(week["notes"]),
                 "open": week["unlocked"],
                 "day": day_card(day),
+                "days": [day_card(d) for d in week["days"]],
                 "items": items,
                 "train_key": program_day_key(view, number, day_key),
                 "next": program_json(view)["next"],
@@ -1120,7 +1150,12 @@ def register(
                 # what to buy for 1 to 8 servings, written out the way people measure
                 ingredients={
                     str(n): [
-                        {k: line[k] for k in ("text", "note")}
+                        {
+                            "text": line["text"],
+                            "note": line["note"],
+                            "amount": " ".join(x for x in (line["qty"], line["unit"]) if x),
+                            "item": line["item"],
+                        }
                         for line in rc.scaled(rec, n)["lines"]
                     ]
                     for n in range(1, RECIPE_SERVINGS_MAX + 1)
@@ -1881,7 +1916,12 @@ def register(
         t = mx.targets(profile)
         shown = {k: t[k] for k in (*mx.MACRO_KEYS, "goal", "custom", "tdee")}
         shown["calculated"] = t.get("calculated") or {k: t[k] for k in mx.MACRO_KEYS}
-        return {"options": options, "profile": answers, "targets": shown}
+        # each goal's own, side by side ("Your numbers")
+        numbers = {
+            key: dict({k: one[k] for k in mx.MACRO_KEYS}, custom=bool(one.get("custom")))
+            for key, one in mx.all_targets(profile).items()
+        }
+        return {"options": options, "profile": answers, "targets": shown, "all": numbers}
 
     def my_macros() -> Optional[dict]:
         key = owner_key()

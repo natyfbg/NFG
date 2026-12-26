@@ -284,7 +284,7 @@ def test_home_cards_say_how_long(client, site):
     html = _page(client, "/?env=gym")
     for name in ("Push", "Pull", "Lower", "Arms", "Core", "Stretching"):
         assert f'nfg-split-name">{name}<' in html
-    assert "7 exercises · 43 min" in html
+    assert "7 exercises<br>43 min" in html
 
 
 def test_guest_swaps_follow_to_the_account(client, site, make_user):

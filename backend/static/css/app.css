@@ -72,9 +72,9 @@
   --mix-base: #fff;
   /* Colour as a tint: how much of the muscle or meal colour a card, a number or a drawing
      carries on this background */
-  --tint-split: 19%;
-  --tint-group: 20%;
-  --tint-meal: 26%;
+  --tint-split: 32%;
+  --tint-group: 31%;
+  --tint-meal: 36%;
   --tint-text: 82%;
   --card-quiet: #ffffff;
   --card-line: transparent;
@@ -3453,16 +3453,19 @@ a.nfg-mchip.is-primary:hover{ color: var(--on-color); }
   margin: 0 0 .6rem;
 }
 
-/* Session cards: a name, the muscles it trains, how many exercises and minutes. */
+/* Session cards: all of them at once, two in a row. A name, exercises and minutes, and the
+   muscles it trains on the right. */
+.nfg-split-grid{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+.nfg-split-grid > :last-child:nth-child(odd){ grid-column: 1 / -1; }
+@media (min-width: 768px){ .nfg-split-grid{ grid-template-columns: repeat(4, minmax(0, 1fr)); } .nfg-split-grid > :last-child:nth-child(odd){ grid-column: auto; } }
 .nfg-split-card{
   position: relative;
   isolation: isolate;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  width: 158px;
-  height: 196px;
-  padding: .85rem .9rem .8rem;
+  height: 92px;
+  padding: .75rem .85rem .7rem;
   border: 1px solid var(--card-line);
   border-radius: 18px;
   background: color-mix(in srgb, var(--split-color) var(--tint-split), var(--card-quiet));
@@ -3473,14 +3476,18 @@ a.nfg-mchip.is-primary:hover{ color: var(--on-color); }
 .nfg-split-card:hover{ color: var(--app-text); border-color: var(--app-border-strong); }
 .nfg-split-card:active{ transform: scale(.97); }
 .nfg-split-card:focus-visible{ outline: 3px solid var(--app-accent); outline-offset: 2px; }
-.nfg-split-name{ font-size: 1.2rem; font-weight: 850; letter-spacing: -.02em; line-height: 1.1; }
-.nfg-split-fig{ left: calc(50% - 58px); bottom: 38px; width: 116px; height: 116px; }
-.nfg-split-count{ margin-top: auto; font-size: .76rem; font-weight: 650; white-space: nowrap; color: var(--app-text-muted); }
+.nfg-split-name{ font-size: 1.12rem; font-weight: 850; letter-spacing: -.02em; line-height: 1.1; }
+.nfg-split-fig{ right: -12px; bottom: -3px; width: 88px; height: 88px; }
+@media (max-width: 359.98px){ .nfg-split-card{ padding-left: .7rem; } .nfg-split-count{ font-size: .7rem; } .nfg-split-fig{ right: -18px; width: 68px; height: 68px; } }
+.nfg-split-count{ margin-top: auto; font-size: .76rem; line-height: 1.3; font-weight: 650; white-space: nowrap; color: var(--app-text-muted); }
 
 /* Muscle chips: a dot says which muscle, solid says picked. */
-.nfg-session-chips{ display: flex; flex-wrap: wrap; gap: .45rem; }
+.nfg-session-chips{ display: flex; gap: .45rem; overflow-x: auto; scrollbar-width: none; margin: 0 -1rem; padding: 2px 1rem; }
+.nfg-session-chips::-webkit-scrollbar{ display: none; }
+.nfg-mixline-head{ display: flex; align-items: center; justify-content: space-between; gap: .6rem; min-height: 38px; margin-bottom: .35rem; }
+.nfg-mixline-head .nfg-today-label{ margin: 0; }
 
-.nfg-mixchip{ display: inline-flex; }
+.nfg-mixchip{ display: inline-flex; flex: none; }
 .nfg-mixchip input{ position: absolute; opacity: 0; pointer-events: none; }
 
 .nfg-mixchip span{
@@ -3503,9 +3510,12 @@ a.nfg-mchip.is-primary:hover{ color: var(--on-color); }
 .nfg-mixchip input:focus-visible + span{ outline: 3px solid var(--app-accent); outline-offset: 2px; }
 .nfg-mixchip input:disabled + span{ opacity: .4; cursor: default; }
 
-.nfg-mixpreview{ margin: .8rem 0 0; font-size: .84rem; line-height: 1.4; color: var(--app-text-muted); }
+.nfg-mixpreview{ display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin: .7rem 0 0; font-size: .84rem; line-height: 1.4; color: var(--app-text-muted); }
+.nfg-mixpreview[hidden]{ display: none; }
 .nfg-mixpreview b{ display: block; color: var(--app-text); font-size: .92rem; }
-.nfg-session-go{ width: 100%; margin-top: .9rem; }
+.nfg-session-go.nfg-btn{ min-height: 0; height: 38px; padding: 0 1.15rem; font-size: .92rem; }
+.nfg-mixline-more{ display: inline-flex; align-items: center; gap: .35rem; min-height: 38px; color: var(--app-text-muted); font-size: .86rem; font-weight: 700; text-decoration: none; }
+.nfg-mixline-more .nfg-icon{ width: .75rem; height: .75rem; }
 .nfg-session-go:disabled{
   background: var(--app-surface-inset);
   color: var(--app-text-soft);
