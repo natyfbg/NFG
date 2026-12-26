@@ -14,7 +14,9 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { Linking, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { SwipeBack } from '@/components/SwipeBack';
 import { Button, T } from '@/components/ui';
 import { planWeighIn, whenReminderTapped } from '@/lib/alerts';
 import { api, ApiError } from '@/lib/api';
@@ -82,7 +84,9 @@ export default function RootLayout() {
         <AuthProvider>
           <WorkoutProvider>
             <FoodProvider>
-              <Screens />
+              <GestureHandlerRootView style={{ flex: 1 }}>
+                <Screens />
+              </GestureHandlerRootView>
             </FoodProvider>
           </WorkoutProvider>
         </AuthProvider>
@@ -105,6 +109,8 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   );
 }
 
+/** Nothing to go back to: the tabs swipe between themselves. */
+const FIRST = new Set(['(tabs)', 'welcome']);
 const STORE_PAGE = 'https://play.google.com/store/apps/details?id=com.qiltsim.app';
 
 function UpdateNeeded() {
@@ -164,6 +170,9 @@ function Screens() {
     <>
       <StatusBar style={dark ? 'light' : 'dark'} />
       <Stack
+        screenLayout={({ route, children }) =>
+          FIRST.has(route.name) ? <>{children}</> : <SwipeBack>{children}</SwipeBack>
+        }
         screenOptions={{
           title: '',
           headerStyle: { backgroundColor: c.bg },

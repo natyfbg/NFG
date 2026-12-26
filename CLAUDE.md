@@ -854,6 +854,13 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-25 — **Swiping in the app, like the site** (Nate): between the four tabs (the pages
+  follow the finger, the other tabs load one by one after the first) and right-swipe to go
+  back on every other page (`SwipeBack.tsx`, the site's distances). Sideways lists, pictures
+  and charts keep their own swipe (`OwnSwipe`). The bar's buttons are keyed by name: the
+  route's key changes when a tab loads, which lost a tap under way. New packages:
+  react-native-pager-view, react-native-tab-view. Checked in a browser build; the pager on a
+  phone is the native one, to feel there.
 - 2026-12-25 — **Shorter tops, on the site and in the app** (Nate: "the stuff at the top is
   taking so much space"; approved from pictures). A session's title is the button for its
   focus (`ui.pick`), "Beginner · Gym" is one button for level and place (`ui.setup_pick`,

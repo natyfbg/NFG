@@ -10,6 +10,9 @@ Expo SDK 58, React Native, TypeScript. It talks to the website's JSON API (`back
 3. Scan the QR code (Expo Go on Android, the Camera app on iPhone). Phone and computer need
    the same Wi-Fi; if that doesn't work, `npx expo start --tunnel`.
 
+New code came in and the app won't start? `npm install` again (there may be new packages),
+then `npx expo start -c`.
+
 It uses https://qiltsim.com. To point it at a server on your computer, start the site so the
 phone can reach it and set the address first (PowerShell):
 `$env:EXPO_PUBLIC_API_URL="http://192.168.1.20:5000"; npx expo start`
@@ -56,6 +59,10 @@ numbers go up by themselves.
   padding (the bar's gold stopped short of its edge): give it a box without padding. The
   keyboard lies over the page: a screen with boxes to type in is a `Page` or `KeyboardRoom`.
   A thick border on one side bends around round corners: use a strip.
+- Swiping: the tabs are `expo-router/js-top-tabs` with our own bar at the bottom, and every
+  other page goes back on a right-swipe (`components/SwipeBack.tsx`). Anything on a page that
+  swipes sideways itself goes in `<OwnSwipe>`.
+- A release build shrinks the code (R8), Expo Go doesn't: try the real build before a release.
 - `outbox.ts` and `diary.ts` decide what's lost and what isn't: change them with a test.
 - A new endpoint must be live on qiltsim.com before an app version that needs it.
 - The app sends something new off the phone (or adds an SDK that does)? The privacy page and

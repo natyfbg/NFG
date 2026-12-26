@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import type { BottomTabBarProps } from 'expo-router/js-tabs';
+import type { MaterialTopTabBarProps } from 'expo-router/js-top-tabs';
 import { Pressable, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -31,7 +31,7 @@ export function useTabBarSpace(): number {
 
 /** Four places on a floating bar like the website's, and the workout in progress above
     them so it's one tap from anywhere. */
-export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
+export function TabBar({ state, descriptors, emitter, navigateToTab }: MaterialTopTabBarProps) {
   const s = useStyles(make);
   const edge = useSafeAreaInsets();
   const router = useRouter();
@@ -81,7 +81,8 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
           };
           return (
             <Pressable
-              key={route.key}
+              // Not route.key: that changes when a tab loads, and a tap under way would be lost.
+              key={route.name}
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
               onPress={press}

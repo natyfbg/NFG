@@ -5,6 +5,7 @@ import { Colors, legible, radius, useStyles, useTheme } from '@/lib/theme';
 import type { GuideCard } from '@/lib/types';
 
 import { Icon } from './Icon';
+import { OwnSwipe } from './SwipeBack';
 import { IconButton, T } from './ui';
 
 /** The website's "How to do it": a card to slide for the setup and for every step. */
@@ -21,38 +22,40 @@ export function HowTo({ cards, color }: { cards: GuideCard[]; color: string }) {
   return (
     <View style={s.panel}>
       <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-        <ScrollView
-          ref={slider}
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          scrollEventThrottle={32}
-          onScroll={(e) => width && setAt(Math.round(e.nativeEvent.contentOffset.x / width))}
-          style={{ flexGrow: 1 }}
-        >
-          {width
-            ? cards.map((card, i) => (
-                <View key={i} style={[s.card, { width }]}>
-                  <T kind="label" color={strong}>
-                    {card.title}
-                  </T>
-                  {card.lines.map((line) => (
-                    <T key={line} style={{ lineHeight: 22 }}>
-                      {line}
+        <OwnSwipe>
+          <ScrollView
+            ref={slider}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            scrollEventThrottle={32}
+            onScroll={(e) => width && setAt(Math.round(e.nativeEvent.contentOffset.x / width))}
+            style={{ flexGrow: 1 }}
+          >
+            {width
+              ? cards.map((card, i) => (
+                  <View key={i} style={[s.card, { width }]}>
+                    <T kind="label" color={strong}>
+                      {card.title}
                     </T>
-                  ))}
-                  {card.tip ? (
-                    <View style={{ flexDirection: 'row', gap: 6, paddingTop: 4 }}>
-                      <Icon name="lightbulb" size={14} color={strong} />
-                      <T kind="small" muted style={{ flex: 1 }}>
-                        {card.tip}
+                    {card.lines.map((line) => (
+                      <T key={line} style={{ lineHeight: 22 }}>
+                        {line}
                       </T>
-                    </View>
-                  ) : null}
-                </View>
-              ))
-            : null}
-        </ScrollView>
+                    ))}
+                    {card.tip ? (
+                      <View style={{ flexDirection: 'row', gap: 6, paddingTop: 4 }}>
+                        <Icon name="lightbulb" size={14} color={strong} />
+                        <T kind="small" muted style={{ flex: 1 }}>
+                          {card.tip}
+                        </T>
+                      </View>
+                    ) : null}
+                  </View>
+                ))
+              : null}
+          </ScrollView>
+        </OwnSwipe>
         <View style={s.nav}>
           <IconButton
             icon="chevron-left"
