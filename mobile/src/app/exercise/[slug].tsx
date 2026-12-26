@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
@@ -13,7 +13,7 @@ import { HowSheet, HowTo, Steps } from '@/components/HowTo';
 import { Icon } from '@/components/Icon';
 import { Heading, Rail } from '@/components/Rail';
 import { StartWorkout } from '@/components/StartWorkout';
-import { Button, Card, Page, T, Waiting } from '@/components/ui';
+import { Button, Card, Page, T, Title, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { usePrefs } from '@/lib/prefs';
 import { on, radius, tint, useTheme } from '@/lib/theme';
@@ -53,7 +53,6 @@ export default function ExerciseScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: '', headerRight: () => <Heart exercise={data} /> }} />
       <Page
         footer={
           workout && !mine ? undefined : (
@@ -66,9 +65,7 @@ export default function ExerciseScreen() {
           )
         }
       >
-        <T kind="title" accessibilityRole="header">
-          {data.name}
-        </T>
+        <Title action={<Heart exercise={data} />}>{data.name}</Title>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: -4 }}>
           {data.muscles.primary.map((m) => (
             <Tag key={m.key} label={m.label} fill={m.color ?? color} muscle={m.key} />

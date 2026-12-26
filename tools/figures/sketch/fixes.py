@@ -237,7 +237,8 @@ instead("cable-lateral-raise", view(turn=172))
 instead("ez-bar-preacher-curl", view(turn=78))
 instead("machine-preacher-curl", view(turn=78))
 instead("wall-push-up", view(turn=106, height=10))
-instead("frog-pump", view(turn=62, height=24))
+instead("frog-pump", view(turn=100, height=5))
+instead("plank-shoulder-tap", view(turn=20, height=10))
 
 
 # a plate that lies on the back
@@ -528,3 +529,216 @@ instead("wrist-stretch", pull_fingers)
 
 instead("standing-quad-stretch", lambda b, w, t, v: w.update(relaxed="R"))
 instead("plank", fists(88))
+
+
+# --- a cable ends in a handle, and that's what the hand holds
+def handle(at, thumb, far, half=0.62):
+    """A D-handle in the hand at `at`; gives the place where the cable hooks on."""
+    at, way, thumb = np.asarray(at, float), unit(np.asarray(far, float) - at), unit(thumb)
+    out = way - thumb * (way @ thumb)
+    hook = at + way * 1.35
+    gear.cylinder(at - thumb * half, at + thumb * half, 0.15, "steel")
+    for k in (1, -1):
+        side = at + thumb * half * k
+        gear.tube([side, side + unit(out) * 0.35, hook], 0.075, "strap")
+    return hook
+
+
+def with_handles(b, w, t, v):
+    def draw():
+        plain = gear.cable
+
+        def cable(a, z):
+            a, z = np.asarray(a, float), np.asarray(z, float)
+            for s in "LR":
+                if "fist" + s in w and np.linalg.norm(a - w["fist" + s]) < 0.3:
+                    a = handle(w["fist" + s], np.asarray(w["palm" + s])[:, 2], z)
+                    break
+            plain(a, z)
+
+        gear.cable = cable
+        try:
+            t()
+        finally:
+            gear.cable = plain
+
+    return w, draw, v
+
+
+HANDLES = """cable-fly high-to-low-cable-fly low-to-high-cable-fly high-cable-curl
+bayesian-cable-curl cable-lateral-raise behind-the-back-cable-lateral-raise
+leaning-cable-lateral-raise cable-reverse-fly cable-x-fly cable-triceps-kickback
+cable-external-rotation cable-internal-rotation band-external-rotation skierg"""
+
+
+# --- pushing away from two posts, one behind each shoulder
+def two_posts(b, w, t, v):
+    def draw():
+        for s, k in SIDES:
+            top = np.array([k * 3.6, 12.4, -5.6])
+            gear.cable(w["fist" + s], top)
+            gear.pulley(top, (1, 0, 0))
+            gear.post(k * 3.6, -6.2, 15.6)
+
+    return w, draw, v
+
+
+for n in ("standing-cable-chest-press", "band-chest-press"):
+    instead(n, two_posts)
+    HANDLES += " " + n
+
+
+# --- both hands on one handle, one above the other
+def one_handle(b, w, t, v):
+    spot, far = np.array([0, 11.8, 5.2]), np.array([-7.0, 11.8, 1.6])
+    grip(b, w, "R", spot - Y * 0.44, Y, [-1, -0.6, 0])
+    grip(b, w, "L", spot + Y * 0.46, Y, [1, -0.6, 0])
+
+    def draw():
+        gear.cable(handle(spot, Y, far, 1.15), far)
+        gear.pulley(far, (0, 0, 1))
+        gear.box((far[0] - 0.3, 8.6, 1.0), (0.7, 17.2, 0.7), "frame")
+        gear.box((far[0] - 0.3, 0.16, 1.0), (2.4, 0.32, 3.4), "frame")
+
+    return w, draw, v
+
+
+instead("pallof-press", one_handle)
+
+
+# --- leaning away: the other hand on a grip of the post
+def post_grip(b, w, t, v):
+    def draw():
+        t()
+        at = np.asarray(w["fistR"], float)
+        gear.cylinder(at - Y * 0.75, at + Y * 0.75, 0.15, "steel")
+        for k in (1, -1):
+            gear.tube([at + Y * k * 0.75, [-4.4, at[1] + k * 0.75, 0.4]], 0.13, "steel")
+
+    return w, draw, v
+
+
+instead("leaning-cable-lateral-raise", post_grip)
+instead("leaning-cable-lateral-raise", view(turn=172))
+for n in HANDLES.split():
+    instead(n, with_handles)
+
+
+# --- the band in sight, from behind
+def apart(b, w, t, v):
+    arms(b, w, [1, -0.02, 0.75], [0.85, 0.02, 1], [0, 1, 0])
+    a, z = (np.asarray(w["fist" + s], float) for s in "RL")
+
+    def draw():
+        gear.tube([a, z], 0.14, "rubber")
+
+    return w, draw, {**v, "turn": 142, "height": 20}
+
+
+instead("band-pull-apart", apart)
+
+
+# --- the bands hang from a bar like the one for pull-ups
+def long_bar(b, w, t, v):
+    def draw():
+        t()
+        gear.cylinder((-5.4, 18.6, 1.7), (5.4, 18.6, 1.7), 0.2, "frame")
+
+    return w, draw, v
+
+
+instead("band-lat-pulldown", long_bar)
+
+
+# --- a loop of band around both legs, under the knees
+def loop(b, w, t, v):
+    def draw():
+        spots = [b.joint("knee", s) * 0.72 + np.asarray(w["foot" + s], float) * 0.28 for s in "LR"]
+        path = []
+        for at, k in zip(spots, (1, -1)):
+            for a in np.linspace(90, -90, 9) if k > 0 else np.linspace(-90, -270, 9):
+                r = math.radians(a)
+                path.append(at + [0.78 * math.cos(r), 0, 0.12 + 0.82 * math.sin(r)])
+        path, n = np.array(path), len(path)
+        out = path - path.mean(0)
+        out = 0.07 * out / np.linalg.norm(out, axis=1, keepdims=True)
+        ring = [path + out - Y * 0.27, path + out + Y * 0.27, path - out + Y * 0.27]
+        ring.append(path - out - Y * 0.27)
+        i = np.arange(n)
+        j = (i + 1) % n
+        quads = [
+            np.stack([c * n + i, c * n + j, d * n + j, d * n + i], 1)
+            for c, d in ((0, 1), (1, 2), (2, 3), (3, 0))
+        ]
+        gear._keep((np.vstack(ring), mesh.triangles(np.vstack(quads))), "rubber")
+
+    return w, draw, v
+
+
+instead("banded-lateral-walk", loop)
+instead("low-cable-face-pull", view(turn=112))
+instead("flat-dumbbell-fly", view(turn=155, height=30))
+
+
+# --- the runner's back foot pushes off from the hill
+def on_the_hill(b, w, t, v):
+    slope = math.tan(math.radians(12))
+    drop = min(w["foot" + s][1] - slope * w["foot" + s][2] for s in "LR") - 0.86 - 1.05
+    for k in ("hip", "footL", "footR", "fistL", "fistR", "handL", "handR"):
+        if w.get(k) is not None:
+            w[k] = np.asarray(w[k], float) - [0, drop, 0]
+
+
+instead("hill-sprint", on_the_hill)
+
+
+# --- the plates hang from the fingers by their rims
+def rims(b, w, t, v):
+    w["bar"], w["holds"] = 0.3, True
+
+    def draw():
+        for s in "LR":
+            at = np.asarray(w["fist" + s], float) - Y * 1.38
+            gear.cylinder(at - X * 0.27, at + X * 0.27, 1.5, "rubber", 0.08)
+
+    return w, draw, {**v, "above": 3.4}
+
+
+instead("plate-pinch-hold", rims)
+
+
+# --- handles under the head of the bench
+def under_bench(b, w, t, v):
+    def draw():
+        t()
+        for s, k in SIDES:
+            at = np.asarray(w["fist" + s], float)
+            gear.cylinder(at - Z * 0.8, at + Z * 0.7, 0.15, "steel")
+            gear.tube([at - Z * 0.8, [k * 0.3, 3.3, at[2] - 1.6]], 0.15, "steel")
+
+    return w, draw, v
+
+
+instead("lying-leg-curl", under_bench)
+
+
+# --- the bent knee hugged by the other arm
+def hug(b, w, t, v):
+    w["chest"], w["head"] = turn(Y, 44), turn(Y, 62)
+    b.place(w)
+    w.pop("fistR", None)
+    w["handR"] = b.joint("knee", "L") + np.array([0.75, -0.6, 0.75])
+    w["palmR"], w["elbowR"] = hand("R", [0.9, -0.3, -0.35], [-0.4, 0, -1]), [-0.4, -0.6, 0.8]
+    w["grip"] = 0
+    return w, t, {**v, "turn": 96, "height": 12}
+
+
+instead("seated-spinal-twist", hug)
+
+
+# --- the guard: the back hand by the chin, its palm turned in
+def guard(b, w, t, v):
+    arm(b, w, "L", [0.3, -1, 0.35], [-0.3, 1, 0.5], [0.35, 0, -1])
+
+
+instead("shadow-boxing", guard)

@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { ReactNode, useState } from 'react';
+import { View } from 'react-native';
 
 import { api } from '@/lib/api';
 import { localDay } from '@/lib/outbox';
@@ -9,6 +10,7 @@ import { useTheme } from '@/lib/theme';
 import type { StartFrom, Workout } from '@/lib/types';
 import { useWorkout } from '@/lib/workout';
 
+import { SaveWorkout } from './SaveWorkout';
 import { Button, Footer, Sheet, T } from './ui';
 
 type Props = {
@@ -22,6 +24,8 @@ type Props = {
   note?: string;
   /** False while the choice is still changing: don't fetch the workout ahead yet. */
   ahead?: boolean;
+  /** With Save beside it: a copy goes to My workouts. */
+  save?: boolean;
   children?: ReactNode;
 };
 
@@ -66,13 +70,17 @@ export function StartWorkout(props: Props) {
             {note}
           </T>
         ) : null}
-        <Button
-          title={here ? 'Resume workout' : title}
-          icon="play-fill"
-          busy={begin.isPending}
-          disabled={disabled}
-          onPress={() => (here ? router.push('/train') : begin.mutate(false))}
-        />
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Button
+            title={here ? 'Resume workout' : title}
+            icon="play-fill"
+            busy={begin.isPending}
+            disabled={disabled}
+            onPress={() => (here ? router.push('/train') : begin.mutate(false))}
+            style={{ flex: 1 }}
+          />
+          {props.save ? <SaveWorkout key={JSON.stringify(from)} from={from} /> : null}
+        </View>
         {children}
       </Footer>
       <Sheet open={conflict} onClose={() => setConflict(false)} title="You have a workout going">

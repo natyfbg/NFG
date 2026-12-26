@@ -343,6 +343,10 @@ as committer, so GitHub shows them as Verified.
   (`_linked_version`): an old server asked for a new version during a deploy answers
   `no-cache`, so Cloudflare can't keep an old file under a new name. Never add a cookie to
   a static reply (`tests/test_edge_cache.py`).
+  Ready is not on: on 2026-12-26 the live files still answered `cf-cache-status: DYNAMIC`,
+  so every picture came from our server. The switch is in Render (the service → Settings →
+  Edge Caching → "Common static files"; Nate's to flip). It keeps files by extension, so
+  nothing personal may have an address that ends in one; `/sw.js` says `private`.
 - **Bootstrap is served from our own domain** (`assets.py`, `static/vendor/bootstrap-5.3.3/`):
   pages load `bootstrap.trimmed.min.css` (about 13 KB compressed instead of 31; PurgeCSS via
   `scripts/trim_bootstrap.mjs`, keeping every class in templates, scripts and Python files
@@ -494,6 +498,8 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   The server takes them up to 30 days late, and a `client_id` keeps a resend from counting
   twice.
 - "Today" on a screen comes from `useToday()`: tabs stay open past midnight.
+- The top bar belongs to the app, not to a page (`TopBar.tsx`, above the Stack): a new page
+  starts with `Title` and never gets a header of its own.
 - The server is the source of truth for workouts; the app only lays unsent ticks on top.
 - `APP_MIN_VERSION` (Render env) makes older apps show "Time to update": only for a change
   they can't live with.
@@ -859,6 +865,15 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-26 — **The top bar stays, everywhere in the app** (Nate: "the top navbar with the
+  name and menu bar is only visible on home it should always be visible"): one `TopBar.tsx`
+  above every page, with Back when the page isn't a tab, the mark (goes Home), search, My
+  workouts and the account. It isn't on the welcome page. A page's own title and buttons sit
+  on the page (`Title`), so Expo's headers are off. Also: Macros in the app has weight and
+  projection in place, like the site (`Progress.tsx`); every sketch redrawn after a look at
+  all 325 at full size (handles on cables, bands that go round something, nothing cut off at
+  the edge, no dark holes in coloured leggings). Nate's list got ads and a paid version, to
+  be researched first.
 - 2026-12-26 — **Exercise pictures are coloured pencil sketches** (Nate: "not fully sold on
   the design for the workouts", then of four styles "I like A the most"). `tools/figures/sketch`
   draws the poses there already are on the full MakeHuman body: clothes, shoes, hair, hands

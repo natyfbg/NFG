@@ -189,21 +189,36 @@ def soft(m, s):
     return cv2.GaussianBlur(m.astype(np.float32), (0, 0), s)
 
 
-def enclosed(m, c):
+def enclosed(m, c, cl, share):
+    """A gap `m` in the colour `c` that isn't meant: small, or with colour (nearly) all round.
+    `share` is how much of the figure it takes, `cl` where there's cloth."""
     ring = (cv2.dilate(m.astype(np.uint8), np.ones((5, 5))) > 0) & ~m
-    return c[ring].mean() > 0.6
+    if share < 0.009:
+        ring &= cl  # a speck at the edge of a leg
+    round_it = c[ring].mean() if ring.any() else 0
+    return any(share < most and round_it > least for most, least in GAPS)
 
 
-def whole(A, Z, cl, area):
+GAPS = (0.022, 0.55), (0.036, 0.62), (0.05, 0.85)
+WAIST = 1.9  # from here up it's the waistband of the shorts or leggings
+
+
+def whole(A, Z, cl, area, waist):
     """On clothes the working areas are whole areas: small gaps go to the nearest muscle."""
     u = np.maximum(A, Z) > 0.5
     r = int(math.sqrt(area) * 0.045) * 2 + 1
     k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (r, r))
     c = (cv2.morphologyEx((u & cl).astype(np.uint8), cv2.MORPH_CLOSE, k) > 0) & cl
-    n_, lab, st, _ = cv2.connectedComponentsWithStats((cl & ~c).astype(np.uint8), connectivity=4)
-    c |= np.isin(
-        lab, [i for i in range(1, n_) if st[i, 4] < 0.022 * area and enclosed(lab == i, c)]
-    )
+    # Gaps, each by itself: a thin neck to a bigger one doesn't count.
+    gap = (cl & ~c & ~waist).astype(np.uint8)
+    neck = int(math.sqrt(area) * 0.022) * 2 + 1
+    neck = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (neck, neck))
+    count, lab = cv2.connectedComponents(cv2.erode(gap, neck), connectivity=4)
+    fill = np.zeros_like(c)
+    for i in range(1, count):
+        one = (cv2.dilate((lab == i).astype(np.uint8), neck) > 0) & (gap > 0)
+        fill |= one & enclosed(one, c, cl, one.sum() / area)
+    c |= fill
     new = c & ~u
     if not new.any():
         return A, Z
@@ -232,11 +247,17 @@ def lit_masks(B, sig=9):
     area = body.sum()
     cl = np.isin(B["pid"], (LOW, TOP))
     if cl.any():
-        A, Z = whole(A, Z, cl, area)
+        waist = (B["pid"] == LOW) & (B["rest"][..., 1] > WAIST)
+        A, Z = whole(A, Z, cl, area, waist)
 
     def big(m, least):
         n, lab, st, _ = cv2.connectedComponentsWithStats((m > 0.15).astype(np.uint8))
-        keep = [i for i in range(1, n) if st[i, 4] >= least * area]
+        most = st[1:, 4].max(initial=0)
+        keep = [
+            i
+            for i in range(1, n)
+            if st[i, 4] >= least * area and st[i, 4] >= min(0.12 * most, 0.009 * area)
+        ]
         if B["sex"] == "female" and least > 0.01:
             ry = B["rest"][..., 1]
             keep = [

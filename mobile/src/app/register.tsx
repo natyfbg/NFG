@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
-import { Button, Field, Page, T } from '@/components/ui';
+import { Button, Field, Page, T, Title } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 
 export default function Register() {
@@ -17,6 +17,7 @@ export default function Register() {
   });
   return (
     <Page>
+      <Title>Create account</Title>
       <T muted>
         {me?.kind === 'guest'
           ? 'Keeps the workouts you’ve logged on this phone, and shows them on qiltsim.com too.'

@@ -3,7 +3,7 @@ import { ReactNode, useState } from 'react';
 import { Pressable, View, ViewStyle } from 'react-native';
 
 import { GOAL_MACROS } from '@/art/library';
-import { Button, Card, Field, Page, Segmented, Sheet, T, Waiting } from '@/components/ui';
+import { Button, Card, Field, Page, Segmented, Sheet, T, Title, Waiting } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { thousands } from '@/lib/format';
 import { localDay } from '@/lib/outbox';
@@ -60,6 +60,7 @@ export default function Targets() {
   const goal = options.goals.find((g) => g.key === targets.goal);
   return (
     <Page>
+      <Title>Your targets</Title>
       <Segmented
         label="Goal"
         options={pairs(options.goals)}
@@ -224,7 +225,10 @@ function Questions({ data, onSaved }: { data: Calculator; onSaved: (next: Calcul
   const imperial = units === 'imperial';
   return (
     <Page>
-      <T muted>Six questions, then calories, protein, carbs and fat for your goal.</T>
+      <View style={{ gap: 4 }}>
+        <Title>Your targets</Title>
+        <T muted>Six questions, then calories, protein, carbs and fat for your goal.</T>
+      </View>
       {group(
         'Your goal',
         <Segmented

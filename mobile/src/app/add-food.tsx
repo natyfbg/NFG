@@ -6,7 +6,7 @@ import { Linking, Pressable, View, ViewStyle } from 'react-native';
 import { Icon } from '@/components/Icon';
 import { Scanner } from '@/components/Scanner';
 import { SearchBox } from '@/components/SearchBox';
-import { Button, Card, Chip, Field, Page, Sheet, T, Waiting } from '@/components/ui';
+import { Button, Card, Chip, Field, Page, Sheet, T, Title, Waiting } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { typed } from '@/lib/diary';
 import { everyday } from '@/lib/everyday';
@@ -112,6 +112,7 @@ export default function AddFood() {
   return (
     <>
       <Page>
+        <Title>Add food</Title>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <View style={{ flex: 1 }}>
             <SearchBox

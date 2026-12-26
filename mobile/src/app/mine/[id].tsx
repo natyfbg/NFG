@@ -1,9 +1,9 @@
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { View } from 'react-native';
 
 import { ExerciseRow, Rows } from '@/components/ExerciseRow';
 import { StartWorkout } from '@/components/StartWorkout';
-import { Button, Empty, Page, T, Waiting } from '@/components/ui';
+import { Button, Empty, Page, T, Title, Waiting } from '@/components/ui';
 import { WorkoutEditor } from '@/components/WorkoutEditor';
 import { shortDate } from '@/lib/dates';
 import { localDay } from '@/lib/outbox';
@@ -45,20 +45,6 @@ export default function MyWorkout() {
   const last = workout.last_done && shortDate(localDay(new Date(workout.last_done)));
   return (
     <>
-      <Stack.Screen
-        options={{
-          title: '',
-          headerRight: () => (
-            <Button
-              title="Edit"
-              icon="pencil"
-              kind="quiet"
-              small
-              onPress={() => setEditing(true)}
-            />
-          ),
-        }}
-      />
       <Page
         footer={
           count ? (
@@ -67,9 +53,19 @@ export default function MyWorkout() {
         }
       >
         <View style={{ gap: 4 }}>
-          <T kind="title" accessibilityRole="header">
+          <Title
+            action={
+              <Button
+                title="Edit"
+                icon="pencil"
+                kind="line"
+                small
+                onPress={() => setEditing(true)}
+              />
+            }
+          >
             {workout.title}
-          </T>
+          </Title>
           <T kind="label" muted>
             {[
               `${count} ${count === 1 ? 'exercise' : 'exercises'}`,

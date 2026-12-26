@@ -5,7 +5,7 @@ import { Pressable, ScrollView, useWindowDimensions, View, ViewStyle } from 'rea
 
 import { Choice } from '@/components/Finder';
 import { Icon } from '@/components/Icon';
-import { Intake, useProgress } from '@/components/Intake';
+import { ProgressPanel, type ProgressTab } from '@/components/Progress';
 import { Heading } from '@/components/Rail';
 import { MACRO_NAMES, MacroName, Rings } from '@/components/Rings';
 import { SearchBox } from '@/components/SearchBox';
@@ -38,7 +38,7 @@ import {
   useStyles,
   useTheme,
 } from '@/lib/theme';
-import type { Calculator, IntakePeriod, Option, Recipe, RecipeList, RecipeSort } from '@/lib/types';
+import type { Calculator, Option, Recipe, RecipeList, RecipeSort } from '@/lib/types';
 
 const GOAL: Record<string, string> = { cut: 'Cut', maintain: 'Maintain', bulk: 'Bulk' };
 const GOALS = Object.entries(GOAL);
@@ -51,7 +51,7 @@ export default function Food() {
   const tab = params.tab === 'today' ? 'today' : 'recipes';
   const setTab = (next: 'today' | 'recipes') => router.setParams({ tab: next });
   return (
-    <Page top bottom={useTabBarSpace()}>
+    <Page bottom={useTabBarSpace()}>
       <T kind="title" accessibilityRole="header">
         {tab === 'today' ? 'Macros' : 'Recipes'}
       </T>
@@ -122,8 +122,7 @@ function Today() {
   const router = useRouter();
   const { day: data, error, refetch } = useFoodDay();
   const { ops, waiting, problem, add, take } = useDiary();
-  const [period, setPeriod] = useState<IntakePeriod>('week');
-  const progress = useProgress(period).data;
+  const [view, setView] = useState<ProgressTab>();
   const queries = useQueryClient();
   const goal = useMutation({
     mutationFn: (next: string) => api<Calculator>('/macros/targets', { body: { goal: next } }),
@@ -261,14 +260,8 @@ function Today() {
         </T>
       )}
       <View style={{ gap: 10, marginTop: 6 }}>
-        <Heading
-          title="Progress"
-          more="Weight and projection"
-          onMore={() => router.push('/progress')}
-        />
-        {progress?.intake ? (
-          <Intake intake={progress.intake} period={period} setPeriod={setPeriod} />
-        ) : null}
+        <Heading title="Progress" />
+        <ProgressPanel tab={view ?? (targets ? 'intake' : 'weight')} setTab={setView} />
       </View>
       <Numbers goal={targets?.goal} />
     </>

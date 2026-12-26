@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { DayMark } from '@/components/DayMark';
@@ -47,16 +47,15 @@ export default function ProgramDayScreen() {
   const from: StartFrom = { from: 'program', hub: slug, week: Number(week), day, level, env };
   return (
     <>
-      <Stack.Screen
-        options={{
-          title: data.program.title,
-          headerRight: () => (data.items.length ? <SaveWorkout from={from} /> : null),
-        }}
-      />
       <Page
         footer={
           data.open ? (
-            <StartWorkout from={from} trainKey={data.train_key} disabled={!data.items.length}>
+            <StartWorkout
+              from={from}
+              trainKey={data.train_key}
+              save={!!data.items.length}
+              disabled={!data.items.length}
+            >
               <Button
                 title={data.day.done ? 'Not done after all' : 'Mark as done'}
                 icon={data.day.done ? undefined : 'check-lg'}
@@ -73,7 +72,7 @@ export default function ProgramDayScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ flex: 1 }}>
               <T kind="label" muted>
-                {[`Week ${data.week}`, data.week_title, at >= 0 ? `Day ${at + 1}` : '']
+                {[data.program.title, `Week ${data.week}`, at >= 0 ? `Day ${at + 1}` : '']
                   .filter(Boolean)
                   .join(' · ')}
               </T>

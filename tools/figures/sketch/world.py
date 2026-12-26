@@ -689,6 +689,17 @@ def build(name, D, size=(400, 500), px=4, persp=70.0):
         s = persp / (persp + (q[:, 2] - 50))
         return np.c_[((q[:, :2] - c) * s[:, None] + c) * k, q[:, 2]]
 
+    # What's near the eye is drawn bigger, and could run off the paper: then all of it smaller.
+    seen = cam(P[P[:, 1] > view.get("above", -99)])[:, :2] / [W, H]
+    over = max(-seen.min(), seen[:, 0].max() - 1, 0 if "above" in view else seen[:, 1].max() - 1)
+    if over > -0.012:
+        grown, flat = 1 + 2 * (over + 0.012), look
+        shift = np.array([size[0] / size[1], 1, 0]) * (grown - 1) * tall / 2
+        tall, k = tall * grown, k / grown
+
+        def look(p):
+            return flat(p) + shift
+
     s = cam(P)
     d, T, U, V = geo.raster(s, F, W, H)
     n = geo.interp(N, F, T, U, V)
@@ -734,6 +745,8 @@ def build(name, D, size=(400, 500), px=4, persp=70.0):
     gaps(pid, [sid, n, rest, d], px, pos)
     pos = np.where((pid == FLOOR)[..., None], fpos, pos)
     n[pid == FLOOR] = [0, 1, 0]
+    away = (pid >= MAT["steel"]) & (n @ toward < 0)  # what's seen of a thing faces us
+    n[away] *= -1
     # muscles
     role = roles(main, helping)
     lit = np.zeros(2 * parts.COUNT + 300, int)
@@ -874,28 +887,8 @@ def light(B, way=(-0.55, 0.75, 0.6), count=40, res=900):
         y = q[:, 1] - 0.5
         m = q[:, 2] - bias
         inb = (x > 1) & (y > 1) & (x < res - 2) & (y < res - 2)
-        D = (
-            cv2.remap(
-                (D).astype(np.float32),
-                (
-                    x.astype(np.float32).reshape(-1, 1)[: 0 + len(x)].reshape(1, -1)
-                    if False
-                    else x.astype(np.float32).reshape(-1, 1)
-                ),
-                y.astype(np.float32).reshape(-1, 1),
-                cv2.INTER_NEAREST,
-                borderValue=1e9,
-            ).ravel()
-            if len(x) < 32000
-            else np.where(
-                inb,
-                D[
-                    np.clip(y + 0.5, 0, res - 1).astype(int),
-                    np.clip(x + 0.5, 0, res - 1).astype(int),
-                ],
-                1e9,
-            )
-        )
+        at = [np.clip(v + 0.5, 0, res - 1).astype(int) for v in (y, x)]
+        D = np.where(inb, D[tuple(at)], 1e9)
         return D >= m
 
     lam = np.zeros(B["pid"].shape, np.float32)

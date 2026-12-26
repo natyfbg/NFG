@@ -8,7 +8,7 @@ import { QueryClient, useQuery } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import Constants from 'expo-constants';
 import { useFonts } from 'expo-font';
-import { type ErrorBoundaryProps, Stack, useRouter } from 'expo-router';
+import { type ErrorBoundaryProps, Stack, usePathname, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
@@ -17,6 +17,7 @@ import { Linking, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { SwipeBack } from '@/components/SwipeBack';
+import { TopBar } from '@/components/TopBar';
 import { Button, T } from '@/components/ui';
 import { planWeighIn, whenReminderTapped } from '@/lib/alerts';
 import { api, ApiError } from '@/lib/api';
@@ -24,7 +25,7 @@ import { AuthProvider, useAuth } from '@/lib/auth';
 import { FoodProvider } from '@/lib/food';
 import { isOlder } from '@/lib/outbox';
 import { PrefsProvider, usePrefs } from '@/lib/prefs';
-import { font, useTheme } from '@/lib/theme';
+import { useTheme } from '@/lib/theme';
 import { WorkoutProvider } from '@/lib/workout';
 
 void SplashScreen.preventAutoHideAsync();
@@ -109,6 +110,24 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   );
 }
 
+const MEMBERS = [
+  '(tabs)',
+  'session/[key]',
+  'mix',
+  'browse',
+  'exercise/[slug]',
+  'train',
+  'mine/index',
+  'mine/[id]',
+  'workout/[id]',
+  'program/[slug]/index',
+  'program/[slug]/day',
+  'recipe/[slug]',
+  'targets',
+  'add-food',
+  'progress',
+  'account',
+];
 /** Nothing to go back to: the tabs swipe between themselves. */
 const FIRST = new Set(['(tabs)', 'welcome']);
 const STORE_PAGE = 'https://play.google.com/store/apps/details?id=com.qiltsim.app';
@@ -147,6 +166,7 @@ function Screens() {
 
   const { weighInDay, set } = prefs;
   const router = useRouter();
+  const path = usePathname();
   useEffect(() => {
     if (!ready || !weighInDay) return;
     if (auth.signedIn) return whenReminderTapped(() => router.push('/progress'));
@@ -169,43 +189,23 @@ function Screens() {
   return (
     <>
       <StatusBar style={dark ? 'light' : 'dark'} />
+      {path === '/welcome' ? null : <TopBar />}
       <Stack
         screenLayout={({ route, children }) =>
           FIRST.has(route.name) ? <>{children}</> : <SwipeBack>{children}</SwipeBack>
         }
-        screenOptions={{
-          title: '',
-          headerStyle: { backgroundColor: c.bg },
-          headerTintColor: c.text,
-          headerTitleStyle: { fontFamily: font.bold, fontSize: 17 },
-          headerShadowVisible: false,
-          headerBackButtonDisplayMode: 'minimal',
-          contentStyle: { backgroundColor: c.bg },
-        }}
+        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}
       >
         <Stack.Protected guard={auth.signedIn} redirectTo="welcome">
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="session/[key]" />
-          <Stack.Screen name="mix" options={{ title: 'Muscle Mixer' }} />
-          <Stack.Screen name="browse" options={{ title: 'Browse exercises' }} />
-          <Stack.Screen name="exercise/[slug]" />
-          <Stack.Screen name="train" options={{ headerShown: false }} />
-          <Stack.Screen name="mine/index" options={{ title: 'My workouts' }} />
-          <Stack.Screen name="mine/[id]" />
-          <Stack.Screen name="workout/[id]" options={{ title: 'Workout' }} />
-          <Stack.Screen name="program/[slug]/index" />
-          <Stack.Screen name="program/[slug]/day" />
-          <Stack.Screen name="recipe/[slug]" />
-          <Stack.Screen name="targets" options={{ title: 'Your targets' }} />
-          <Stack.Screen name="add-food" options={{ title: 'Add food' }} />
-          <Stack.Screen name="progress" options={{ title: 'Progress' }} />
-          <Stack.Screen name="account" options={{ title: 'Account' }} />
+          {MEMBERS.map((name) => (
+            <Stack.Screen key={name} name={name} />
+          ))}
         </Stack.Protected>
         <Stack.Protected guard={!auth.signedIn} redirectTo="(tabs)">
-          <Stack.Screen name="welcome" options={{ headerShown: false }} />
+          <Stack.Screen name="welcome" />
         </Stack.Protected>
-        <Stack.Screen name="sign-in" options={{ title: 'Sign in' }} />
-        <Stack.Screen name="register" options={{ title: 'Create account' }} />
+        <Stack.Screen name="sign-in" />
+        <Stack.Screen name="register" />
       </Stack>
     </>
   );

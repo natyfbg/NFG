@@ -105,8 +105,8 @@ export default function Browse() {
   } as const;
   return (
     <KeyboardRoom>
-      <View style={{ paddingHorizontal: gutter, paddingTop: 4, backgroundColor: c.bg }}>
-        <SearchBox value={typed} onChange={finder.setTyped} focus={!!focus} />
+      <View style={{ paddingHorizontal: gutter, paddingTop: 12, backgroundColor: c.bg }}>
+        <SearchBox value={typed} onChange={finder.setTyped} focus={focus} />
       </View>
       <FilterChips finder={finder} />
       {letters && letters.length > 1 ? (

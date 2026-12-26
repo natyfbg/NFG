@@ -1,4 +1,4 @@
-import { Stack, usePreventRemove, useRouter } from 'expo-router';
+import { usePreventRemove, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View, ViewStyle } from 'react-native';
 
@@ -9,7 +9,7 @@ import type { SavedItem, SavedWorkout } from '@/lib/types';
 
 import { Thumb } from './BodyFigure';
 import { ExercisePicker } from './ExercisePicker';
-import { Button, Chip, Field, Footer, IconButton, Page, Sheet, T } from './ui';
+import { Button, Chip, Field, Footer, IconButton, Page, Sheet, T, Title } from './ui';
 
 const MOST_SETS = 12;
 let fresh = 0;
@@ -69,9 +69,6 @@ export function WorkoutEditor(props: { workout?: SavedWorkout; onDone: (id: stri
 
   return (
     <>
-      <Stack.Screen
-        options={{ title: workout ? 'Edit workout' : 'New workout', headerRight: undefined }}
-      />
       <Page
         footer={
           <Footer>
@@ -89,6 +86,7 @@ export function WorkoutEditor(props: { workout?: SavedWorkout; onDone: (id: stri
           </Footer>
         }
       >
+        <Title>{workout ? 'Edit workout' : 'New workout'}</Title>
         <Field
           label="Name"
           value={title}

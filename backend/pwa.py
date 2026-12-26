@@ -98,8 +98,8 @@ def register(app, *, app_name: str, asset_version: Callable[[], str]) -> None:
             max_files=MAX_FILES,
         )
         resp = Response(body, mimetype="application/javascript")
-        # The browser checks for a new worker on every visit; never let a cache delay it.
-        resp.headers["Cache-Control"] = "no-cache, max-age=0"
+        # The browser checks for a new worker on every visit; no cache on the way may keep it.
+        resp.headers["Cache-Control"] = "private, no-cache, max-age=0"
         resp.headers["Service-Worker-Allowed"] = "/"
         return resp
 

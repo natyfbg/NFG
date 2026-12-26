@@ -22,7 +22,7 @@ export default function Programs() {
   const theme = useTheme();
   const { data, error, refetch } = usePrograms();
   return (
-    <Page top bottom={useTabBarSpace()}>
+    <Page bottom={useTabBarSpace()}>
       <T kind="title" accessibilityRole="header">
         Programs
       </T>

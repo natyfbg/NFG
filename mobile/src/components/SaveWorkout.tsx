@@ -5,7 +5,7 @@ import { type SaveFrom, useSaved, useSaveWorkout } from '@/lib/saved';
 
 import { Button } from './ui';
 
-/** "Save" at the top of a workout: a copy goes to My workouts, theirs to change. Give it a
+/** "Save" on a workout: a copy goes to My workouts, theirs to change. Give it a
     `key` that changes with `from`, or it goes on saying "Saved". */
 export function SaveWorkout({ from }: { from: SaveFrom }) {
   const router = useRouter();
@@ -18,8 +18,7 @@ export function SaveWorkout({ from }: { from: SaveFrom }) {
       title={made ? 'Saved' : 'Save'}
       label={made ? 'Saved. Open it in My workouts' : 'Save to My workouts'}
       icon={made ? 'check-lg' : 'journal-check'}
-      kind="quiet"
-      small
+      kind="line"
       busy={save.isPending}
       onPress={() =>
         made
