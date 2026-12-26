@@ -2,11 +2,11 @@ import { useRef, useState } from 'react';
 import { ScrollView, ScrollViewInstance, View, ViewStyle } from 'react-native';
 
 import { Colors, legible, radius, useStyles, useTheme } from '@/lib/theme';
-import type { GuideCard } from '@/lib/types';
+import type { ExerciseDetail, GuideCard } from '@/lib/types';
 
 import { Icon } from './Icon';
 import { OwnSwipe } from './SwipeBack';
-import { IconButton, T } from './ui';
+import { IconButton, Segmented, Sheet, T } from './ui';
 
 /** The website's "How to do it": a card to slide for the setup and for every step. */
 export function HowTo({ cards, color }: { cards: GuideCard[]; color: string }) {
@@ -81,6 +81,58 @@ export function HowTo({ cards, color }: { cards: GuideCard[]; color: string }) {
           />
         </View>
       </View>
+    </View>
+  );
+}
+
+type Tab = 'steps' | 'cues' | 'mistakes' | 'safety';
+
+/** All of it at once, behind the "?" on the picture. */
+export function HowSheet(props: { data: ExerciseDetail; open: boolean; onClose: () => void }) {
+  const { data } = props;
+  const [tab, setTab] = useState<Tab>('steps');
+  const all: [Tab, string, boolean][] = [
+    ['steps', 'Steps', !!(data.setup.length || data.steps.length)],
+    ['cues', 'Cues', !!data.cues.length],
+    ['mistakes', 'Mistakes', !!data.mistakes.length],
+    ['safety', 'Safety', !!data.safety.length],
+  ];
+  const tabs = all.filter(([, , has]) => has).map(([key, label]): [Tab, string] => [key, label]);
+  return (
+    <Sheet open={props.open} onClose={props.onClose} title={data.name}>
+      <Segmented label="What to read" options={tabs} value={tab} onChange={setTab} />
+      {tab === 'steps' ? (
+        <>
+          <Steps title="Set up" items={data.setup} />
+          <Steps title="Do it" items={data.steps} numbered />
+          {data.breathing ? <Steps title="Breathing" items={[data.breathing]} /> : null}
+        </>
+      ) : (
+        <Steps items={data[tab]} />
+      )}
+    </Sheet>
+  );
+}
+
+export function Steps(props: { title?: string; items: string[]; numbered?: boolean }) {
+  const { title, items, numbered } = props;
+  const { c } = useTheme();
+  if (!items.length) return null;
+  return (
+    <View style={{ gap: 8 }}>
+      {title ? <T kind="heading">{title}</T> : null}
+      {items.map((text, i) => (
+        <View key={i} style={{ flexDirection: 'row', gap: 12 }}>
+          {numbered ? (
+            <T kind="strong" color={c.goldText} style={{ width: 18, lineHeight: 24 }}>
+              {i + 1}
+            </T>
+          ) : (
+            <T muted>•</T>
+          )}
+          <T style={{ flex: 1 }}>{text}</T>
+        </View>
+      ))}
     </View>
   );
 }

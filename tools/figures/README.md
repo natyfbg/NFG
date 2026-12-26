@@ -1,6 +1,10 @@
 # Exercise pictures
 
-Draws someone doing an exercise in the style of the muscle map, still and moving: a light
+Two styles from one set of poses. Most of this page is about the **flat** one: the moving
+pictures on an exercise's page, and the still ones the site used until 2026-12-26, kept as a
+backup (`EXERCISE_PICTURES=flat`). The **sketches** the site shows now are at the end.
+
+Flat: someone doing an exercise in the style of the muscle map, still and moving: a light
 gray body, a few big muscle shapes on it, the working muscles in the group's colour, the
 helping ones lighter. Men show upper-body exercises, women lower-body ones, like on the
 muscle map (`musclecard.figure_for`).
@@ -62,7 +66,43 @@ Which muscles light up, and in what colour, comes from the exercise's own conten
 
 About 1.5 seconds a picture and 5 a moving one (it needs gcc or clang for `raster.c`). To add
 an exercise: write its pose in the right file of `poses/`, add the slug to that file's
-`POSES` (and to `HOLD` or `ROUND` if it's one of those), run both with the slug, look at them.
+`POSES` (and to `HOLD` or `ROUND` if it's one of those), run both and `sketch/sketch.py` with
+the slug, look at them.
+
+## The sketches
+
+Coloured pencil, picked by Nate from four styles on 2026-12-25 ("I like A the most but would
+like to know if it can have less errors"). They are drawn by code, line by line, like
+everything here; no picture model is involved.
+
+- `backend/static/img/body/s/<slug>.webp`: for cards, 480 x 600.
+- `backend/static/img/body/s/big/<slug>.webp`: for the exercise's page, 640 x 800.
+
+How, in `sketch/`:
+
+1. `skin.py` takes the whole MakeHuman mesh, with its tights, hair and eyes, instead of a
+   smoothed body. `world.py` cuts shorts, leggings, a top, shoes, socks and hair out of those
+   (`Cut`), poses everything, gives equipment rims and rounded edges, and works out for every
+   pixel what it is, which way it faces, its light and shadow, which muscle is there and which
+   way its fibres run (`gbuf.c`, `geo.py`).
+2. `hands.py` closes the fingers on what is held, flattens a palm that leans on something,
+   makes a fist of an empty hand and bends toes that would go through the floor. A hand that
+   holds something the check can't see is in `HOLD` in `fixes.py`.
+3. `fixes.py` changes what a detailed picture needs and a flat one didn't: an angle, a pose, a
+   thing that looks like itself (a backpack, a towel, a pulldown tower). The moving pictures
+   don't see these changes.
+4. `ink.py` finds the lines and turns them into strokes by hand; `pencil.py` colours: a light
+   rub, strokes along the muscles, darker strokes in the shade, then the lines on top.
+
+Run it (about 10 seconds each; two at once with `--part 0/2` and `--part 1/2`):
+
+    .venv-figures/bin/pip install scikit-image cairocffi pillow
+    .venv-figures/bin/python tools/figures/sketch/sketch.py --look /tmp/look goblet-squat
+    .venv-figures/bin/python tools/figures/sketch/sketch.py goblet-squat
+
+What to look at, at full size, because these are what went wrong most: every finger (closed on
+the bar, not through it), feet flat on the floor, clothes without stains of a muscle's colour,
+the working muscle in sight, equipment that stands on something, a face that isn't cut by a bar.
 
 ## Licences
 

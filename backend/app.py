@@ -6,6 +6,7 @@ import difflib
 import hashlib
 import hmac
 import logging
+import mimetypes
 import os
 import re
 import secrets
@@ -32,6 +33,7 @@ import musclecard
 import nutrition
 import onboarding
 import perf
+import pictures
 import popularity
 import program_content
 import pwa
@@ -309,6 +311,7 @@ app.config["PUBLIC_UPLOAD_BASE"] = PUBLIC_BASE
 app.logger.info("Uploads: saving to %s ; public at %s", UPLOAD_ROOT_ABS, PUBLIC_BASE)
 
 app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # 10 MB
+mimetypes.add_type("image/webp", ".webp")  # Python 3.11 doesn't know it on its own
 ALLOWED_IMAGE_EXTS = {"png", "jpg", "jpeg", "gif", "webp"}
 
 
@@ -581,6 +584,11 @@ def _drawing_version(rel: str) -> str:
         with open(file, "rb") as f:
             _DRAWINGS[rel] = hashlib.sha256(f.read()).hexdigest()[:10]
     return _DRAWINGS[rel]
+
+
+def _still_picture(w: dict, big: bool = False) -> str:
+    """The file in img/body of someone doing the exercise ("" if there is none)."""
+    return pictures.still(w.get("slug") or "", lambda n: _drawing_version(f"img/body/{n}"), big)
 
 
 @app.template_global()
@@ -5500,24 +5508,24 @@ def _form_photos(slug: str) -> List[str]:
 
 
 def _exercise_slides(w: dict) -> List[dict]:
-    """The exercise viewer: real photos first (form, in order), or without them the drawing
-    of someone doing it (tools/figures); the muscle map last (drawn in the page, so it
-    follows light and dark)."""
+    """The exercise viewer: real photos first (form, in order), or without them the picture
+    of someone doing it, then the same moving (tools/figures); the muscle map last (drawn in
+    the page, so it follows light and dark)."""
     slides = [
         {"src": u, "kind": "photo"}
         for u in (w.get("images") or [])
         if isinstance(u, str) and not _is_placeholder_image(u)
     ]
-    drawing = f"m/{w.get('slug')}.svg"
-    if not slides and _drawing_version(f"img/body/{drawing}"):
-        slides.append(
-            {
-                "kind": "move",
-                "src": drawing_url(drawing),
-                "moving": howto.moving(w["slug"]),
-                "color": bodyglyphs.exercise_args(w)[2],
-            }
-        )
+    still = _still_picture(w, big=True)
+    if not slides and still:
+        moving, sketch = howto.moving(w["slug"]), pictures.is_sketch(still)
+        # The moving picture starts out as the flat drawing, so it doesn't need that one too.
+        if sketch or not moving:
+            slides.append({"kind": "still", "src": drawing_url(still), "sketch": sketch})
+        if moving:
+            color = bodyglyphs.exercise_args(w)[2]
+            flat = drawing_url(f"m/{w['slug']}.svg")
+            slides.append({"kind": "move", "src": flat, "moving": moving, "color": color})
     muscles = w.get("muscles") or {}
     if muscles.get("primary"):
         views = musclecard.body_map(muscles["primary"], muscles.get("secondary") or [])
@@ -5533,18 +5541,25 @@ def _exercise_slides(w: dict) -> List[dict]:
 def exercise_thumb(w: dict, move: bool = False) -> dict:
     """The small picture of an exercise: Nate's photo if there is one, else the muscles it
     works on a body (bodyglyphs.py), or for the bigger cards (`move`) someone doing it when
-    that's drawn (tools/figures). Same style, on a tint of `color` in light and dark."""
+    that's drawn (pictures.py). On a tint of `color` in light and dark; `sketch`: it has its
+    own colours, so the theme leaves them alone."""
     photo = next((u for u in w.get("images") or [] if not _is_placeholder_image(u)), None)
     if photo:
         return {"src": photo, "color": ""}
     primary, secondary, color = bodyglyphs.exercise_args(w)
-    names = [f"m/{w.get('slug')}.svg"] if move else []
-    names.append(f"x/{bodyglyphs.exercise_key(primary, secondary, color)}.svg")
-    for name in names:
-        if _drawing_version(f"img/body/{name}"):
-            return {"src": drawing_url(name), "color": color}
+    name = _still_picture(w) if move else ""
+    name = name or f"x/{bodyglyphs.exercise_key(primary, secondary, color)}.svg"
+    if _drawing_version(f"img/body/{name}"):
+        thumb = {"src": drawing_url(name), "color": color}
+        return {**thumb, "sketch": True} if pictures.is_sketch(name) else thumb
     # an exercise made in Admin that no content file is like
     return {"src": url_for("static", filename="img/exercise-placeholder.svg"), "color": ""}
+
+
+def _picture_url(w: dict, big: bool = False) -> str:
+    """Where the phone gets the picture of someone doing the exercise ("" if there is none)."""
+    still = _still_picture(w, big)
+    return drawing_url(still) if still else ""
 
 
 def _is_safe_video_url(url: str) -> bool:
@@ -6101,7 +6116,7 @@ api.register(
     mix_plan=_api_mix,
     library_for_env=_library_for_env,
     group_cards=_group_cards,
-    drawing_version=_drawing_version,
+    picture_url=lambda doc, big: _picture_url(doc, big),
     days_trained=lambda owner: _days_trained(owner),
     related_exercises=lambda doc, but: _related_exercises(doc, but),
     exercise_usage=_popular_usage,
