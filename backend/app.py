@@ -5822,6 +5822,7 @@ def _api_mix(values: List[str], env: str, level: str) -> dict:
         "groups": groups,
         "counts": sb.mix_counts(pool, level),
         "tiers": built["tiers"],
+        "more": built["more"],
         "minutes": _mix_minutes(built),
         "title": _mix_title(groups),
         "train_key": _train_key("mix", ",".join(groups), level, env) if groups else "",

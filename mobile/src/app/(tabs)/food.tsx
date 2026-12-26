@@ -1,10 +1,12 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View, ViewStyle } from 'react-native';
 
 import { Choice } from '@/components/Finder';
 import { Icon } from '@/components/Icon';
+import { Intake, useProgress } from '@/components/Intake';
+import { Heading } from '@/components/Rail';
 import { MACRO_NAMES, MacroName, Rings } from '@/components/Rings';
 import { SearchBox } from '@/components/SearchBox';
 import { useTabBarSpace } from '@/components/TabBar';
@@ -36,9 +38,10 @@ import {
   useStyles,
   useTheme,
 } from '@/lib/theme';
-import type { Option, Recipe, RecipeList, RecipeSort } from '@/lib/types';
+import type { Calculator, IntakePeriod, Option, Recipe, RecipeList, RecipeSort } from '@/lib/types';
 
 const GOAL: Record<string, string> = { cut: 'Cut', maintain: 'Maintain', bulk: 'Bulk' };
+const GOALS = Object.entries(GOAL);
 
 /** The Recipes tab, as on the website: recipes with today's macros on top, and the tracker. */
 export default function Food() {
@@ -119,6 +122,16 @@ function Today() {
   const router = useRouter();
   const { day: data, error, refetch } = useFoodDay();
   const { ops, waiting, problem, add, take } = useDiary();
+  const [period, setPeriod] = useState<IntakePeriod>('week');
+  const progress = useProgress(period).data;
+  const queries = useQueryClient();
+  const goal = useMutation({
+    mutationFn: (next: string) => api<Calculator>('/macros/targets', { body: { goal: next } }),
+    onSuccess: (next) => {
+      queries.setQueryData(['targets'], next);
+      return queries.invalidateQueries({ queryKey: ['food'] });
+    },
+  });
 
   if (!data) return <Waiting error={error} retry={refetch} />;
   const { targets, totals } = data;
@@ -142,24 +155,28 @@ function Today() {
             </View>
           </>
         )}
-        <View style={{ marginBottom: -8 }}>
-          {targets ? (
-            <Go
-              title={`${GOAL[targets.goal] ?? 'Goal'} targets${targets.custom ? ', set by you' : ''}`}
-              action="Change"
-              onPress={() => router.push('/targets')}
+        {targets ? (
+          <>
+            <Segmented
+              label="Your goal"
+              options={GOALS}
+              value={goal.isPending ? goal.variables : targets.goal}
+              onChange={(next) => goal.mutate(next)}
             />
-          ) : (
-            <Button
-              title="Work out my targets"
-              kind="line"
-              icon="pie-chart"
-              style={{ marginBottom: 12 }}
-              onPress={() => router.push('/targets')}
-            />
-          )}
-          <Go title="Weight and progress" action="Open" onPress={() => router.push('/progress')} />
-        </View>
+            {goal.error ? (
+              <T kind="small" color={c.danger}>
+                {goal.error.message}
+              </T>
+            ) : null}
+          </>
+        ) : (
+          <Button
+            title="Work out my targets"
+            kind="line"
+            icon="pie-chart"
+            onPress={() => router.push('/targets')}
+          />
+        )}
       </Card>
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -239,25 +256,80 @@ function Today() {
           ))}
         </View>
       ) : (
-        <Empty title="Nothing logged yet" text="Look it up, scan it, or pick one of the recipes." />
+        <T kind="small" muted>
+          Nothing logged yet today. Look it up, scan it, or pick one of the recipes.
+        </T>
       )}
+      <View style={{ gap: 10, marginTop: 6 }}>
+        <Heading
+          title="Progress"
+          more="Weight and projection"
+          onMore={() => router.push('/progress')}
+        />
+        {progress?.intake ? (
+          <Intake intake={progress.intake} period={period} setPeriod={setPeriod} />
+        ) : null}
+      </View>
+      <Numbers goal={targets?.goal} />
     </>
   );
 }
 
-/** A line in a card that leads somewhere. */
-function Go(props: { title: string; action: string; onPress: () => void }) {
+/** Every goal's targets side by side, as on the website. */
+function Numbers({ goal }: { goal: string | undefined }) {
   const s = useStyles(make);
   const { c } = useTheme();
+  const router = useRouter();
+  const { data } = useQuery({
+    queryKey: ['targets'],
+    enabled: !!goal,
+    queryFn: () => api<Calculator>('/macros/profile'),
+  });
+  if (!data?.all || !data.targets) return null;
+  const cell = { flex: 1, textAlign: 'right' } as const;
   return (
-    <Pressable accessibilityRole="button" onPress={props.onPress} style={s.link}>
-      <T kind="label" style={{ flex: 1 }}>
-        {props.title}
-      </T>
-      <T kind="label" color={c.goldText}>
-        {props.action}
-      </T>
-    </Pressable>
+    <View style={{ gap: 10, marginTop: 6 }}>
+      <Heading
+        title="Your numbers"
+        text={`Maintenance is about ${thousands(data.targets.tdee)} kcal a day.`}
+        more="Edit"
+        onMore={() => router.push('/targets')}
+      />
+      <View>
+        <View style={s.line}>
+          <T kind="label" muted style={{ flex: 1.6 }} />
+          <T kind="label" muted style={cell}>
+            kcal
+          </T>
+          {MACRO_NAMES.map(([k, label]) => (
+            <T key={k} kind="label" muted style={cell}>
+              {label}
+            </T>
+          ))}
+        </View>
+        {GOALS.map(([key, label]) => {
+          const one = data.all?.[key];
+          return one ? (
+            <View key={key} style={[s.line, key === goal && { backgroundColor: c.inset }]}>
+              <T kind="strong" style={{ flex: 1.6, fontSize: 14 }} numberOfLines={1}>
+                {label}
+                {one.custom ? '*' : ''}
+              </T>
+              {[thousands(one.kcal), ...MACRO_NAMES.map(([k]) => `${one[k]} g`)].map((text, i) => (
+                <T key={i} kind={key === goal ? 'label' : 'small'} style={cell} numberOfLines={1}>
+                  {text}
+                </T>
+              ))}
+            </View>
+          ) : null;
+        })}
+        {Object.values(data.all).some((one) => one.custom) ? (
+          <T kind="note" muted style={{ paddingTop: 6 }}>
+            * set by you
+          </T>
+        ) : null}
+      </View>
+    </View>
   );
 }
 
@@ -457,12 +529,13 @@ function Row({ children }: { children: React.ReactNode }) {
 }
 
 const make = (c: Colors) => ({
-  link: {
+  line: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 46,
-    borderTopWidth: 1,
-    borderTopColor: c.border,
+    gap: 6,
+    minHeight: 40,
+    paddingHorizontal: 8,
+    borderRadius: radius.sm,
   } as ViewStyle,
   dish: {
     height: 138,

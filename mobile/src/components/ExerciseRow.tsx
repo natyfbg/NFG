@@ -16,8 +16,8 @@ type Props = {
     rest?: string;
     note?: string;
   };
-  /** Its place in the workout, and whether it's the first of its list. */
-  n: number;
+  /** Its place in the workout (none: it isn't in it), and whether it's the first of its list. */
+  n?: number;
   first?: boolean;
   /** The workout's own: for the number, and the drawing of one with no group. */
   color: string;
@@ -57,7 +57,7 @@ export function ExerciseRow({ item, n, first, color, extra, hits, children }: Pr
           color={color.startsWith('#') ? legible(color, theme) : undefined}
           style={{ width: 22, textAlign: 'center' }}
         >
-          {n}
+          {n ?? '·'}
         </T>
         <Thumb works={item.works} color={item.group?.color ?? color} size={52} />
         <View style={{ flex: 1, gap: 2 }}>

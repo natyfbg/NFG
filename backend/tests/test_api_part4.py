@@ -154,6 +154,9 @@ def test_goal_and_targets_by_hand(client, live):
     mine = post({"kcal": 2500, "protein": 180, "carbs": 250, "fat": 80}).get_json()["targets"]
     assert mine["custom"] and mine["protein"] == 180
     assert mine["calculated"]["kcal"] == bulk["kcal"]
+    every = client.get("/api/v1/macros/profile", headers=h).get_json()["all"]
+    assert set(every) == {"cut", "maintain", "bulk"} and every["cut"]["kcal"] == cut["kcal"]
+    assert every["bulk"]["custom"] and every["bulk"]["kcal"] == 2500 and not every["cut"]["custom"]
     low = post({"kcal": 900, "protein": 100, "carbs": 50, "fat": 30})
     assert low.status_code == 400 and "doctor" in low.get_json()["error"]["fields"]["kcal"]
     assert post({"reset": True}).get_json()["targets"]["kcal"] == bulk["kcal"]
@@ -257,6 +260,15 @@ def test_coachs_picks_come_with_their_pictures(client, live):
     picks = client.get("/api/v1/picks", headers=_guest(client)).get_json()
     assert picks["title"] and picks["items"][0]["works"]["primary"]
     assert any(item["pic"] for item in picks["items"])
+
+
+def test_the_mixer_has_more_to_pick_from(client, live):
+    mix = client.get("/api/v1/mix?g=chest&g=back&level=beginner", headers=_guest(client)).get_json()
+    inside = {i["slug"] for tier in mix["tiers"] for i in tier["items"]}
+    assert mix["more"] and not inside & {i["slug"] for i in mix["more"]}
+    assert all(
+        i["sets"] and i["reps"] and i["hits"]["main"] + i["hits"]["also"] for i in mix["more"]
+    )
 
 
 def test_an_exercise_comes_with_its_picture_and_more_like_it(client, live):

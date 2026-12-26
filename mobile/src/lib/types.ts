@@ -118,11 +118,14 @@ export type Session = {
 };
 
 /** What the Muscle Mixer builds. `hits`: the picked muscles an exercise trains. */
+export type MixItem = PlanItem & { hits: { main: string[]; also: string[] } };
 export type Mix = {
   groups: string[];
   title: string;
   minutes: number;
-  tiers: { label: string; items: (PlanItem & { hits: { main: string[]; also: string[] } })[] }[];
+  tiers: { label: string; items: MixItem[] }[];
+  /** Others that fit, not in the workout; missing from an older server. */
+  more?: MixItem[];
   train_key: string;
 };
 
@@ -502,5 +505,7 @@ export type Calculator = {
     weight_lb: number;
   } | null;
   targets: (Macros & { goal: string; custom: boolean; tdee: number; calculated: Macros }) | null;
+  /** Every goal's targets; missing from an older server. */
+  all?: Record<string, Macros & { custom: boolean }>;
 };
 type Units = 'imperial' | 'metric';

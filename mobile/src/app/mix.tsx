@@ -6,6 +6,7 @@ import { Pressable, View, ViewStyle } from 'react-native';
 import { GROUPS } from '@/art/mixer';
 import { BodyPicker } from '@/components/BodyPicker';
 import { ExerciseRow, Rows } from '@/components/ExerciseRow';
+import { Icon } from '@/components/Icon';
 import { MOST } from '@/components/MixLine';
 import { SaveWorkout } from '@/components/SaveWorkout';
 import { SetupButton } from '@/components/Setup';
@@ -27,6 +28,7 @@ export default function Mixer() {
   const [picked, setPicked] = useState<string[]>(() => g?.split(',').filter(Boolean) ?? []);
   const [settled, setSettled] = useState(picked);
   const [listOpen, setListOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   const { data, error, refetch, isPlaceholderData } = useQuery({
     queryKey: ['mix', level, env, picked],
@@ -159,6 +161,40 @@ export default function Mixer() {
                     </Rows>
                   </View>
                 ))}
+                {mix.more?.length ? (
+                  <View style={{ gap: 8, paddingTop: 4 }}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded: moreOpen }}
+                      hitSlop={8}
+                      onPress={() => setMoreOpen(!moreOpen)}
+                      style={row}
+                    >
+                      <T kind="strong" muted>
+                        More options
+                      </T>
+                      <Count n={mix.more.length} />
+                      <Icon
+                        name={moreOpen ? 'dash-lg' : 'chevron-down'}
+                        size={13}
+                        color={c.muted}
+                      />
+                    </Pressable>
+                    {moreOpen ? (
+                      <Rows>
+                        {mix.more.map((item, i) => (
+                          <ExerciseRow
+                            key={item.slug}
+                            item={item}
+                            first={!i}
+                            color={c.text}
+                            hits={many ? item.hits : undefined}
+                          />
+                        ))}
+                      </Rows>
+                    ) : null}
+                  </View>
+                ) : null}
                 {!count ? (
                   <T muted>Nothing for this level and setting yet. Try another one.</T>
                 ) : null}

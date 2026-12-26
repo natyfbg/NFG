@@ -74,7 +74,8 @@ body, else the account's, else beginner / gym)
     GET  /mix                 the Muscle Mixer (?g=chest&g=triceps, up to 6): the workout it
                               builds, in `tiers` (all the picked muscles first), each
                               exercise with the picked muscles it trains (`main`, `also`);
-                              `counts` is how many exercises each muscle has here
+                              `counts` is how many exercises each muscle has here, `more`
+                              others that fit but aren't in it
     `train_key` is the source key a workout started from it gets: the same key on the
     workout in progress means "Resume".
 
@@ -167,7 +168,8 @@ Macros (the day is the phone's: send `date` as YYYY-MM-DD, within a day of UTC)
     POST /macros/weight       {date (up to 30 days back), weight}: one a day, the last one
                               counts; targets follow
     DELETE /macros/weight/<date>
-    GET  /macros/profile      the calculator's questions, this caller's answers and targets
+    GET  /macros/profile      the calculator's questions, this caller's answers and targets,
+                              and (`all`) the targets of every goal
     POST /macros/profile      {units, sex, age, height_ft + height_in + weight_lb (or
                               height_cm + weight_kg), activity, goal}; 400 has `fields`
     POST /macros/targets      {goal} | {kcal, protein, carbs, fat} by hand | {reset: true}
@@ -920,7 +922,8 @@ def register(
             {"label": tier["label"], "items": [item_json(i) for i in tier["items"]]}
             for tier in plan["tiers"]
         ]
-        return jsonify(dict(plan, level=level, env=env, tiers=tiers))
+        more = [item_json(i) for i in plan["more"]]
+        return jsonify(dict(plan, level=level, env=env, tiers=tiers, more=more))
 
     # ---- programs -----------------------------------------------------------------
     def days_list(value) -> List[int]:
@@ -1913,7 +1916,12 @@ def register(
         t = mx.targets(profile)
         shown = {k: t[k] for k in (*mx.MACRO_KEYS, "goal", "custom", "tdee")}
         shown["calculated"] = t.get("calculated") or {k: t[k] for k in mx.MACRO_KEYS}
-        return {"options": options, "profile": answers, "targets": shown}
+        # each goal's own, side by side ("Your numbers")
+        numbers = {
+            key: dict({k: one[k] for k in mx.MACRO_KEYS}, custom=bool(one.get("custom")))
+            for key, one in mx.all_targets(profile).items()
+        }
+        return {"options": options, "profile": answers, "targets": shown, "all": numbers}
 
     def my_macros() -> Optional[dict]:
         key = owner_key()
