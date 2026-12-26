@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { SaveWorkout } from '@/components/SaveWorkout';
-import { Button, Card, Page, Sheet, T, Waiting } from '@/components/ui';
+import { Button, Card, Page, Sheet, T, Title, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { longDay } from '@/lib/dates';
 import { summary } from '@/lib/outbox';
@@ -55,11 +55,6 @@ export default function WorkoutScreen() {
   ];
   return (
     <Page>
-      <Stack.Screen
-        options={{
-          headerRight: () => (here ? null : <SaveWorkout from={{ from: 'history', id }} />),
-        }}
-      />
       <View style={{ gap: 4 }}>
         {fresh ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -71,9 +66,9 @@ export default function WorkoutScreen() {
             </T>
           </View>
         ) : null}
-        <T kind="title" accessibilityRole="header">
+        <Title action={here ? null : <SaveWorkout from={{ from: 'history', id }} />}>
           {data.title}
-        </T>
+        </Title>
         <T muted>{longDay(data.date)}</T>
       </View>
 

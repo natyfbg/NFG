@@ -20,8 +20,9 @@ type Props = {
   label?: string;
   /** For a search that waits for the keyboard's Search key. */
   onSubmit?: () => void;
-  /** Opens the keyboard, once the page has slid in (an Android misses it before that). */
-  focus?: boolean;
+  /** Opens the keyboard, once the page has slid in (an Android misses it before that), and
+      again whenever it changes. */
+  focus?: string;
 };
 
 export function SearchBox({ label = 'Search exercises', focus, ...props }: Props) {

@@ -19,17 +19,7 @@ import { Thumb } from '@/components/BodyFigure';
 import { ExercisePicker } from '@/components/ExercisePicker';
 import { Icon } from '@/components/Icon';
 import { RestAlertOffer } from '@/components/RestAlerts';
-import {
-  Button,
-  Card,
-  Footer,
-  IconButton,
-  KeyboardRoom,
-  Page,
-  Sheet,
-  T,
-  Waiting,
-} from '@/components/ui';
+import { Button, Card, Footer, KeyboardRoom, Page, Sheet, T, Waiting } from '@/components/ui';
 import { clock, MAX_EXERCISES, nextItem, swapFor } from '@/lib/outbox';
 import { usePrefs } from '@/lib/prefs';
 import { useCatalog } from '@/lib/saved';
@@ -100,7 +90,7 @@ export default function Train() {
 
   if (!workout) {
     return (
-      <Page top>
+      <Page>
         {live.loading || finish.isSuccess || discard.isSuccess ? (
           <Waiting />
         ) : (
@@ -165,9 +155,8 @@ export default function Train() {
 
   return (
     <KeyboardRoom>
-      <View style={{ paddingTop: edge.top + 4, backgroundColor: c.bg }}>
+      <View>
         <View style={s.head}>
-          <IconButton icon="chevron-down" label="Back to the app" onPress={leave} />
           <Pressable
             style={{ flex: 1 }}
             disabled={!from}
@@ -642,9 +631,8 @@ const make = (c: Colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingLeft: 8,
-    paddingRight: gutter,
-    paddingBottom: 8,
+    paddingHorizontal: gutter,
+    paddingVertical: 8,
   } as ViewStyle,
   track: { height: 4, backgroundColor: c.border } as ViewStyle,
   bar: { height: 4, backgroundColor: c.gold } as ViewStyle,

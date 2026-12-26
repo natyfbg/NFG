@@ -296,13 +296,8 @@ export function KeyboardRoom({ children }: { children: ReactNode }) {
   );
 }
 
-/** A page that scrolls, with room for the phone's edges. */
-export function Page(props: {
-  children: ReactNode;
-  top?: boolean;
-  bottom?: number;
-  footer?: ReactNode;
-}) {
+/** A page that scrolls, with room for the phone's lower edge. */
+export function Page(props: { children: ReactNode; bottom?: number; footer?: ReactNode }) {
   const edge = useSafeAreaInsets();
   return (
     <KeyboardRoom>
@@ -310,7 +305,7 @@ export function Page(props: {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingHorizontal: gutter,
-          paddingTop: (props.top ? edge.top : 0) + 12,
+          paddingTop: 14,
           paddingBottom: (props.footer ? 16 : edge.bottom + 24) + (props.bottom ?? 0),
           gap: 16,
         }}
@@ -319,6 +314,22 @@ export function Page(props: {
       </ScrollView>
       {props.footer}
     </KeyboardRoom>
+  );
+}
+
+/** A page's name, and what can be done with it at the right of it (a heart, Save, Edit). */
+export function Title({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  const title = (
+    <T kind="title" accessibilityRole="header" style={{ flex: action ? 1 : undefined }}>
+      {children}
+    </T>
+  );
+  if (!action) return title;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+      {title}
+      {action}
+    </View>
   );
 }
 

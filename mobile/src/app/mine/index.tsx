@@ -8,7 +8,7 @@ import { HistoryList, HistoryRow, useHistory } from '@/components/HistoryList';
 import { Icon } from '@/components/Icon';
 import { usePrograms } from '@/components/ProgramCard';
 import { Heading } from '@/components/Rail';
-import { Button, Page, Segmented, T, Waiting } from '@/components/ui';
+import { Button, Page, Segmented, T, Title, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { shortDate } from '@/lib/dates';
 import { emptyWorkout, localDay } from '@/lib/outbox';
@@ -33,7 +33,8 @@ export default function Mine() {
   const [tab, setTab] = useState<Tab>(asked ?? 'workouts');
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <View style={{ paddingHorizontal: gutter, paddingTop: 8 }}>
+      <View style={{ paddingHorizontal: gutter, paddingTop: 14, gap: 12 }}>
+        <Title>My workouts</Title>
         <Segmented label="My workouts" options={TABS} value={tab} onChange={setTab} />
       </View>
       {tab === 'history' ? <HistoryList /> : null}

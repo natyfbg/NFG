@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View, ViewStyle } from 'react-native';
 
@@ -8,7 +8,7 @@ import { Heart } from '@/components/Heart';
 import { Icon } from '@/components/Icon';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Heading, Rail } from '@/components/Rail';
-import { Button, Card, Page, Segmented, Sheet, T, Tag, Waiting } from '@/components/ui';
+import { Button, Card, Page, Segmented, Sheet, T, Tag, Title, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { usePrefs } from '@/lib/prefs';
 import { Colors, on, radius, tint, useStyles, useTheme, wash } from '@/lib/theme';
@@ -76,12 +76,9 @@ export default function ProgramScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: '', headerRight: () => <Heart program={data.slug} /> }} />
       <Page>
         <View style={{ gap: 8 }}>
-          <T kind="title" accessibilityRole="header">
-            {data.title}
-          </T>
+          <Title action={<Heart program={data.slug} />}>{data.title}</Title>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {facts.map((fact) => (
               <Tag key={fact} label={fact} />

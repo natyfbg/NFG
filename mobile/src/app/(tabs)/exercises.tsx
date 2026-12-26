@@ -46,7 +46,7 @@ export default function Exercises() {
   const newest = useMemo(() => (data ? find(data, { sort: 'new' }).slice(0, NEWEST) : []), [data]);
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: c.bg, marginTop: edge.top }}
+      style={{ flex: 1, backgroundColor: c.bg }}
       stickyHeaderIndices={[1]}
       contentContainerStyle={{ paddingBottom: edge.bottom + 24 + space }}
     >

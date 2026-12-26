@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking } from 'react-native';
 
-import { Button, Field, Page, T } from '@/components/ui';
+import { Button, Field, Page, T, Title } from '@/components/ui';
 import { SITE } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 
@@ -18,6 +18,7 @@ export default function SignIn() {
   });
   return (
     <Page>
+      <Title>Sign in</Title>
       {me?.kind === 'guest' ? (
         <T muted>The workouts you logged on this phone move to your account.</T>
       ) : null}

@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View, ViewStyle } from 'react-native';
 
@@ -94,17 +94,12 @@ export default function SessionScreen() {
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          title: data.split.label,
-          headerRight: () => (count ? <SaveWorkout key={which} from={from} /> : null),
-        }}
-      />
       <Page
         footer={
           <StartWorkout
             from={from}
             trainKey={data.train_key}
+            save={!!count}
             disabled={!count || isPlaceholderData}
           />
         }

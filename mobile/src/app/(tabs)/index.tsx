@@ -12,7 +12,7 @@ import { ProgressBar } from '@/components/ProgressBar';
 import { Heading, Rail } from '@/components/Rail';
 import { SetupButton, SetupCard } from '@/components/Setup';
 import { useTabBarSpace } from '@/components/TabBar';
-import { IconButton, Page, T, Waiting } from '@/components/ui';
+import { Page, T, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { usePrefs } from '@/lib/prefs';
@@ -40,28 +40,7 @@ export default function Home() {
   const going = programs.find((p) => p.progress && !p.progress.finished);
 
   return (
-    <Page top bottom={useTabBarSpace()}>
-      <View style={s.brand}>
-        <View style={s.mark}>
-          <Icon name="mark" size={20} color={c.onGold} />
-        </View>
-        <T kind="heading" style={{ flex: 1 }}>
-          Qiltsim
-        </T>
-        <IconButton
-          icon="search"
-          label="Search exercises"
-          size={20}
-          onPress={() => router.push({ pathname: '/browse', params: { focus: '1' } })}
-        />
-        <IconButton
-          icon="journal-check"
-          label="My workouts"
-          size={22}
-          onPress={() => router.push('/mine')}
-        />
-        <Avatar onPress={() => router.push('/account')} />
-      </View>
+    <Page bottom={useTabBarSpace()}>
       <View>
         <T kind="strong" muted numberOfLines={1}>
           {me?.username ? `Hi, ${me.username}` : 'Hi there'}
@@ -152,50 +131,8 @@ export default function Home() {
   );
 }
 
-/** Their initial in gold, like on the website; a figure for a guest. */
-function Avatar({ onPress }: { onPress: () => void }) {
-  const s = useStyles(make);
-  const { c } = useTheme();
-  const { me } = useAuth();
-  const label = 'Account and settings';
-  if (!me?.username) {
-    return <IconButton icon="person-circle" label={label} size={24} onPress={onPress} />;
-  }
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      hitSlop={8}
-      style={({ pressed }) => [s.avatar, pressed && { opacity: 0.7 }]}
-    >
-      <T kind="strong" color={c.onGold}>
-        {me.username[0].toUpperCase()}
-      </T>
-    </Pressable>
-  );
-}
-
 const make = (c: Colors) => ({
   pick: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 } as ViewStyle,
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 8 } as ViewStyle,
-  avatar: {
-    width: 32,
-    height: 32,
-    marginLeft: 2,
-    borderRadius: 16,
-    backgroundColor: c.gold,
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as ViewStyle,
-  mark: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
-    backgroundColor: c.gold,
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as ViewStyle,
   going: {
     flexDirection: 'row',
     alignItems: 'center',

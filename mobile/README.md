@@ -60,6 +60,8 @@ numbers go up by themselves.
   padding (the bar's gold stopped short of its edge): give it a box without padding. The
   keyboard lies over the page: a screen with boxes to type in is a `Page` or `KeyboardRoom`.
   A thick border on one side bends around round corners: use a strip.
+- The top bar (`components/TopBar.tsx`) stands above every page but Welcome and holds Back. A
+  page starts with `<Title>`; its own buttons go beside that, never in a header.
 - Swiping: the tabs are `expo-router/js-top-tabs` with our own bar at the bottom, and every
   other page goes back on a right-swipe (`components/SwipeBack.tsx`). Anything on a page that
   swipes sideways itself goes in `<OwnSwipe>`.

@@ -90,7 +90,8 @@ How, in `sketch/`:
    holds something the check can't see is in `HOLD` in `fixes.py`.
 3. `fixes.py` changes what a detailed picture needs and a flat one didn't: an angle, a pose, a
    thing that looks like itself (a backpack, a towel, a pulldown tower). The moving pictures
-   don't see these changes.
+   don't see these changes. A cable in a bare hand gets a handle: add the exercise to
+   `HANDLES` there.
 4. `ink.py` finds the lines and turns them into strokes by hand; `pencil.py` colours: a light
    rub, strokes along the muscles, darker strokes in the shade, then the lines on top.
 

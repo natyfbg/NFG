@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Heart } from '@/components/Heart';
 import { Icon } from '@/components/Icon';
 import { MACRO_NAMES, MacroName } from '@/components/Rings';
-import { Button, Card, Chip, IconButton, Page, Sheet, T, Waiting } from '@/components/ui';
+import { Button, Card, Chip, IconButton, Page, Sheet, T, Title, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { helping } from '@/lib/diary';
 import { newEntryId, useDiary, useFoodDay } from '@/lib/food';
@@ -73,9 +73,6 @@ export default function RecipeScreen() {
   const part = (of: number, whole: number) => Math.round((100 * of) / (whole || 1));
   return (
     <>
-      <Stack.Screen
-        options={{ title: data.meal_label, headerRight: () => <Heart recipe={data.slug} /> }}
-      />
       <Page>
         <View
           style={{
@@ -88,9 +85,7 @@ export default function RecipeScreen() {
           <T kind="label" color={blend(data.color, c.text, 0.45)}>
             {[data.meal_label, `${data.minutes} min`, data.wait].filter(Boolean).join(' · ')}
           </T>
-          <T kind="title" accessibilityRole="header">
-            {data.name}
-          </T>
+          <Title action={<Heart recipe={data.slug} />}>{data.name}</Title>
           {data.summary ? <T>{data.summary}</T> : null}
           {data.tag_labels.length ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingTop: 2 }}>

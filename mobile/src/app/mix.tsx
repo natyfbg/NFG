@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View, ViewStyle } from 'react-native';
 
@@ -11,7 +11,7 @@ import { MOST } from '@/components/MixLine';
 import { SaveWorkout } from '@/components/SaveWorkout';
 import { SetupButton } from '@/components/Setup';
 import { StartWorkout } from '@/components/StartWorkout';
-import { Button, Chip, Count, Page, Sheet, T, Waiting } from '@/components/ui';
+import { Button, Chip, Count, Page, Sheet, T, Title, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { usePrefs } from '@/lib/prefs';
 import { tint, useTheme } from '@/lib/theme';
@@ -73,38 +73,31 @@ export default function Mixer() {
   const from: StartFrom = { from: 'mix', g: picked, level, env };
   return (
     <>
-      <Stack.Screen
-        options={{
-          title: mix?.title || 'Muscle Mixer',
-          headerRight: () =>
-            count ? <SaveWorkout key={JSON.stringify(from)} from={from} /> : null,
-        }}
-      />
       <Page
         footer={
           <StartWorkout
             from={from}
             trainKey={mix?.train_key ?? ''}
+            save={!!count}
             disabled={!count || isPlaceholderData}
             ahead={settled === picked}
             note={count ? `${count} exercises · ${mix?.minutes} min` : undefined}
           />
         }
       >
-        <View style={[row, { flexWrap: 'nowrap' }]}>
+        <View style={{ gap: 4 }}>
+          <Title action={<SetupButton />}>{mix?.title || 'Muscle Mixer'}</Title>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Pick muscles from a list"
             hitSlop={8}
             onPress={() => setListOpen(true)}
-            style={{ flex: 1 }}
           >
             <T muted>
-              Tap the muscles you want{'\n'}or{' '}
+              Tap the muscles you want or{' '}
               <T style={{ textDecorationLine: 'underline' }}>use a list</T>
             </T>
           </Pressable>
-          <SetupButton />
         </View>
 
         <BodyPicker picked={picked} onTap={toggle} />
