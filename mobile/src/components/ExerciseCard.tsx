@@ -18,18 +18,24 @@ export type Carded = Pick<Exercise, 'slug' | 'name' | 'equipment' | 'group' | 'w
 
 /** Someone doing the exercise: the website's own picture, kept on the phone once it's been
     seen. The muscles instead while there is none, or no signal to get it. */
-export function ExercisePicture({ x, width }: { x: Carded; width: number }) {
+export function ExercisePicture(props: {
+  x: Carded;
+  width: number;
+  /** Beside a name in a list, instead of a card's tall one. */
+  square?: boolean;
+}) {
+  const { x, width, square } = props;
   const theme = useTheme();
   const [missing, setMissing] = useState(false);
   const color = x.group?.color ?? '#6D4C9F';
-  const height = Math.round(width * 1.25);
+  const height = square ? width : Math.round(width * 1.25);
   const { path, sketch } = pictureOf(x);
   return (
     <View
       style={{
         height,
         justifyContent: 'center',
-        borderRadius: radius.md,
+        borderRadius: square ? radius.sm : radius.md,
         backgroundColor: wash(color, theme),
         overflow: 'hidden',
       }}

@@ -100,7 +100,7 @@ def test_start_a_saved_workout_and_finish_it(synced, client):
     _log(client, weighted, 0, weight=60, reps=8)
     client.post("/train/finish")
     assert _saved(synced.db).get("last_done_at")
-    listing = client.get("/train").get_data(as_text=True)
+    listing = client.get("/train?tab=workouts").get_data(as_text=True)
     assert "last done" in listing and "Push" in listing
 
 

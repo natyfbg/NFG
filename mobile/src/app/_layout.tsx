@@ -119,6 +119,7 @@ const MEMBERS = [
   'train',
   'mine/index',
   'mine/[id]',
+  'mine/history',
   'workout/[id]',
   'program/[slug]/index',
   'program/[slug]/day',

@@ -2,18 +2,7 @@
 {% import "_components.html" as ui %}
 
 {% block title %}My workouts – {{ app_name }}{% endblock %}
-{% block back_url %}{{ url_for('home') }}{% endblock %}
-
-{% macro history_row(e) %}
-  <a class="nfg-list-row nfg-train-hist-row" href="{{ url_for('train_history_detail', session_id=e.id) }}">
-    <span class="nfg-train-hist-date" aria-hidden="true"><small>{{ e.weekday }}</small><b>{{ e.day }}</b></span>
-    <span class="nfg-list-main">
-      <span class="nfg-list-title">{{ e.title }}</span>
-      <span class="nfg-list-meta"><span class="visually-hidden">{{ e.date }} · </span>{{ e.duration }} · {{ e.summary.sets }} set{{ 's' if e.summary.sets != 1 }}{% if e.volume %} · {{ e.volume }}{% endif %}</span>
-    </span>
-    {{ ui.icon('chevron-right') }}
-  </a>
-{% endmacro %}
+{% block back_url %}{{ url_for('train_index', tab='progress') if tab == 'history' else url_for('home') }}{% endblock %}
 
 {% block page %}
 <div class="nfg-discover nfg-train-index">
@@ -34,9 +23,12 @@
     </a>
   {% endif %}
 
-  {{ ui.seg_links(tabs, tab, "My workouts", "nfg-train-tabs") }}
+  {{ ui.seg_links(tabs, "progress" if tab == "history" else tab, "My workouts", "nfg-train-tabs") }}
 
-  {% if tab == 'workouts' %}
+  {% if tab == 'progress' %}
+    {% include "_progress.html" %}
+
+  {% elif tab == 'workouts' %}
     <section class="nfg-section">
       {% if saved %}
         <div class="nfg-list nfg-saved-list">
@@ -71,22 +63,15 @@
       </div>
     </section>
 
-    {% if recent %}
-      <section class="nfg-section">
-        {{ ui.section_head(None, "Recent", url_for('train_index', tab='history') if more_history else None, "All history") }}
-        <div class="nfg-list nfg-train-hist">
-          {% for e in recent %}{{ history_row(e) }}{% endfor %}
-        </div>
-      </section>
-    {% endif %}
-
   {% elif tab == 'history' %}
     <section class="nfg-section">
+      <a class="nfg-back" href="{{ url_for('train_index', tab='progress') }}">{{ ui.icon('chevron-left') }} Progress</a>
+      <h2 class="nfg-section-title">Finished workouts</h2>
       {% if months %}
         {% for m in months %}
           <h3 class="nfg-tier">{{ m.label }}</h3>
           <div class="nfg-list nfg-train-hist">
-            {% for e in m.entries %}{{ history_row(e) }}{% endfor %}
+            {% for e in m.entries %}{{ ui.history_row(e) }}{% endfor %}
           </div>
         {% endfor %}
         {% if older %}<a class="nfg-act is-ghost nfg-train-older" href="{{ url_for('train_index', tab='history', before=older) }}">Older workouts</a>{% endif %}
@@ -128,7 +113,7 @@
     {% endif %}
   {% endif %}
 
-  {% if not current_user.is_authenticated and (recent or months or saved) %}
+  {% if not current_user.is_authenticated and ((progress and progress.total) or months or saved) %}
     <p class="nfg-prog-note nfg-train-guest">Your workouts are saved on this device. <a href="{{ url_for('account_register') }}">Create an account</a> to keep them on every device.</p>
   {% endif %}
 </div>

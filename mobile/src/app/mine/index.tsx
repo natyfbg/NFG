@@ -4,10 +4,9 @@ import { ReactNode, useState } from 'react';
 import { Pressable, View, ViewStyle } from 'react-native';
 
 import { Thumb } from '@/components/BodyFigure';
-import { HistoryList, HistoryRow, useHistory } from '@/components/HistoryList';
 import { Icon } from '@/components/Icon';
 import { usePrograms } from '@/components/ProgramCard';
-import { Heading } from '@/components/Rail';
+import { isOlder, TrainedTab, useTrained } from '@/components/Trained';
 import { Button, Page, Segmented, T, Title, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { shortDate } from '@/lib/dates';
@@ -18,27 +17,35 @@ import { Colors, gutter, radius, useStyles, useTheme } from '@/lib/theme';
 import type { SavedWorkout, Works } from '@/lib/types';
 import { useWorkout } from '@/lib/workout';
 
-type Tab = 'workouts' | 'history' | 'saved';
+type Tab = 'progress' | 'workouts' | 'saved';
 const TABS: [Tab, string][] = [
+  ['progress', 'Progress'],
   ['workouts', 'Workouts'],
-  ['history', 'History'],
   ['saved', 'Saved'],
 ];
 
-/** My workouts, like on the website: their own to start, what they've done, and what has
-    a heart. */
+/** My workouts, like on the website: how it's going, their own to start, and what has a
+    heart. */
 export default function Mine() {
   const { c } = useTheme();
   const { tab: asked } = useLocalSearchParams<{ tab?: Tab }>();
-  const [tab, setTab] = useState<Tab>(asked ?? 'workouts');
+  const [picked, setTab] = useState(TABS.find(([key]) => key === asked)?.[0]);
+  const { data, error, isFetching } = useTrained();
+  const { unsent } = useWorkout();
+  // Nothing finished yet: it opens on what they can start. Settled once, so the page doesn't
+  // change under a finger when newer numbers come in.
+  if (!picked && (data?.total || (!isFetching && (data || isOlder(error))))) {
+    setTab(data?.total || unsent.length ? 'progress' : 'workouts');
+  }
+  const tab = picked ?? 'progress';
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={{ paddingHorizontal: gutter, paddingTop: 14, gap: 12 }}>
         <Title>My workouts</Title>
         <Segmented label="My workouts" options={TABS} value={tab} onChange={setTab} />
       </View>
-      {tab === 'history' ? <HistoryList /> : null}
-      {tab === 'workouts' ? <Workouts onHistory={() => setTab('history')} /> : null}
+      {tab === 'progress' ? <TrainedTab /> : null}
+      {tab === 'workouts' ? <Workouts /> : null}
       {tab === 'saved' ? <Hearts /> : null}
     </View>
   );
@@ -50,13 +57,12 @@ const worksOf = (w: SavedWorkout): Works => {
   return { primary: all('primary'), secondary: all('secondary') };
 };
 
-function Workouts({ onHistory }: { onHistory: () => void }) {
+function Workouts() {
   const { c } = useTheme();
   const router = useRouter();
   const { units } = usePrefs();
   const { data, error, refetch } = useSaved();
   const { workout, start } = useWorkout();
-  const past = useHistory();
   const blank = useMutation({
     mutationFn: () => start({ from: 'empty' }, emptyWorkout(units)),
     onSuccess: () => router.push('/train'),
@@ -119,18 +125,6 @@ function Workouts({ onHistory }: { onHistory: () => void }) {
           </T>
         ) : null}
       </View>
-      {past.entries.length ? (
-        <View style={{ gap: 8, paddingTop: 8 }}>
-          <Heading
-            title="Recent"
-            more={past.entries.length > 3 ? 'All history' : undefined}
-            onMore={onHistory}
-          />
-          {past.entries.slice(0, 3).map((x) => (
-            <HistoryRow key={x.id} item={x} waiting={past.waiting.includes(x)} />
-          ))}
-        </View>
-      ) : null}
     </Page>
   );
 }

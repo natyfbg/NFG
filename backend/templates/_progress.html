@@ -1,0 +1,105 @@
+{# My workouts → Progress: the days trained, sets per muscle, personal bests, the last workouts.
+   progress.py does the sums; the app's Progress tab shows the same. #}
+{% import "_components.html" as ui %}
+{% macro best_row(b) %}
+  {% set row %}
+    {{ ui.thumb(b.doc, 'nfg-pg-pic', move=true) if b.doc else '<span class="nfg-pg-pic"></span>'|safe }}
+    <span class="nfg-list-main">
+      <span class="nfg-list-title">{{ b.doc.name if b.doc else b.name }}</span>
+      <span class="nfg-list-meta">{{ b.label }} · {{ b.date|short_date }}</span>
+    </span>
+    <span class="nfg-pg-value"><b>{{ b.text }}</b>{% if b.gain %}<small>{{ b.gain }}</small>{% endif %}</span>
+  {% endset %}
+  {% if b.doc %}<a class="nfg-pg-best" href="{{ url_for('workout_detail', slug=b.slug) }}">{{ row }}</a>{% else %}<div class="nfg-pg-best">{{ row }}</div>{% endif %}
+{% endmacro %}
+
+{% if not progress.total %}
+  <section class="nfg-section">
+    <div class="nfg-train-empty">
+      <p>Finish a workout and this page fills up: the days you trained, the muscles you worked and your personal bests.</p>
+      <div class="nfg-train-empty-go">
+        <a class="nfg-act is-primary" href="{{ url_for('home') }}">Pick a session</a>
+        <a class="nfg-act is-ghost" href="{{ url_for('programs_index') }}">Coach's Plans</a>
+      </div>
+    </div>
+  </section>
+{% else %}
+  <div class="nfg-pg">
+  <section class="nfg-pg-card" id="calendar" aria-labelledby="calendar-title">
+    <div class="nfg-pg-head">
+      <div>
+        <h2 class="nfg-section-title" id="calendar-title">{{ month.label }}</h2>
+        <p>{{ month.count }} workout day{{ 's' if month.count != 1 }}{% if progress.weeks_in_a_row > 1 %} · {{ progress.weeks_in_a_row }} weeks in a row{% endif %}</p>
+      </div>
+      <div class="nfg-pg-turn">
+        {% if month_before %}<a href="{{ month_before }}" aria-label="The month before">{{ ui.icon('chevron-left') }}</a>{% else %}<span aria-hidden="true">{{ ui.icon('chevron-left') }}</span>{% endif %}
+        {% if month_after %}<a href="{{ month_after }}" aria-label="The month after">{{ ui.icon('chevron-right') }}</a>{% else %}<span aria-hidden="true">{{ ui.icon('chevron-right') }}</span>{% endif %}
+      </div>
+    </div>
+    <div class="nfg-pg-cal">
+      {% for d in 'MTWTFSS' %}<i aria-hidden="true">{{ d }}</i>{% endfor %}
+      {% for week in month.weeks %}{% for d in week %}
+        {% if not d %}<span></span>
+        {% elif d.id %}<a class="is-on{% if d.today %} is-today{% endif %}" href="{{ url_for('train_history_detail', session_id=d.id) }}" aria-label="{{ d.date|short_date }}, trained">{{ d.n }}</a>
+        {% else %}<span class="{% if d.today %}is-today{% elif d.ahead %}is-ahead{% endif %}">{{ d.n }}</span>
+        {% endif %}
+      {% endfor %}{% endfor %}
+    </div>
+  </section>
+
+  <section class="nfg-pg-card" id="muscles" aria-labelledby="muscles-title">
+    <div class="nfg-pg-head">
+      <h2 class="nfg-section-title" id="muscles-title">Muscles</h2>
+      {{ ui.seg_links(spans, span, "How far back", "is-env nfg-pg-span") }}
+    </div>
+    <div class="nfg-pg-body">
+      <div class="nfg-pg-figs" role="img" aria-label="Your muscles, coloured by how much you trained them">
+        {% for v in figures %}<svg viewBox="{{ v.viewbox }}" aria-hidden="true"><path class="is-body" d="{{ v.outline }}"/>{% for role, d in v.shapes %}<path class="is-{{ role }}" d="{{ d }}"/>{% endfor %}</svg>{% endfor %}
+      </div>
+      {% if sets.areas %}
+        <dl class="nfg-pg-bars">
+          {% for a in sets.areas %}
+            <div><dt>{{ a.label }}</dt><dd><i aria-hidden="true"><b style="width: {{ (100 * a.sets / most)|round(1) }}%"></b></i><span>{{ a.sets }}<span class="visually-hidden"> sets{{ ' a week' if span == 'month' }}</span></span></dd></div>
+          {% endfor %}
+        </dl>
+      {% else %}
+        <p class="nfg-pg-none">No sets logged in the last {{ '7 days' if span == 'week' else '4 weeks' }}.</p>
+      {% endif %}
+    </div>
+    <p class="nfg-pg-key"><span class="is-l0">None</span><span class="is-l1">1–5</span><span class="is-l2">6–10</span><span class="is-l3">11+ sets{{ ' a week' if span == 'month' }}</span></p>
+    {% if sets.areas %}
+      <p class="nfg-pg-tip">
+        {% if sets.missing %}
+          <b>Not trained in {{ '7 days' if span == 'week' else '4 weeks' }}:</b> {{ sets.missing|map(attribute='label')|join(', ')|lower }}.
+          <a href="{{ url_for('workouts_mix', g=sets.missing[:3]|map(attribute='key')|list) }}">Build a workout {{ ui.icon('arrow-right') }}</a>
+        {% else %}
+          <b>Nothing left out.</b> Every muscle group got some work.
+        {% endif %}
+      </p>
+    {% endif %}
+    <p class="nfg-prog-note">A set counts in full for the muscles an exercise works, and half for the ones that help.</p>
+  </section>
+
+  <section class="nfg-pg-card" aria-labelledby="bests-title">
+    <div class="nfg-pg-head"><h2 class="nfg-section-title" id="bests-title">Personal bests</h2></div>
+    {% if bests %}
+      <div>{% for b in bests[:bests_shown] %}{{ best_row(b) }}{% endfor %}</div>
+      {% if bests|length > bests_shown %}
+        <details class="nfg-pg-more">
+          <summary>Show all {{ bests|length }}</summary>
+          {% for b in bests[bests_shown:] %}{{ best_row(b) }}{% endfor %}
+        </details>
+      {% endif %}
+    {% else %}
+      <p class="nfg-pg-none">Do an exercise again and beat last time: more weight, more reps or a longer hold. It shows up here.</p>
+    {% endif %}
+  </section>
+  </div>
+
+  <section class="nfg-section">
+    {{ ui.section_head(None, "Finished workouts", url_for('train_index', tab='history') if more_history else None, "All") }}
+    <div class="nfg-list nfg-train-hist">
+      {% for e in recent %}{{ ui.history_row(e) }}{% endfor %}
+    </div>
+  </section>
+{% endif %}

@@ -471,6 +471,10 @@ as committer, so GitHub shows them as Verified.
   the one-year immutable cache. Dead CSS was removed on 2026-11-16 (171 rules): check
   `templates/` + `static/js` for a class before deleting a rule.
 
+- **Progress reads little** (`training_routes.progress_view`): dates and bests of every
+  finished workout, ticks of the last four weeks, never the whole documents. Personal bests
+  are kept on the workout that set them (`prs`, since 2026-12-26 with the set they beat,
+  `was`), so nothing is worked out from years of sets; a test watches the fields asked for.
 - **Requests share a worker** (gthread, 8 threads): module-level state needs a lock or has
   to be safe to overwrite.
 
@@ -865,6 +869,15 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-26 — **Progress, the first tab of My workouts, on both** (Nate saw a picture of it
+  and said to go on): a month of trained days (tap one for its workout) with weeks in a row,
+  the body coloured by sets per muscle over 7 days or a week's worth of 4, what wasn't trained
+  (opens the Mixer with it picked), the latest personal best of every exercise with what it
+  gained, the last three workouts. `progress.py` does the sums for the website and
+  `GET /api/v1/progress`. A set counts in full for the muscles an exercise works and half for
+  the ones that help. The History tab is gone: every finished workout is one tap further, and
+  the bottom bar stays as it is. Dates on workouts read "Sat Dec 26" like everywhere else.
+  In the app, "Log your sets" on an exercise now starts with no signal too.
 - 2026-12-26 — **The top bar stays, everywhere in the app** (Nate: "the top navbar with the
   name and menu bar is only visible on home it should always be visible"): one `TopBar.tsx`
   above every page, with Back when the page isn't a tab, the mark (goes Home), search, My

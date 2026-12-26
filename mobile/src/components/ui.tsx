@@ -110,12 +110,15 @@ export function IconButton(props: {
   size?: number;
   color?: string;
   bg?: string;
+  disabled?: boolean;
 }) {
   const { c } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={props.label}
+      accessibilityState={{ disabled: !!props.disabled }}
+      disabled={props.disabled}
       onPress={props.onPress}
       hitSlop={6}
       style={({ pressed }) => [

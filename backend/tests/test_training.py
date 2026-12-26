@@ -324,10 +324,10 @@ def test_exercise_summary():
     log = tr.exercise_log(sessions, "barbell-bench-press")
     assert [e["session_id"] for e in log] == ["c", "b", "a"] and len(log[2]["rows"]) == 1
     s = tr.exercise_summary(log, "metric")
-    assert s["count"] == 3 and s["last_date"] == "Wed 18 Nov" and s["last_text"] == "72.5 kg × 6, 5"
-    assert s["best_text"] == "72.5 kg × 6" and s["best_date"] == "Wed 18 Nov"
+    assert s["count"] == 3 and s["last_date"] == "Wed Nov 18" and s["last_text"] == "72.5 kg × 6, 5"
+    assert s["best_text"] == "72.5 kg × 6" and s["best_date"] == "Wed Nov 18"
     assert s["metric"] == "Heaviest set" and s["unit"] == "kg"
-    assert s["values"] == [60, 70, 72.5] and s["labels"] == ["12 Nov", "15 Nov", "18 Nov"]
+    assert s["values"] == [60, 70, 72.5] and s["labels"] == ["Nov 12", "Nov 15", "Nov 18"]
     assert s["e1rm"] == "88.7 kg"  # 70 × 8 (88.7) beats 72.5 × 6 (87.0)
     assert tr.exercise_summary([], "metric") is None
     holds = tr.exercise_summary(
@@ -358,6 +358,7 @@ def test_personal_bests():
             "kind": "weight_reps",
             "type": "heaviest",
             "row": {"weight_kg": 72.5, "reps": 5},
+            "was": {"weight_kg": 70, "reps": 8},
         }
     ]
     assert tr.pr_text(prs[0], "metric") == "Heaviest yet: 72.5 kg × 5"

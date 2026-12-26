@@ -291,6 +291,32 @@ export type FinishedWorkout = HistoryEntry & {
   skipped: string[];
 };
 
+/** Sets per muscle over some days: how strongly to colour each one (1 to 3), the parts of the
+    body with the most first, and the groups that had none. */
+export type MuscleSets = {
+  levels: Record<string, number>;
+  areas: { label: string; sets: number }[];
+  missing: { key: string; label: string }[];
+};
+export type Best = {
+  slug: string;
+  name: string;
+  label: string;
+  text: string;
+  gain: string;
+  date: string;
+  exercise: Exercise | null;
+};
+/** My workouts → Progress. `days`: every day with a workout, and which one. `month` is a
+    week's worth of the last four. */
+export type Trained = {
+  total: number;
+  days: Record<string, string>;
+  weeks_in_a_row: number;
+  muscles: Record<'week' | 'month', MuscleSets>;
+  bests: Best[];
+};
+
 export type ExerciseHistory = {
   count: number;
   last_date: string;

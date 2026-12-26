@@ -14,7 +14,7 @@ write static/img/exercises/<slug>.svg.
 
 from __future__ import annotations
 
-from typing import Dict, Iterable, List, Optional, Tuple
+from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
 import bodymap
 import bodymap_paths as art
@@ -160,12 +160,30 @@ def body_map(primary: Iterable[str], secondary: Iterable[str]) -> List[dict]:
     """The same two figures for the exercise's page, where the theme colours them: front and
     back as [{name, viewbox, outline, shapes: [(role, path)]}], one path per role."""
     primary, secondary = set(primary), set(secondary)
-    sex = figure_for(primary)
+    return _themed(
+        figure_for(primary), lambda view, slug: region_role(view, slug, primary, secondary)
+    )
+
+
+def level_map(levels: Dict[str, int], sex: str = "male") -> List[dict]:
+    """The two figures with every muscle in one of a few strengths ("l0", "l1"...), for how
+    much each was trained. A region with several muscles takes the most trained one."""
+
+    def role(view: str, slug: str) -> Optional[str]:
+        muscles = region_muscles(view, slug)
+        if not muscles:
+            return None if slug in bodymap.DECORATIVE else "l0"
+        return f"l{max(levels.get(m, 0) for m in muscles)}"
+
+    return _themed(sex, role)
+
+
+def _themed(sex: str, role_of: Callable[[str, str], Optional[str]]) -> List[dict]:
     out = []
     for view in ("front", "back"):
         shapes: Dict[str, str] = {}
         for region in _FIGURES[(sex, view)]:
-            role = region_role(view, region["slug"], primary, secondary) or "decor"
+            role = role_of(view, region["slug"]) or "decor"
             shapes[role] = shapes.get(role, "") + "".join(region["paths"])
         out.append(
             {

@@ -236,6 +236,18 @@ export const emptyWorkout = (units: string): Workout => ({
   items: [],
 });
 
+/** One exercise on its own, from the list on the phone: "Log your sets" with no signal. */
+export const exerciseWorkout = (pick: NewExercise, units: string): Workout =>
+  withAdded(
+    {
+      ...emptyWorkout(units),
+      title: pick.name,
+      source: { kind: 'exercise', key: `exercise:${pick.slug}`, label: pick.name },
+    },
+    pick,
+    'only',
+  );
+
 /** `pick` in place of an exercise. Sets already done stay with the old one, which keeps just
     those; the new one gets the sets that were left. (The server does the same.) */
 export function withSwap(
