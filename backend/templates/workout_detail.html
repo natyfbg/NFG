@@ -59,9 +59,10 @@
     </header>
 
     <div class="nfg-ex-media-col">
-      {# Form photos in order (9:16), or a moving picture of someone doing it; the muscle map
-         last. Swipe, tap a bar, or use the arrows. #}
-      <div class="nfg-ex-media{% if slides[0].kind == 'move' %} is-drawn{% endif %}{% if slides|length > 1 %} has-steps{% elif slides[0].kind == 'map' %} is-map{% endif %}" data-gallery>
+      {# Form photos in order (9:16), or someone doing it: the picture, then it moves; the
+         muscle map last. Swipe, tap a bar, or use the arrows. #}
+      {% set moves = slides|selectattr('kind', 'equalto', 'move')|list|length > 0 %}
+      <div class="nfg-ex-media{% if slides[0].kind in ('still', 'move') %} is-drawn{% endif %}{% if slides|length > 1 %} has-steps{% elif slides[0].kind == 'map' %} is-map{% endif %}" data-gallery>
         <div class="nfg-gallery" data-track data-no-page-swipe tabindex="0"
              aria-label="{{ w.name }} images{% if slides|length > 1 %}, {{ slides|length }} in all{% endif %}">
           {% for s in slides %}
@@ -75,15 +76,18 @@
                 </div>
                 <p class="nfg-map-key"><span class="is-primary">Primary</span>{% if s.also %}<span class="is-secondary">Secondary</span>{% endif %}</p>
               </figure>
-            {% elif s.kind == 'move' and s.moving %}
+            {% elif s.kind == 'still' %}
+              <div class="nfg-still{% if s.sketch %} is-sketch{% endif %}">
+                <img class="nfg-move" src="{{ s.src }}" alt="{{ w.name }}" fetchpriority="high" draggable="false">
+                {% if moves %}<button class="nfg-watch" type="button" data-gallery-go="1" aria-label="Watch it move">{{ ui.icon('play-fill') }}Watch</button>{% endif %}
+              </div>
+            {% elif s.kind == 'move' %}
               <div class="nfg-moving" data-moving data-color="{{ s.color }}">
                 <canvas role="img" aria-label="{{ w.name }}, start to finish"></canvas>
                 <script type="application/json">{{ s.moving|safe }}</script>
                 <button class="nfg-moving-pause" type="button" data-moving-pause hidden>{{ ui.icon('pause-fill') }}{{ ui.icon('play-fill') }}</button>
                 <noscript><img class="nfg-move" src="{{ s.src }}" alt="{{ w.name }}"></noscript>
               </div>
-            {% elif s.kind == 'move' %}
-              <img class="nfg-move" src="{{ s.src }}" alt="{{ w.name }}" fetchpriority="high" draggable="false">
             {% else %}
               <img src="{{ s.src }}" alt="{{ w.name }} form, photo {{ loop.index }}"{% if not loop.first %} loading="lazy"{% endif %} draggable="false">
             {% endif %}
@@ -95,7 +99,7 @@
           <div class="nfg-gallery-steps">
             {% for s in slides %}
               <button class="nfg-gallery-step{% if loop.first %} is-active{% endif %}" type="button" data-gallery-to="{{ loop.index0 }}"
-                      aria-label="{% if s.kind == 'map' %}Muscles worked{% elif s.kind == 'move' %}The exercise{% else %}Photo {{ loop.index }}{% endif %}"
+                      aria-label="{% if s.kind == 'map' %}Muscles worked{% elif s.kind == 'move' and not loop.first %}Watch it move{% elif s.kind in ('still', 'move') %}The exercise{% else %}Photo {{ loop.index }}{% endif %}"
                       {% if loop.first %}aria-current="true"{% endif %}></button>
             {% endfor %}
           </div>
@@ -239,6 +243,9 @@
       dots.forEach(function (d) {
         if (d.dataset.galleryTo) d.addEventListener('click', function () { go(Number(d.dataset.galleryTo)); });
       });
+      root.querySelectorAll('[data-gallery-go]').forEach(function (b) {
+        b.addEventListener('click', function () { go(Number(b.dataset.galleryGo)); });
+      });
       [[prev, -1], [next, 1]].forEach(function (b) {
         if (b[0]) b[0].addEventListener('click', function () { go(current() + b[1]); });
       });
@@ -246,7 +253,7 @@
     });
   })();
 </script>
-{% if slides[0].moving %}<script src="{{ url_for('static', filename='js/moving.js', v=asset_v) }}" defer></script>{% endif %}
+{% if slides|selectattr('kind', 'equalto', 'move')|list %}<script src="{{ url_for('static', filename='js/moving.js', v=asset_v) }}" defer></script>{% endif %}
 {% endblock %}
 
 {% block overlays %}

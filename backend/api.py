@@ -348,7 +348,7 @@ def register(
     mix_plan: Callable[..., dict] = lambda groups, env, level: {},
     library_for_env: Callable[[str], List[dict]] = lambda env: [],
     group_cards: Callable[[str], List[dict]] = lambda env: [],
-    drawing_version: Callable[[str], str] = lambda rel: "",
+    picture_url: Callable[[dict, bool], str] = lambda doc, big: "",
     days_trained: Callable[[str], int] = lambda owner: 0,
     related_exercises: Callable[[dict, List[str]], List[dict]] = lambda doc, but: [],
     exercise_usage: Callable[[], Dict[str, int]] = lambda: {},
@@ -628,11 +628,6 @@ def register(
     def picture(doc: dict) -> Optional[dict]:
         return drawing(os.path.join(app.static_folder, "img/body/m"), doc.get("slug") or "")
 
-    def picture_version(doc: dict) -> str:
-        """For the address of its drawing (static/img/body/m/<slug>.svg?v=...), so a phone can
-        keep it for good. "": it has none."""
-        return drawing_version(f"img/body/m/{doc.get('slug')}.svg")
-
     def exercise_summary(doc: dict) -> dict:
         images = doc.get("images") or []
         return {
@@ -647,7 +642,8 @@ def register(
                 absolute(images[0]) if images else absolute("/static/img/exercise-placeholder.svg")
             ),
             "works": works_json(doc),
-            "pic": picture_version(doc),
+            # someone doing it, for a card; its ?v= changes only when it does
+            "art": picture_url(doc, False),
             "draft": (doc.get("publish_status") or "published") != "published",
         }
 
@@ -681,7 +677,9 @@ def register(
                 "guide": [
                     {k: card[k] for k in ("title", "lines", "tip")} for card in howto.guide(doc)
                 ],
-                # someone doing it: a picture, and the same moving (null if nothing moves)
+                # someone doing it: the picture, the flat one as shapes (for no signal), and
+                # the flat one moving (null if nothing moves)
+                "art_big": picture_url(doc, True),
                 "drawing": picture(doc),
                 "moving": json.loads(howto.moving(doc["slug"]) or "null"),
                 "easier": list(doc.get("regressions") or []),
@@ -756,7 +754,7 @@ def register(
                 dict(
                     choice_json(doc, new, u),
                     level=doc.get("level") or "",
-                    pic=picture_version(doc),
+                    art=picture_url(doc, False),
                     envs=list(doc.get("environments") or []),
                     groups=main + [k for k in doc.get("muscle_groups") or [] if k not in main],
                     main=len(main),

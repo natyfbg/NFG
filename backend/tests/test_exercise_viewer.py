@@ -1,6 +1,7 @@
 """Exercise page viewer (9:16, photos then muscle map), clearing images and demo videos."""
 
 import re
+from pathlib import Path
 
 import bodyglyphs
 import content_sync as cs
@@ -102,12 +103,41 @@ def test_photos_come_first_and_the_muscle_map_last(client, db):
     assert "has-steps" in html
 
 
-def test_without_photos_the_drawing_comes_first(client, db):
+SKETCH, FLAT = "/static/img/body/s/big/push-up.webp", "/static/img/body/m/push-up.svg"
+
+
+def test_without_photos_the_sketch_comes_first_then_it_moves(client, db):
     _sync(db, BASE)
     html = _page(client)
-    assert _slides(html) == ["/static/img/body/m/push-up.svg", "map"]
-    assert "is-drawn has-steps" in html
-    assert 'aria-label="The exercise"' in html and 'aria-label="Muscles worked"' in html
+    # the flat one only shows when scripts are off, in the moving picture's place
+    assert _slides(html) == [SKETCH, FLAT, "map"]
+    assert "is-drawn has-steps" in html and 'data-gallery-go="1"' in html
+    for name in ("The exercise", "Watch it move", "Muscles worked"):
+        assert f'aria-label="{name}"' in html
+
+
+def test_one_setting_goes_back_to_the_flat_pictures(client, db, monkeypatch):
+    _sync(db, BASE)
+    monkeypatch.setenv("EXERCISE_PICTURES", "flat")
+    html = _page(client)
+    assert _slides(html) == [FLAT, "map"]  # the moving picture, as before the sketches
+    assert "is-sketch" not in html and "data-gallery-go=" not in html
+    assert "Watch it move" not in html and 'aria-label="The exercise"' in html
+    listed = client.get("/workouts/browse").get_data(as_text=True)
+    assert "/body/m/push-up.svg" in listed and "/body/s/" not in listed
+    monkeypatch.delenv("EXERCISE_PICTURES")
+    listed = client.get("/workouts/browse").get_data(as_text=True)
+    assert "/body/s/push-up.webp" in listed and "/body/m/" not in listed
+
+
+def test_sketches_come_in_two_sizes_and_stay_light():
+    """Written by tools/figures/sketch; a phone loads a screenful of the small ones at once."""
+    folder = Path(__file__).parents[1] / "static/img/body"
+    flat = {p.stem for p in (folder / "m").glob("*.svg")}
+    for size, most in (("s", 60_000), ("s/big", 110_000)):
+        files = list((folder / size).glob("*.webp"))
+        assert {p.stem for p in files} == flat, size
+        assert max(p.stat().st_size for p in files) < most, size
 
 
 def test_single_image_has_no_steps(client, db):
@@ -124,7 +154,7 @@ def test_dead_placeholder_links_are_not_slides(client, db):
     db.workouts.update_one(
         {"slug": "push-up"}, {"$set": {"images": ["https://via.placeholder.com/300"]}}
     )
-    assert _slides(_page(client)) == ["/static/img/body/m/push-up.svg", "map"]
+    assert _slides(_page(client)) == [SKETCH, FLAT, "map"]
 
 
 def test_exercise_without_muscles_gets_the_generic_image(client, db):
@@ -144,8 +174,8 @@ def test_small_pictures_are_photos_or_drawings_that_exist(nfg_app, client):
             for move in (False, True):
                 t = nfg.exercise_thumb(doc, move)
                 assert t["color"] and "/img/body/" in t["src"], ex["slug"]
-                drawn = move and bool(nfg._drawing_version(f"img/body/m/{ex['slug']}.svg"))
-                assert ("/body/m/" in t["src"]) == drawn
+                drawn = move and bool(nfg._drawing_version(f"img/body/s/{ex['slug']}.webp"))
+                assert ("/body/s/" in t["src"]) == drawn == bool(t.get("sketch"))
         photo = nfg.exercise_thumb({**doc, "images": ["/static/uploads/a.jpg"]})
         assert photo == {"src": "/static/uploads/a.jpg", "color": ""}
         assert "placeholder" in nfg.exercise_thumb({"muscles": {"primary": ["nope"]}})["src"]

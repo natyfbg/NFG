@@ -433,21 +433,26 @@ as committer, so GitHub shows them as Verified.
   Both themes share every rule (a test checks it): a colour that differs is a token, e.g.
   `--tint-*` (card washes), `--card-quiet`, `--fig-filter` and `--body-*` (body drawings).
   Card drawings: `python bodyglyphs.py`. Icons: `mobile/scripts/make_icons.py`.
-- **Exercise pictures** (2026-12-23, all follow the theme): `ui.thumb(w, cls)` in
-  templates, never `w.images[0]`. Rows show the muscles (`static/img/body/x/`), bigger cards
-  (`move=true`) and the exercise page show someone doing it when
-  `static/img/body/m/<slug>.svg` exists (all 325 do), else the same muscles. The app gets it
-  as paths (`drawing` in `GET /exercises/<slug>`). All are transparent SVGs in the muscle map's style on a `--tint-group` of the
-  muscle's colour. The movement drawings are made by `tools/figures` (not part of
-  the site; its README says how): add a pose, run it, commit the SVG and the JSON. **After adding an exercise run `python
-  bodyglyphs.py`** (or `content_sync.py placeholders`); `test_exercise_viewer.py` fails until
-  you do. The exercise page draws its muscle map inline (`musclecard.body_map`). The dark
+- **Exercise pictures** (2026-12-26): `ui.thumb(w, cls)` in templates, never `w.images[0]`.
+  Rows show the muscles (`static/img/body/x/`), bigger cards (`move=true`) and the exercise
+  page show someone doing it: a **coloured pencil sketch** (`static/img/body/s/<slug>.webp`, and
+  `s/big/` for the page), all 325. The flat gray figures from before (`m/<slug>.svg`) are the
+  backup: `EXERCISE_PICTURES=flat` in Render brings them back on the site and in the app at
+  once, and an exercise without a sketch shows its flat one (`pictures.py` decides). The API
+  sends the address (`art`, `art_big`); the app shows whatever it says and falls back to the
+  flat one's paths (`drawing`). A sketch has its own colours, so the dark filter
+  (`--fig-filter`) stays off it (`.is-sketch`); both lie on a `--tint-group` of the muscle's
+  colour. All of it is made by `tools/figures` (not part of the site; its README says how):
+  add a pose, run the three scripts, commit what they write. **After adding an exercise run
+  `python bodyglyphs.py`** (or `content_sync.py placeholders`); `test_exercise_viewer.py`
+  fails until you do. The exercise page draws its muscle map inline (`musclecard.body_map`). The dark
   `static/img/exercises/<slug>.svg` files stay for the API's `image` and old links.
-- **The moving picture** at the top of an exercise's page is the same drawing at 6 or 8
-  moments (`static/img/body/a/<slug>.json` from `tools/figures/move.py`, read by
+- **The moving picture** on an exercise's page (second, after the sketch; its Watch button
+  goes there) is the flat drawing at 6 or 8 moments (`static/img/body/a/<slug>.json` from `tools/figures/move.py`, read by
   `howto.moving`, inline in the page). `static/js/moving.js` plays it on a canvas,
   `mobile/src/lib/moving.ts` in the app (`moving` in the API): change both. It rests out of
-  sight and for people who asked for less motion. Holds and stretches show the still one.
+  sight and for people who asked for less motion. Holds and stretches have none.
+  It stays flat for now (Nate, 2026-12-26: "we can work on that later").
 - **How to do it** (`howto.guide`): cards with the file's own setup and every step. Nate's
   own photos go beside them when all three
   `static/img/exercises/<slug>/step-<1|2|3>.webp|jpg|png` exist.
@@ -854,18 +859,28 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-26 — **Exercise pictures are coloured pencil sketches** (Nate: "not fully sold on
+  the design for the workouts", then of four styles "I like A the most"). `tools/figures/sketch`
+  draws the poses there already are on the full MakeHuman body: clothes, shoes, hair, hands
+  that close on what they hold, equipment with rims and rounded edges, light and shadow, then
+  pencil strokes along the muscles. 325 redrawn, checked one by one and cleaned up in three
+  rounds. About 16 KB on a card and 23 KB on the page, and only what's on the screen loads.
+  The exercise page starts with the sketch, Watch goes to the moving figure (still the flat
+  one), then the muscles. The flat pictures stay as the backup, one setting away. The app got
+  the last two things only the website had: letters to jump to in A–Z, and Steps, Cues,
+  Mistakes and Safety behind "?" on the picture (they were folded in at the bottom).
 - 2026-12-25 — **The app's pages are the website's pages** (Nate: "the app and the website are
   not fully the same, for one exercises page is completely different"): every page of both
   photographed side by side and closed one by one. Exercises is the website's landing now
   (search, filters, muscles, New in the library, Equipment, Level, A–Z) and every list is its
   own page, `/browse`, so back works; no more endless list. Pictures of the exercises come
-  from the website (`static/img/body/m`, `pic` is the `?v=`) and stay on the phone. The same
+  from the website and stay on the phone. The same
   went for Home (greeting, Set up, Coach's Plans, saved), exercise pages (last time and best on
   top, More like this), sessions, the Mixer and program days (one numbered list, `Rows`), the
   program page, the workout in progress, recipes and the account. What still differs on
   purpose or waits is in `claude/qiltsim-todo.md`. The bar's dark tile hangs on the pager's
   own position, so it goes with the finger and doesn't wait for a page to draw. New fields
-  only (`pic`, `like`, `about`, `names`, `days`, `amount`/`item`, `for_you`, `/me?days=1`):
+  only (`like`, `about`, `names`, `days`, `amount`/`item`, `for_you`, `/me?days=1`):
   the app copes without them until the server has them.
 - 2026-12-25 — **Home shows every session at once** (Nate picked idea A from a picture): six
   cards, two in a row, and the Muscle Mixer on one line that scrolls ("Tap the body" opens the

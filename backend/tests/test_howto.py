@@ -122,7 +122,8 @@ def test_exercise_page_shows_the_moving_picture_and_the_cards(client, db):
     assert "How to do it" in html and html.count("<li data-pic=") == 4
     assert "Lower your chest to the floor." in html and "Avoid letting the hips sag." in html
     held = client.get("/workouts/plank").get_data(as_text=True)
-    assert "data-moving" not in held and "img/body/m/plank.svg" in held
+    assert "data-moving" not in held and "img/body/s/big/plank.webp" in held
+    assert "data-gallery-go=" not in held
 
 
 def test_exercise_page_uses_form_photos_once_all_three_exist(client, db, monkeypatch):

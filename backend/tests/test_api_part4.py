@@ -259,7 +259,7 @@ def test_a_program_says_how_it_works_and_can_start_over(client, live):
 def test_coachs_picks_come_with_their_pictures(client, live):
     picks = client.get("/api/v1/picks", headers=_guest(client)).get_json()
     assert picks["title"] and picks["items"][0]["works"]["primary"]
-    assert any(item["pic"] for item in picks["items"])
+    assert any(item["art"] for item in picks["items"])
 
 
 def test_the_mixer_has_more_to_pick_from(client, live):
@@ -274,11 +274,13 @@ def test_the_mixer_has_more_to_pick_from(client, live):
 def test_an_exercise_comes_with_its_picture_and_more_like_it(client, live):
     h = _guest(client)
     x = client.get("/api/v1/exercises/barbell-bench-press", headers=h).get_json()
-    asked = client.get(f"/static/img/body/m/{x['slug']}.svg?v={x['pic']}")
-    assert x["pic"] and asked.status_code == 200
+    for key, folder in (("art", "s"), ("art_big", "s/big")):
+        assert x[key].startswith(f"/static/img/body/{folder}/{x['slug']}.webp?v=")
+        asked = client.get(x[key])
+        assert asked.status_code == 200 and asked.mimetype == "image/webp"
     near = {v["slug"] for v in x["variations"]} | {x["slug"]}
     assert len(x["like"]) == 10 and not near & {y["slug"] for y in x["like"]}
-    assert all(y["pic"] for y in x["like"])
+    assert all(y["art"] for y in x["like"])
 
 
 def test_the_account_page_counts_the_days_trained(client, live):

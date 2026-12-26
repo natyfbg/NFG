@@ -4,6 +4,7 @@ import { memo, useState } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import { SITE } from '@/lib/api';
+import { pictureOf } from '@/lib/picture';
 import { radius, useTheme, wash } from '@/lib/theme';
 import type { Exercise } from '@/lib/types';
 
@@ -12,16 +13,17 @@ import { T } from './ui';
 
 export type Carded = Pick<Exercise, 'slug' | 'name' | 'equipment' | 'group' | 'works'> & {
   level?: string;
-  pic?: string;
+  art?: string;
 };
 
-/** Someone doing the exercise: the website's own drawing, kept on the phone once it's been
+/** Someone doing the exercise: the website's own picture, kept on the phone once it's been
     seen. The muscles instead while there is none, or no signal to get it. */
 export function ExercisePicture({ x, width }: { x: Carded; width: number }) {
   const theme = useTheme();
   const [missing, setMissing] = useState(false);
   const color = x.group?.color ?? '#6D4C9F';
   const height = Math.round(width * 1.25);
+  const { path, sketch } = pictureOf(x);
   return (
     <View
       style={{
@@ -35,9 +37,9 @@ export function ExercisePicture({ x, width }: { x: Carded; width: number }) {
       {missing ? (
         <BodyFigure {...x.works} color={color} width={width} />
       ) : (
-        <View style={theme.dark && { filter: 'brightness(1.28)' }}>
+        <View style={theme.dark && !sketch && { filter: 'brightness(1.28)' }}>
           <Image
-            source={`${SITE}/static/img/body/m/${x.slug}.svg${x.pic ? `?v=${x.pic}` : ''}`}
+            source={SITE + path}
             contentFit="contain"
             cachePolicy="memory-disk"
             onError={() => setMissing(true)}

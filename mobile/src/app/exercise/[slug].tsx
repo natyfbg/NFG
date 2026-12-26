@@ -9,7 +9,7 @@ import { LineChart } from '@/components/Chart';
 import { ExerciseCard } from '@/components/ExerciseCard';
 import { ExerciseViewer } from '@/components/ExerciseViewer';
 import { Heart } from '@/components/Heart';
-import { HowTo } from '@/components/HowTo';
+import { HowSheet, HowTo, Steps } from '@/components/HowTo';
 import { Icon } from '@/components/Icon';
 import { Heading, Rail } from '@/components/Rail';
 import { StartWorkout } from '@/components/StartWorkout';
@@ -23,7 +23,7 @@ import { useWorkout } from '@/lib/workout';
 export default function ExerciseScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { c, dark } = useTheme();
-  const [more, setMore] = useState(false);
+  const [help, setHelp] = useState(false);
   const { workout } = useWorkout();
   // Opened from a workout ("How to"), a button to start another would be in the way.
   const mine = workout?.source.key === `exercise:${slug}`;
@@ -99,7 +99,8 @@ export default function ExerciseScreen() {
           </View>
         ) : null}
 
-        <ExerciseViewer data={data} color={color} />
+        <ExerciseViewer data={data} color={color} help={() => setHelp(true)} />
+        <HowSheet data={data} open={help} onClose={() => setHelp(false)} />
 
         {data.videos.map((v) => (
           <Button
@@ -152,29 +153,6 @@ export default function ExerciseScreen() {
             <Steps title="Do it" items={data.steps} numbered />
           </>
         )}
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: more }}
-          onPress={() => setMore(!more)}
-        >
-          <Card
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 }}
-          >
-            <T kind="strong" style={{ flex: 1 }}>
-              Tips, mistakes and safety
-            </T>
-            <Icon name={more ? 'dash-lg' : 'plus-lg'} size={14} color={c.muted} />
-          </Card>
-        </Pressable>
-        {more ? (
-          <>
-            {data.breathing ? <Steps title="Breathing" items={[data.breathing]} /> : null}
-            <Steps title="Keep in mind" items={data.cues} />
-            <Steps title="Common mistakes" items={data.mistakes} />
-            <Steps title="Stay safe" items={data.safety} />
-          </>
-        ) : null}
 
         {data.variations.length ? (
           <View style={{ gap: 8 }}>
@@ -293,26 +271,6 @@ function Past({ history }: { history: NonNullable<ExerciseHistory> }) {
         ) : null}
       </View>
     </>
-  );
-}
-
-function Steps({ title, items, numbered }: { title: string; items: string[]; numbered?: boolean }) {
-  const { c } = useTheme();
-  if (!items.length) return null;
-  return (
-    <View style={{ gap: 8 }}>
-      <T kind="heading">{title}</T>
-      {items.map((text, i) => (
-        <View key={i} style={{ flexDirection: 'row', gap: 12 }}>
-          {numbered ? (
-            <T kind="strong" color={c.goldText} style={{ width: 18, lineHeight: 24 }}>
-              {i + 1}
-            </T>
-          ) : null}
-          <T style={{ flex: 1 }}>{text}</T>
-        </View>
-      ))}
-    </View>
   );
 }
 

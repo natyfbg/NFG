@@ -12,8 +12,8 @@ export type Exercise = {
   mechanics: string;
   image: string;
   works: Works;
-  /** Which version of its drawing; missing from an older server. */
-  pic?: string;
+  /** Someone doing it, for a card (its path on the site); missing from an older server. */
+  art?: string;
   draft: boolean;
 };
 
@@ -28,6 +28,9 @@ export type ExerciseDetail = Exercise & {
   safety: string[];
   /** Missing in what an older server or the phone's saved copy gives. */
   guide?: GuideCard[];
+  /** The same picture for its own page. */
+  art_big?: string;
+  /** The flat one, as shapes: shown when the picture can't be fetched. */
   drawing?: Drawing | null;
   moving?: Moving | null;
   videos: { key: string; label: string; url: string }[];
@@ -177,7 +180,7 @@ export type SwapChoice = {
 /** An exercise from the whole library, ready to join a workout with no signal. */
 export type CatalogEntry = SwapChoice & {
   level: string;
-  pic?: string;
+  art?: string;
   /** Where it can be done: home, hybrid, gym. */
   envs: string[];
   /** Its muscle groups; the first `main` of them are what it's for. */
