@@ -222,6 +222,9 @@ def test_everyday_foods_come_first(make):
     found = make(lists).search("egg", "me")["foods"]
     assert found[0] == boiled and found[-1]["name"] == "Egg, Benedict"
     assert len({f["id"] for f in found}) == len(found)
+    # "chick" and Enter keeps the chicken the list showed while typing, before USDA's brands.
+    begun = make(lists).search("chick", "me")["foods"]
+    assert begun[0]["name"].startswith("Chicken") and begun[3]["name"] == "Egg, Benedict"
 
 
 def test_everyday_foods_while_typing():
@@ -235,7 +238,7 @@ def test_everyday_foods_while_typing():
         assert foods.everyday(typed, typing=True)[0]["name"] == first, typed
     for nothing in ("", " ", "snickers", "egg snickers", "%%"):
         assert foods.everyday(nothing, typing=True) == []
-    assert foods.everyday("chick") == []  # searched, not typed: whole words
+    assert foods.everyday("chick") == []  # whole words first; a search then tries begun ones
 
 
 def test_the_app_has_the_same_everyday_foods():

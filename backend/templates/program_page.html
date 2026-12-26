@@ -47,8 +47,7 @@
     {% if progress.started %}
       {# Return visit: the setup is one slim row. #}
       <div class="nfg-prog-toggles">
-        {% if level_options|length > 1 %}{{ ui.seg_links(level_options, level, "Level", "is-env") }}{% endif %}
-        {% if env_options|length > 1 %}{{ ui.seg_links(env_options, env, "Where you train", "is-env") }}{% endif %}
+        {% if level_options|length > 1 or env_options|length > 1 %}{{ ui.setup_pick(level_options, level, env_options, env) }}{% endif %}
       </div>
     {% elif hub.summary %}
       <p class="nfg-prog-summary">{{ hub.summary | visitor_text }}</p>

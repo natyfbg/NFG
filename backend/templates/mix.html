@@ -40,14 +40,8 @@
       <div class="app-page-kicker">Muscle Mixer</div>
       <h1 class="nfg-page-title">{{ mix_title or 'What do you want to train?' }}</h1>
     </div>
-    <div class="nfg-session-controls">
-      {{ ui.seg_links(env_options, env, "Where are you training?", "is-env") }}
-    </div>
+    {{ ui.setup_pick(level_options, level, env_options, env) }}
   </header>
-
-  <div class="nfg-session-bar">
-    {{ ui.seg_links(level_options, level, "Level", "is-level") }}
-  </div>
 
   <section class="nfg-bodypick" data-no-page-swipe aria-label="Pick muscles on the body">
     <div class="nfg-bodypick-figs">

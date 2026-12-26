@@ -1841,35 +1841,6 @@ html[data-nav-dir="prev"]::view-transition-new(root){ animation: nfgInLeft 190ms
   border-bottom: 1px solid var(--app-border-strong);
 }
 
-/* Where-are-you-training switch */
-.nfg-env-switch{
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: .3rem;
-  max-width: 420px;
-  padding: .3rem;
-  border-radius: 999px;
-  background: var(--app-surface-inset);
-  border: 1px solid var(--app-border);
-}
-
-.nfg-env-option{
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  border-radius: 999px;
-  font-weight: 650;
-  color: var(--app-text-muted);
-  text-decoration: none;
-}
-
-.nfg-env-option.is-active{
-  background: var(--switch-bg);
-  color: var(--switch-fg);
-  box-shadow: var(--shadow-sm);
-}
-
 .nfg-env-note{
   color: var(--app-text-soft);
   font-size: .82rem;
@@ -2193,7 +2164,6 @@ span.is-fig{ background: color-mix(in srgb, var(--group-color) var(--tint-group)
 .nfg-save-btn.is-saved{ background: var(--solid-bg); color: var(--solid-fg); }
 
 .nfg-group-card:focus-visible,
-.nfg-env-option:focus-visible,
 .nfg-rail-card:focus-visible,
 .nfg-ex-row:focus-visible,
 .nfg-program-card:focus-visible,
@@ -3471,10 +3441,8 @@ a.nfg-mchip.is-primary:hover{ color: var(--on-color); }
 
 .nfg-today > *{ min-width: 0; }
 
-.nfg-today .nfg-env-switch{ max-width: none; }
-.nfg-today-set{ display: grid; gap: .45rem; }
-.nfg-today-set .nfg-env-switch{ padding: 3px; gap: 2px; }
-.nfg-today-set .nfg-env-option{ min-height: 40px; font-size: .92rem; }
+.nfg-today-set{ position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .7rem; }
+.nfg-today-set .nfg-today-label{ margin: 0; }
 .nfg-today.is-loading .nfg-rail,
 .nfg-today.is-loading .nfg-session-form{ opacity: .55; transition: opacity .15s ease .12s; }
 
@@ -3574,25 +3542,7 @@ a.nfg-mchip.is-primary:hover{ color: var(--on-color); }
   color: var(--on-gold);
 }
 
-/* Session pages: focus switch (chest vs shoulders, etc.) */
-.nfg-focus{
-  display: inline-flex;
-  align-items: center;
-  height: 38px;
-  padding: 0 1rem;
-  border-radius: 999px;
-  border: 1.5px solid var(--app-border-strong);
-  background: var(--app-surface-strong);
-  color: var(--app-text);
-  font-weight: 700;
-  font-size: .88rem;
-  white-space: nowrap;
-  text-decoration: none;
-}
-
-.nfg-focus.is-active{ background: var(--solid-bg); border-color: var(--solid-bg); color: var(--solid-fg); }
-
-/* Session and Mixer pages: title on the left, Home/Hybrid/Gym top-right. */
+/* Session and Mixer pages: title on the left, level and place on the right. */
 .nfg-session-top{
   display: flex;
   align-items: flex-start;
@@ -3614,7 +3564,6 @@ a.nfg-mchip.is-primary:hover{ color: var(--on-color); }
 .nfg-session-id .app-page-kicker{ color: var(--split-color, var(--app-text-soft)); }
 .nfg-session-id .nfg-page-title{ margin-bottom: .2rem; }
 .nfg-session-id .nfg-env-note{ margin: 0; }
-.nfg-session-controls{ flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: .45rem; padding-top: .2rem; }
 
 .nfg-seg{
   display: inline-flex;
@@ -3646,16 +3595,49 @@ a.nfg-mchip.is-primary:hover{ color: var(--on-color); }
 .nfg-seg-opt.is-on{ background: var(--switch-bg); color: var(--switch-fg); box-shadow: var(--shadow-sm); }
 .nfg-seg.is-env .nfg-seg-opt{ height: 32px; padding: 0 .6rem; font-size: .76rem; }
 
-.nfg-session-bar{ display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin: .1rem 0 1rem; }
-
 /* A session (session.html): one card per part, a row per exercise with its swap button. */
 .nfg-session{ gap: .95rem; }
 .nfg-session .nfg-session-top{ position: relative; margin-bottom: 0; }
-.nfg-session .nfg-seg.is-env{ position: absolute; top: 0; right: 0; }
 .nfg-session .nfg-rail{ padding-bottom: .15rem; }
-.nfg-session-level{ display: grid; gap: .45rem; justify-items: start; }
-.nfg-session-purpose{ margin: 0; font-size: .84rem; line-height: 1.4; color: var(--app-text-muted); }
-.nfg-session-purpose b{ color: var(--app-text); font-weight: 750; }
+.nfg-session-top:has(.nfg-drop){ align-items: center; gap: .5rem .6rem; flex-wrap: wrap; }
+.nfg-session-top:has(.nfg-drop) .nfg-page-title{ font-size: 1.62rem; margin: 0; }
+/* The line under the title never makes the title's box wider: the button fits beside it. */
+.nfg-session-top:has(.nfg-drop) .nfg-session-id{ position: relative; flex: 1 1 auto; }
+.nfg-session-top:has(.nfg-drop) .nfg-env-note{ width: 0; min-width: 100%; }
+.nfg-session.is-swapping .nfg-session-block{ opacity: .55; }
+
+/* A button that opens a small pop-up with choices (ui.pick, ui.setup_pick). */
+.nfg-drop{ position: relative; min-width: 0; }
+.nfg-drop > summary{ list-style: none; display: inline-flex; align-items: center; gap: .45rem; height: 42px; padding: 0 .85rem 0 1rem; border-radius: 999px; border: 1.5px solid var(--app-border-strong); background: var(--app-surface-strong); color: var(--app-text); font-weight: 700; font-size: .9rem; white-space: nowrap; cursor: pointer; }
+.nfg-drop > summary::-webkit-details-marker{ display: none; }
+.nfg-drop > summary .nfg-icon{ flex: none; width: .8rem; height: .8rem; color: var(--app-text-muted); transition: transform .15s ease; }
+.nfg-drop[open] > summary .nfg-icon{ transform: rotate(180deg); }
+.nfg-drop[open]:not(.is-title) > summary{ border-color: var(--app-text); }
+.nfg-drop > summary:focus-visible{ outline: 3px solid var(--app-accent); outline-offset: 2px; }
+.nfg-drop.is-title > summary{ height: auto; min-height: 34px; padding: 0; border: 0; background: none; gap: .5rem; border-radius: 8px; white-space: normal; }
+.nfg-drop.is-title > summary .nfg-icon{ width: .95rem; height: .95rem; }
+.nfg-drop-pop{ position: absolute; z-index: 40; top: calc(100% + 8px); left: 0; width: max-content; max-width: calc(100vw - 26px); padding: .4rem; border-radius: 20px; background: var(--app-surface-strong); border: 1px solid var(--app-border-strong); box-shadow: 0 16px 40px rgba(0,0,0,.3); animation: nfg-pop-down .14s ease-out; }
+.nfg-drop.is-title{ position: static; }
+/* Level and place hang under the whole row, so the pop-up stays on the screen when a long
+   title pushes the button onto its own line. */
+.nfg-session-top{ position: relative; }
+.nfg-mix .nfg-session-top{ margin-bottom: -.4rem; }
+.nfg-session-top .nfg-drop.is-setup, .nfg-today-set .nfg-drop{ position: static; }
+.nfg-session-top .nfg-drop.is-setup .nfg-drop-pop, .nfg-today-set .nfg-drop-pop{ left: auto; right: 0; }
+@media (max-width: 575.98px){
+  .nfg-session-top .nfg-drop.is-setup .nfg-drop-pop{ left: 0; width: auto; }
+  .nfg-today-set .nfg-drop-pop{ left: -.6rem; right: -.6rem; width: auto; }
+}
+.nfg-drop.is-setup .nfg-drop-pop{ padding: .8rem .9rem .95rem; }
+.nfg-drop-pop p{ margin: 0 0 .35rem .2rem; font-size: .82rem; font-weight: 700; color: var(--app-text-muted); }
+.nfg-drop-pop .nfg-seg + p{ margin-top: .8rem; }
+.nfg-drop-pop .nfg-seg{ display: flex; }
+.nfg-drop-pop .nfg-seg-opt{ flex: 1 0 auto; justify-content: center; }
+.nfg-drop-opt{ display: flex; align-items: center; justify-content: space-between; gap: 1.6rem; min-height: 46px; padding: 0 .9rem; border-radius: 14px; color: var(--app-text); font-weight: 700; text-decoration: none; white-space: nowrap; }
+.nfg-drop-opt:hover{ color: var(--app-text); background: var(--app-surface-inset); }
+.nfg-drop-opt.is-on{ background: var(--app-surface-inset); }
+.nfg-drop-opt .nfg-icon{ width: 1.05rem; height: 1.05rem; }
+.nfg-drop-opt:focus-visible{ outline: 3px solid var(--app-accent); outline-offset: -2px; }
 .nfg-session .nfg-session-start{ margin: 0; }
 .nfg-session-block + .nfg-session-block{ margin-top: .55rem; }
 .nfg-session .nfg-results-head{ justify-content: flex-start; gap: 0; margin-bottom: .55rem; }
@@ -3856,7 +3838,6 @@ h2.nfg-results-head{ font-size: 1rem; font-weight: 800; margin: 0 0 .7rem; }
   vertical-align: middle;
 }
 
-.nfg-focus:focus-visible{ outline: 3px solid var(--app-accent); outline-offset: 2px; }
 
 /* =====================================================================
    Top bar: wordmark, Sign in / Join, menu, search drawer
@@ -5831,7 +5812,6 @@ body.nfg-offline button{ font-family: inherit; cursor: pointer; }
 
 /* The narrowest phones (320 px). */
 @media (max-width: 359.98px){
-  .nfg-today-set .nfg-env-option{ font-size: .8rem; }
   .nfg-rcard-meal{ font-size: .6rem; letter-spacing: 0; }
   .nfg-rcard-kcal{ right: .4rem; padding: .1rem .4rem; font-size: .64rem; }
   .nfg-group-fig{ right: -20px; width: 76px; height: 76px; }

@@ -56,13 +56,15 @@ type ButtonProps = {
   busy?: boolean;
   disabled?: boolean;
   small?: boolean;
+  /** Opens a choice: a small arrow after the title. */
+  opens?: boolean;
   /** For screen readers, when the title alone isn't clear. */
   label?: string;
   style?: StyleProp<ViewStyle>;
 };
 
 export function Button(props: ButtonProps) {
-  const { title, onPress, kind = 'gold', icon, busy, disabled, small, label, style } = props;
+  const { title, onPress, kind = 'gold', icon, opens, busy, disabled, small, label, style } = props;
   const { c } = useTheme();
   const look = {
     gold: { bg: c.gold, fg: c.onGold, line: c.gold },
@@ -93,6 +95,7 @@ export function Button(props: ButtonProps) {
           <T kind={small ? 'label' : 'strong'} color={look.fg} numberOfLines={1}>
             {title}
           </T>
+          {opens ? <Icon name="chevron-down" size={12} color={look.fg} /> : null}
         </>
       )}
     </Pressable>

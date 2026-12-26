@@ -403,7 +403,8 @@ class Foods:
         words = " ".join(_words(q))[:60]
         if len(words) < 2:
             return {"foods": [], "brands": []}
-        ours = everyday(words)
+        # "chick" and Enter: what the list showed while typing stays on top.
+        ours = everyday(words) or everyday(words, typing=True)[:3]
         try:
             theirs = self._named(words, who)
         except LookupFailed:

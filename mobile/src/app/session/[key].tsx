@@ -1,9 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, View, ViewStyle } from 'react-native';
+import { Pressable, View, ViewStyle } from 'react-native';
 
-import { SplitFigure } from '@/components/BodyFigure';
 import { ExerciseRow } from '@/components/ExerciseRow';
 import { Icon } from '@/components/Icon';
 import { SaveWorkout } from '@/components/SaveWorkout';
@@ -12,7 +11,7 @@ import { StartWorkout } from '@/components/StartWorkout';
 import { Button, Card, Chip, IconButton, Page, Sheet, T, Waiting } from '@/components/ui';
 import { api, queryString } from '@/lib/api';
 import { usePrefs } from '@/lib/prefs';
-import { Colors, gutter, radius, useStyles, useTheme } from '@/lib/theme';
+import { Colors, radius, useStyles, useTheme } from '@/lib/theme';
 import type { Session, SessionItem, StartFrom, SwapOption } from '@/lib/types';
 
 const TIERS: [SwapOption['tier'], string][] = [
@@ -34,6 +33,7 @@ export default function SessionScreen() {
   const [adds, setAdds] = useState<string[]>([]);
   const [swapping, setSwapping] = useState<SessionItem | null>(null);
   const [warmOpen, setWarmOpen] = useState(false);
+  const [picking, setPicking] = useState(false);
 
   const path = `/sessions/${focus}`;
   const key = ['session', focus, level, env, adds];
@@ -64,6 +64,9 @@ export default function SessionScreen() {
   }
 
   const count = data.main.length;
+  const several = data.focuses.length > 1;
+  // About the title's own width, so the button only moves to a second line for long names.
+  const room = data.label.length * 13 + 26;
   const from: StartFrom = { from: 'session', p: focus, level, env, add: adds };
   /** The same for as long as the workout is: "Saved" is about this one. */
   const which = [focus, level, env, ...[...data.main, ...data.secondary].map((i) => i.slug)].join();
@@ -103,52 +106,38 @@ export default function SessionScreen() {
           />
         }
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ flex: 1, gap: 4 }}>
-            <T kind="title" accessibilityRole="header">
-              {data.label}
+        {/* What it is and for whom, each a button: the exercises are what the page is for. */}
+        <View style={s.top}>
+          <View style={[s.mark, { backgroundColor: data.split.color }]} />
+          <Pressable
+            accessibilityRole={several ? 'button' : 'header'}
+            accessibilityLabel={several ? `Change the focus: ${data.label}` : data.label}
+            disabled={!several}
+            hitSlop={8}
+            onPress={() => setPicking(true)}
+            style={({ pressed }) => [s.name, { flexBasis: room }, pressed && { opacity: 0.7 }]}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <T kind="title" style={{ fontSize: 25, lineHeight: 30, flexShrink: 1 }}>
+                {data.label}
+              </T>
+              {several ? <Icon name="chevron-down" size={15} color={c.muted} /> : null}
+            </View>
+            <T kind="small" muted>
+              {data.covers}
             </T>
-            <T muted>{data.covers}</T>
-            <T kind="label" muted>
-              {count} exercises · {data.minutes} min
-            </T>
-          </View>
-          <SplitFigure split={data.split.key} color={data.split.color} size={104} />
-        </View>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={{ marginHorizontal: -gutter, flexGrow: 0 }}
-          contentContainerStyle={{ gap: 8, paddingHorizontal: gutter }}
-        >
-          {data.focuses.map((f) => (
-            <Chip
-              key={f.key}
-              label={f.label}
-              on={f.key === focus}
-              onPress={() => setFocus(f.key)}
-            />
-          ))}
-        </ScrollView>
-
-        <View style={{ flexDirection: 'row', gap: 8 }}>
+          </Pressable>
           <SetupButton levelOnly={data.any_setting} />
-          {data.swapped ? (
-            <Button
-              title={`Undo ${data.swapped} ${data.swapped === 1 ? 'swap' : 'swaps'}`}
-              icon="arrow-counterclockwise"
-              kind="quiet"
-              small
-              onPress={() => swap.mutate({ reset: true })}
-            />
-          ) : null}
         </View>
-
-        {data.purpose.text ? (
-          <T kind="small" muted>
-            <T kind="label">{data.purpose.name}:</T> {data.purpose.text}
-          </T>
+        {data.swapped ? (
+          <Button
+            title={`Undo ${data.swapped} ${data.swapped === 1 ? 'swap' : 'swaps'}`}
+            icon="arrow-counterclockwise"
+            kind="quiet"
+            small
+            style={{ alignSelf: 'flex-start' }}
+            onPress={() => swap.mutate({ reset: true })}
+          />
         ) : null}
 
         {data.warmup.items.length ? (
@@ -190,7 +179,14 @@ export default function SessionScreen() {
         ) : null}
 
         <View style={{ opacity: isPlaceholderData ? 0.5 : 1, gap: 8 }}>
-          <T kind="heading">Main lifts</T>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+            <T kind="heading" style={{ flex: 1 }}>
+              Main lifts
+            </T>
+            <T kind="label" muted>
+              {count} exercises · {data.minutes} min
+            </T>
+          </View>
           {count ? (
             data.main.map(row)
           ) : (
@@ -228,6 +224,31 @@ export default function SessionScreen() {
           </View>
         ) : null}
       </Page>
+      <Sheet open={picking} onClose={() => setPicking(false)} title={data.split.label}>
+        <View style={{ gap: 4 }}>
+          {data.focuses.map((f) => (
+            <Pressable
+              key={f.key}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: f.key === focus }}
+              onPress={() => {
+                setFocus(f.key);
+                setPicking(false);
+              }}
+              style={({ pressed }) => [
+                s.option,
+                f.key === focus && { backgroundColor: c.inset },
+                pressed && { opacity: 0.7 },
+              ]}
+            >
+              <T kind="strong" style={{ flex: 1 }}>
+                {f.label}
+              </T>
+              {f.key === focus ? <Icon name="check-lg" size={17} color={c.text} /> : null}
+            </Pressable>
+          ))}
+        </View>
+      </Sheet>
 
       <Sheet
         open={!!swapping}
@@ -275,6 +296,9 @@ export default function SessionScreen() {
 }
 
 const make = (c: Colors) => ({
+  top: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 } as ViewStyle,
+  name: { flexGrow: 1, flexShrink: 1 } as ViewStyle,
+  mark: { width: 5, alignSelf: 'stretch', borderRadius: 3 } as ViewStyle,
   fold: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 } as ViewStyle,
   warm: {
     flexDirection: 'row',

@@ -103,7 +103,6 @@ export type Session = {
   level: string;
   env: string;
   any_setting: boolean;
-  purpose: { name: string; text: string };
   warmup: { minutes: number; items: { slug: string; name: string; reps: string; note: string }[] };
   main: SessionItem[];
   secondary: SessionItem[];

@@ -11,17 +11,6 @@
   </div>
 {% endmacro %}
 
-{# Where-are-you-training switch. `extra` keeps other query params (e.g. selected groups). #}
-{% macro env_switch(current, options, endpoint, param="env", label="Where are you training?") %}
-  <div class="nfg-env-switch" role="group" aria-label="{{ label }}">
-    {% for key, env in options.items() %}
-      <a class="nfg-env-option{% if key == current %} is-active{% endif %}"
-         href="{{ url_for(endpoint, **{param: key}) }}"
-         {% if key == current %}aria-current="true"{% endif %}>{{ env.label }}</a>
-    {% endfor %}
-  </div>
-{% endmacro %}
-
 {# Colour-coded muscle group tile. `group` has key/label/color/count. #}
 {% macro group_card(group, href) %}
   <a class="nfg-group-card{% if not group.count %} is-empty{% endif %}" href="{{ href }}"
@@ -106,6 +95,28 @@
       <a class="nfg-seg-opt{% if key == current %} is-on{% endif %}" href="{{ href }}"{% if key == current %} aria-current="true"{% endif %}>{{ text }}</a>
     {% endfor %}
   </div>
+{% endmacro %}
+
+{# A button that says what's picked and opens a small pop-up with the choices. A plain
+   <details>, so it works without JavaScript; base.html closes it on a tap elsewhere. #}
+{% macro pick(cls="") %}
+  <details class="nfg-drop {{ cls }}" data-drop>
+    <summary>{{ caller(True) }}{{ icon('chevron-down') }}</summary>
+    <div class="nfg-drop-pop">{{ caller(False) }}</div>
+  </details>
+{% endmacro %}
+
+{# "Beginner · Gym": the level and the place in one pop-up. #}
+{% macro setup_pick(level_options, level, env_options, env, cls="") %}
+  {% call(face) pick("is-setup " ~ cls) %}
+    {% if face %}
+      <span class="visually-hidden">Change level{% if env_options|length > 1 %} and place{% endif %}: </span>
+      <span>{% for key, text, _ in level_options if key == level %}{{ text }}{% endfor %}{% if env_options|length > 1 %}{% for key, text, _ in env_options if key == env %} · {{ text }}{% endfor %}{% endif %}</span>
+    {% else %}
+      {% if env_options|length > 1 %}<p>Where you train</p>{{ seg_links(env_options, env, "Where you train") }}{% endif %}
+      {% if level_options|length > 1 %}<p>Your level</p>{{ seg_links(level_options, level, "Your level") }}{% endif %}
+    {% endif %}
+  {% endcall %}
 {% endmacro %}
 
 {# Compact program card for rails. #}

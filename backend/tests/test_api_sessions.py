@@ -62,7 +62,7 @@ def test_one_session(client, guest):
         "gym",
         43,
     )
-    assert s["purpose"]["name"] == "Form builder" and s["warmup"]["items"][0]["reps"] == "10"
+    assert s["warmup"]["items"][0]["reps"] == "10"
     first = s["main"][0]
     assert (first["slug"], first["sets"], first["reps"], first["rest"]) == (
         "barbell-bench-press",

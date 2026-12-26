@@ -731,6 +731,26 @@
     </script>
 
     <script>
+      /* Small pop-ups (ui.pick): one at a time, closed by a tap elsewhere or Escape. */
+      (function () {
+        var close = function (but) {
+          document.querySelectorAll('[data-drop][open]').forEach(function (d) { if (d !== but) d.open = false; });
+        };
+        document.addEventListener('click', function (e) { close(e.target.closest && e.target.closest('[data-drop]')); });
+        document.addEventListener('keydown', function (e) {
+          var open = e.key === 'Escape' && document.querySelector('[data-drop][open]');
+          if (open) { open.open = false; open.querySelector('summary').focus(); }
+        });
+        /* Low on the screen: bring the whole pop-up above the bottom bar. */
+        document.addEventListener('toggle', function (e) {
+          if (!e.target.open || !e.target.matches('[data-drop]')) return;
+          var under = e.target.querySelector('.nfg-drop-pop').getBoundingClientRect().bottom - (innerHeight - 96);
+          if (under > 0) window.scrollBy({ top: under, behavior: 'smooth' });
+        }, true);
+        window.addEventListener('pageshow', function (e) { if (e.persisted) close(); });
+      })();
+    </script>
+    <script>
       /* Back to a page from the back/forward cache: close popups left open when it was
          left, so it never comes back dimmed or scroll-locked. */
       window.addEventListener('pageshow', function (e) {

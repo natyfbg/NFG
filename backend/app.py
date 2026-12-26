@@ -4062,7 +4062,6 @@ def _render_session(preset: dict, env: str, level: str):
         preset=preset,
         session_title=_session_title(preset, split),
         plan=built,
-        purpose=session_content.purpose(preset, level),
         train_key=_train_key("session", preset["key"], level, env, ",".join(adds)),
         train_fields=[("from", "session")] + fields,
         swap_fields=fields,
