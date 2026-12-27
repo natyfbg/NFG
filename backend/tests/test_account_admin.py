@@ -57,7 +57,7 @@ def test_days_trained_counts_logged_workouts_too_each_day_once(member, nfg_app):
         )
     assert "<b>3</b> days trained" in client.get("/account").get_data(as_text=True)
     page = client.get("/train").get_data(as_text=True)
-    assert "<small>Fri</small><b>25</b>" in page and "Fri 25 Dec" in page
+    assert "<small>Fri</small><b>25</b>" in page and "Fri Dec 25" in page
 
 
 def test_account_lists_plans_and_macros(member, nfg_app):

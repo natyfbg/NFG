@@ -9,6 +9,7 @@ import {
   emptyWorkout,
   endOp,
   enqueue,
+  exerciseWorkout,
   heard,
   importBody,
   isOlder,
@@ -321,6 +322,14 @@ test('an exercise added with no signal can be logged at once', () => {
   assert.equal(w.items[1].rest_seconds, 60);
   assert.equal(withAdded(w, plank, 'new2'), w); // the server already did it
   assert.equal(nextItem(w), 0);
+});
+
+test('one exercise on its own starts with no signal, as the server would start it', () => {
+  const w = exerciseWorkout(plank, 'imperial');
+  assert.equal(w.source.key, `exercise:${plank.slug}`);
+  assert.equal(w.title, plank.name);
+  assert.deepEqual([w.items.length, w.progress.total], [1, plank.sets]);
+  assert.match(w.items[0].key, /^[A-Za-z0-9]{4,32}$/); // what the server takes
 });
 
 test('one taken out is gone, unless a set of it is done', () => {

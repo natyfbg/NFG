@@ -143,6 +143,8 @@ with any request, else the macros profile's, else lb); `weight_kg` is always the
                               had closed it after hours without a word)
     GET  /workouts/history    finished workouts, newest first (?before=<cursor>, limit)
     GET  /workouts/history/<id>     one, set by set;  DELETE removes it
+    GET  /progress            the days trained, sets per muscle (7 days, and a week's worth of
+                              the last four), personal bests; the day is the phone's (`date`)
     GET  /exercises/<slug>/history  the caller's history with it: last time, best set,
                                     estimated 1RM, chart values (null if never done)
 
@@ -1741,6 +1743,19 @@ def register(
             db.training_sessions.delete_one({"_id": doc["_id"]})
             return jsonify({"deleted": True})
         return jsonify(history_detail(doc, units()))
+
+    @bp.get("/progress")
+    @need_token
+    def workouts_progress():
+        """The Progress tab of My workouts (progress.py), as on the website."""
+        view = trr.progress_view(
+            db, owner_key(), nutrition.local_today(phone_day()), units(), exercise_lookup
+        )
+        docs = exercise_lookup([b["slug"] for b in view["bests"]]) if view["bests"] else {}
+        for best in view["bests"]:
+            doc = docs.get(best["slug"])
+            best["exercise"] = exercise_summary(doc) if doc else None
+        return jsonify(view)
 
     @bp.get("/exercises/<slug>/history")
     @need_token

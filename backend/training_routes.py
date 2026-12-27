@@ -34,8 +34,10 @@ import datetime as dt
 import logging
 from typing import Callable, Dict, Iterable, List, Optional
 
+import musclecard
 import nutrition
 import popularity
+import progress
 import training as tr
 from bson import ObjectId
 from bson.errors import InvalidId
@@ -46,6 +48,7 @@ log = logging.getLogger(__name__)
 UNITS_COOKIE = "nfg_units"
 HISTORY_PAGE = 30
 LAST_TIME_LOOKBACK = 20
+PROGRESS_LOOKBACK = 1500  # finished workouts: about five years of training
 
 ERRORS = {
     "weight_reps": "Enter your reps first.",
@@ -144,7 +147,19 @@ def _local_date_label(value: str) -> str:
         day = dt.date.fromisoformat(value or "")
     except ValueError:
         return ""
-    return day.strftime("%a %d %b").replace(" 0", " ")
+    return day.strftime("%a %b %d").replace(" 0", " ")
+
+
+def short_date(value: str) -> str:
+    """ "2026-12-23" -> "Dec 23", with the year when it isn't this one."""
+    try:
+        day = dt.date.fromisoformat(value or "")
+    except ValueError:
+        return ""
+    today = nutrition.local_today()
+    if day == today:
+        return "Today"
+    return day.strftime("%b %d" if day.year == today.year else "%b %d, %Y").replace(" 0", " ")
 
 
 def viewer_units(db, owner: str) -> str:
@@ -564,6 +579,41 @@ def history_docs(db, owner: str, before: str = "", limit: int = HISTORY_PAGE) ->
     return docs, older
 
 
+def progress_view(
+    db, owner: str, today: dt.date, units: str, lookup: Callable[[List[str]], Dict[str, dict]]
+) -> dict:
+    """The Progress tab: every trained day, sets per muscle, personal bests (progress.py).
+    Reads only the dates and bests of old workouts, and the ticks of the last four weeks: the
+    database's free plan counts every byte."""
+    done = {"viewer_id": owner, "status": "done"}
+    every = (
+        list(
+            db.training_sessions.find(done, {"local_date": 1, "prs": 1})
+            .sort("finished_at", -1)
+            .limit(PROGRESS_LOOKBACK)
+        )
+        if owner
+        else []
+    )
+    since = dt.datetime.combine(today, dt.time()) - dt.timedelta(days=progress.SPANS["month"] + 1)
+    lately = (
+        db.training_sessions.find(
+            dict(done, finished_at={"$gte": since}),
+            {"local_date": 1, "items.slug": 1, "items.group": 1, "items.rows.done": 1},
+        )
+        if every
+        else []
+    )
+    days = progress.trained_days(every)
+    return {
+        "total": len(every),
+        "days": days,
+        "weeks_in_a_row": progress.weeks_in_a_row(days, today),
+        "muscles": progress.muscle_sets(list(lately), lookup, today),
+        "bests": progress.bests(every, units),
+    }
+
+
 def find_done(db, owner: str, session_id: str) -> Optional[dict]:
     try:
         oid = ObjectId(session_id)
@@ -595,6 +645,7 @@ def register(
     exercise_usage: Optional[Callable[[], Dict[str, int]]] = None,
 ) -> None:
     ensure_indexes(db)
+    app.add_template_filter(short_date)
     exercise_usage = exercise_usage or (lambda: {})
     environments = environments or {}
     library_for_env = library_for_env or (lambda env: [])
@@ -797,17 +848,18 @@ def register(
     # ---- My workouts, history -------------------------------------------------
     def entry(doc: dict, u: str) -> dict:
         s = tr.summary(doc)
-        date = _local_date_label(doc.get("local_date") or "")  # "Fri 25 Dec"
+        date = _local_date_label(doc.get("local_date") or "")  # "Fri Dec 25"
         return {
             "id": str(doc["_id"]),
             "title": doc.get("title") or "Workout",
             "date": date,
             "weekday": date.split(" ")[0],
-            "day": date.split(" ")[1] if date else "",
+            "day": date.split(" ")[2] if date else "",
             "month": (doc.get("local_date") or "")[:7],
             "summary": s,
             "duration": tr.show_duration(s["minutes"]),
             "volume": tr.show_volume(s["volume_kg"], u) if s["volume_kg"] else "",
+            "bests": len(doc.get("prs") or []),
         }
 
     def saved_card(doc: dict) -> dict:
@@ -818,7 +870,7 @@ def register(
             "title": doc.get("title") or "My workout",
             "count": len(items),
             "minutes": tr.estimate_minutes(items),
-            "last": last.strftime("%a %d %b").replace(" 0", " ") if last else "",
+            "last": last.strftime("%a %b %d").replace(" 0", " ") if last else "",
             "colors": [color_for(it.get("group") or "") for it in items][:8],
         }
 
@@ -837,34 +889,71 @@ def register(
             months[-1]["entries"].append(e)
         return months, older, bool(older)
 
+    def progress_context(owner: str, u: str) -> dict:
+        """The Progress tab: ?month= turns the calendar back, ?span=month is four weeks."""
+        today = nutrition.local_today()
+        span = request.args.get("span") if request.args.get("span") in progress.SPANS else "week"
+        view = progress_view(db, owner, today, u, exercise_lookup)
+        month = progress.month_view(view["days"], today, request.args.get("month") or "")
+        this_month = today.strftime("%Y-%m")
+
+        def here(anchor: str, **changed) -> str:
+            """This tab with one thing changed; what's as usual stays out of the address."""
+            args = {"month": month["key"], "span": span, **changed}
+            args = {k: v for k, v in args.items() if v not in ("week", this_month)}
+            return url_for("train_index", tab="progress", _anchor=anchor, **args)
+
+        slugs = [b["slug"] for b in view["bests"]]
+        docs = exercise_lookup(slugs) if slugs else {}
+        recent, _, more = history_months(owner, u, limit=3)
+        sets = view["muscles"][span]
+        return {
+            "progress": view,
+            "month": month,
+            "month_before": here("calendar", month=month["before"]) if month["before"] else "",
+            "month_after": here("calendar", month=month["after"]) if month["after"] else "",
+            "span": span,
+            "spans": [
+                ("week", "7 days", here("muscles", span="week")),
+                ("month", "4 weeks", here("muscles", span="month")),
+            ],
+            "sets": sets,
+            "most": max((a["sets"] for a in sets["areas"]), default=0),
+            "figures": musclecard.level_map(sets["levels"]),
+            "bests": [dict(b, doc=docs.get(b["slug"])) for b in view["bests"]],
+            "bests_shown": progress.BESTS_SHOWN,
+            "recent": [e for m in recent for e in m["entries"]],
+            "more_history": more,
+        }
+
     def train_index():
         owner = owner_key()
         u = units()
-        tab = (
-            request.args.get("tab")
-            if request.args.get("tab") in ("history", "saved")
-            else "workouts"
-        )
+        tab = request.args.get("tab") or ""
+        progress_page = {}
+        if tab not in ("workouts", "history", "saved"):
+            progress_page = progress_context(owner, u)
+            # Nothing finished yet: the page opens on what they can start.
+            if tab != "progress" and not progress_page["progress"]["total"]:
+                tab = "workouts"
+            else:
+                tab = "progress"
         active = get_active(db, owner)
         context = {
             "tab": tab,
             "tabs": [
-                ("workouts", "Workouts", url_for("train_index")),
-                ("history", "History", url_for("train_index", tab="history")),
+                ("progress", "Progress", url_for("train_index", tab="progress")),
+                ("workouts", "Workouts", url_for("train_index", tab="workouts")),
                 ("saved", "Saved", url_for("train_index", tab="saved")),
             ],
             "active": active,
             "active_sets": sets_progress((active or {}).get("items") or []),
         }
-        if tab == "workouts":
+        if tab == "progress":
+            context.update(progress_page)
+        elif tab == "workouts":
             saved = saved_docs(db, owner)
-            recent, _, more = history_months(owner, u, limit=3)
-            context.update(
-                saved=[saved_card(d) for d in saved],
-                recent=[e for m in recent for e in m["entries"]],
-                more_history=more,
-                can_add=len(saved) < tr.MAX_SAVED,
-            )
+            context.update(saved=[saved_card(d) for d in saved], can_add=len(saved) < tr.MAX_SAVED)
         elif tab == "history":
             months, older, _ = history_months(owner, u, request.args.get("before") or "")
             context.update(months=months, older=older)
@@ -921,7 +1010,7 @@ def register(
         now = utcnow()
         if saved_is_full(db, owner):
             flash(FULL, "warning")
-            return redirect(back_to(url_for("train_index")))
+            return redirect(back_to(url_for("train_index", tab="workouts")))
         title, items = "", []
         if what == "current":
             doc = get_active(db, owner)
@@ -937,7 +1026,7 @@ def register(
                 title, items = doc.get("title") or "", tr.saved_items_from_session(doc)
         if not items or not owner:
             flash("There was nothing to save.", "warning")
-            return redirect(back_to(url_for("train_index")))
+            return redirect(back_to(url_for("train_index", tab="workouts")))
         res = db.saved_workouts.insert_one(tr.new_saved(owner, title, items, now))
         flash("Saved to My workouts. Rename it or change the sets here.", "success")
         return redirect(url_for("train_workout", workout_id=str(res.inserted_id)))
@@ -946,7 +1035,7 @@ def register(
         owner = owner_key()
         if not owner or saved_is_full(db, owner):
             flash(FULL, "warning")
-            return redirect(url_for("train_index"))
+            return redirect(url_for("train_index", tab="workouts"))
         res = db.saved_workouts.insert_one(tr.new_saved(owner, "New workout", [], utcnow()))
         return redirect(url_for("train_workout", workout_id=str(res.inserted_id)))
 
@@ -1004,7 +1093,7 @@ def register(
             abort(404)
         db.saved_workouts.delete_one({"_id": saved["_id"]})
         flash("Workout deleted.", "info")
-        return redirect(url_for("train_index"))
+        return redirect(url_for("train_index", tab="workouts"))
 
     # ---- finding an exercise to add or swap in -----------------------------------
     def search(pool: List[dict], q: str) -> List[dict]:
@@ -1021,7 +1110,7 @@ def register(
         active = get_active(db, owner) if to == "session" else None
         saved = None if to == "session" else saved_by_id(to, owner)
         if to == "session" and not active:
-            return redirect(url_for("train_index"))
+            return redirect(url_for("train_index", tab="workouts"))
         if to != "session" and not saved:
             abort(404)
         swap_item = None

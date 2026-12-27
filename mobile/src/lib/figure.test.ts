@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { GROUPS, TAPS } from '../art/mixer.ts';
-import { groupAt, groupShapes, type Side, toFigure } from './figure.ts';
+import { groupAt, groupShapes, levelShapes, type Side, toFigure } from './figure.ts';
 
 const middle = (shape: number[]) => {
   const n = shape.length / 2;
@@ -45,4 +45,14 @@ test('screen spots land on the drawing whatever its size', () => {
   const at = toFigure('mf', 100, 200, 200, 400);
   assert.ok(Math.abs(at.x - (42 + 645 / 2)) < 0.01);
   assert.ok(Math.abs(at.y - (90 + 1269 / 2)) < 0.01);
+});
+
+test('every muscle is drawn once, under how much it was trained', () => {
+  const none = levelShapes('mb', {});
+  assert.ok(none.levels[0] && !none.levels[1] && !none.levels[2] && !none.levels[3]);
+  // The rotator cuff has no shape of its own: it's drawn on the rear delts.
+  const some = levelShapes('mb', { lats: 3, rotator_cuff: 1, chest: 2 });
+  assert.ok(some.levels[3] && some.levels[1] && !some.levels[2]);
+  assert.equal(some.rest, none.rest);
+  assert.equal(some.levels.join('').length, none.levels[0].length);
 });

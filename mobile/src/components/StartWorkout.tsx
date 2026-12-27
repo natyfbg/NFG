@@ -4,8 +4,9 @@ import { ReactNode, useState } from 'react';
 import { View } from 'react-native';
 
 import { api } from '@/lib/api';
-import { localDay } from '@/lib/outbox';
+import { exerciseWorkout, localDay } from '@/lib/outbox';
 import { usePrefs } from '@/lib/prefs';
+import { useCatalog } from '@/lib/saved';
 import { useTheme } from '@/lib/theme';
 import type { StartFrom, Workout } from '@/lib/types';
 import { useWorkout } from '@/lib/workout';
@@ -49,8 +50,14 @@ export function StartWorkout(props: Props) {
         })
       ).workout,
   });
+  // A single exercise isn't fetched ahead: the list of exercises on the phone has all it takes.
+  const known = useCatalog(false).data?.items;
+  const kept = () => {
+    const pick = from.from === 'exercise' && known?.find((x) => x.slug === from.slug);
+    return pick ? exerciseWorkout(pick, units) : undefined;
+  };
   const begin = useMutation({
-    mutationFn: (replace: boolean) => start(from, preview.data, replace),
+    mutationFn: (replace: boolean) => start(from, preview.data ?? kept(), replace),
     onSuccess: (how) => {
       setConflict(how === 'conflict');
       if (how === 'started') router.push('/train');

@@ -92,6 +92,12 @@ export const MACRO = {
   dark: { protein: '#d85a48', carbs: '#3f86c8', fat: '#c08a1e' },
 };
 
+/** How much a muscle was trained lately: a little, well, a lot (My workouts → Progress). */
+export const SETS = {
+  light: ['#f3dc9d', '#f0b429', '#b77800'],
+  dark: ['#7c6126', '#c98f1b', '#ffc93d'],
+};
+
 /** Lines and bars in charts: a gold that reads on the card, like the site's. */
 export const CHART = {
   light: { line: '#c98a00', wash: 'rgba(255,194,31,.2)' },

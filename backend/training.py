@@ -841,7 +841,7 @@ def exercise_log(sessions: Iterable[dict], slug: str) -> List[dict]:
     return out
 
 
-def _date_label(value: str, fmt: str = "%a %d %b") -> str:
+def _date_label(value: str, fmt: str = "%a %b %d") -> str:
     try:
         return dt.date.fromisoformat(value).strftime(fmt).replace(" 0", " ")
     except (ValueError, TypeError):
@@ -879,7 +879,7 @@ def exercise_summary(log: List[dict], units: str) -> Optional[dict]:
             else {"seconds": "s", "minutes": "min"}.get(COUNT_FIELD[kind], "reps")
         ),
         "values": [round(to_unit(v), 1) for _, v in points],
-        "labels": [_date_label(d, "%d %b") for d, _ in points],
+        "labels": [_date_label(d, "%b %d") for d, _ in points],
         "entries": [
             {
                 "date": _date_label(e["date"]),
@@ -915,47 +915,45 @@ def personal_bests(items: Iterable[dict], previous: Iterable[dict]) -> List[dict
         old = before.get(slug or "")
         if not slug or not rows or not old:
             continue
-        pr = None
+        pr = was = None
         if kind == "weight_seconds" and _weighted(rows, "seconds"):
-            old_best = best_set(old, kind)
+            was = best_set(old, kind)
             top = best_set(rows, kind)
-            was = (old_best.get("weight_kg") or 0, old_best.get("seconds") or 0)
-            if top["weight_kg"] > was[0] + 1e-6:
+            kg, seconds = was.get("weight_kg") or 0, was.get("seconds") or 0
+            if top["weight_kg"] > kg + 1e-6:
                 pr = ("heaviest", top)
-            elif abs(top["weight_kg"] - was[0]) <= 1e-6 and top["seconds"] > was[1]:
+            elif abs(top["weight_kg"] - kg) <= 1e-6 and top["seconds"] > seconds:
                 pr = ("seconds", top)
         elif kind == "weight_reps" and _weighted(rows):
             cur, prev = _weighted(rows), _weighted(old)
-            top = max(cur, key=lambda r: (r["weight_kg"], r["reps"]))
-            if not prev or top["weight_kg"] > max(r["weight_kg"] for r in prev) + 1e-6:
+            heavy = lambda r: (r["weight_kg"], r["reps"])  # noqa: E731
+            strong = lambda r: epley(r["weight_kg"], r["reps"])  # noqa: E731
+            top, was = max(cur, key=heavy), max(prev, key=heavy, default=None)
+            if not was or top["weight_kg"] > was["weight_kg"] + 1e-6:
                 pr = ("heaviest", top)
             else:
-                best = max(cur, key=lambda r: epley(r["weight_kg"], r["reps"]))
-                if (
-                    epley(best["weight_kg"], best["reps"])
-                    > max(epley(r["weight_kg"], r["reps"]) for r in prev) + 1e-6
-                ):
+                best, was = max(cur, key=strong), max(prev, key=strong)
+                if strong(best) > strong(was) + 1e-6:
                     pr = ("best_set", best)
         elif kind in ("weight_reps", "reps"):
-            top = max(rows, key=lambda r: r.get("reps") or 0)
-            if (top.get("reps") or 0) > max((r.get("reps") or 0) for r in old):
+            top, was = (max(some, key=lambda r: r.get("reps") or 0) for some in (rows, old))
+            if (top.get("reps") or 0) > (was.get("reps") or 0):
                 pr = ("reps", top)
         elif kind in ("seconds", "weight_seconds", "minutes"):
             count = COUNT_FIELD[kind]
-            top = max(rows, key=lambda r: r.get(count) or 0)
-            if (top.get(count) or 0) > max((r.get(count) or 0) for r in old):
+            top, was = (max(some, key=lambda r: r.get(count) or 0) for some in (rows, old))
+            if (top.get(count) or 0) > (was.get(count) or 0):
                 pr = (count, top)
         if pr:
-            row = {
-                k: v for k, v in pr[1].items() if k in ("weight_kg", "reps", "seconds", "minutes")
-            }
+            numbers = ("weight_kg", "reps", "seconds", "minutes")
             out.append(
                 {
                     "slug": slug,
                     "name": item.get("name") or "",
                     "kind": kind,
                     "type": pr[0],
-                    "row": row,
+                    "row": {k: v for k, v in pr[1].items() if k in numbers},
+                    "was": {k: v for k, v in (was or {}).items() if k in numbers},
                 }
             )
     return out

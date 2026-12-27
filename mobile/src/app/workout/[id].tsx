@@ -35,9 +35,12 @@ export default function WorkoutScreen() {
     mutationFn: () => api(`/workouts/history/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       setAsking(false);
-      void queries.invalidateQueries({ queryKey: ['history', 'list'] });
+      void queries.invalidateQueries({
+        queryKey: ['history'],
+        predicate: (q) => q.queryKey[1] !== id,
+      });
       void queries.invalidateQueries({ queryKey: ['exercise-history'] });
-      router.dismissTo({ pathname: '/mine', params: { tab: 'history' } });
+      router.dismissTo({ pathname: '/mine', params: { tab: 'progress' } });
     },
   });
 

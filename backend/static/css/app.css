@@ -90,6 +90,9 @@
   --fig-filter: brightness(.88) saturate(1.35);
   --map-primary: #e23327;       /* the exercise page's muscles: worked, and helping */
   --map-secondary: #f0a91c;
+  --sets-1: #f3dc9d;            /* My workouts → Progress: how much a muscle was trained */
+  --sets-2: #f0b429;
+  --sets-3: #b77800;
   /* Macros: identity colours for protein / carbs / fat (validated for CVD + contrast
      on the light surface); calories use the ink colour. Bars and lines use --chart. */
   --macro-protein: #C8402F;
@@ -186,6 +189,9 @@
   --fig-filter: brightness(1.28);
   --map-primary: #f0453a;
   --map-secondary: #f5b731;
+  --sets-1: #7c6126;
+  --sets-2: #c98f1b;
+  --sets-3: #ffc93d;
   --danger-text: #e07a7a;
   --success-text: #7cc072;
   --warn-text: #d9b24a;
@@ -5515,6 +5521,9 @@ html[data-saved-copy] .alert-dismissible{ display: none; }
 .nfg-train-resume-body small{ opacity: .75; }
 .nfg-train-resume-go{ display: inline-flex; align-items: center; gap: .3rem; font-weight: 800; font-size: .88rem; }
 .nfg-train-hist-row{ grid-template-columns: auto minmax(0, 1fr) auto; }
+.nfg-train-hist-row:has(.nfg-train-hist-best){ grid-template-columns: auto minmax(0, 1fr) auto auto; }
+.nfg-train-hist-best{ display: inline-flex; align-items: center; gap: .3rem; padding: .28rem .55rem; border-radius: 999px; background: var(--app-accent-soft); color: var(--app-accent-strong); font-size: .78rem; font-weight: 750; }
+.nfg-train-hist-row .nfg-train-hist-best .nfg-icon{ width: .9em; height: .9em; color: inherit; }
 .nfg-train-hist-date{ display: grid; justify-items: center; width: 2.4rem; line-height: 1.15; }
 .nfg-train-hist-date small{ font-size: .76rem; font-weight: 700; color: var(--app-text-muted); }
 .nfg-train-hist-date b{ font-size: 1.15rem; font-weight: 850; }
@@ -5525,6 +5534,74 @@ html[data-saved-copy] .alert-dismissible{ display: none; }
 .nfg-train-empty p{ margin: 0; }
 .nfg-train-empty-go{ display: flex; flex-wrap: wrap; gap: .5rem; }
 .nfg-train-guest{ margin-top: 1rem; }
+
+/* My workouts → Progress (_progress.html): calendar, muscles, personal bests */
+.nfg-pg{ display: grid; gap: .8rem; margin-top: -.6rem; }
+.nfg-pg-card{
+  display: grid; align-content: start; gap: .8rem; min-width: 0; padding: 1rem;
+  border: 1px solid var(--app-border); border-radius: var(--radius-lg);
+  background: var(--app-surface-strong); scroll-margin-top: calc(var(--topbar-h) + .8rem);
+}
+.nfg-pg-card p, .nfg-pg-card dl, .nfg-pg-card dd{ margin: 0; }
+.nfg-pg-head{ display: flex; align-items: center; justify-content: space-between; gap: .7rem; }
+.nfg-pg-head p{ margin-top: .1rem; font-size: .84rem; color: var(--app-text-muted); }
+.nfg-pg-span{ flex: none; }
+.nfg-pg-span .nfg-seg-opt{ white-space: nowrap; }
+.nfg-pg-turn{ display: flex; gap: .3rem; }
+.nfg-pg-turn > *{ display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; background: var(--app-surface-inset); color: var(--app-text); }
+.nfg-pg-turn > span{ opacity: .35; }
+.nfg-pg-cal{ display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; gap: .3rem 0; font-variant-numeric: tabular-nums; }
+.nfg-pg-cal i{ font-style: normal; font-size: .72rem; font-weight: 700; color: var(--app-text-muted); }
+.nfg-pg-cal > a, .nfg-pg-cal > span{ display: grid; place-items: center; width: 38px; height: 38px; border-radius: 999px; font-size: .86rem; font-weight: 650; color: var(--app-text-muted); text-decoration: none; }
+.nfg-pg-cal > .is-on{ background: var(--gold-a); color: var(--on-gold); font-weight: 750; }
+.nfg-pg-cal > .is-today{ outline: 2px solid var(--app-text); outline-offset: 1px; width: 34px; height: 34px; margin: 2px; }
+.nfg-pg-cal > .is-ahead{ opacity: .45; }
+.nfg-pg-body{ display: grid; grid-template-columns: minmax(150px, 11fr) 10fr; align-items: center; gap: 1rem; }
+.nfg-pg-figs{ display: flex; gap: .35rem; max-width: 300px; }
+.nfg-pg-figs svg{ flex: 1; min-width: 0; }
+.nfg-pg-figs path{ fill: var(--body-muscle); stroke: var(--app-surface-strong); stroke-width: 2.2; stroke-linejoin: round; }
+.nfg-pg-figs .is-body{ fill: var(--body-base); }
+.nfg-pg-figs .is-decor{ fill: var(--body-deco); }
+.is-l0{ --sets: var(--body-muscle); } .is-l1{ --sets: var(--sets-1); } .is-l2{ --sets: var(--sets-2); } .is-l3{ --sets: var(--sets-3); }
+.nfg-pg-figs [class^="is-l"]{ fill: var(--sets); }
+.nfg-pg-bars{ display: grid; gap: .55rem; font-size: .8rem; }
+.nfg-pg-bars > div{ display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); align-items: center; gap: .4rem; }
+.nfg-pg-bars dt{ font-weight: 500; }
+.nfg-pg-bars dd{ display: grid; grid-template-columns: minmax(0, 1fr) 1.4rem; align-items: center; gap: .4rem; font-weight: 750; text-align: right; font-variant-numeric: tabular-nums; }
+.nfg-pg-bars i{ height: 7px; border-radius: 99px; background: var(--app-surface-inset); overflow: hidden; }
+.nfg-pg-bars i b{ display: block; height: 100%; border-radius: 99px; background: var(--gold-a); }
+.nfg-pg-key{ display: flex; flex-wrap: wrap; gap: .3rem .9rem; font-size: .78rem; font-weight: 600; color: var(--app-text-muted); }
+.nfg-pg-key span::before{ content: ""; display: inline-block; width: 10px; height: 10px; margin-right: .35rem; border-radius: 3px; background: var(--sets); }
+.nfg-pg-tip{ padding: .65rem .8rem; border-radius: var(--radius-sm); background: var(--app-surface-inset); font-size: .86rem; line-height: 1.5; }
+.nfg-pg-tip a{ display: inline-flex; align-items: center; gap: .25rem; font-weight: 700; color: var(--app-accent-strong); white-space: nowrap; }
+.nfg-pg-card .nfg-pg-none{ color: var(--app-text-muted); font-size: .9rem; line-height: 1.45; }
+.nfg-pg-card .nfg-prog-note{ font-size: .78rem; }
+.nfg-pg-best{ display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .75rem; padding: .55rem 0; color: var(--app-text); text-decoration: none; }
+.nfg-pg-best + .nfg-pg-best, .nfg-pg-more .nfg-pg-best{ border-top: 1px solid var(--app-border); }
+.nfg-pg-best:hover{ color: var(--app-text); }
+.nfg-pg-pic{ display: grid; place-items: center; width: 54px; height: 54px; border-radius: var(--radius-xs); overflow: hidden; background: var(--app-surface-inset); }
+.nfg-pg-pic.is-fig{ background: color-mix(in srgb, var(--group-color) var(--tint-group), var(--app-surface-strong)); }
+.nfg-pg-pic img{ width: 100%; height: 100%; object-fit: contain; }
+.nfg-pg-pic.is-fig:not(.is-sketch) img{ filter: var(--fig-filter); }
+.nfg-pg-value{ display: grid; justify-items: end; gap: .1rem; font-variant-numeric: tabular-nums; }
+.nfg-pg-value b{ font-weight: 750; }
+.nfg-pg-value small{ font-size: .78rem; font-weight: 700; color: var(--success-text); }
+.nfg-pg-value small::before{ content: "▲ "; font-size: .7em; }
+.nfg-pg-more summary{ min-height: 44px; display: flex; align-items: center; justify-content: center; list-style: none; cursor: pointer; font-size: .88rem; font-weight: 700; color: var(--app-accent-strong); }
+.nfg-pg-more summary::-webkit-details-marker{ display: none; }
+.nfg-pg-more[open] summary{ display: none; }
+@media (max-width: 359.98px){
+  .nfg-pg-body{ grid-template-columns: 1fr; }
+  .nfg-pg-figs{ width: 210px; margin-inline: auto; }
+  .nfg-pg-best{ gap: .55rem; font-size: .92rem; }
+  .nfg-pg-pic{ width: 44px; height: 44px; }
+}
+@media (min-width: 992px){
+  .nfg-pg{ grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .nfg-pg-card:last-child{ grid-column: 1 / -1; }
+  .nfg-pg-cal > a, .nfg-pg-cal > span{ width: 42px; height: 42px; }
+  .nfg-pg-cal > .is-today{ width: 38px; height: 38px; }
+}
 
 /* A finished workout */
 .nfg-train-stats{ display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: .5rem; margin: .2rem 0 1rem; }

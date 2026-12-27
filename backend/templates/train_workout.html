@@ -2,7 +2,7 @@
 {% import "_components.html" as ui %}
 
 {% block title %}{{ saved.title }} – My workouts – {{ app_name }}{% endblock %}
-{% block back_url %}{{ url_for('train_index') }}{% endblock %}
+{% block back_url %}{{ url_for('train_index', tab='workouts') }}{% endblock %}
 
 {% macro edit_form(action, key="") %}
   <form method="post" action="{{ url_for('train_workout_edit', workout_id=wid) }}">
@@ -15,7 +15,7 @@
 
 {% block page %}
 <div class="nfg-discover nfg-saved">
-  <a class="nfg-back" href="{{ url_for('train_index') }}">{{ ui.icon('chevron-left') }} My workouts</a>
+  <a class="nfg-back" href="{{ url_for('train_index', tab='workouts') }}">{{ ui.icon('chevron-left') }} My workouts</a>
 
   <header class="nfg-page-head">
     <div class="app-page-kicker">Saved workout</div>

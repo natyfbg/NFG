@@ -65,6 +65,22 @@ export function layers(view: View, primary: string[], secondary: string[]) {
   return out;
 }
 
+/** One side with every muscle under its level (0 to 3: how much it was trained), and the
+    parts that aren't muscles. A shape for several muscles takes the most trained one. */
+export function levelShapes(side: 'mf' | 'mb', levels: Record<string, number>) {
+  const near: Record<string, number> = {};
+  for (const [muscle, level] of Object.entries(levels)) {
+    const [on] = drawn([muscle]);
+    near[on] = Math.max(near[on] ?? 0, level);
+  }
+  const out = { rest: '', levels: ['', '', '', ''] };
+  for (const region of BODY[side]) {
+    if (region.m.length) out.levels[Math.max(...region.m.map((m) => near[m] ?? 0))] += region.d;
+    else out.rest += region.d;
+  }
+  return out;
+}
+
 /** What each session card lights up (the website's bodyglyphs.py). */
 export const SPLIT_MUSCLES: Record<string, { main: string[]; support: string[] }> = {
   push: { main: ['chest', 'front_delts', 'side_delts'], support: ['triceps'] },
