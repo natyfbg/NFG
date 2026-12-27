@@ -134,7 +134,12 @@ def test_last_rows_and_placeholders():
             {"slug": "push-up", "rows": [{"done": False}]},  # nothing logged: look further back
         ]
     }
-    last = tr.last_rows_by_slug([newer, old], ["barbell-bench-press", "push-up", "plank"])
+    last = {
+        slug: tr.last_rows(past)
+        for slug, past in tr.past_by_slug(
+            [newer, old], ["barbell-bench-press", "push-up", "plank"]
+        ).items()
+    }
     assert [r["reps"] for r in last["barbell-bench-press"]] == [8, 7]
     assert last["push-up"][0]["reps"] == 10 and "plank" not in last
 

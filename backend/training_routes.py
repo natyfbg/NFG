@@ -548,19 +548,34 @@ def import_workout(
     return doc
 
 
-def last_rows(db, owner: str, slugs: List[str]) -> Dict[str, List[dict]]:
-    """Each exercise's sets from the last time it was done (greyed numbers, blank ticks)."""
+def past_sets(db, owner: str, slugs: List[str]) -> Dict[str, List[dict]]:
+    """The last few times each exercise was logged: "Last time", what to lift today, and what a
+    blank tick logs."""
     if not owner or not slugs:
         return {}
     history = (
         db.training_sessions.find(
             {"viewer_id": owner, "status": "done", "items.slug": {"$in": slugs}},
-            {"items.slug": 1, "items.rows": 1},
+            {
+                "items.slug": 1,
+                "items.rows": 1,
+                "items.reps": 1,
+                "items.sets_target": 1,
+                "source.easy": 1,
+                "local_date": 1,
+                "finished_at": 1,
+            },
         )
         .sort("finished_at", -1)
         .limit(LAST_TIME_LOOKBACK)
     )
-    return tr.last_rows_by_slug(history, slugs)
+    return tr.past_by_slug(history, slugs)
+
+
+def plan_for(workout: dict, item: dict, doc: Optional[dict], past, units: str) -> Optional[dict]:
+    """What to lift today for one exercise of a workout."""
+    easy = bool((workout.get("source") or {}).get("easy"))
+    return tr.todays_plan(item, doc, past, units, nutrition.local_today(), easy)
 
 
 def history_docs(db, owner: str, before: str = "", limit: int = HISTORY_PAGE) -> tuple:
@@ -756,17 +771,20 @@ def register(
         u = units()
         items = doc.get("items") or []
         slugs = [it.get("slug") for it in items if it.get("slug")]
-        last = last_rows(db, owner, slugs)
+        past = past_sets(db, owner, slugs)
         docs = exercise_lookup(slugs)
         view = []
         for item in items:
-            prev = last.get(item.get("slug"))
+            before = past.get(item.get("slug"))
+            prev = tr.last_rows(before)
+            plan = plan_for(doc, item, docs.get(item.get("slug")), before, u)
             done, total = tr.item_progress(item)
             view.append(
                 dict(
                     item,
                     doc=docs.get(item.get("slug")),
-                    ph=tr.placeholders(item, prev, u),
+                    ph=tr.placeholders(item, prev, u, plan),
+                    plan=plan,
                     last_text=tr.last_time_text(item, prev, u),
                     done=done,
                     total=total,

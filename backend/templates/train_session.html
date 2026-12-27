@@ -74,6 +74,7 @@
 
           <div class="nfg-tex-panel">
             {% if it.last_text %}<p class="nfg-tex-last">{{ ui.icon('clock-history') }} Last time: {{ it.last_text }}</p>{% endif %}
+            {% if it.plan %}<p class="nfg-tex-today">{{ it.plan.text }}</p>{% endif %}
             {% if it.swapped_from %}<p class="nfg-tex-note">{{ ui.icon('arrow-counterclockwise') }} Instead of {{ it.swapped_from }}</p>{% endif %}
             {% if it.note %}<p class="nfg-tex-note">{{ it.note }}</p>{% endif %}
 

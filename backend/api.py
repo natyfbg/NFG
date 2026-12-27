@@ -1245,7 +1245,7 @@ def register(
         owner = owner_key()
         items = doc.get("items") or []
         slugs = [it.get("slug") for it in items if it.get("slug")]
-        last = trr.last_rows(db, owner, slugs)
+        past = trr.past_sets(db, owner, slugs)
         docs = exercise_lookup(slugs + [x for it in items for x in it.get("swaps") or []])
         level, env = training_choice()
         env = (doc.get("source") or {}).get("env") or env
@@ -1258,11 +1258,13 @@ def register(
 
         out_items = []
         for item in items:
-            prev = last.get(item.get("slug"))
+            before = past.get(item.get("slug"))
+            prev = tr.last_rows(before)
             done, total = tr.item_progress(item)
             exercise = docs.get(item.get("slug")) or {}
             images = exercise.get("images") or []
-            suggested = tr.placeholders(item, prev, u)
+            plan = trr.plan_for(doc, item, exercise, before, u)
+            suggested = tr.placeholders(item, prev, u, plan)
             out_items.append(
                 {
                     "key": item.get("key"),
@@ -1281,6 +1283,9 @@ def register(
                     "done": done,
                     "total": total,
                     "last_time": tr.last_time_text(item, prev, u),
+                    # what to lift today and why, one line ("" when there's nothing to go by)
+                    "today": plan["text"] if plan else "",
+                    "move": plan["move"] if plan else "",
                     "swaps": (
                         [
                             swap_json(item, d)
@@ -1391,8 +1396,10 @@ def register(
             row_no = form.get("row") or ""
             if idx is not None and row_no.isdigit():
                 item = doc["items"][idx]
-                prev = trr.last_rows(db, owner_key(), [item.get("slug")]).get(item.get("slug"))
-                phs = tr.placeholders(item, prev, u)
+                slug = item.get("slug")
+                before = trr.past_sets(db, owner_key(), [slug]).get(slug)
+                plan = trr.plan_for(doc, item, exercise_lookup([slug]).get(slug), before, u)
+                phs = tr.placeholders(item, tr.last_rows(before), u, plan)
                 if int(row_no) < len(phs):
                     for f in fields:
                         form.setdefault("ph_" + f, phs[int(row_no)].get(f) or "")

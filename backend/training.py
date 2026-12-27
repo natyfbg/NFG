@@ -28,6 +28,7 @@ import uuid
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 import program_content
+import progression
 import session_builder as sb
 
 KG_PER_LB = 0.45359237
@@ -402,21 +403,73 @@ def together_text(items: Sequence[dict]) -> Tuple[str, str]:
 # -----------------------------------------------------------------------------
 # Last time, placeholders
 # -----------------------------------------------------------------------------
-def last_rows_by_slug(sessions: Iterable[dict], slugs: Iterable[str]) -> Dict[str, List[dict]]:
-    """For each slug, the done sets from the most recent workout that logged it.
-    `sessions` must come newest first."""
+def past_by_slug(
+    sessions: Iterable[dict], slugs: Iterable[str], keep: int = 4
+) -> Dict[str, List[dict]]:
+    """For each slug, the last few times it was logged, newest first: its done sets, what they
+    were aiming for, the day, and whether it was a program's easy week. `sessions` must come
+    newest first."""
     wanted = {s for s in slugs if s}
     out: Dict[str, List[dict]] = {}
     for sess in sessions:
+        seen = set()  # an exercise that's in a workout twice: its first sets, the fresh ones
         for item in sess.get("items") or []:
             slug = item.get("slug")
-            if slug in wanted and slug not in out:
-                rows = done_rows(item)
-                if rows:
-                    out[slug] = rows
-        if len(out) == len(wanted):
-            break
+            rows = done_rows(item) if slug in wanted and slug not in seen else []
+            if not rows or len(out.get(slug, [])) >= keep:
+                continue
+            seen.add(slug)
+            out.setdefault(slug, []).append(
+                {
+                    "rows": rows,
+                    "reps": item.get("reps") or "",
+                    "sets": item.get("sets_target"),
+                    "date": session_day(sess),
+                    "easy": bool((sess.get("source") or {}).get("easy")),
+                }
+            )
     return out
+
+
+def session_day(session: dict) -> dt.date:
+    try:
+        return dt.date.fromisoformat(session.get("local_date") or "")
+    except ValueError:
+        when = session.get("finished_at") or session.get("started_at")
+        return when.date() if when else dt.date.min
+
+
+def last_rows(past: Optional[List[dict]]) -> Optional[List[dict]]:
+    """The sets of the last time, of what `past_by_slug` found for an exercise."""
+    return past[0]["rows"] if past else None
+
+
+def todays_plan(
+    item: dict,
+    doc: Optional[dict],
+    past: Optional[List[dict]],
+    units: str,
+    day: dt.date,
+    easy: bool = False,
+) -> Optional[dict]:
+    """What to lift today (progression.py), with the line that says so, or None."""
+    if (item.get("kind") or "weight_reps") != "weight_reps" or not past:
+        return None
+    if "assisted" in (item.get("slug") or ""):  # more weight is more help there
+        return None
+    plan = progression.today(
+        item.get("reps") or "",
+        past,
+        equipment_keys(doc) if doc else set(),
+        norm_units(units) == "metric",
+        from_kg(1, units),
+        day,
+        easy,
+    )
+    if plan:
+        weight = f"{show_number(plan['weight'])} {unit_label(units)}"
+        plan["text"] = progression.text(plan, weight)
+    return plan
 
 
 TARGET_NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)?")
@@ -461,12 +514,15 @@ def count_hint(target: str, kind: str) -> str:
     return f"{m.group(1)}–{m.group(2)}" if m else TARGET_NUMBER_RE.search(target).group(0)
 
 
-def placeholders(item: dict, last: Optional[List[dict]], units: str) -> List[dict]:
+def placeholders(
+    item: dict, last: Optional[List[dict]], units: str, plan: Optional[dict] = None
+) -> List[dict]:
     """Per row: what a blank tick logs, and `hint`, the gray text in the empty count box.
 
     The box shows the range ('8–10') and a tick logs its middle (9). With no range to go by
     (AMRAP, an exercise they added) it shows and logs last time's number. The weight is the
-    last one logged in this workout, else last time's; it's never guessed."""
+    last one logged in this workout, else today's (`todays_plan`), else last time's. While the
+    weight stays, a tick logs one rep more than last time: that's the plan for today."""
     target = (item.get("reps") or "").replace(" each side", "")
     kind = item.get("kind") or "weight_reps"
     count = COUNT_FIELD[kind]
@@ -481,7 +537,12 @@ def placeholders(item: dict, last: Optional[List[dict]], units: str) -> List[dic
         if kind in WEIGHTED_KINDS:
             kg = today if today is not None else prev.get("weight_kg")
             row["weight"] = show_weight(kg, units)
+            if plan and today is None:
+                row["weight"] = show_number(plan["weight"])
         row[count] = suggested or show_number(prev.get(count))
+        if plan and plan["why"] == "again":
+            got = plan["got"][min(i, len(plan["got"]) - 1)]
+            row[count] = str(min(plan["aim"], max(int(row[count]), got + 1)))
         row["hint"] = hint or row[count] or ("" if is_timed(target) else target)
         row["hint"] = row["hint"] or COUNT_WORDS[count]
         row["from_history"] = bool(prev)

@@ -5468,6 +5468,8 @@ body:has(.offcanvas.showing) .bottom-nav{ z-index: 1030; }
 .nfg-tex-panel{ padding: 0 .8rem .8rem .9rem; display: grid; gap: .55rem; }
 .nfg-tex-last{ display: flex; align-items: center; gap: .35rem; margin: 0; font-size: .82rem; color: var(--app-text-muted); }
 .nfg-tex-last .nfg-icon{ width: .95em; height: .95em; flex: none; }
+/* What to lift today and why (progression.py) */
+.nfg-tex-today{ margin: 0; font-size: .86rem; font-weight: 600; line-height: 1.35; }
 .nfg-tex-note{ margin: 0; font-size: .82rem; color: var(--app-text-muted); }
 
 /* Set rows: Set · fields · tick */

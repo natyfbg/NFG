@@ -223,9 +223,19 @@ as committer, so GitHub shows them as Verified.
   An empty box shows the range (`tr.count_hint`: "8–12"); a blank tick logs its middle
   (`tr.placeholders` → hidden `ph_*` fields, also used offline; `tr.suggested_value`:
   8–12 → 10, 30–45 s → 40). With no range (AMRAP) both are last time's number, else it
-  needs typing. Weight: the last one logged in this workout, else last time's, never
-  guessed. The API sends the same as `suggested` (what a tick logs) and `hint` (what the
+  needs typing. Weight: the last one logged in this workout, else today's plan, else last
+  time's. The API sends the same as `suggested` (what a tick logs) and `hint` (what the
   box shows).
+- **What to lift today lives in `progression.py`** (pure; `tr.todays_plan` calls it, the
+  website and the API show the same line under "Last time"). Double progression: every set
+  at the top of the range → one step up (5 lb, 2.5 kg, 2 kg for dumbbells); first set under
+  the range → about 10 % less; a step of more than 12 % has to be earned with two extra reps;
+  28 days off or an easy week → about 10 % less, and an easy week never counts as "last
+  time". Silent without a rep range, on "assisted" machines and when the sets changed weight.
+  While the weight stays, a blank tick logs one rep more than last time, up to the top.
+  The phone has no rule of its own: it shows `today` and fills in `suggested`, so a change
+  goes live without an app update. Light weeks are known by their phase name
+  (`progression.EASY_PHASES`; the workout's `source.easy`): name a new one after those.
 - **Training profile lives in `onboarding.py`** (`/start`, `/start/goal`): level / setting
   are the existing `nfg_level` / `nfg_env` cookies, goal is `nfg_goal`, `nfg_onboarded`
   = set up or skipped. Routes only queue `g._set_level` / `_set_env` / `_set_goal` /
@@ -301,7 +311,7 @@ as committer, so GitHub shows them as Verified.
   Never add a cookie-based route under `/api`.
   **Part 2** (workouts, history, exercise history, today's macros, `/auth/register`) uses
   the same steps as the website: `training_routes.start_workout / log_set / change_rows /
-  finish_workout / last_rows / history_docs / find_done` (module-level; the website's
+  finish_workout / past_sets / history_docs / find_done` (module-level; the website's
   routes call them too), `nutrition.food_entry` (food log lines) and `_create_member`
   (sign-up checks, shared with `/account/register`). Change a rule there, not in a route.
   Every workout write names its workout (`wid`; 409 `workout_ended` otherwise), so an
@@ -877,6 +887,11 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-26 — **Weights that adjust themselves, on both** (Nate: "yes, i think so as long as
+  you think you can build these out with no bloat or errors"): one line under "Last time" and
+  the gray weight ("Go up to 140 lb: you got every rep last time."), from `progression.py`.
+  Free for everyone while it's tested; planned as part of the paid version later (ads doc).
+  No new settings, database fields people see, or requests.
 - 2026-12-26 — **Ten new programs, and all of them in the app** (Nate: "4 or 5 geared towards
   weight loss, about 3 gaining muscle and 3 recomposition", one of each at home, "a varying
   time in terms of weeks"). The app showed only the 8 Week Challenge because the 12- and
