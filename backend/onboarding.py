@@ -28,26 +28,61 @@ GOALS: Dict[str, dict] = {
         "label": "Lose fat",
         "hint": "Keep your muscle while the fat comes off",
         "macros": "cut",
-        "programs": ["8-week-challenge", "12-week-body-recomposition"],
+        "programs": [
+            "8-week-challenge",
+            "lift-and-walk",
+            "30-minute-fat-loss",
+            "home-fat-loss",
+            "the-strong-cut",
+        ],
     },
     "build_muscle": {
         "label": "Build muscle",
         "hint": "Get bigger and stronger",
         "macros": "bulk",
-        "programs": ["16-week-muscle-building", "12-week-body-recomposition", "8-week-challenge"],
+        "programs": [
+            "muscle-for-beginners",
+            "16-week-muscle-building",
+            "power-and-size",
+            "home-muscle",
+        ],
     },
     "recomp": {
         "label": "Both",
         "hint": "Lose fat and build muscle at the same time",
         "macros": "maintain",
-        "programs": ["12-week-body-recomposition", "8-week-challenge"],
+        "programs": [
+            "12-week-body-recomposition",
+            "strong-and-fit",
+            "8-week-challenge",
+            "home-recomp",
+            "glutes-and-legs",
+        ],
     },
     "stay_fit": {
         "label": "Stay fit",
         "hint": "Feel good and keep moving",
         "macros": "maintain",
-        "programs": ["8-week-challenge", "12-week-body-recomposition"],
+        "programs": [
+            "strong-and-fit",
+            "lift-and-walk",
+            "home-recomp",
+            "8-week-challenge",
+            "home-fat-loss",
+        ],
     },
+}
+# The Programs page: a heading per goal, and the chips above them.
+PROGRAM_GOALS = {
+    "lose_fat": ("Lose fat", "Keep your muscle while the fat comes off."),
+    "build_muscle": ("Build muscle", "Get bigger and stronger."),
+    "recomp": ("Lose fat and build muscle", "Both at once, eating near maintenance."),
+}
+PROGRAM_FILTERS = {
+    "lose_fat": "Lose fat",
+    "build_muscle": "Build muscle",
+    "recomp": "Both",
+    "home": "At home",
 }
 
 LEVEL_HINTS = {
@@ -79,17 +114,70 @@ def needs_setup(req=None) -> bool:
     return not r.cookies.get(DONE_COOKIE) and not r.cookies.get("nfg_level")
 
 
-def recommended(goal: str, programs: Iterable[dict]) -> Optional[str]:
-    """The slug of the program to recommend for a goal, among the ones on offer."""
+def _misfit(p: dict, level: str, env: str) -> int:
+    """How badly a program fits someone's level and place (0: it does)."""
+    place = p.get("where") or ""  # "": home or gym, both are written
+    if env == "home":
+        off = {"home": 0, "": 1, "gym": 4}[place]
+    elif env == "hybrid":  # dumbbells at home, and the gym's exercises too
+        off = {"home": 0, "": 0, "gym": 2}[place]
+    else:
+        off = 4 if place == "home" else 0
+    return off + (2 if level and p.get("levels") and level not in p["levels"] else 0)
+
+
+def best_first(goal: str, programs: Iterable[dict], level: str = "", env: str = "") -> List[dict]:
+    """The programs with the ones for this goal, level and place first. Without a goal they
+    keep their order, except that ones for another place go last."""
+    wanted = GOALS[goal]["programs"] if goal in GOALS else []
+
+    def rank(p: dict) -> tuple:
+        slug, off = p.get("slug"), _misfit(p, level, env)
+        return (0, off, wanted.index(slug)) if slug in wanted else (1, off >= 4, 0)
+
+    return sorted(programs, key=rank)
+
+
+def recommended(
+    goal: str, programs: Iterable[dict], level: str = "", env: str = ""
+) -> Optional[str]:
+    """The slug of the program to recommend for a goal, among the ones on offer: the first of
+    the goal's list that is written for their level and place."""
     if goal not in GOALS:
         return None
-    slugs = {p.get("slug") for p in programs}
-    return next((s for s in GOALS[goal]["programs"] if s in slugs), None)
+    first = next(iter(best_first(goal, programs, level, env)), {}).get("slug")
+    return first if first in GOALS[goal]["programs"] else None
 
 
-def with_recommendation(goal: str, programs: List[dict]) -> List[dict]:
+def program_sections(goal: str, cards: List[dict], picked: str = "") -> List[dict]:
+    """The Programs page: the ones they're in, then a heading per goal (theirs first). With a
+    chip picked, only what it asks for."""
+    if picked == "home":
+        found = [c for c in cards if c.get("where") != "gym"]
+        return [{"title": "At home", "text": "", "cards": found}] if found else []
+    if picked:
+        title, text = PROGRAM_GOALS[picked]
+        found = [c for c in cards if c.get("goal_key") == picked]
+        return [{"title": title, "text": text, "cards": found}] if found else []
+    going = [c for c in cards if c.get("started") and not c.get("finished")]
+    rest = [c for c in cards if c not in going]
+    out = [{"title": "Keep going", "text": "", "cards": going}] if going else []
+    for key in sorted(PROGRAM_GOALS, key=lambda k: k != goal):
+        found = [c for c in rest if c.get("goal_key") == key]
+        if found:
+            title, text = PROGRAM_GOALS[key]
+            out.append({"title": title, "text": text, "cards": found})
+    other = [c for c in rest if c.get("goal_key") not in PROGRAM_GOALS]
+    if other:  # made in Admin, or from before programs had a goal
+        out.append({"title": "More programs" if out else "", "text": "", "cards": other})
+    return out
+
+
+def with_recommendation(
+    goal: str, programs: List[dict], level: str = "", env: str = ""
+) -> List[dict]:
     """Put the recommended program first and mark it (`for_you`). Copies the cards."""
-    slug = recommended(goal, programs)
+    slug = recommended(goal, programs, level, env)
     if not slug:
         return programs
     out = [dict(p, for_you=(p.get("slug") == slug)) for p in programs]

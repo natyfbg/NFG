@@ -1,0 +1,86 @@
+# Muscle for Beginners: three full-body days, machines and dumbbells. Starts with two sets so
+# nobody is too sore to come back, ends around ten hard sets per muscle a week, which is what
+# the 2026 ACSM guidance asks for (content/PROGRAMS.md).
+slug: muscle-for-beginners
+title: Muscle for Beginners
+accent: "#3B74C4"
+order: 21
+status: published
+for: build_muscle
+where: gym
+goal: Build your first muscle
+summary: >-
+  Three full-body days a week on machines and dumbbells. You learn every basic lift, train
+  each muscle three times a week and grow from there.
+weeks: 10
+session_minutes: 45
+rules:
+  - "Three days a week with a day off between them, for example Monday, Wednesday and Friday."
+  - "Write down every weight. Top of the rep range on every set? Add the smallest step next time."
+  - "Weeks 1–2 stop with 3–4 reps left. From week 3, stop with 1–3 left: hard, but clean."
+  - "Eat about 200–300 kcal a day over maintenance. Bulk in Macros works out your numbers."
+  - "Protein every day: 1.6–2.2 g per kg of body weight, over 3–4 meals."
+  - "Sleep 7–9 hours. Muscle grows on the days off."
+  - "Missed a day? Just do it next. Consistent beats perfect."
+  - "New to exercise, or a health condition? Check with your doctor before you start."
+
+phases:
+  - name: Learn
+    weeks: [1, 2]
+    note: Two sets of everything. Take your time and learn each movement.
+    main: {sets: 2, reps: "10–12", rest: 90s}
+    accessory: {sets: 2, reps: "12–15", rest: 60s}
+    hold: {sets: 2, reps: "20–30 s", rest: 45s}
+  - name: Grow
+    weeks: [3, 4, 5]
+    note: Three sets on the big lifts. This is where the weights start to climb.
+    main: {sets: 3, reps: "8–12", rest: 90s}
+    accessory: {sets: 2, reps: "10–15", rest: 60s}
+    hold: {sets: 2, reps: "30–40 s", rest: 45s}
+  - name: Grow more
+    weeks: [6, 7, 8, 9]
+    note: Three sets on everything, heavier than before.
+    main: {sets: 3, reps: "8–10", rest: 2 min}
+    accessory: {sets: 3, reps: "10–15", rest: 60s}
+    hold: {sets: 3, reps: "30–45 s", rest: 45s}
+  - name: Easy week
+    weeks: [10]
+    note: Light on purpose. You're ready for a four or five day plan after this.
+    main: {sets: 2, reps: "10", rest: 90s}
+    accessory: {sets: 2, reps: "12", rest: 60s}
+    hold: {sets: 2, reps: "30 s", rest: 45s}
+
+levels:
+  beginner:
+    summary: Written for your first year of lifting, or your first months back.
+    days:
+      - label: Full Body A
+        focus: Legs · chest · row
+        items:
+          - {exercise: leg-press}
+          - {exercise: machine-chest-press}
+          - {exercise: seated-cable-row}
+          - {exercise: lying-leg-curl}
+          - {exercise: dumbbell-lateral-raise}
+          - {exercise: dumbbell-curl}
+          - {exercise: plank, role: hold}
+      - label: Full Body B
+        focus: Hinge · pulldown · incline
+        items:
+          - {exercise: dumbbell-romanian-deadlift}
+          - {exercise: lat-pulldown}
+          - {exercise: incline-dumbbell-press}
+          - {exercise: leg-extension}
+          - {exercise: cable-pushdown}
+          - {exercise: standing-calf-raise}
+          - {exercise: crunch, role: accessory}
+      - label: Full Body C
+        focus: Squat · shoulders · one-arm row
+        items:
+          - {exercise: goblet-squat}
+          - {exercise: dumbbell-shoulder-press}
+          - {exercise: one-arm-dumbbell-row}
+          - {exercise: dumbbell-hip-thrust, role: accessory}
+          - {exercise: pec-deck-fly}
+          - {exercise: hammer-curl}
+          - {exercise: cable-overhead-triceps-extension}

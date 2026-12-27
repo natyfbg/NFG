@@ -330,6 +330,8 @@ def swap_exercise(
     )
     if new_key:
         new["key"] = new_key
+    if old.get("together"):
+        new["together"] = old["together"]
     _set_items(db, active, tr.swap_items(items, idx, new), now)
     return new
 

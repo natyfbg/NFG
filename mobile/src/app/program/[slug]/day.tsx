@@ -6,10 +6,12 @@ import { DayMark } from '@/components/DayMark';
 import { ExerciseRow, Rows } from '@/components/ExerciseRow';
 import { SaveWorkout } from '@/components/SaveWorkout';
 import { StartWorkout } from '@/components/StartWorkout';
+import { TogetherHead } from '@/components/Together';
 import { Button, Page, T, Tag, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { localDay } from '@/lib/outbox';
 import { useTheme } from '@/lib/theme';
+import { blocks } from '@/lib/together';
 import type { ProgramDay, StartFrom } from '@/lib/types';
 
 type Params = { slug: string; week: string; day: string; level: string; env: string };
@@ -128,25 +130,44 @@ export default function ProgramDayScreen() {
           </T>
         ) : null}
 
-        <Rows>
-          {data.items.map((item, i) => (
-            <ExerciseRow
-              key={i}
-              n={i + 1}
-              first={!i}
-              color={item.exercise?.group?.color ?? data.day.color}
-              item={{
-                ...item,
-                slug: item.exercise?.slug ?? '',
-                group: item.exercise?.group ?? null,
-                works: item.exercise?.works ?? { primary: [], secondary: [] },
-                note: [item.note, item.at_home ? `At home: ${item.at_home}` : '']
-                  .filter(Boolean)
-                  .join(' · '),
-              }}
-            />
-          ))}
-        </Rows>
+        {blocks(data.items).map(({ from: start, items }) => {
+          const last = items[items.length - 1];
+          const together = !!items[0].together;
+          return (
+            <View key={start}>
+              {together ? (
+                <TogetherHead
+                  count={items.length}
+                  rounds={Number(items[0].sets)}
+                  rest={last.rest === '0s' ? '' : last.rest}
+                />
+              ) : null}
+              <Rows>
+                {items.map((item, k) => {
+                  const i = start + k;
+                  return (
+                    <ExerciseRow
+                      key={i}
+                      n={i + 1}
+                      first={!k}
+                      extra={together || item.rest === '0s' ? '' : undefined}
+                      color={item.exercise?.group?.color ?? data.day.color}
+                      item={{
+                        ...item,
+                        slug: item.exercise?.slug ?? '',
+                        group: item.exercise?.group ?? null,
+                        works: item.exercise?.works ?? { primary: [], secondary: [] },
+                        note: [item.note, item.at_home ? `At home: ${item.at_home}` : '']
+                          .filter(Boolean)
+                          .join(' · '),
+                      }}
+                    />
+                  );
+                })}
+              </Rows>
+            </View>
+          );
+        })}
         {after ? (
           <Button
             title={`Next: Day ${at + 2} · ${after.name}`}

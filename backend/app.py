@@ -3381,6 +3381,7 @@ def inject_globals():
         "program_favorite_slugs": _LazySet(_favorite_slug_set_for_request),
         "asset_v": _asset_version() if DEV_RELOAD else ASSET_VERSION,
         "app_name": APP_NAME,
+        "together_text": tr.together_text,
         "theme_pref": _theme_pref(),
         "mail_enabled": MAIL_ENABLED,
         "canonical_url": (f"https://{CANONICAL_HOST}{request.path}" if CANONICAL_HOST else None),
@@ -4115,18 +4116,24 @@ def home():
         .sort([("order", 1), ("created_at", -1)])
         .limit(50)
     )
-    featured_programs = [p for p in home_candidates if p.get("show_on_home") is True][:6]
-    hub_programs = [p for p in home_candidates if p.get("kind") == "hub"][:6]
     owner_key = _progress_owner_key()
+    level = _current_level()
+    current = (_latest_progress_row(owner_key) or {}).get("hub_slug")
+
+    def shelf(found: List[dict]) -> List[dict]:
+        """Six of them: the one they're in, then the ones for their goal, level and place."""
+        found = onboarding.best_first(onboarding.goal_of(), found, level, env)
+        return sorted(found, key=lambda p: p.get("slug") != current)[:6]
+
+    featured_programs = shelf([p for p in home_candidates if p.get("show_on_home") is True])
+    hub_programs = shelf([p for p in home_candidates if p.get("kind") == "hub"])
     favorite_programs = _favorite_programs_for_viewer(owner_key, limit=6)
     program_cards = _program_cards(featured_programs or hub_programs)
     picks = _coach_picks()
 
     # The Muscle Mixer's chips: groups with exercises behind them in this setting; one with
     # nothing at this level stays in place, switched off, so the chips don't jump around.
-    level = _current_level()
     splits = _home_splits(env, level)
-    current = (_latest_progress_row(owner_key) or {}).get("hub_slug")
     lately = training_routes.trained_lately(
         db,
         owner_key,
@@ -4163,7 +4170,9 @@ def home():
         coach_picks_meta=picks,
         saved_exercises=_saved_exercises(owner_key),
         featured_programs=featured_programs,
-        home_programs=onboarding.with_recommendation(onboarding.goal_of(), program_cards),
+        home_programs=onboarding.with_recommendation(
+            onboarding.goal_of(), program_cards, level, env
+        ),
         favorite_programs=favorite_programs,
         active_workout=training_routes.active_card(db, owner_key),
         show_setup=onboarding.needs_setup(),
@@ -4185,7 +4194,16 @@ def programs_index():
         .sort([("order", 1), ("created_at", -1)])
         .limit(50)
     )
-    return render_template("programs.html", programs=_program_cards(programs))
+    cards = _program_cards(programs)
+    picked = (request.args.get("for") or "").strip()
+    picked = picked if picked in onboarding.PROGRAM_FILTERS else ""
+    return render_template(
+        "programs.html",
+        programs=cards,
+        filters=onboarding.PROGRAM_FILTERS,
+        picked=picked,
+        sections=onboarding.program_sections(onboarding.goal_of(), cards, picked),
+    )
 
 
 @app.route("/programs/<slug>/favorite", methods=["POST"])
@@ -4337,8 +4355,7 @@ def _trained_track_slugs(owner_key: str, hub_slug: str) -> set:
 def _program_choice(hub_slug: str, level, env) -> Tuple[str, str, Optional[dict]]:
     """Level, Home/Gym and track from a link or form (old ?env=hybrid links mean gym)."""
     levels = _levels_for_hub(hub_slug)
-    level = _norm_choice(level)
-    level = level if level in levels else (levels[0] if levels else "beginner")
+    level = _nearest_level(_norm_choice(level), levels)
     envs = _program_envs(hub_slug, level)
     env = _norm_choice(env)
     if env == "hybrid" and "gym" in envs:
@@ -4346,6 +4363,19 @@ def _program_choice(hub_slug: str, level, env) -> Tuple[str, str, Optional[dict]
     if env not in envs:
         env = "gym" if "gym" in envs else (envs[0] if envs else "home")
     return level, env, _viewer_track(hub_slug, level, env)
+
+
+def _nearest_level(wanted: str, levels: List[str]) -> str:
+    """The level of a program for someone who trains at `wanted`: that one, else the closest
+    it's written for (the easier of two), so Advanced gets Intermediate and not Beginner."""
+    order = list(tx.LEVELS)
+    if wanted in levels or not levels:
+        return wanted if levels else "beginner"
+    if wanted not in order:
+        return levels[0]
+    at = order.index(wanted)
+    known = [lv for lv in levels if lv in order] or levels
+    return min(known, key=lambda lv: (abs(order.index(lv) - at), order.index(lv)))
 
 
 def _program_cards(hubs: List[dict]) -> List[dict]:
@@ -4364,6 +4394,7 @@ def _program_cards(hubs: List[dict]) -> List[dict]:
     cards = []
     for hub in hubs:
         card = dict(hub, href=url_for("program_detail", slug=hub.get("slug")), started=False)
+        card["facts"] = program_content.card_facts(hub)
         last = last_by_hub.get(hub.get("slug"))
         if last:
             _program_card_progress(card, last)
@@ -4446,9 +4477,7 @@ def _program_setup(hub_slug: str) -> Tuple[str, str]:
             g._set_level = asked_level
     else:
         saved = _norm_choice(request.cookies.get(LEVEL_COOKIE))
-        level = next(
-            (lv for lv in (_norm_choice(last.get("level")), saved) if lv in levels), levels[0]
-        )
+        level = _nearest_level(_norm_choice(last.get("level")) or saved, levels)
 
     envs = _program_envs(hub_slug, level)
 
@@ -4531,6 +4560,7 @@ def _track_plan(track: dict, duration_weeks: int) -> List[dict]:
                 "rest": it.get("rest"),
                 "notes": it.get("notes") or it.get("note") or "",
                 "role": it.get("role") or "",
+                "together": int(it.get("together") or 0),
             }
         )
 
@@ -4541,7 +4571,11 @@ def _track_plan(track: dict, duration_weeks: int) -> List[dict]:
         for day in days:
             day["minutes"] = program_content.estimate_minutes(
                 [
-                    {"sets": _safe_int(str(i["sets"] or 0), default=0), "rest": i["rest"]}
+                    {
+                        "sets": _safe_int(str(i["sets"] or 0), default=0),
+                        "reps": i["reps"],
+                        "rest": i["rest"],
+                    }
                     for i in day["items"]
                 ]
             )
@@ -5731,7 +5765,7 @@ def _api_program(hub_slug: str, level: str, env: str, prefer: Tuple[str, str]) -
         )
     levels = _levels_for_hub(hub["slug"])
     options = [_norm_choice(v) for v in (level, last.get("level"), prefer[0])]
-    level = next((v for v in options if v in levels), levels[0])
+    level = _nearest_level(next((v for v in options if v), ""), levels)
     level, env, track = _program_choice(
         hub["slug"], level, _norm_choice(env) or last.get("env") or prefer[1]
     )

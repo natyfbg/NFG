@@ -19,8 +19,10 @@ import { Thumb } from '@/components/BodyFigure';
 import { ExercisePicker } from '@/components/ExercisePicker';
 import { Icon } from '@/components/Icon';
 import { RestAlertOffer } from '@/components/RestAlerts';
+import { TogetherHead } from '@/components/Together';
 import { Button, Card, Footer, KeyboardRoom, Page, Sheet, T, Waiting } from '@/components/ui';
 import { clock, MAX_EXERCISES, nextItem, swapFor } from '@/lib/outbox';
+import { joined, matesOf, turn } from '@/lib/together';
 import { usePrefs } from '@/lib/prefs';
 import { useCatalog } from '@/lib/saved';
 import {
@@ -38,6 +40,7 @@ import type { Field, SwapChoice, WorkoutItem } from '@/lib/types';
 import { buzz, Rest, useWorkout } from '@/lib/workout';
 
 const GAP = 10;
+const after = (item: WorkoutItem) => (item.rest_seconds ? `${item.rest_seconds}s` : '');
 
 export default function Train() {
   useKeepAwake();
@@ -107,13 +110,19 @@ export default function Train() {
   const { done, total } = workout.progress;
   const complete = done === total && total > 0;
   const from = sourcePath(workout.source);
-  /** Where the ones for when there's time left begin. */
-  const extras = workout.items.findIndex((i) => /optional|secondary/.test(i.role));
+  /** Where a session's ones for when there's time left begin. A program's are all part of the
+      day. */
+  const extras =
+    workout.source?.kind === 'session'
+      ? workout.items.findIndex((i) => /optional|secondary/.test(i.role))
+      : -1;
 
   const show = (index: number) => {
     setPicked(index);
     setTimeout(() => {
-      const above = heights.current.slice(0, index).reduce((sum, h) => sum + h + GAP, 0);
+      const above = heights.current
+        .slice(0, index)
+        .reduce((sum, h, j) => sum + h + (joined(workout.items, j + 1) ? 0 : GAP), 0);
       scroller.current?.scrollTo({ y: first.current + above - GAP });
     }, 80); // once the one that was open has folded
   };
@@ -132,7 +141,12 @@ export default function Train() {
     if ('missing' in ready) return setMissing(`${id}:${ready.missing}`);
     setMissing('');
     live.log(item, row, ready.values);
-    if (item.done + 1 >= item.rows.length) {
+    // `workout` is still from before this set. In a superset or circuit the next one's turn
+    // comes after every set.
+    const mate = turn(workout.items, index, 1);
+    if (mate >= 0) {
+      if (mate !== index) show(mate);
+    } else if (item.done + 1 >= item.rows.length) {
       const next = nextItem(workout, index);
       if (next >= 0 && next !== index) show(next);
     }
@@ -228,9 +242,12 @@ export default function Train() {
           const on = i === open;
           const all = item.done === item.rows.length;
           const fields = FIELDS[item.kind];
+          const mates = matesOf(workout.items, i);
+          const [up, down] = [joined(workout.items, i), joined(workout.items, i + 1)];
           return (
             <View
               key={item.key}
+              style={up ? { marginTop: -GAP } : undefined}
               onLayout={(e) => {
                 heights.current[i] = e.nativeEvent.layout.height;
                 if (i === 0) first.current = e.nativeEvent.layout.y;
@@ -245,7 +262,21 @@ export default function Train() {
                   </T>
                 </View>
               ) : null}
-              <View style={[s.item, on && { borderColor: c.borderStrong }]}>
+              {mates.length && !up ? (
+                <TogetherHead
+                  count={mates.length}
+                  rounds={Math.max(...mates.map((m) => m.rows.length))}
+                  rest={after(mates[mates.length - 1])}
+                />
+              ) : null}
+              <View
+                style={[
+                  s.item,
+                  on && { borderColor: c.borderStrong },
+                  up && { borderTopWidth: 0, borderTopLeftRadius: 0, borderTopRightRadius: 0 },
+                  down && { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
+                ]}
+              >
                 <View style={[s.edge, { backgroundColor: item.group?.color ?? '#6D4C9F' }]} />
                 <Pressable
                   accessibilityRole="button"
@@ -272,7 +303,7 @@ export default function Train() {
                     </T>
                     <T kind="small" muted>
                       {item.target.sets} × {item.target.reps}
-                      {item.rest_seconds ? `   rest ${item.rest_seconds} s` : ''}
+                      {item.rest_seconds && !mates.length ? `   rest ${item.rest_seconds} s` : ''}
                     </T>
                   </View>
                   <T kind="label" color={all ? c.success : c.muted}>

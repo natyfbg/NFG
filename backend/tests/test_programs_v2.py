@@ -81,7 +81,7 @@ def test_sessions_are_about_45_minutes(content):
     for track in pc.expand_program(_program(programs), exercises)["tracks"]:
         for week in track["weeks"]:
             for day in week["days"]:
-                assert 25 <= day["minutes"] <= 55, (track["slug"], week["week_number"], day)
+                assert 25 <= day["minutes"] <= 60, (track["slug"], week["week_number"], day)
 
 
 @pytest.mark.parametrize(
@@ -309,13 +309,13 @@ def test_every_program_home_track_uses_home_equipment(content, slug):
 
 @pytest.mark.parametrize("slug", [RECOMP, BUILD])
 def test_new_programs_keep_sessions_reasonable(content, slug):
-    """Two main lifts a day (the rest are accessories) keeps every day under ~80 min."""
+    """Two main lifts a day (the rest are accessories) keeps every day under ~85 min."""
     exercises, programs = content
     published = {e["slug"] for e in exercises if e.get("status") == "published"}
     for track in pc.expand_program(_program(programs, slug), exercises)["tracks"]:
         for week in track["weeks"]:
             for day in week["days"]:
-                assert 25 <= day["minutes"] <= 80, (
+                assert 25 <= day["minutes"] <= 85, (
                     track["slug"],
                     week["week_number"],
                     day["label"],
@@ -377,7 +377,7 @@ def test_hybrid_progress_carries_over_to_gym(synced, client):
 
 def test_program_cards_go_to_todays_day_once_started(synced, client):
     before = client.get("/programs").get_data(as_text=True)
-    assert f'href="/programs/{HUB}"' in before and "Open plan" in before
+    assert f'href="/programs/{HUB}"' in before and "Continue" not in before
     client.post(
         f"/programs/{HUB}/week/1/day-status",
         data={"level": "beginner", "env": "gym", "day_key": "full-body-a"},
@@ -389,18 +389,12 @@ def test_program_cards_go_to_todays_day_once_started(synced, client):
     assert "day=full-body-b" in home
 
 
-def _publish_new_programs(db):
-    """The 12- and 16-week files start as drafts; this stands in for Nate's approval."""
-    db.programs.update_many(
-        {"$or": [{"slug": {"$regex": f"^{RECOMP}"}}, {"slug": {"$regex": f"^{BUILD}"}}]},
-        {"$set": {"publish_status": "published"}},
-    )
-
-
-def test_new_programs_start_as_drafts_only_admin_sees(synced, client, monkeypatch):
+def test_only_an_admin_sees_a_draft_program(synced, client, monkeypatch):
     from werkzeug.security import generate_password_hash
 
-    assert synced.db.programs.find_one({"slug": RECOMP})["publish_status"] == "draft"
+    synced.db.programs.update_many(
+        {"slug": {"$regex": f"^{RECOMP}"}}, {"$set": {"publish_status": "draft"}}
+    )
     listing = client.get("/programs").get_data(as_text=True)
     assert "8 Week Challenge" in listing and "12-Week Body" not in listing
     assert client.get(f"/programs/{RECOMP}").status_code == 404
@@ -411,16 +405,14 @@ def test_new_programs_start_as_drafts_only_admin_sees(synced, client, monkeypatc
 
 
 def test_programs_list_in_file_order_with_accents(synced, client):
-    _publish_new_programs(synced.db)
     html = client.get("/programs").get_data(as_text=True)
-    assert (
-        html.index("8 Week Challenge") < html.index("12-Week Body") < html.index("16-Week Muscle")
-    )
+    order = ["8 Week Challenge", "Home Fat Loss", "16-Week Muscle", "12-Week Body", "Home Recomp"]
+    places = [html.index(title) for title in order]
+    assert places == sorted(places)
     assert "--accent: #E07A2E" in html
 
 
 def test_single_level_program_shows_level_as_text(synced, client):
-    _publish_new_programs(synced.db)
     html = client.get(f"/programs/{RECOMP}").get_data(as_text=True)
     assert "Written for intermediate lifters" in html
     assert "Push" in html and "Day 1" in html

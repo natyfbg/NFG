@@ -414,7 +414,14 @@ as committer, so GitHub shows them as Verified.
   `CONTACT_EMAIL` (optional env) shows on Privacy and Terms.
 - **Programs start as drafts:** a new program file has `status: draft`, so a sync puts it
   on the live site where only an admin sees it; flipping the file to `published` and
-  syncing again opens it to everyone.
+  syncing again opens it to everyone. How to write one, and the research behind the numbers:
+  `backend/content/PROGRAMS.md` (`tests/test_program_library.py` holds them to it).
+- **Supersets and circuits** are `with:` in a program file and `together` (1, 2, ...) on a
+  day's item, a workout's item and in the API. The workout goes round the group after every
+  set: `training.current_index` / `together_text` on the site, `mobile/src/lib/together.ts` in
+  the app; change both. The rest time runs after the last one, `quick` between the others.
+- `where: home|gym` on a program means only those tracks exist. Someone at a level a program
+  doesn't have gets the nearest one (`_nearest_level`).
 - `robots.txt` and `sitemap.xml` are routes (public pages, published exercises,
   program hubs; no drafts even for an admin).
 - **Theme tokens:** every colour in `app.css` is a `:root` variable; dark mode is the
@@ -870,6 +877,16 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-26 — **Ten new programs, and all of them in the app** (Nate: "4 or 5 geared towards
+  weight loss, about 3 gaining muscle and 3 recomposition", one of each at home, "a varying
+  time in terms of weeks"). The app showed only the 8 Week Challenge because the 12- and
+  16-week ones were drafts, visible to an admin alone; they're published now. New: Lift and
+  Walk (16 weeks), 30-Minute Fat Loss (6), Home Fat Loss (7), The Strong Cut (10), Muscle for
+  Beginners (10), Power and Size (12), Home Muscle (9), Glutes and Legs (12), Home Recomp (10),
+  Strong and Fit (14). Brisk Walk and Outdoor Run went from draft to published with them. The
+  numbers come from studies listed in `content/PROGRAMS.md`. Programs is grouped by goal, theirs
+  first, with chips (Lose fat, Build muscle, Both, At home); Home keeps to six. Supersets and
+  circuits are real now: the workout goes from one exercise to the next by itself.
 - 2026-12-26 — **A personal Home, on both** (Nate said yes to a picture of it): for someone
   who trains here, one card first with what's next, Start and the week (Monday to Sunday).
   In a program that's today's day; without one, the kind of day trained longest ago. Its
@@ -1184,6 +1201,7 @@ Next six sprints, in order:
    empty workout + add exercise, swap mid-workout, Saved tab. ✅ Phase 3 (2026-11-18):
    last time / best / chart on exercise pages, personal bests in the summary.
 Alongside: full body (S3), cardio + mobility (S5), first 12 recipes (S6).
+Programs: ✅ thirteen, for every goal and place (2026-12-26).
 Later, each gated: ✅ PWA (2026-11-18) · ✅ progress analytics (2026-12-26) · ✅ personalised Home (2026-12-26) · AI coach ·
 native/wearables research · paid tier (to-do list: project doc `qiltsim-todo.md`).
 

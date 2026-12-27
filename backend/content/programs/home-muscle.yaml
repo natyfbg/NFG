@@ -1,0 +1,124 @@
+# Home Muscle: dumbbells, a bench and bands. Lighter weights build as much muscle as heavy
+# ones when the set gets close to failure, so the reps climb over the weeks instead of the
+# plan running out of dumbbells (content/PROGRAMS.md).
+slug: home-muscle
+title: Home Muscle
+accent: "#2F8FB8"
+order: 23
+status: published
+for: build_muscle
+where: home
+kit: Dumbbells, a bench, bands
+goal: Build muscle at home
+summary: >-
+  Grow at home with dumbbells, a bench and a few bands. When the weights run out, the reps
+  go up and you slow down, and the muscle keeps coming.
+weeks: 9
+session_minutes: 40
+rules:
+  - "Beginner trains three days a week, Intermediate four. Leave a day off after two in a row."
+  - "Every set counts when it's hard: stop with 1–2 reps left, 0–1 in weeks 6–8."
+  - "Dumbbells too light? Lower for three seconds, pause at the bottom, then add reps."
+  - "No bench? Press from the floor and use a sturdy chair for the rest."
+  - "Eat about 200–300 kcal a day over maintenance. Bulk in Macros works out your numbers."
+  - "Protein every day: 1.6–2.2 g per kg of body weight."
+  - "Write down your reps. One more than last time is progress."
+  - "New to exercise, or a health condition? Check with your doctor before you start."
+
+phases:
+  - name: Learn
+    weeks: [1, 2]
+    note: Find a weight that makes the last reps slow but clean.
+    main: {sets: 3, reps: "10–12", rest: 90s}
+    accessory: {sets: 2, reps: "12–15", rest: 60s}
+    hold: {sets: 2, reps: "30 s", rest: 45s}
+  - name: Grow
+    weeks: [3, 4, 5]
+    note: Another set on the smaller exercises, and more weight where you have it.
+    main: {sets: 3, reps: "8–12", rest: 90s}
+    accessory: {sets: 3, reps: "12–15", rest: 60s}
+    hold: {sets: 3, reps: "30–45 s", rest: 45s}
+  - name: Close to failure
+    weeks: [6, 7, 8]
+    note: Four sets, high reps, almost nothing left at the end of each one.
+    main: {sets: 4, reps: "10–15", rest: 90s}
+    accessory: {sets: 3, reps: "15–20", rest: 60s}
+    hold: {sets: 3, reps: "45–60 s", rest: 45s}
+  - name: Easy week
+    weeks: [9]
+    note: Light on purpose. Then start again with heavier dumbbells or slower reps.
+    main: {sets: 2, reps: "10", rest: 90s}
+    accessory: {sets: 2, reps: "12", rest: 60s}
+    hold: {sets: 2, reps: "30 s", rest: 45s}
+
+levels:
+  beginner:
+    summary: Three full-body days with a pair of dumbbells you can change, a bench and a band.
+    days:
+      - label: Full Body A
+        focus: Squat · press · row
+        items:
+          - {exercise: goblet-squat}
+          - {exercise: dumbbell-bench-press}
+          - {exercise: one-arm-dumbbell-row}
+          - {exercise: dumbbell-lateral-raise}
+          - {exercise: dumbbell-curl}
+          - {exercise: plank, role: hold}
+      - label: Full Body B
+        focus: Hinge · shoulders · pulldown
+        items:
+          - {exercise: dumbbell-romanian-deadlift}
+          - {exercise: dumbbell-shoulder-press}
+          - {exercise: band-lat-pulldown}
+          - {exercise: dumbbell-reverse-lunge, role: accessory}
+          - {exercise: overhead-dumbbell-extension}
+          - {exercise: standing-calf-raise}
+      - label: Full Body C
+        focus: Glutes · incline · row · hamstrings
+        items:
+          - {exercise: dumbbell-hip-thrust}
+          - {exercise: incline-dumbbell-press}
+          - {exercise: chest-supported-dumbbell-row}
+          - {exercise: dumbbell-romanian-deadlift, role: accessory}
+          - {exercise: hammer-curl}
+          - {exercise: reverse-crunch, role: accessory}
+
+  intermediate:
+    summary: Four days, upper and lower body twice each.
+    days:
+      - label: Upper A
+        focus: Chest · back · shoulders · arms
+        items:
+          - {exercise: dumbbell-bench-press}
+          - {exercise: one-arm-dumbbell-row}
+          - {exercise: standing-dumbbell-shoulder-press, role: accessory}
+          - {exercise: band-lat-pulldown, role: accessory}
+          - {exercise: dumbbell-lateral-raise}
+          - {exercise: incline-dumbbell-curl}
+          - {exercise: dumbbell-skull-crusher}
+      - label: Lower A
+        focus: Single leg · hinge · calves
+        items:
+          - {exercise: bulgarian-split-squat}
+          - {exercise: dumbbell-romanian-deadlift}
+          - {exercise: goblet-squat, role: accessory}
+          - {exercise: sliding-hamstring-curl, role: accessory}
+          - {exercise: weighted-single-leg-calf-raise}
+      - label: Upper B
+        focus: Incline · row · rear delts · arms
+        items:
+          - {exercise: incline-dumbbell-press}
+          - {exercise: chest-supported-dumbbell-row}
+          - {exercise: flat-dumbbell-fly}
+          - {exercise: dumbbell-pullover, role: accessory}
+          - {exercise: chest-supported-dumbbell-reverse-fly}
+          - {exercise: hammer-curl}
+          - {exercise: overhead-dumbbell-extension}
+      - label: Lower B
+        focus: Glutes · lunge · core
+        items:
+          - {exercise: dumbbell-hip-thrust}
+          - {exercise: dumbbell-reverse-lunge}
+          - {exercise: single-leg-romanian-deadlift, role: accessory}
+          - {exercise: standing-calf-raise}
+          - {exercise: v-up, role: accessory}

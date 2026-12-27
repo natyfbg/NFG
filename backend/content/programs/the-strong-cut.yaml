@@ -1,0 +1,141 @@
+# The Strong Cut: for lifters who want to be lean and as strong as before. Heavy sets stay,
+# extra sets go down as the weeks get harder, cardio goes up. A calorie deficit costs muscle
+# growth, not strength, so strength is what this plan keeps score of (content/PROGRAMS.md).
+slug: the-strong-cut
+title: The Strong Cut
+accent: "#B23A2A"
+order: 14
+status: published
+for: lose_fat
+where: gym
+goal: Get lean, stay strong
+summary: >-
+  Heavy upper and lower days with intervals and hill walks built in. You lose the fat and
+  keep the numbers on the bar.
+weeks: 10
+session_minutes: 60
+rules:
+  - "Four days a week: Upper, Lower, rest, Upper, Lower. Add one easy 45-minute walk at the weekend."
+  - "On the heavy lifts, keep the weight. Lose a set before you lose weight on the bar."
+  - "Heavy sets stop with 1–2 reps left. Nothing goes to failure while you're eating less."
+  - "Eat 300–500 kcal a day under maintenance, not more. A bigger gap costs muscle. Cut in Macros works it out."
+  - "Protein every day: 1.8–2.4 g per kg of body weight."
+  - "Aim to lose 0.5–1% of your body weight a week. Faster than that for two weeks? Eat a little more."
+  - "Sleep 7–9 hours. It's part of the plan."
+
+phases:
+  - name: Set up
+    weeks: [1, 2, 3]
+    note: Find the weights you want to keep for ten weeks.
+    heavy: {sets: 3, reps: "5–6", rest: 2 min 30s}
+    main: {sets: 3, reps: "8–10", rest: 90s}
+    accessory: {sets: 3, reps: "10–12", rest: 60s}
+    cardio: {sets: 6, reps: "1 min", rest: 60s}
+    long: {sets: 1, reps: "20 min", rest: 0s}
+  - name: Hold the line
+    weeks: [4, 5, 6]
+    note: The heavy lifts get heavier and a fourth set, the small ones lose one.
+    heavy: {sets: 4, reps: "4–5", rest: 2 min 30s}
+    main: {sets: 3, reps: "6–8", rest: 90s}
+    accessory: {sets: 2, reps: "10–12", rest: 60s}
+    cardio: {sets: 7, reps: "1 min", rest: 60s}
+    long: {sets: 1, reps: "25 min", rest: 0s}
+  - name: Deep cut
+    weeks: [7, 8, 9]
+    note: Fewer sets, same weight. You're tired now, so the plan does less lifting and more cardio.
+    heavy: {sets: 3, reps: "4–5", rest: 2 min 30s}
+    main: {sets: 2, reps: "6–8", rest: 90s}
+    accessory: {sets: 2, reps: "10–12", rest: 60s}
+    cardio: {sets: 8, reps: "1 min", rest: 60s}
+    long: {sets: 1, reps: "30 min", rest: 0s}
+  - name: Reset
+    weeks: [10]
+    note: Go back to maintenance calories and lift light. Then compare your numbers with week 1.
+    heavy: {sets: 2, reps: "5", rest: 2 min}
+    main: {sets: 2, reps: "8", rest: 90s}
+    accessory: {sets: 2, reps: "12", rest: 60s}
+    cardio: {sets: 5, reps: "1 min", rest: 60s}
+    long: {sets: 1, reps: "20 min", rest: 0s}
+
+levels:
+  intermediate:
+    summary: Two heavy lifts a day at most, intervals on upper days, hill walks on lower days.
+    days:
+      - label: Upper A
+        focus: Heavy bench and row, then intervals
+        items:
+          - {exercise: barbell-bench-press, role: heavy}
+          - {exercise: barbell-row, role: heavy}
+          - {exercise: dumbbell-shoulder-press}
+          - {exercise: cable-fly}
+          - {exercise: dumbbell-curl}
+          - {exercise: stationary-bike, role: cardio, note: "One minute hard, one minute easy."}
+      - label: Lower A
+        focus: Heavy squat, hamstrings, then a hill walk
+        items:
+          - {exercise: barbell-back-squat, role: heavy}
+          - {exercise: romanian-deadlift}
+          - {exercise: bulgarian-split-squat, role: accessory}
+          - {exercise: standing-calf-raise}
+          - {exercise: hanging-knee-raise, role: accessory}
+          - {exercise: incline-treadmill-walk, role: long}
+      - label: Upper B
+        focus: Heavy press and pull-ups, then intervals
+        items:
+          - {exercise: barbell-overhead-press, role: heavy}
+          - {exercise: pull-up, role: heavy, note: "Use a band if you can't do four clean ones yet."}
+          - {exercise: incline-dumbbell-press}
+          - {exercise: seated-cable-row, role: accessory}
+          - {exercise: cable-pushdown}
+          - {exercise: rowing-machine, role: cardio, note: "One minute hard, one minute easy."}
+      - label: Lower B
+        focus: Heavy deadlift, legs, then a hill walk
+        items:
+          - {exercise: sumo-deadlift, role: heavy}
+          - {exercise: leg-press}
+          - {exercise: lying-leg-curl}
+          - {exercise: seated-calf-raise}
+          - {exercise: cable-crunch, role: accessory}
+          - {exercise: incline-treadmill-walk, role: long}
+
+  advanced:
+    summary: The same week with harder lifts and a little more work.
+    days:
+      - label: Upper A
+        focus: Heavy bench and weighted pull-ups, then intervals
+        items:
+          - {exercise: barbell-bench-press, role: heavy}
+          - {exercise: weighted-pull-up, role: heavy}
+          - {exercise: incline-dumbbell-press}
+          - {exercise: chest-supported-barbell-row}
+          - {exercise: cable-lateral-raise}
+          - {exercise: barbell-curl}
+          - {exercise: stationary-bike, role: cardio, note: "One minute hard, one minute easy."}
+      - label: Lower A
+        focus: Heavy squat, hamstrings, then a hill walk
+        items:
+          - {exercise: barbell-back-squat, role: heavy}
+          - {exercise: romanian-deadlift}
+          - {exercise: barbell-bulgarian-split-squat, role: accessory}
+          - {exercise: lying-leg-curl}
+          - {exercise: hanging-leg-raise, role: accessory}
+          - {exercise: incline-treadmill-walk, role: long}
+      - label: Upper B
+        focus: Heavy press and row, then intervals
+        items:
+          - {exercise: barbell-overhead-press, role: heavy}
+          - {exercise: pendlay-row, role: heavy}
+          - {exercise: weighted-dip}
+          - {exercise: chin-up}
+          - {exercise: cable-rope-face-pull}
+          - {exercise: ez-bar-skull-crusher}
+          - {exercise: rowing-machine, role: cardio, note: "One minute hard, one minute easy."}
+      - label: Lower B
+        focus: Heavy deadlift, front squat, then a hill walk
+        items:
+          - {exercise: deadlift, role: heavy}
+          - {exercise: barbell-front-squat}
+          - {exercise: barbell-hip-thrust, role: accessory}
+          - {exercise: weighted-single-leg-calf-raise, role: accessory}
+          - {exercise: cable-crunch, role: accessory}
+          - {exercise: incline-treadmill-walk, role: long}

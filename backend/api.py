@@ -946,7 +946,9 @@ def register(
             user = db.users.find_one({"_id": g.api_token["user_id"]}, {"training_profile": 1})
             goal = ((user or {}).get("training_profile") or {}).get("goal")
         items = []
-        for card in onboarding.with_recommendation(goal or "", program_cards()):
+        level, env = training_choice()
+        cards = onboarding.with_recommendation(goal or "", program_cards(), level, env)
+        for card in cards:
             weeks = (card.get("duration_label") or "").split(" ")[0]
             items.append(
                 {
@@ -959,6 +961,10 @@ def register(
                     "days_per_week": days_list(card.get("days_per_week")),
                     "session_minutes": card.get("session_minutes"),
                     "category": card.get("category") or "",
+                    # which heading of the Programs page it's under, and what its card says
+                    "goal_key": card.get("goal_key") or "",
+                    "where": card.get("where") or "",
+                    "facts": card["facts"],
                     "for_you": bool(card.get("for_you")),
                     "progress": (
                         {
@@ -1017,6 +1023,8 @@ def register(
             "summary": visitor_text(track.get("summary") or hub.get("summary") or ""),
             "session_minutes": hub.get("session_minutes"),
             "accent": hub.get("accent") or "",
+            "where": hub.get("where") or "",
+            "kit": hub.get("kit") or "",
             "level": view["level"],
             "env": view["env"],
             "levels": [{"key": k, "label": tx.LEVELS[k]["label"]} for k in view["levels"]],
@@ -1033,8 +1041,9 @@ def register(
                     "main": scheme(ph.get("main")),
                     "others": scheme(ph.get("accessory")),
                     "note": ph.get("note") or "",
+                    "extra": [[k, v] for k, v in (ph.get("extra") or {}).items()],
                 }
-                for ph in hub.get("phases") or []
+                for ph in track.get("phases") or hub.get("phases") or []
             ],
             "rules": list(hub.get("rules") or track.get("rules") or []),
             "weeks": [
@@ -1097,6 +1106,7 @@ def register(
                     "note": it["notes"],
                     "role": it["role"],
                     "at_home": it["swap_for"],
+                    "together": it["together"],
                 }
             )
         return jsonify(
@@ -1264,6 +1274,8 @@ def register(
                     "target": {"sets": item.get("sets_target"), "reps": item.get("reps") or ""},
                     "rest_seconds": int(item.get("rest_seconds") or 0),
                     "note": item.get("note") or "",
+                    # the superset or circuit it's in (0: none)
+                    "together": int(item.get("together") or 0),
                     "image": absolute(images[0]) if images else None,
                     "works": works_json(exercise),
                     "done": done,

@@ -1,0 +1,143 @@
+# Lift and Walk: three full-body days with a walk after each, one longer cardio day.
+# The minutes of walking grow from 75 a week to the 150 that research links to a clearly
+# smaller waist (content/PROGRAMS.md). Sixteen weeks because steady loss takes that long.
+slug: lift-and-walk
+title: Lift and Walk
+accent: "#D9A21B"
+order: 11
+status: published
+for: lose_fat
+where: gym
+goal: Lose fat, start strong
+summary: >-
+  Three full-body lifting days that each end with a walk, and one longer walk a week. The
+  easiest plan to keep going, and it never asks you to run.
+weeks: 16
+session_minutes: 55
+rules:
+  - "Lift on three days, for example Monday, Wednesday and Friday. Do the long walk on any other day."
+  - "Lift first, walk second. Walk fast enough to breathe harder but still talk."
+  - "Eat about 300–500 kcal a day under maintenance. Cut in Macros works out your numbers."
+  - "Protein every day: 1.6–2.2 g per kg of body weight."
+  - "Top of the rep range on every set? Add the smallest step of weight next time."
+  - "On the other days get your 7,000 steps. An extra walk is never wrong."
+  - "New to exercise, or a health condition? Check with your doctor before you start."
+
+phases:
+  - name: Start
+    weeks: [1, 2, 3]
+    note: "Two sets of everything and 75 minutes of walking a week. Leave with energy left."
+    main: {sets: 2, reps: "10–12", rest: 75s}
+    accessory: {sets: 2, reps: "12–15", rest: 60s}
+    hold: {sets: 2, reps: "20–30 s", rest: 45s}
+    cardio: {sets: 1, reps: "15 min", rest: 0s}
+    long: {sets: 1, reps: "30 min", rest: 0s}
+  - name: Build
+    weeks: [4, 5, 6, 7]
+    note: "A third set on the main lifts. Walking goes to 100 minutes a week."
+    main: {sets: 3, reps: "10–12", rest: 75s}
+    accessory: {sets: 2, reps: "12–15", rest: 60s}
+    hold: {sets: 2, reps: "30 s", rest: 45s}
+    cardio: {sets: 1, reps: "20 min", rest: 0s}
+    long: {sets: 1, reps: "40 min", rest: 0s}
+  - name: Climb
+    weeks: [8, 9, 10, 11]
+    note: "Heavier weights for fewer reps, 125 minutes of walking a week."
+    main: {sets: 3, reps: "8–10", rest: 90s}
+    accessory: {sets: 2, reps: "12–15", rest: 60s}
+    hold: {sets: 2, reps: "30–45 s", rest: 45s}
+    cardio: {sets: 1, reps: "25 min", rest: 0s}
+    long: {sets: 1, reps: "50 min", rest: 0s}
+  - name: Cruise
+    weeks: [12, 13, 14, 15]
+    note: "150 minutes of walking a week: the amount studies link to a clearly smaller waist."
+    main: {sets: 3, reps: "8–10", rest: 90s}
+    accessory: {sets: 2, reps: "10–12", rest: 60s}
+    hold: {sets: 2, reps: "45 s", rest: 45s}
+    cardio: {sets: 1, reps: "30 min", rest: 0s}
+    long: {sets: 1, reps: "60 min", rest: 0s}
+  - name: Keep it
+    weeks: [16]
+    note: Lighter lifting, same walks. This is the week you can repeat for as long as you like.
+    main: {sets: 2, reps: "10", rest: 75s}
+    accessory: {sets: 2, reps: "12", rest: 60s}
+    hold: {sets: 2, reps: "45 s", rest: 45s}
+    cardio: {sets: 1, reps: "30 min", rest: 0s}
+    long: {sets: 1, reps: "60 min", rest: 0s}
+
+levels:
+  beginner:
+    summary: Machines and dumbbells, simple to learn and easy on the joints.
+    days:
+      - label: Full Body A
+        focus: Legs · chest · back, then walk
+        items:
+          - {exercise: leg-press}
+          - {exercise: machine-chest-press}
+          - {exercise: lat-pulldown}
+          - {exercise: lying-leg-curl}
+          - {exercise: plank, role: hold}
+          - {exercise: incline-treadmill-walk, role: cardio}
+      - label: Full Body B
+        focus: Hinge · row · shoulders, then bike
+        items:
+          - {exercise: dumbbell-romanian-deadlift}
+          - {exercise: seated-cable-row}
+          - {exercise: machine-shoulder-press}
+          - {exercise: leg-extension}
+          - {exercise: pallof-press, role: accessory}
+          - {exercise: stationary-bike, role: cardio}
+      - label: Full Body C
+        focus: Squat · press · row, then walk
+        items:
+          - {exercise: bench-squat}
+          - {exercise: dumbbell-bench-press}
+          - {exercise: one-arm-dumbbell-row}
+          - {exercise: dumbbell-hip-thrust, role: accessory}
+          - {exercise: dead-bug, role: accessory}
+          - {exercise: incline-treadmill-walk, role: cardio}
+      - label: Cardio
+        focus: The long walk and a stretch
+        items:
+          - {exercise: treadmill-walk, role: long, note: "Outside counts just as much."}
+          - {exercise: standing-hamstring-stretch, sets: 1, reps: "45 s", rest: 0s}
+          - {exercise: kneeling-hip-flexor-stretch, sets: 1, reps: "45 s", rest: 0s}
+          - {exercise: child-s-pose, sets: 1, reps: "60 s", rest: 0s}
+
+  intermediate:
+    summary: Barbell lifts first, then a hill walk, stairs or the rower.
+    days:
+      - label: Full Body A
+        focus: Squat · bench · row, then walk
+        items:
+          - {exercise: barbell-back-squat}
+          - {exercise: barbell-bench-press}
+          - {exercise: seated-cable-row}
+          - {exercise: lying-leg-curl}
+          - {exercise: hanging-knee-raise, role: accessory}
+          - {exercise: incline-treadmill-walk, role: cardio}
+      - label: Full Body B
+        focus: Hinge · pulldown · shoulders, then stairs
+        items:
+          - {exercise: romanian-deadlift}
+          - {exercise: lat-pulldown}
+          - {exercise: standing-dumbbell-shoulder-press}
+          - {exercise: leg-press, role: accessory}
+          - {exercise: cable-crunch, role: accessory}
+          - {exercise: stair-climber, role: cardio}
+      - label: Full Body C
+        focus: Single leg · incline · row, then rower
+        items:
+          - {exercise: bulgarian-split-squat}
+          - {exercise: incline-dumbbell-press}
+          - {exercise: chest-supported-dumbbell-row}
+          - {exercise: barbell-hip-thrust, role: accessory}
+          - {exercise: plank, role: hold}
+          - {exercise: rowing-machine, role: cardio}
+      - label: Cardio
+        focus: The long hill walk and a stretch
+        items:
+          - {exercise: incline-treadmill-walk, role: long, note: "Outside counts just as much, if there are hills."}
+          - {exercise: standing-hamstring-stretch, sets: 1, reps: "45 s", rest: 0s}
+          - {exercise: kneeling-hip-flexor-stretch, sets: 1, reps: "45 s", rest: 0s}
+          - {exercise: standing-calf-stretch, sets: 1, reps: "45 s", rest: 0s}

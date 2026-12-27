@@ -52,7 +52,13 @@
       {% if it.role == 'secondary' and loop.index0 and items[loop.index0 - 1].role != 'secondary' and workout.source and workout.source.kind == 'session' %}
         <li class="nfg-train-optional">Secondary <span>Optional: keep going, or finish here</span></li>
       {% endif %}
-      <li class="nfg-tex{% if complete %} is-complete{% endif %}" id="ex-{{ it.key }}" style="--row: {{ it.color }};" data-ex data-rest-seconds="{{ it.rest_seconds or 0 }}">
+      {% set mates = items|selectattr('together', 'equalto', it.together)|list if it.together else [] %}
+      {% set mates = mates if mates|length > 1 else [] %}{# the others were taken out #}
+      {% if mates and mates[0] is sameas it %}
+        {% set head = together_text(mates) %}
+        <li class="nfg-together"><b>{{ head[0] }}</b> <span>{{ head[1] }}</span></li>
+      {% endif %}
+      <li class="nfg-tex{% if complete %} is-complete{% endif %}{% if mates %} is-together{% if mates[-1] is sameas it %} is-last{% endif %}{% endif %}" id="ex-{{ it.key }}" style="--row: {{ it.color }};" data-ex{% if it.together %} data-together="{{ it.together }}"{% endif %} data-rest-seconds="{{ it.rest_seconds or 0 }}">
         <details{% if loop.index0 == current %} open{% endif %}>
           <summary class="nfg-tex-head">
             {% call ui.thumb(it.doc, 'nfg-tex-thumb') %}<span class="nfg-tex-n">{% if complete %}{{ ui.icon('check-lg') }}{% else %}{{ loop.index }}{% endif %}</span>{% endcall %}
@@ -60,7 +66,7 @@
               <span class="nfg-tex-name">{{ it.name }}</span>
               <span class="nfg-tex-meta">
                 {% if it.reps %}<span>{{ it.total }} × {{ it.reps }}</span>{% endif %}
-                {% if it.rest %}<span>Rest {{ it.rest }}</span>{% endif %}
+                {% if it.rest and it.rest != '0s' and not mates %}<span>Rest {{ it.rest }}</span>{% endif %}
               </span>
             </span>
             <span class="nfg-tex-count"><b data-ex-done>{{ it.done }}</b>/<span data-ex-total>{{ it.total }}</span></span>
@@ -386,20 +392,34 @@
     root.querySelector("[data-sets-bar]").style.width = (data.sets.total ? Math.round(data.sets.done * 100 / data.sets.total) : 0) + "%";
     return ex;
   }
+  /* In a superset or circuit: whose turn it is after a set of `ex` (the one with the fewest
+     sets done, going round from the next one); null when that's the whole of it done. */
+  function turn(ex, items) {
+    var g = ex.getAttribute("data-together"), at = items.indexOf(ex), best = null, least = Infinity;
+    if (!g) return null;
+    items.slice(at + 1).concat(items.slice(0, at + 1)).forEach(function (x) {
+      if (x.getAttribute("data-together") !== g || x.classList.contains("is-complete")) return;
+      var done = parseInt(x.querySelector("[data-ex-done]").textContent, 10) || 0;
+      if (done < least) { least = done; best = x; }
+    });
+    return best;
+  }
   function openNext(ex) {
     var items = Array.prototype.slice.call(root.querySelectorAll("[data-ex]"));
-    var next = items.slice(items.indexOf(ex) + 1).concat(items).find(function (x) { return !x.classList.contains("is-complete"); });
+    var next = turn(ex, items) || items.slice(items.indexOf(ex) + 1).concat(items).find(function (x) { return !x.classList.contains("is-complete"); });
+    if (next === ex) return false;
     ex.querySelector("details").open = false;
     if (next && next !== ex) {
       next.querySelector("details").open = true;
       next.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
     }
+    return true;
   }
   function afterTick(form, ex, done, undo, rest, item) {
     if (done) {
       start(rest);
-      if (item.done >= item.total) openNext(ex);
-      else {
+      var moved = (item.done >= item.total || ex.hasAttribute("data-together")) && openNext(ex);
+      if (!moved && item.done < item.total) {
         var nextRow = form.nextElementSibling;
         var nextInput = nextRow && nextRow.querySelector("input[name]:not([type=hidden]):not(:disabled)");
         if (nextInput && !nextRow.classList.contains("is-done")) nextInput.focus({ preventScroll: true });

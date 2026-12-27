@@ -16,6 +16,7 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { ago, Sessions, upNext } from '@/lib/next';
 import { usePrefs } from '@/lib/prefs';
+import { homeShelf } from '@/lib/programs';
 import { useSaved } from '@/lib/saved';
 import { Colors, radius, useStyles, useTheme, wash } from '@/lib/theme';
 import { useToday } from '@/lib/today';
@@ -114,7 +115,7 @@ export default function Home() {
             onMore={() => router.navigate('/programs')}
           />
           <Rail>
-            {programs.map((p) => (
+            {homeShelf(programs).map((p) => (
               <ProgramCard key={p.slug} p={p} />
             ))}
           </Rail>
