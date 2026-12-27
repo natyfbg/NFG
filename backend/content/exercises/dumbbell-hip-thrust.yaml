@@ -31,7 +31,7 @@ safety:
   - Pad the dumbbell.
 breathing: Breathe out as you thrust.
 regressions: [glute-bridge]
-progressions: [barbell-hip-thrust]
+progressions: [barbell-hip-thrust, barbell-glute-bridge]
 videos:
   youtube: https://www.youtube.com/watch?v=N4JVnHFOq50
 tags: [glutes, hip-thrust, hybrid]

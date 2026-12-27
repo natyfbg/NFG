@@ -1,0 +1,36 @@
+slug: half-kneeling-dumbbell-press
+name: Half-Kneeling Dumbbell Press
+status: draft
+level: intermediate
+category: strength
+movement: vertical_push
+mechanics: compound
+laterality: unilateral
+muscles:
+  primary: [front_delts, side_delts]
+  secondary: [triceps, abs, obliques]
+equipment: [dumbbell]
+summary: >-
+  A one-arm overhead press from one knee. Trains each shoulder on its own and keeps
+  the lower back honest.
+setup:
+  - Kneel on one knee and hold a dumbbell at the shoulder on that side.
+  - Squeeze the glute of the kneeling leg and stand the ribs over the hips.
+steps:
+  - Press the dumbbell up until the arm is straight, close to your ear.
+  - Lower it slowly to the shoulder.
+  - Finish the reps, then switch the knee and the arm.
+cues:
+  - Hips and ribs stay square to the front.
+  - Forearm upright at the bottom.
+mistakes:
+  - Leaning away from the weight.
+  - Arching the lower back.
+safety:
+  - Put something soft under the knee, and stop the set when you have to lean.
+breathing: Breathe in at the bottom, out as you press.
+regressions: [dumbbell-shoulder-press]
+progressions: [bottoms-up-kettlebell-press]
+videos:
+  youtube: https://www.youtube.com/watch?v=8ffgDvOzxZA
+tags: [shoulders, dumbbell, hybrid, unilateral]

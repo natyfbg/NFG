@@ -1,7 +1,7 @@
 slug: standing-dumbbell-shoulder-press
 name: Standing Dumbbell Shoulder Press
 status: published
-level: beginner
+level: intermediate
 category: strength
 movement: vertical_push
 mechanics: compound
@@ -32,6 +32,7 @@ safety:
   - Use a weight you can control on the way down. Brace before every rep.
 breathing: Breathe in as you lower, out as you press.
 regressions: [dumbbell-shoulder-press]
+progressions: [dumbbell-thruster]
 videos:
   youtube: https://www.youtube.com/watch?v=bmy7tIopNt4
 tags: [hybrid, press, shoulders]

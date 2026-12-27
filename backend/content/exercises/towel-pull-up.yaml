@@ -1,0 +1,34 @@
+slug: towel-pull-up
+name: Towel Pull-Up
+status: draft
+level: advanced
+category: strength
+movement: vertical_pull
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [forearms]
+  secondary: [lats, biceps, upper_back]
+equipment: [pullup_bar]
+summary: >-
+  Pull-ups holding two towels instead of the bar. The grip gives out long before the
+  back does.
+setup:
+  - Hang two strong towels over a pull-up bar, shoulder-width apart.
+  - Grip one in each hand, as high as you can.
+steps:
+  - Hang with straight arms and squeeze the towels.
+  - Pull until your hands are at your chest.
+  - Lower with control, without letting the towels slip.
+cues:
+  - Squeeze harder than you think you need to.
+  - Keep the towels close to your shoulders.
+mistakes:
+  - Using thin or worn towels.
+  - Dropping down when the grip fades.
+safety:
+  - Test the towels with your feet on the floor first, and step down before your grip
+    goes.
+breathing: Breathe out as you pull, in as you lower.
+regressions: [towel-dead-hang, pull-up]
+tags: [forearms, grip, back, home, pull]

@@ -1,0 +1,38 @@
+slug: barbell-glute-bridge
+name: Barbell Glute Bridge
+status: draft
+level: intermediate
+category: strength
+movement: hinge
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [glutes]
+  secondary: [hamstrings, abs]
+equipment: [barbell]
+summary: >-
+  A glute bridge from the floor with a bar on the hips. Short range, heavy weight, all
+  glutes.
+setup:
+  - Sit on the floor with your legs under a padded bar and roll it to the crease of
+    your hips.
+  - Lie back with the knees bent and the feet flat, hip-width.
+steps:
+  - Push through your heels and lift the hips until your body is straight from knee to
+    shoulder.
+  - Squeeze the glutes for a second.
+  - Lower with control until the plates touch the floor.
+cues:
+  - Shins upright at the top.
+  - Ribs down, chin tucked.
+mistakes:
+  - Arching the lower back to go higher.
+  - Pushing through the toes.
+safety:
+  - Always use a pad, and hold the bar so it can't roll.
+breathing: Breathe in at the bottom, out as you lift.
+regressions: [glute-bridge, dumbbell-hip-thrust]
+progressions: [barbell-hip-thrust]
+videos:
+  youtube: https://www.youtube.com/watch?v=bKq6BefG-RA
+tags: [glutes, barbell, gym]

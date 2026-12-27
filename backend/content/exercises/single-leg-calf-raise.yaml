@@ -1,7 +1,7 @@
 slug: single-leg-calf-raise
 name: Single-Leg Calf Raise
 status: published
-level: beginner
+level: intermediate
 category: strength
 movement: isolation
 mechanics: isolation
@@ -29,6 +29,7 @@ safety:
   - Hold something for balance.
 breathing: Breathe out as you rise.
 regressions: [standing-calf-raise]
+progressions: [weighted-single-leg-calf-raise]
 videos:
   youtube: https://www.youtube.com/watch?v=Ux47hU-ePXs
 tags: [calves, home, unilateral]

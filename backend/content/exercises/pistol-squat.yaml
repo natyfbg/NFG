@@ -30,7 +30,7 @@ mistakes:
 safety:
   - Hold a post or a band for assistance until the balance is there.
 breathing: Breathe in down, out up.
-regressions: [bodyweight-bulgarian-split-squat]
+regressions: [bodyweight-bulgarian-split-squat, box-pistol-squat]
 videos:
   youtube: https://www.youtube.com/watch?v=KRwKF3QVX8I
 tags: [bodyweight, home, quads, squat, unilateral]

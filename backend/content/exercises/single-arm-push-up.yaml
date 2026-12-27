@@ -1,0 +1,37 @@
+slug: single-arm-push-up
+name: Single-Arm Push-Up
+status: draft
+level: advanced
+category: strength
+movement: horizontal_push
+mechanics: compound
+laterality: unilateral
+muscles:
+  primary: [chest]
+  secondary: [triceps, front_delts, abs, obliques]
+equipment: []
+summary: >-
+  A push-up on one hand. Takes a strong chest and triceps, and a core that keeps the
+  body from turning.
+setup:
+  - Start in a push-up position with the feet wider than the shoulders.
+  - Put one hand under the middle of your chest and the other behind your back.
+steps:
+  - Tighten the abs and glutes and keep the hips level.
+  - Lower slowly with the elbow close to the ribs until the chest is a fist from the
+    floor.
+  - Press back up without letting the body twist. Finish the reps, then switch arms.
+cues:
+  - The wider the feet, the easier the balance.
+  - Shoulders and hips stay level with the floor.
+mistakes:
+  - Turning the whole body toward the working arm.
+  - Half reps with the hips in the air.
+safety:
+  - Build up with the hand on a bench or step first; stop if the wrist or shoulder
+    hurts.
+breathing: Breathe in and brace on the way down, out as you press.
+regressions: [archer-push-up, weighted-push-up]
+videos:
+  youtube: https://www.youtube.com/watch?v=xp1tgjT_3k0
+tags: [chest, home, push-up, unilateral]

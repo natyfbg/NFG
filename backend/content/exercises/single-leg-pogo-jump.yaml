@@ -1,0 +1,34 @@
+slug: single-leg-pogo-jump
+name: Single-Leg Pogo Jump
+status: draft
+level: advanced
+category: plyometric
+movement: isolation
+mechanics: isolation
+laterality: unilateral
+muscles:
+  primary: [calves]
+  secondary: [quads, glutes]
+equipment: []
+summary: >-
+  Pogo jumps on one leg. Each landing is several times your body weight, all on one
+  calf.
+setup:
+  - Stand on one foot with the other knee bent and the arms loose.
+steps:
+  - Hop from the ankle with a nearly straight knee.
+  - Land on the ball of the foot and go straight up again.
+  - Finish the reps, then switch legs.
+cues:
+  - Short time on the floor.
+  - Hips level, eyes ahead.
+mistakes:
+  - Sinking into the knee.
+  - Hopping forward instead of up.
+safety:
+  - Only once two-leg pogo jumps feel easy; keep it to 10 to 15 hops a side.
+breathing: Breathe in a steady rhythm.
+regressions: [pogo-jump]
+videos:
+  youtube: https://www.youtube.com/watch?v=Yq75-6SUn7A
+tags: [calves, home, explosive, bodyweight, unilateral]

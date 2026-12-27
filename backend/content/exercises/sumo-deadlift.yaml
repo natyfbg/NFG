@@ -1,0 +1,37 @@
+slug: sumo-deadlift
+name: Sumo Deadlift
+status: draft
+level: intermediate
+category: strength
+movement: hinge
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [glutes, quads]
+  secondary: [hamstrings, adductors, lower_back, upper_back, traps, forearms]
+equipment: [barbell]
+summary: >-
+  A deadlift with a wide stance and the hands inside the knees. More legs and hips,
+  less lower back.
+setup:
+  - Stand with the feet wide and the toes turned out, shins close to the bar.
+  - Grip the bar inside your knees with straight arms.
+  - Push the knees out, drop the hips and lift your chest until your back is flat.
+steps:
+  - Push the floor apart and stand up with the bar against your legs.
+  - Squeeze the glutes at the top.
+  - Lower it by sending the hips back and the knees out.
+cues:
+  - Knees in line with the toes.
+  - Take the slack out of the bar before you pull.
+mistakes:
+  - Letting the knees fall in.
+  - Hips shooting up first.
+safety:
+  - Keep your toes clear of the plates, and lower the weight if your back rounds.
+breathing: Breathe in and brace before every rep, out at the top.
+regressions: [dumbbell-sumo-squat, romanian-deadlift]
+progressions: [deadlift]
+videos:
+  youtube: https://www.youtube.com/watch?v=ab1sUJErTzc
+tags: [hinge, glutes, hamstrings, barbell, gym]

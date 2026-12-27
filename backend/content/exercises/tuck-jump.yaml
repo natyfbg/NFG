@@ -1,0 +1,31 @@
+slug: tuck-jump
+name: Tuck Jump
+status: draft
+level: advanced
+category: plyometric
+movement: squat
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [quads, glutes]
+  secondary: [calves, abs, hip_flexors]
+equipment: []
+summary: >-
+  A high jump with the knees pulled up to the chest. Pure leg power, no equipment.
+setup:
+  - Stand with the feet hip-width, arms back and knees slightly bent.
+steps:
+  - Dip quickly and jump as high as you can.
+  - Pull both knees up toward your chest at the top.
+  - Land softly on the balls of your feet with bent knees, then reset.
+cues:
+  - Jump up first, then tuck.
+  - Land quietly.
+mistakes:
+  - Bringing the chest down to the knees.
+  - Landing with stiff legs.
+safety:
+  - Keep sets short, 5 to 8 jumps, and stop when the landings get loud.
+breathing: Breathe out as you jump, in as you land.
+regressions: [jump-squat, box-jump]
+tags: [quads, home, explosive, bodyweight]

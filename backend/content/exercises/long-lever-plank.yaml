@@ -1,0 +1,35 @@
+slug: long-lever-plank
+name: Long-Lever Plank
+status: draft
+level: intermediate
+category: strength
+movement: core
+mechanics: isolation
+laterality: bilateral
+muscles:
+  primary: [abs]
+  secondary: [obliques, lats, front_delts]
+equipment: []
+summary: >-
+  A plank with the elbows further forward. A small change that makes the abs work much
+  harder.
+setup:
+  - Get into a forearm plank, then move your elbows forward until they're under your
+    forehead.
+steps:
+  - Tuck the hips and squeeze the glutes.
+  - Hold the line from head to heels.
+cues:
+  - Pull your elbows toward your toes without moving them.
+  - Move the elbows only an inch at a time.
+mistakes:
+  - Letting the hips sag or stick up.
+  - Holding for so long that the shape falls apart.
+safety:
+  - End the set as soon as you feel it in your lower back.
+breathing: Breathe steadily; don't hold your breath.
+regressions: [plank]
+progressions: [ab-wheel-rollout]
+videos:
+  youtube: https://www.youtube.com/watch?v=KOUWKDs5iWQ
+tags: [abs, core, home, hold, isometric]

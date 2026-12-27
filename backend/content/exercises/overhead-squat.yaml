@@ -1,0 +1,36 @@
+slug: overhead-squat
+name: Overhead Squat
+status: draft
+level: advanced
+category: strength
+movement: squat
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [quads, glutes]
+  secondary: [abs, upper_back, front_delts, adductors]
+equipment: [barbell]
+summary: >-
+  A squat with a barbell held overhead in a wide grip. Shows right away where you're
+  tight or shaky.
+setup:
+  - Press or push a light bar overhead with a very wide grip.
+  - Lock the elbows with the bar over the middle of your feet.
+steps:
+  - Push up on the bar and sit down between your knees.
+  - Go as deep as you can with the bar still over your feet.
+  - Stand up without letting it move forward.
+cues:
+  - Pull the bar apart the whole time.
+  - Armpits point forward.
+mistakes:
+  - Letting the bar drift in front of your feet.
+  - Lifting the heels.
+safety:
+  - Learn it with a broomstick and drop the bar in front if you lose it; never do it
+    near other people.
+breathing: Breathe in and hold your brace on the way down, out as you stand.
+regressions: [barbell-front-squat, barbell-overhead-press]
+videos:
+  youtube: https://www.youtube.com/watch?v=RD_vUnqwqqI
+tags: [legs, shoulders, barbell, gym, mobility, squat]

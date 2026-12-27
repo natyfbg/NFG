@@ -31,6 +31,7 @@ safety:
   - Keep the toes and knees pointing the same way.
 breathing: Breathe in down, out up.
 regressions: [goblet-squat]
+progressions: [sumo-deadlift]
 videos:
   youtube: https://www.youtube.com/watch?v=ERZyI58nDas
 tags: [hybrid, quads, squat]

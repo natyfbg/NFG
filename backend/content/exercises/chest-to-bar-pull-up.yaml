@@ -1,0 +1,35 @@
+slug: chest-to-bar-pull-up
+name: Chest-to-Bar Pull-Up
+status: draft
+level: advanced
+category: strength
+movement: vertical_pull
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [lats, upper_back]
+  secondary: [biceps, rear_delts, forearms]
+equipment: [pullup_bar]
+summary: >-
+  A pull-up that keeps going until the chest touches the bar. Builds the top end most
+  people never train.
+setup:
+  - Hang from the bar with a grip just wider than the shoulders.
+steps:
+  - Pull hard from the bottom, chest up and elbows driving down and back.
+  - Keep pulling until your upper chest touches the bar.
+  - Lower with control to straight arms.
+cues:
+  - Lean back slightly near the top.
+  - Think of pulling the bar to your chest, not your chin over it.
+mistakes:
+  - Kicking the legs.
+  - Craning the neck to look higher.
+safety:
+  - Do the first ones fresh, early in the workout; tired reps pull on the elbows.
+breathing: Breathe out as you pull, in as you lower.
+regressions: [pull-up]
+progressions: [muscle-up]
+videos:
+  youtube: https://www.youtube.com/watch?v=92gf7Pgq12Y
+tags: [back, lats, bodyweight, pull]

@@ -1,0 +1,34 @@
+slug: l-sit-pull-up
+name: L-Sit Pull-Up
+status: draft
+level: advanced
+category: strength
+movement: vertical_pull
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [lats]
+  secondary: [abs, biceps, upper_back, hip_flexors]
+equipment: [pullup_bar]
+summary: >-
+  A pull-up with the legs held straight out in front. Strict by design: there's no way
+  to swing.
+setup:
+  - Hang from the bar with a grip just wider than the shoulders.
+steps:
+  - Lift your legs until they're level with the floor, knees straight.
+  - Pull until your chin is over the bar without dropping the legs.
+  - Lower slowly to straight arms with the legs still up.
+cues:
+  - Point the toes and squeeze the thighs.
+  - Bent knees are fine while you learn it.
+mistakes:
+  - Letting the legs sink on the way up.
+  - Swinging to start the pull.
+safety:
+  - Stop the set when your legs drop; the lower back takes over after that.
+breathing: Breathe out as you pull, in as you lower.
+regressions: [pull-up, hanging-leg-raise]
+videos:
+  youtube: https://www.youtube.com/watch?v=QHVbofO5SN8
+tags: [back, lats, core, bodyweight, pull]

@@ -1,0 +1,36 @@
+slug: weighted-pull-up
+name: Weighted Pull-Up
+status: draft
+level: advanced
+category: strength
+movement: vertical_pull
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [lats]
+  secondary: [biceps, upper_back, forearms]
+equipment: [pullup_bar]
+summary: >-
+  A pull-up with extra weight on a belt. The way to keep getting stronger once ten
+  pull-ups are easy.
+setup:
+  - Hang a plate from a dip belt, or hold a dumbbell between your feet.
+  - Step up to the bar and take a grip just wider than the shoulders.
+steps:
+  - Hang with straight arms and tighten your abs.
+  - Pull until your chin is over the bar.
+  - Lower all the way down with control. No dropping.
+cues:
+  - Drive the elbows down to your sides.
+  - Keep the weight still.
+mistakes:
+  - Cutting the bottom short.
+  - Kicking to get over the bar.
+safety:
+  - Only add weight once you can do 8 to 10 clean pull-ups; use a step to get up and
+    down.
+breathing: Breathe out as you pull, in as you lower.
+regressions: [pull-up]
+videos:
+  youtube: https://www.youtube.com/watch?v=2m58VKBEQuo
+tags: [back, lats, weighted, pull]

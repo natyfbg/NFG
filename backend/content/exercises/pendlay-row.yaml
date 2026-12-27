@@ -1,0 +1,37 @@
+slug: pendlay-row
+name: Pendlay Row
+status: draft
+level: intermediate
+category: strength
+movement: horizontal_pull
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [upper_back, lats]
+  secondary: [rear_delts, biceps, lower_back]
+equipment: [barbell]
+summary: >-
+  A barbell row from a dead stop on the floor. No swing, so every rep starts with the
+  back.
+setup:
+  - Stand with the bar over the middle of your feet, feet hip-width.
+  - Fold at the hips until your back is level with the floor and take a grip wider
+    than your knees.
+steps:
+  - Brace and pull the bar fast to your lower chest.
+  - Lower it back to the floor and let it stop completely.
+  - Set your back again before the next rep.
+cues:
+  - Back flat and level with the floor.
+  - Only the arms and shoulder blades move.
+mistakes:
+  - Standing up to help the bar.
+  - Bouncing the plates off the floor.
+safety:
+  - Use bumper plates or blocks so the bar starts at shin height; lower the weight if
+    your back rounds.
+breathing: Breathe in and brace on the floor, out as you pull.
+regressions: [barbell-row, chest-supported-barbell-row]
+videos:
+  youtube: https://www.youtube.com/watch?v=2xJ7FG7_T7c
+tags: [back, barbell, gym, pull]

@@ -1,0 +1,36 @@
+slug: single-leg-sliding-hamstring-curl
+name: Single-Leg Sliding Hamstring Curl
+status: draft
+level: advanced
+category: strength
+movement: isolation
+mechanics: isolation
+laterality: unilateral
+muscles:
+  primary: [hamstrings]
+  secondary: [glutes, abs]
+equipment: []
+summary: >-
+  A sliding leg curl on one leg. All the work goes to one hamstring, with only a towel
+  for equipment.
+setup:
+  - Lie on your back on a smooth floor with one heel on a towel or slider, the other
+    leg in the air.
+steps:
+  - Lift your hips until your body is straight from knee to shoulder.
+  - Slide the heel out slowly until the leg is nearly straight, hips up.
+  - Pull the heel back in. Finish the reps, then switch legs.
+cues:
+  - Hips stay high and level.
+  - Slow on the way out, three seconds.
+mistakes:
+  - Letting the hips drop as the leg slides.
+  - Turning the hips to one side.
+safety:
+  - Stop if the hamstring cramps, and master both legs together first.
+breathing: Breathe in as you slide out, out as you pull in.
+regressions: [sliding-hamstring-curl]
+progressions: [nordic-hamstring-curl]
+videos:
+  youtube: https://www.youtube.com/watch?v=GeigV3uJArg
+tags: [hamstrings, home, bodyweight, unilateral]

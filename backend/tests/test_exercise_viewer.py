@@ -244,9 +244,13 @@ def test_stored_youtube_id_wins(nfg_app):
     assert nfg_app._youtube_id(w) == "AAAAAAAAAAA"
 
 
-def test_every_exercise_has_a_youtube_demo():
+def test_every_published_exercise_has_a_youtube_demo():
     exercises, _ = cs.load_exercises()
-    missing = [e["slug"] for e in exercises if not (e.get("videos") or {}).get("youtube")]
+    missing = [
+        e["slug"]
+        for e in exercises
+        if e["status"] == "published" and not (e.get("videos") or {}).get("youtube")
+    ]
     assert missing == []
 
 

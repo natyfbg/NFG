@@ -1,0 +1,34 @@
+slug: windshield-wiper
+name: Hanging Windshield Wiper
+status: draft
+level: advanced
+category: strength
+movement: core
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [obliques, abs]
+  secondary: [lats, forearms, hip_flexors]
+equipment: [pullup_bar]
+summary: >-
+  Hanging from a bar with the legs up, turning them from side to side. Hard work for
+  the sides of the waist.
+setup:
+  - Hang from the bar with a grip just wider than the shoulders.
+steps:
+  - Lift your legs until your feet are near the bar.
+  - Lower them to one side with control, as far as you can hold.
+  - Bring them back up and over to the other side.
+cues:
+  - Push down on the bar to keep the upper body still.
+  - Bent knees make it easier.
+mistakes:
+  - Swinging from side to side.
+  - Letting the legs drop.
+safety:
+  - Get comfortable with toes-to-bar first, and stop when you can't control the turn.
+breathing: Breathe out as the legs come up, in as they go down.
+regressions: [hanging-leg-raise, toes-to-bar]
+videos:
+  youtube: https://www.youtube.com/watch?v=Aa_63nr9dzc
+tags: [abs, core, obliques, bodyweight]

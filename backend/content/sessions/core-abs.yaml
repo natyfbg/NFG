@@ -46,21 +46,21 @@ intermediate:
     - {exercise: cat-cow, reps: "10"}
     - {exercise: inchworm, reps: "10"}
     main:
-    - {exercise: hanging-knee-raise, sets: 3, reps: 12–15, rest: 45 s, easier: [reverse-crunch]}
+    - {exercise: hanging-knee-raise, sets: 3, reps: 12–15, rest: 45 s, easier: [reverse-crunch], swaps: [hanging-oblique-knee-raise]}
     - {exercise: v-up, sets: 3, reps: 12–15, rest: 45 s, easier: [crunch]}
     - {exercise: hollow-body-hold, sets: 3, reps: 30–45 s, rest: 45 s, easier: [dead-bug]}
     - {exercise: lying-leg-raise, sets: 3, reps: 12–15, rest: 45 s}
     - {exercise: bicycle-crunch, sets: 3, reps: 12–15, rest: 45 s}
     - {exercise: mountain-climber, sets: 3, reps: 15–20, rest: 45 s}
     secondary:
-    - {exercise: plank, sets: 2, reps: 30–45 s, rest: 45 s}
+    - {exercise: plank, sets: 2, reps: 30–45 s, rest: 45 s, harder: [long-lever-plank]}
     - {exercise: flutter-kicks, sets: 2, reps: 15–20, rest: 45 s}
   hybrid:
     warmup:
     - {exercise: cat-cow, reps: "10"}
     - {exercise: inchworm, reps: "10"}
     main:
-    - {exercise: hanging-knee-raise, sets: 3, reps: 12–15, rest: 45 s, easier: [reverse-crunch]}
+    - {exercise: hanging-knee-raise, sets: 3, reps: 12–15, rest: 45 s, easier: [reverse-crunch], swaps: [hanging-oblique-knee-raise]}
     - {exercise: ab-wheel-rollout, sets: 3, reps: 12–15, rest: 45 s, easier: [plank]}
     - {exercise: v-up, sets: 3, reps: 12–15, rest: 45 s}
     - {exercise: hollow-body-hold, sets: 3, reps: 30–45 s, rest: 45 s}
@@ -75,38 +75,38 @@ intermediate:
     - {exercise: inchworm, reps: "10"}
     main:
     - {exercise: cable-crunch, sets: 3, reps: 12–15, rest: 45 s, swaps: [ab-crunch-machine]}
-    - {exercise: hanging-knee-raise, sets: 3, reps: 12–15, rest: 45 s, easier: [reverse-crunch]}
+    - {exercise: hanging-knee-raise, sets: 3, reps: 12–15, rest: 45 s, easier: [reverse-crunch], swaps: [hanging-oblique-knee-raise]}
     - {exercise: ab-wheel-rollout, sets: 3, reps: 12–15, rest: 45 s, easier: [plank]}
     - {exercise: lying-leg-raise, sets: 3, reps: 12–15, rest: 45 s}
     - {exercise: hollow-body-hold, sets: 3, reps: 30–45 s, rest: 45 s}
     - {exercise: v-up, sets: 3, reps: 12–15, rest: 45 s}
     secondary:
     - {exercise: bicycle-crunch, sets: 2, reps: 12–15, rest: 45 s}
-    - {exercise: plank, sets: 2, reps: 30–45 s, rest: 45 s}
+    - {exercise: plank, sets: 2, reps: 30–45 s, rest: 45 s, harder: [long-lever-plank]}
 advanced:
   home:
     warmup:
     - {exercise: cat-cow, reps: "10"}
     - {exercise: inchworm, reps: "10"}
     main:
-    - {exercise: toes-to-bar, sets: 3, reps: 8–12, rest: 45 s, easier: [hanging-knee-raise]}
-    - {exercise: hanging-leg-raise, sets: 3, reps: 8–12, rest: 45 s}
+    - {exercise: toes-to-bar, sets: 3, reps: 8–12, rest: 45 s, easier: [hanging-knee-raise], harder: [windshield-wiper]}
+    - {exercise: hanging-leg-raise, sets: 3, reps: 8–12, rest: 45 s, harder: [windshield-wiper]}
     - {exercise: l-sit-hold, sets: 4, reps: 10–20 s, rest: 60 s}
     - {exercise: hollow-body-hold, sets: 3, reps: 45–60 s, rest: 60 s}
     - {exercise: v-up, sets: 3, reps: 8–12, rest: 45 s}
     - {exercise: lying-leg-raise, sets: 3, reps: 8–12, rest: 45 s, note: "Slow, lower back pressed down"}
     secondary:
     - {exercise: flutter-kicks, sets: 2, reps: 15–20, rest: 45 s}
-    - {exercise: plank, sets: 2, reps: 45–60 s, rest: 60 s, note: "Long holds"}
+    - {exercise: plank, sets: 2, reps: 45–60 s, rest: 60 s, harder: [long-lever-plank, weighted-plank], note: "Long holds"}
   hybrid:
     warmup:
     - {exercise: cat-cow, reps: "10"}
     - {exercise: inchworm, reps: "10"}
     main:
-    - {exercise: toes-to-bar, sets: 3, reps: 8–12, rest: 45 s, easier: [hanging-knee-raise]}
+    - {exercise: toes-to-bar, sets: 3, reps: 8–12, rest: 45 s, easier: [hanging-knee-raise], harder: [windshield-wiper]}
     - {exercise: dragon-flag, sets: 3, reps: 5–8, rest: 90 s, easier: [hollow-body-hold]}
-    - {exercise: ab-wheel-rollout, sets: 3, reps: 8–12, rest: 45 s}
-    - {exercise: hanging-leg-raise, sets: 3, reps: 8–12, rest: 45 s}
+    - {exercise: ab-wheel-rollout, sets: 3, reps: 8–12, rest: 45 s, harder: [standing-ab-wheel-rollout]}
+    - {exercise: hanging-leg-raise, sets: 3, reps: 8–12, rest: 45 s, harder: [windshield-wiper]}
     - {exercise: hollow-body-hold, sets: 3, reps: 45–60 s, rest: 60 s}
     - {exercise: v-up, sets: 3, reps: 8–12, rest: 45 s}
     secondary:
@@ -117,11 +117,11 @@ advanced:
     - {exercise: cat-cow, reps: "10"}
     - {exercise: inchworm, reps: "10"}
     main:
-    - {exercise: hanging-leg-raise, sets: 3, reps: 8–12, rest: 45 s}
+    - {exercise: hanging-leg-raise, sets: 3, reps: 8–12, rest: 45 s, harder: [windshield-wiper]}
     - {exercise: cable-crunch, sets: 3, reps: 8–12, rest: 45 s, note: "Heavy"}
     - {exercise: dragon-flag, sets: 3, reps: 5–8, rest: 90 s, easier: [hollow-body-hold]}
-    - {exercise: ab-wheel-rollout, sets: 3, reps: 8–12, rest: 45 s}
-    - {exercise: toes-to-bar, sets: 3, reps: 8–12, rest: 45 s}
+    - {exercise: ab-wheel-rollout, sets: 3, reps: 8–12, rest: 45 s, harder: [standing-ab-wheel-rollout]}
+    - {exercise: toes-to-bar, sets: 3, reps: 8–12, rest: 45 s, harder: [windshield-wiper]}
     - {exercise: hollow-body-hold, sets: 3, reps: 45–60 s, rest: 60 s}
     secondary:
     - {exercise: l-sit-hold, sets: 2, reps: 45–60 s, rest: 60 s}

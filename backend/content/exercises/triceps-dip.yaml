@@ -30,7 +30,8 @@ mistakes:
 safety:
   - Find the depth where the front of the shoulders stays comfortable.
 breathing: Breathe in down, out up.
-regressions: [bench-dip, assisted-dip]
+regressions: [bench-dip, assisted-dip, weighted-bench-dip]
+progressions: [weighted-dip]
 videos:
   youtube: https://www.youtube.com/watch?v=J3WYrjNDLI4
 tags: [dip, gym, triceps]

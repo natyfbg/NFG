@@ -1,0 +1,35 @@
+slug: zercher-squat
+name: Zercher Squat
+status: draft
+level: advanced
+category: strength
+movement: squat
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [quads, glutes]
+  secondary: [abs, upper_back, biceps, adductors]
+equipment: [barbell]
+summary: >-
+  A squat with the bar held in the bend of the elbows. Keeps you upright and makes the
+  core and upper back work.
+setup:
+  - Set the bar in a rack at waist height, with a pad or towel around it.
+  - Hook it into the bend of your elbows, fists together, and stand up with it.
+steps:
+  - Step back with the feet just wider than the shoulders.
+  - Squat between your knees until your elbows are near your thighs.
+  - Stand up without letting the bar drift forward.
+cues:
+  - Keep the bar tight against your body.
+  - Chest up, elbows under.
+mistakes:
+  - Rounding the upper back.
+  - Letting the elbows open.
+safety:
+  - Use a pad, start light and set the safeties just below your lowest point.
+breathing: Breathe in and brace before you go down, out as you stand.
+regressions: [barbell-front-squat, goblet-squat]
+videos:
+  youtube: https://www.youtube.com/watch?v=w0dsCp3edNc
+tags: [legs, barbell, gym, squat]

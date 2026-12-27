@@ -37,7 +37,7 @@ safety:
     your back stays flat.
 breathing: Breathe in as you lower, out as you stand.
 regressions: [bodyweight-squat]
-progressions: [barbell-back-squat, bulgarian-split-squat]
+progressions: [barbell-back-squat, bulgarian-split-squat, dumbbell-thruster]
 videos:
   youtube: https://www.youtube.com/watch?v=nfX7IFK9UNI
 tags: [squat, legs, dumbbell]

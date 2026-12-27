@@ -31,7 +31,7 @@ safety:
   - Use a sturdy bench; hold a wall if needed.
 breathing: Breathe in down, out up.
 regressions: [reverse-lunge]
-progressions: [bulgarian-split-squat]
+progressions: [bulgarian-split-squat, box-pistol-squat, shrimp-squat]
 videos:
   youtube: https://www.youtube.com/watch?v=4-qkLYDckys
 tags: [bodyweight, home, lunge, quads]

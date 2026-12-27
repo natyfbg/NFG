@@ -1,0 +1,34 @@
+slug: star-plank
+name: Star Side Plank
+status: draft
+level: advanced
+category: strength
+movement: core
+mechanics: compound
+laterality: unilateral
+muscles:
+  primary: [obliques]
+  secondary: [abductors, abs, glutes, side_delts]
+equipment: []
+summary: >-
+  A side plank with the top leg and arm lifted. Works the waist and the outside of
+  both hips.
+setup:
+  - Get into a side plank on your forearm, elbow under the shoulder, legs straight.
+steps:
+  - Lift the hips until your body is one line.
+  - Raise the top leg and the top arm.
+  - Hold, then lower with control and switch sides.
+cues:
+  - Push the floor away with your forearm.
+  - Top foot points forward.
+mistakes:
+  - Letting the hips drop.
+  - Rolling forward or back.
+safety:
+  - Go back to a normal side plank if your shoulder or knee complains.
+breathing: Breathe steadily; don't hold your breath.
+regressions: [side-plank, copenhagen-plank]
+videos:
+  youtube: https://www.youtube.com/watch?v=9K8XTNN7tFs
+tags: [core, obliques, home, hold, isometric, unilateral]

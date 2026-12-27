@@ -1,0 +1,32 @@
+slug: weighted-plank
+name: Weighted Plank
+status: draft
+level: intermediate
+category: strength
+movement: core
+mechanics: isolation
+laterality: bilateral
+muscles:
+  primary: [abs]
+  secondary: [obliques, front_delts, glutes]
+equipment: []
+summary: >-
+  A plank with a plate or a backpack on the back. For when a minute has become easy.
+setup:
+  - Get into a forearm plank with the elbows under the shoulders.
+  - Have someone put a plate on your upper back, or wear a packed backpack.
+steps:
+  - Squeeze the glutes and abs and make one line from head to heels.
+  - Hold while you keep breathing.
+cues:
+  - Push the floor away with your forearms.
+  - Short, hard holds beat long, loose ones.
+mistakes:
+  - Letting the lower back sag.
+  - Putting the weight on the lower back.
+safety:
+  - Keep the weight between the shoulder blades, never on the lower back.
+breathing: Breathe steadily; don't hold your breath.
+regressions: [plank]
+progressions: [long-lever-plank]
+tags: [abs, core, home, hold, isometric, weighted]

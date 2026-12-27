@@ -1,0 +1,36 @@
+slug: z-press
+name: Z Press
+status: draft
+level: advanced
+category: strength
+movement: vertical_push
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [front_delts, side_delts]
+  secondary: [triceps, abs, upper_back]
+equipment: [barbell]
+summary: >-
+  A strict overhead press sitting on the floor with straight legs. No back pad and no
+  legs to help.
+setup:
+  - Set the bar in a rack at shoulder height for when you're sitting on the floor.
+  - Sit under it with the legs straight and apart, chest tall.
+steps:
+  - Take the bar at your shoulders with your forearms upright.
+  - Press overhead until your arms are straight, without leaning back.
+  - Lower it to the shoulders with control.
+cues:
+  - Sit tall, as if a string pulled your head up.
+  - Squeeze your thighs and abs before each rep.
+mistakes:
+  - Leaning back to get the bar up.
+  - Rounding the lower back.
+safety:
+  - Start with an empty bar and use a rack with safeties; bend the knees a little if
+    your hamstrings are tight.
+breathing: Breathe in and brace at the bottom, out as you press.
+regressions: [seated-barbell-shoulder-press, barbell-overhead-press]
+videos:
+  youtube: https://www.youtube.com/watch?v=wl_gBPUrdsc
+tags: [shoulders, barbell, gym, core]

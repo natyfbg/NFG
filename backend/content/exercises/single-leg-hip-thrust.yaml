@@ -29,6 +29,7 @@ safety:
   - Master the two-leg version first.
 breathing: Breathe out as you thrust.
 regressions: [dumbbell-hip-thrust]
+progressions: [single-leg-barbell-hip-thrust]
 videos:
   youtube: https://www.youtube.com/watch?v=OYhurKvKNYA
 tags: [bodyweight, glutes, hip-thrust, home, unilateral]

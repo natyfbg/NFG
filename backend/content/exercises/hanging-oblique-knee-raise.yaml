@@ -1,0 +1,34 @@
+slug: hanging-oblique-knee-raise
+name: Hanging Oblique Knee Raise
+status: draft
+level: intermediate
+category: strength
+movement: core
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [obliques, abs]
+  secondary: [hip_flexors, forearms]
+equipment: [pullup_bar]
+summary: >-
+  A hanging knee raise with a turn at the top. Brings the sides of the waist into it.
+setup:
+  - Hang from the bar with a grip just wider than the shoulders.
+steps:
+  - Lift your knees up and to one side, toward the shoulder.
+  - Pause, then lower slowly to a straight hang.
+  - Go to the other side on the next rep.
+cues:
+  - Tip the hips up, don't just lift the knees.
+  - Start every rep from a still hang.
+mistakes:
+  - Swinging.
+  - Only turning the legs and not the hips.
+safety:
+  - Step down when your grip fades.
+breathing: Breathe out as the knees come up, in as they go down.
+regressions: [hanging-knee-raise]
+progressions: [windshield-wiper]
+videos:
+  youtube: https://www.youtube.com/watch?v=QA54DW5yijk
+tags: [abs, core, obliques, pull-up-bar]

@@ -1,0 +1,35 @@
+slug: double-under
+name: Double-Under
+status: draft
+level: advanced
+category: cardio
+movement: cardio
+mechanics: isolation
+laterality: bilateral
+muscles:
+  primary: [calves]
+  secondary: [front_delts, forearms, quads]
+equipment: [jump_rope]
+summary: >-
+  Jumping rope with the rope passing under your feet twice per jump. Fast hands and a
+  slightly higher jump.
+setup:
+  - Pick a rope whose handles reach your armpits when you stand on the middle.
+  - Hold the handles loosely at hip height, elbows close.
+steps:
+  - Start with a few normal jumps to find the rhythm.
+  - Jump a little higher and flick the wrists twice before you land.
+  - Go back to a normal jump in between until you can link them.
+cues:
+  - The wrists turn the rope, not the arms.
+  - Jump straight up with long legs.
+mistakes:
+  - Bringing the knees up or kicking the feet back.
+  - Letting the hands drift out wide.
+safety:
+  - Use a flat, slightly soft floor and stop when your calves or shins get sore.
+breathing: Keep breathing; short breaths in rhythm.
+regressions: [jump-rope]
+videos:
+  youtube: https://www.youtube.com/watch?v=gK78IwrGb7A
+tags: [calves, cardio, conditioning, hybrid, intervals]

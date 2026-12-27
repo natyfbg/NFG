@@ -36,7 +36,8 @@ safety:
   - Use a bar pad or folded towel across your hips. Learn the move with the glute bridge
     first.
 breathing: Breathe in at the bottom, out as you drive up.
-regressions: [glute-bridge]
+regressions: [glute-bridge, barbell-glute-bridge]
+progressions: [single-leg-barbell-hip-thrust]
 videos:
   youtube: https://www.youtube.com/watch?v=grVvryTVQi8
 tags: [hinge, glutes, barbell]

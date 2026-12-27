@@ -1,0 +1,38 @@
+slug: barbell-floor-press
+name: Barbell Floor Press
+status: draft
+level: intermediate
+category: strength
+movement: horizontal_push
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [chest, triceps]
+  secondary: [front_delts]
+equipment: [barbell]
+summary: >-
+  A bench press from the floor. The floor stops the elbows, so the chest and triceps
+  do the work without a deep shoulder stretch.
+setup:
+  - Set the bar low in a rack, or have a partner hand it to you.
+  - Lie under it with the knees bent and the feet flat, hands just wider than the
+    shoulders.
+steps:
+  - Hold the bar over your shoulders with straight arms.
+  - Lower it under control until the backs of your upper arms rest on the floor.
+  - Pause for a moment, then press back up until the arms are straight.
+cues:
+  - Elbows about 45 degrees from the body.
+  - Touch the floor softly, stay tight.
+mistakes:
+  - Dropping the elbows onto the floor.
+  - Lifting the hips to help.
+safety:
+  - Use a rack with safeties or a spotter; you can't roll the bar away easily on the
+    floor.
+breathing: Breathe in on the way down, out as you press.
+regressions: [dumbbell-floor-press]
+progressions: [barbell-bench-press]
+videos:
+  youtube: https://www.youtube.com/watch?v=gacJl2rHwtg
+tags: [chest, triceps, gym, barbell]

@@ -1,0 +1,31 @@
+slug: incline-hammer-curl
+name: Incline Hammer Curl
+status: draft
+level: intermediate
+category: strength
+movement: isolation
+mechanics: isolation
+laterality: bilateral
+muscles:
+  primary: [biceps, forearms]
+equipment: [dumbbell, bench]
+summary: >-
+  A hammer curl lying back on an incline bench. The arms start behind the body, so the
+  muscle works from a full stretch.
+setup:
+  - Set a bench to about 60 degrees and sit back with a dumbbell in each hand.
+  - Let the arms hang straight down, palms facing each other.
+steps:
+  - Curl the dumbbells without moving the upper arms or turning the hands.
+  - Squeeze at the top, then lower slowly to straight arms.
+cues:
+  - Upper arms hang straight down the whole time.
+  - Thumbs lead the way up.
+mistakes:
+  - Letting the elbows drift forward.
+  - Lifting the shoulders off the bench.
+safety:
+  - Go lighter than for standing hammer curls; the stretch makes it harder.
+breathing: Breathe out as you curl, in as you lower.
+regressions: [hammer-curl, incline-dumbbell-curl]
+tags: [biceps, forearms, dumbbell, gym]

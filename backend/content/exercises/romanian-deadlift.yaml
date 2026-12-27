@@ -38,7 +38,7 @@ safety:
     every rep.
 breathing: Breathe in and brace before you lower; breathe out as you stand.
 regressions: [dumbbell-romanian-deadlift]
-progressions: [deadlift]
+progressions: [deadlift, barbell-good-morning, sumo-deadlift]
 videos:
   youtube: https://www.youtube.com/watch?v=xgusDooVfKU
 tags: [hinge, hamstrings, glutes, barbell]

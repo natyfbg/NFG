@@ -1,0 +1,35 @@
+slug: dumbbell-thruster
+name: Dumbbell Thruster
+status: draft
+level: intermediate
+category: strength
+movement: full_body
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [quads, glutes]
+  secondary: [front_delts, triceps, abs, hamstrings]
+equipment: [dumbbell]
+summary: >-
+  A front squat that flows into an overhead press. Legs, shoulders and lungs in one
+  move.
+setup:
+  - Hold two dumbbells at your shoulders, palms facing each other.
+  - Stand with the feet shoulder-width apart.
+steps:
+  - Squat until your thighs are about level with the floor.
+  - Stand up fast and use that speed to press the dumbbells overhead.
+  - Lower them to the shoulders as you go into the next squat.
+cues:
+  - Elbows up in the squat.
+  - One smooth move, no stop at the top of the squat.
+mistakes:
+  - Pressing before the legs are straight.
+  - Letting the chest fall forward.
+safety:
+  - Start lighter than you would for a press; this one gets tiring fast.
+breathing: Breathe in on the way down, out as you stand and press.
+regressions: [goblet-squat, standing-dumbbell-shoulder-press]
+videos:
+  youtube: https://www.youtube.com/watch?v=M5gEwLTtWbg
+tags: [full-body, dumbbell, hybrid, conditioning]

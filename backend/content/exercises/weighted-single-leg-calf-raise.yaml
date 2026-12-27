@@ -1,0 +1,35 @@
+slug: weighted-single-leg-calf-raise
+name: Weighted Single-Leg Calf Raise
+status: draft
+level: intermediate
+category: strength
+movement: isolation
+mechanics: isolation
+laterality: unilateral
+muscles:
+  primary: [calves]
+equipment: [dumbbell]
+summary: >-
+  A one-leg calf raise off a step with a dumbbell in the hand. The full stretch at the
+  bottom is what makes calves grow.
+setup:
+  - Stand on the edge of a step on one foot, heel hanging off.
+  - Hold a dumbbell on that side and a wall or rail with the other hand.
+steps:
+  - Lower the heel below the step until you feel a stretch.
+  - Rise as high as you can and pause for a second.
+  - Lower slowly. Finish the reps, then switch legs.
+cues:
+  - Two seconds down, one second at the top.
+  - Knee nearly straight.
+mistakes:
+  - Bouncing out of the bottom.
+  - Short reps with too much weight.
+safety:
+  - Always hold on to something, and add weight in small steps to protect the Achilles
+    tendon.
+breathing: Breathe out as you rise, in as you lower.
+regressions: [single-leg-calf-raise]
+videos:
+  youtube: https://www.youtube.com/watch?v=QVmvkT5tByg
+tags: [calves, dumbbell, hybrid, unilateral, weighted]

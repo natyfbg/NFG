@@ -1,0 +1,34 @@
+slug: ez-bar-overhead-triceps-extension
+name: EZ-Bar Overhead Triceps Extension
+status: draft
+level: intermediate
+category: strength
+movement: isolation
+mechanics: isolation
+laterality: bilateral
+muscles:
+  primary: [triceps]
+  secondary: [front_delts]
+equipment: [barbell]
+summary: >-
+  Lowering an EZ bar behind the head and pressing it back up. Trains the long part of
+  the triceps from a full stretch.
+setup:
+  - Stand or sit tall and hold an EZ bar overhead with a narrow grip.
+steps:
+  - Keep the upper arms still and bend the elbows to lower the bar behind your head.
+  - Stop when your forearms pass level.
+  - Straighten the arms again.
+cues:
+  - Elbows point forward, close to the head.
+  - Ribs down, no arch in the back.
+mistakes:
+  - Letting the elbows flare wide.
+  - Turning it into a press.
+safety:
+  - Start light, and stop if your elbows hurt; a cable is the gentler option.
+breathing: Breathe in as you lower, out as you straighten.
+regressions: [overhead-dumbbell-extension]
+videos:
+  youtube: https://www.youtube.com/watch?v=03C13K7yEFg
+tags: [triceps, gym, ez-bar]

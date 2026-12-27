@@ -14,7 +14,8 @@ content. `content_sync.py` validates them and syncs them into MongoDB.
 4. `python content_sync.py sync` shows what would change (dry run);
    add `--apply` to write it. Locally with Docker:
    `docker compose exec app python content_sync.py sync --apply`.
-5. Flip `status: published` once the instructions are reviewed, then sync again.
+5. Flip `status: published` once the instructions are reviewed and it has a YouTube demo,
+   then sync again.
 6. `python content_sync.py check-videos` looks up every YouTube demo link (channel and
    title) and flags removed videos and ones that can't be embedded. Needs internet;
    not part of the tests.
@@ -73,6 +74,20 @@ notes: free-form authoring notes  # never shown or synced
   bench, pullup_bar, box, cardio_machine
 - **Movements:** horizontal_push, vertical_push, horizontal_pull, vertical_pull,
   squat, hinge, lunge, carry, core, isolation, cardio, mobility, full_body
+
+### Which level
+
+The level says who can do an exercise well, not how hard a set feels:
+
+- **beginner**: can be learned from the page. Supported, guided or light, and a mistake isn't
+  risky. What the Beginner sessions and programs are built on stays here.
+- **intermediate**: free weights that have to be balanced (a hinge, overhead, one leg), a
+  setup that needs some practice, or real bodyweight strength (a pull-up, a dip).
+- **advanced**: needs a strength base or a practised skill first. Say in `safety` what to be
+  able to do before trying it, and give an easier version in `regressions`.
+
+When you add some, look at the balance per muscle too: the Mixer and the swap lists need a
+few of every level (`tests/test_content.py` checks the library's overall balance).
 
 Muscle groups (Chest, Back, Shoulders, …, Cardio, Mobility) and training
 environments (Home / Gym / Hybrid) are derived from these; don't set them by hand.
@@ -169,7 +184,7 @@ beginner:
   (`30–45 s`) or `max`. Add ` each side` for one-sided moves: it also counts double in the
   session's time.
 - `rest`: `60 s`, `2 min` or `2–3 min`.
-- `easier`, `swaps` (same level) and `harder` are the swaps offered first. The app adds the
+- `easier`, `swaps` (same level) and `harder` are the swaps offered first (up to four each). The app adds the
   closest exercises from the library after them, so they're optional.
 - `note` is one short line under the exercise. It's dropped when someone swaps the exercise,
   unless it starts with "Finish".

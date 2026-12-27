@@ -1,0 +1,36 @@
+slug: tuck-front-lever
+name: Tuck Front Lever
+status: draft
+level: advanced
+category: strength
+movement: vertical_pull
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [lats, abs]
+  secondary: [upper_back, rear_delts, forearms]
+equipment: [pullup_bar]
+summary: >-
+  Hanging under a bar with the back level with the floor and the knees tucked in. The
+  first step to a front lever.
+setup:
+  - Hang from the bar with straight arms, hands shoulder-width.
+steps:
+  - Pull the shoulders down and tuck your knees to your chest.
+  - Lean back and push the bar toward your hips until your back is level with the
+    floor.
+  - Hold with straight arms, then lower slowly.
+cues:
+  - Arms straight the whole time.
+  - Squeeze the shoulder blades down.
+mistakes:
+  - Bending the elbows.
+  - Letting the hips hang below the shoulders.
+safety:
+  - Keep holds short, 5 to 10 seconds, and rest fully; straight-arm work is hard on
+    the elbows.
+breathing: Take short, steady breaths while you hold.
+regressions: [l-sit-pull-up, hollow-body-hold]
+videos:
+  youtube: https://www.youtube.com/watch?v=lkGhntOoLNk
+tags: [back, core, bodyweight, hold, isometric, skill]

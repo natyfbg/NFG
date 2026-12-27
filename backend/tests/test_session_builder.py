@@ -151,3 +151,30 @@ def test_full_body_in_the_mixer_covers_the_whole_body(library, env, level):
     assert len(names) == len(items)
     assert any("biceps" in i["mix_primary"] for i in names)
     assert any(i.get("category") == "cardio" for i in names)
+
+
+def test_one_muscle_isnt_all_the_same_movement(library):
+    """Chin-ups count as pull-ups on a back day, though they're filed under biceps."""
+    for env in ("home", "hybrid", "gym"):
+        for level in sb.LEVELS:
+            built = sb.build_mix(_pool(library, env), ["back"], level, popularity.RANK)
+            pulls = [
+                d["name"]
+                for tier in built["tiers"]
+                for d in tier["items"]
+                if d["movement"] == "vertical_pull"
+            ]
+            assert len(pulls) <= 3, (env, level, pulls)
+
+
+def test_advanced_mixes_have_advanced_exercises(library):
+    for env in ("home", "gym"):
+        pool = _pool(library, env)
+        levels = [
+            d["level"]
+            for g in tx.MUSCLE_GROUPS
+            if g not in ("cardio", "mobility")
+            for tier in sb.build_mix(pool, [g], "advanced", popularity.RANK)["tiers"]
+            for d in tier["items"]
+        ]
+        assert levels.count("Advanced") > levels.count("Beginner"), env
