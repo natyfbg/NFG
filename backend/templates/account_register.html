@@ -5,6 +5,7 @@
 {% block auth %}
   <h1 class="nfg-auth-title">Create your account</h1>
   <p class="nfg-auth-sub">Free. Your workouts, plans and macros on every device, and everything you've already done here comes with you.</p>
+  {{ google_button() }}
   <form class="nfg-auth-form" method="post" novalidate>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {% set nxt = request.values.get('next') %}

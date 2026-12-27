@@ -14,6 +14,16 @@
   </label>
 {% endmacro %}
 
+{#- One tap instead of the form below it. The terms are said here too: it can make an account. -#}
+{% macro google_button() %}
+  {% if google_enabled() %}
+    <a class="nfg-act is-ghost nfg-google" href="{{ url_for('google_start', next=request.values.get('next')) }}" data-no-prefetch>
+      <img src="{{ url_for('static', filename='img/google.png') }}" alt="" width="18" height="18">Continue with Google
+    </a>
+    <p class="nfg-auth-or"><span>or</span></p>
+  {% endif %}
+{% endmacro %}
+
 {% block page %}
 <div class="nfg-discover nfg-auth">
   <div class="nfg-auth-card">

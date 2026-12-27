@@ -54,6 +54,8 @@ type ButtonProps = {
   onPress: () => void;
   kind?: 'gold' | 'line' | 'quiet' | 'danger';
   icon?: IconName;
+  /** A picture of its own instead of an icon (Google's mark). */
+  mark?: ReactNode;
   busy?: boolean;
   disabled?: boolean;
   small?: boolean;
@@ -65,7 +67,19 @@ type ButtonProps = {
 };
 
 export function Button(props: ButtonProps) {
-  const { title, onPress, kind = 'gold', icon, opens, busy, disabled, small, label, style } = props;
+  const {
+    title,
+    onPress,
+    kind = 'gold',
+    icon,
+    mark,
+    opens,
+    busy,
+    disabled,
+    small,
+    label,
+    style,
+  } = props;
   const { c } = useTheme();
   const look = {
     gold: { bg: c.gold, fg: c.onGold, line: c.gold },
@@ -92,7 +106,7 @@ export function Button(props: ButtonProps) {
         <ActivityIndicator color={look.fg} />
       ) : (
         <>
-          {icon ? <Icon name={icon} size={small ? 15 : 18} color={look.fg} /> : null}
+          {icon ? <Icon name={icon} size={small ? 15 : 18} color={look.fg} /> : mark}
           <T kind={small ? 'label' : 'strong'} color={look.fg} numberOfLines={1}>
             {title}
           </T>

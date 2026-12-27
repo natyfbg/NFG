@@ -5,11 +5,12 @@ Pick where you train and your level, choose a session, and start. Every session 
 Train
 • Push, pull, lower body, arms, core and stretching sessions for home, hybrid or gym
 • Three levels: beginner, intermediate and advanced
-• An 8-week program with a plan for every training day
+• 13 programs, 6 to 16 weeks, for losing fat, building muscle or both, some with no equipment
 • More than 300 exercises, with the muscles they work, steps and tips
 
 Log
-• Tick a set to log it. Leave the reps empty and it saves the middle of the range
+• Tick a set to log it
+• See what to lift today: it goes up when you got every rep, and eases off when you didn't
 • See what you lifted last time, and your personal bests when you finish
 • A rest timer, with an optional alert when your phone is locked
 • No signal in the gym? Keep logging. Your sets are sent once you're back online

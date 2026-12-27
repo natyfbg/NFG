@@ -7,6 +7,7 @@ import { createContext, ReactNode, use, useCallback, useEffect, useMemo, useStat
 import { api, setToken, whenSignedOut } from './api';
 import { Env, ENVS, Level, LEVELS, usePrefs } from './prefs';
 import { loadToken, saveToken } from './storage';
+import type { GoogleVisit } from './google';
 import type { Me } from './types';
 
 type Issued = { token: string | null; me: Me };
@@ -16,7 +17,11 @@ type Auth = {
   signedIn: boolean;
   me: Me | null;
   guest: () => Promise<void>;
-  login: (identity: string, password: string) => Promise<void>;
+  /** `google`: the Google account that waits for this password (lib/google.ts). */
+  login: (identity: string, password: string, google?: GoogleVisit) => Promise<void>;
+  /** Back from Google: signs in, makes the account, or connects the one signed in. */
+  google: (visit: GoogleVisit) => Promise<void>;
+  disconnectGoogle: () => Promise<void>;
   register: (username: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   deleteAccount: (password: string) => Promise<void>;
@@ -76,8 +81,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signedIn: !!token,
       me,
       guest: async () => adopt(await api<Issued>('/auth/guest', { method: 'POST' })),
-      login: async (identity, password) =>
-        adopt(await api<Issued>('/auth/login', { body: { identity, password } })),
+      login: async (identity, password, google) =>
+        adopt(
+          await api<Issued>('/auth/login', {
+            body: {
+              identity,
+              password,
+              ...(google && { google_secret: google.secret, google_code: google.code }),
+            },
+          }),
+        ),
+      google: async (visit) => adopt(await api<Issued>('/auth/google/finish', { body: visit })),
+      disconnectGoogle: async () =>
+        setMe(await api<Me>('/me/google/disconnect', { method: 'POST' })),
       register: async (username, email, password) =>
         adopt(await api<Issued>('/auth/register', { body: { username, email, password } })),
       logout: async () => {

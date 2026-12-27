@@ -4,7 +4,12 @@
 
 {% block auth %}
   <h1 class="nfg-auth-title">Welcome back</h1>
-  <p class="nfg-auth-sub">Sign in to pick up where you left off.</p>
+  {% if google_waiting() %}
+    <p class="nfg-auth-sub">You already have an account with this email. Enter its password once, and from then on <b>Google signs you in</b>.</p>
+  {% else %}
+    <p class="nfg-auth-sub">Sign in to pick up where you left off.</p>
+    {{ google_button() }}
+  {% endif %}
   <form class="nfg-auth-form" method="post" novalidate>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {% if request.values.get('next') %}<input type="hidden" name="next" value="{{ request.values.get('next') }}">{% endif %}
@@ -15,6 +20,7 @@
     {{ password('password', 'Password', 'current-password', 'login-password', autofocus=identity) }}
     {% if mail_enabled %}<a class="nfg-auth-aside" href="{{ url_for('account_forgot') }}">Forgot your password?</a>{% endif %}
     <button type="submit" class="nfg-act is-primary nfg-auth-submit">Sign in</button>
+    {% if google_enabled() %}<p class="nfg-auth-legal">New with Google? It makes your account, and you agree to the <a href="{{ url_for('terms_page') }}">Terms</a> and <a href="{{ url_for('privacy_page') }}">Privacy</a> policy.</p>{% endif %}
   </form>
 {% endblock %}
 

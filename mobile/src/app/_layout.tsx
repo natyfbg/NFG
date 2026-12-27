@@ -4,7 +4,7 @@ import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { Inter_800ExtraBold } from '@expo-google-fonts/inter/800ExtraBold';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
-import { QueryClient, useQuery } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import Constants from 'expo-constants';
 import { useFonts } from 'expo-font';
@@ -20,9 +20,10 @@ import { SwipeBack } from '@/components/SwipeBack';
 import { TopBar } from '@/components/TopBar';
 import { Button, T } from '@/components/ui';
 import { planWeighIn, whenReminderTapped } from '@/lib/alerts';
-import { api, ApiError } from '@/lib/api';
+import { ApiError } from '@/lib/api';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { FoodProvider } from '@/lib/food';
+import { useVersion } from '@/lib/google';
 import { isOlder } from '@/lib/outbox';
 import { PrefsProvider, usePrefs } from '@/lib/prefs';
 import { useTheme } from '@/lib/theme';
@@ -177,11 +178,7 @@ function Screens() {
   }, [ready, weighInDay, auth.signedIn, set, router]);
 
   // The oldest version the server still talks to. No signal: nothing to say about it.
-  const server = useQuery({
-    queryKey: ['version'],
-    staleTime: 60 * 60 * 1000,
-    queryFn: () => api<{ min_app_version: string }>(''),
-  });
+  const server = useVersion();
   const mine = Constants.expoConfig?.version ?? '';
   const old = !!mine && !!server.data && isOlder(mine, server.data.min_app_version);
 
@@ -207,6 +204,7 @@ function Screens() {
         </Stack.Protected>
         <Stack.Screen name="sign-in" />
         <Stack.Screen name="register" />
+        <Stack.Screen name="google" />
       </Stack>
     </>
   );
