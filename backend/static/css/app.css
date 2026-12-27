@@ -4764,8 +4764,9 @@ body:has(.offcanvas.showing) .bottom-nav{ z-index: 1030; }
   color: var(--app-text);
   text-decoration: none;
 }
-.nfg-macro-card:hover{ color: var(--app-text); border-color: var(--app-border-strong); }
-.nfg-macro-card-head{ display: flex; justify-content: space-between; align-items: baseline; }
+.nfg-macro-card-head{ display: flex; justify-content: space-between; align-items: baseline; margin: -.5rem; padding: .5rem; color: var(--app-text); text-decoration: none; }
+.nfg-macro-card-head:hover{ color: var(--app-text); }
+.nfg-macro-card-head:hover .nfg-macro-card-go{ text-decoration: underline; }
 .nfg-macro-card-kicker{ font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--app-text-soft); }
 .nfg-macro-card-go{ display: inline-flex; align-items: center; gap: .3rem; font-size: .85rem; font-weight: 800; }
 .nfg-macro-card-go .nfg-icon{ width: 1em; height: 1em; }
@@ -4794,7 +4795,7 @@ body:has(.offcanvas.showing) .bottom-nav{ z-index: 1030; }
 
 /* Rings */
 .nfg-ring{ position: relative; display: grid; justify-items: center; gap: .1rem; }
-.nfg-ring svg{ display: block; }
+.nfg-ring > svg{ display: block; }
 .nfg-ring-track{ fill: none; stroke: var(--app-surface-inset); stroke-width: 7; }
 .nfg-ring-fill{ fill: none; stroke: var(--m); stroke-width: 7; stroke-linecap: round; transition: stroke-dasharray .35s ease; }
 .nfg-ring.is-big .nfg-ring-track, .nfg-ring.is-big .nfg-ring-fill{ stroke-width: 10; }
@@ -4805,9 +4806,9 @@ body:has(.offcanvas.showing) .bottom-nav{ z-index: 1030; }
 /* The Today card on phones: four rings on one row that fits, two rows on the smallest. */
 @media (max-width: 430px){
   .nfg-macro-card-rings{ gap: .5rem; }
-  .nfg-macro-card .nfg-ring.is-big svg{ width: 102px; height: 102px; }
+  .nfg-macro-card .nfg-ring.is-big > svg{ width: 102px; height: 102px; }
   .nfg-macro-card .nfg-ring.is-big .nfg-ring-center{ height: 102px; }
-  .nfg-macro-card .nfg-ring:not(.is-big) svg{ width: 66px; height: 66px; }
+  .nfg-macro-card .nfg-ring:not(.is-big) > svg{ width: 66px; height: 66px; }
   .nfg-macro-card .nfg-ring:not(.is-big) .nfg-ring-center{ height: 66px; }
   .nfg-macro-card .nfg-ring:not(.is-big) .nfg-ring-center b{ font-size: .82rem; }
   .nfg-macro-card .nfg-ring:not(.is-big) .nfg-ring-center small{ font-size: .62rem; }
@@ -4825,6 +4826,29 @@ body:has(.offcanvas.showing) .bottom-nav{ z-index: 1030; }
 .nfg-ring.is-big .nfg-ring-label{ font-size: .8rem; font-weight: 800; color: var(--app-text); }
 .nfg-ring.is-over .nfg-ring-fill{ stroke-dasharray: none; }
 .nfg-ring.is-kcal.is-over .nfg-ring-label{ color: var(--danger-text, #b3261e); }
+/* Protein, carbs and fat: tap one to log some (_nutrition.html macro_add). */
+a.nfg-ring{ color: inherit; text-decoration: none; border-radius: 14px; }
+a.nfg-ring:active{ opacity: .6; }
+a.nfg-ring:focus-visible{ outline: 3px solid var(--app-accent); outline-offset: 4px; }
+a.nfg-ring .nfg-ring-label .nfg-icon{ width: .7rem; height: .7rem; color: var(--m); }
+@media (hover: hover){ a.nfg-ring:hover .nfg-ring-label{ color: var(--app-text); } }
+/* Not faded in: the keyboard only opens (iPhone) while the tap is still going on. */
+.nfg-madd-dialog{ max-width: min(380px, calc(100vw - 2rem)); margin: 13vh auto 0; }
+.nfg-madd-card{ display: grid; gap: .8rem; padding: 1rem 1.1rem 1.1rem; border: 1px solid var(--app-border); border-radius: 20px; background: var(--app-surface-strong); color: var(--app-text); box-shadow: 0 24px 60px rgba(0,0,0,.28); }
+@media (prefers-reduced-motion: no-preference){ .nfg-madd.show .nfg-madd-card{ animation: nfg-menu-in .16s cubic-bezier(.22, .8, .24, 1); } }
+.nfg-madd-head{ display: flex; align-items: center; justify-content: space-between; margin-right: -.4rem; }
+.nfg-madd-note{ margin: 0; font-size: .88rem; color: var(--app-text-muted); }
+.nfg-madd-nums{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+.nfg-madd-nums .nfg-field i{ display: inline-block; width: .55rem; height: .55rem; margin-right: .3rem; border-radius: 50%; background: var(--m); }
+.nfg-madd-nums .nfg-field > span{ white-space: nowrap; }
+.nfg-madd-nums input{ font-size: 1.05rem; font-weight: 750; }
+.nfg-madd-nums small{ font-size: .74rem; color: var(--app-text-soft); white-space: nowrap; }
+@media (max-width: 359px){ .nfg-madd-nums small span + span{ display: none; } }
+.nfg-madd-card .nfg-act{ justify-content: center; }
+.nfg-madd-error{ margin: 0; font-size: .86rem; color: var(--danger-text, #b3261e); }
+.nfg-madd-done{ display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin: 0; font-size: .88rem; color: var(--app-text-muted); }
+.nfg-madd-done[hidden]{ display: none; }
+.nfg-madd-done .nfg-act{ min-height: 38px; padding: 0 1rem; }
 
 /* Recipe search, filters and sort */
 .nfg-page-sub{ margin: .2rem 0 0; font-size: .9rem; color: var(--app-text-muted); }
@@ -5459,6 +5483,15 @@ body:has(.offcanvas.showing) .bottom-nav{ z-index: 1030; }
 .nfg-tex.is-complete .nfg-tex-n{ background: var(--app-success); }
 .nfg-tex-body{ display: grid; gap: .15rem; min-width: 0; }
 .nfg-tex-name{ font-weight: 800; font-size: 1rem; line-height: 1.2; }
+.nfg-tex-look, .nfg-tex-look .nfg-tex-thumb{ display: block; }
+.nfg-tex-look:active, a.nfg-tex-name:active{ opacity: .6; }
+.nfg-tex-head a.nfg-tex-name{ justify-self: start; color: inherit; text-decoration: none; }
+.nfg-tex-head a.nfg-tex-name .nfg-icon{ width: .7rem; height: .7rem; margin-left: .15rem; color: var(--app-text-muted); }
+/* A closed card opens, wherever it's tapped but on the picture. */
+.nfg-tex details:not([open]) a.nfg-tex-name{ pointer-events: none; }
+.nfg-tex details:not([open]) a.nfg-tex-name .nfg-icon{ display: none; }
+@media (max-width: 359px){ .nfg-tex-head a.nfg-tex-name .nfg-icon{ display: none; } }
+@media (hover: hover){ .nfg-tex-head a.nfg-tex-name:hover{ text-decoration: underline; } }
 .nfg-tex-meta{ display: flex; flex-wrap: wrap; gap: .25rem .7rem; font-size: .8rem; color: var(--app-text-muted); }
 .nfg-tex-count{ font-size: .85rem; color: var(--app-text-muted); font-variant-numeric: tabular-nums; }
 .nfg-tex-count b{ color: var(--app-text); }

@@ -1,4 +1,4 @@
-import { type Href, usePathname, useRouter, useSegments } from 'expo-router';
+import { usePathname, useRouter, useSegments } from 'expo-router';
 import { Pressable, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -6,13 +6,14 @@ import { useAuth } from '@/lib/auth';
 import { Colors, radius, useStyles, useTheme } from '@/lib/theme';
 
 import { Icon } from './Icon';
+import { Menu } from './Menu';
 import { IconButton, T } from './ui';
 
 const TALL = 52;
 
-/** The website's top bar, over every page: the name (home), search, My workouts and the
-    account, and a way back once there's a page to go back to. It's above the pages, not in
-    them, so it stays where it is while they change. */
+/** The website's top bar, over every page: the name (home), My workouts, the account and the
+    menu, and a way back once there's a page to go back to. It's above the pages, not in them,
+    so it stays where it is while they change. */
 export function TopBar() {
   const s = useStyles(make);
   const { c, dark } = useTheme();
@@ -28,11 +29,6 @@ export function TopBar() {
   };
   const open = (to: '/mine' | '/account') => {
     if (path !== to) router.push(to);
-  };
-  const search = () => {
-    const focus = String(Date.now()); // another tap asks for the keyboard again
-    if (path === '/browse') router.setParams({ focus });
-    else router.push({ pathname: '/browse', params: { focus } } as Href);
   };
   return (
     <View
@@ -59,7 +55,6 @@ export function TopBar() {
       </Pressable>
       {signedIn ? (
         <>
-          <IconButton icon="search" label="Search" size={20} onPress={search} />
           <IconButton
             icon="journal-check"
             label="My workouts"
@@ -67,6 +62,7 @@ export function TopBar() {
             onPress={() => open('/mine')}
           />
           <Avatar onPress={() => open('/account')} />
+          <Menu top={edge.top + TALL} />
         </>
       ) : null}
     </View>

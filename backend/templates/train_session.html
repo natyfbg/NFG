@@ -61,9 +61,14 @@
       <li class="nfg-tex{% if complete %} is-complete{% endif %}{% if mates %} is-together{% if mates[-1] is sameas it %} is-last{% endif %}{% endif %}" id="ex-{{ it.key }}" style="--row: {{ it.color }};" data-ex{% if it.together %} data-together="{{ it.together }}"{% endif %} data-rest-seconds="{{ it.rest_seconds or 0 }}">
         <details{% if loop.index0 == current %} open{% endif %}>
           <summary class="nfg-tex-head">
-            {% call ui.thumb(it.doc, 'nfg-tex-thumb') %}<span class="nfg-tex-n">{% if complete %}{{ ui.icon('check-lg') }}{% else %}{{ loop.index }}{% endif %}</span>{% endcall %}
+            {# The picture is always the way to the exercise's page, and so is the name once the
+               card is open; anywhere else on a closed card opens it. #}
+            {% set look = url_for('workout_detail', slug=it.slug) if it.doc else '' %}
+            {% if look %}<a class="nfg-tex-look" href="{{ look }}" tabindex="-1" aria-label="How to do {{ it.name }}" data-look>{% endif %}
+            {%- call ui.thumb(it.doc, 'nfg-tex-thumb') %}<span class="nfg-tex-n">{% if complete %}{{ ui.icon('check-lg') }}{% else %}{{ loop.index }}{% endif %}</span>{% endcall -%}
+            {% if look %}</a>{% endif %}
             <span class="nfg-tex-body">
-              <span class="nfg-tex-name">{{ it.name }}</span>
+              {% if look %}<a class="nfg-tex-name" href="{{ look }}" tabindex="-1" data-look>{{ it.name }} {{ ui.icon('chevron-right') }}</a>{% else %}<span class="nfg-tex-name">{{ it.name }}</span>{% endif %}
               <span class="nfg-tex-meta">
                 {% if it.reps %}<span>{{ it.total }} × {{ it.reps }}</span>{% endif %}
                 {% if it.rest and it.rest != '0s' and not mates %}<span>Rest {{ it.rest }}</span>{% endif %}
@@ -143,7 +148,7 @@
                   <button class="nfg-tex-link" type="submit">{{ ui.icon('x-lg') }} Remove exercise</button>
                 </form>
               {% endif %}
-              {% if it.doc %}<a class="nfg-tex-link is-how" href="{{ url_for('workout_detail', slug=it.slug) }}">{{ ui.icon('question-lg') }} How to</a>{% endif %}
+              {% if it.doc %}<a class="nfg-tex-link is-how" href="{{ url_for('workout_detail', slug=it.slug) }}" data-look>{{ ui.icon('question-lg') }} How to</a>{% endif %}
             </div>
           </div>
         </details>
@@ -619,6 +624,28 @@
     updateNote();
     flush();
   })();
+  /* Off to look at an exercise: back here, the same card is open at the same place, with the
+     numbers that were typed. (A phone that kept the whole page needs none of this.) */
+  var LOOK = "nfg_train_look";
+  function boxes() { return root.querySelectorAll("[data-tset] input[name]:not([type=hidden]):not(:disabled)"); }
+  function boxId(i) { var f = i.form; return f.getAttribute("data-key") + "|" + f.getAttribute("data-row") + "|" + i.name; }
+  root.addEventListener("click", function (e) {
+    if (!e.target.closest("[data-look]")) return;
+    var typed = {}, open = [];
+    boxes().forEach(function (i) { if (i.value) typed[boxId(i)] = i.value; });
+    root.querySelectorAll("[data-ex]").forEach(function (x) { if (x.querySelector("details").open) open.push(x.id); });
+    try { sessionStorage.setItem(LOOK, JSON.stringify({ workout: WID, typed: typed, open: open, y: window.scrollY })); } catch (err) {}
+  });
+  (function back() {
+    var was = null;
+    try { was = JSON.parse(sessionStorage.getItem(LOOK) || "null"); sessionStorage.removeItem(LOOK); } catch (e) {}
+    if (!was || was.workout !== WID) return;
+    boxes().forEach(function (i) { if (was.typed[boxId(i)]) i.value = was.typed[boxId(i)]; });
+    root.querySelectorAll("[data-ex]").forEach(function (x) { x.querySelector("details").open = was.open.indexOf(x.id) >= 0; });
+    window.scrollTo(0, was.y);
+  })();
+  window.addEventListener("pageshow", function (e) { if (e.persisted) { try { sessionStorage.removeItem(LOOK); } catch (err) {} } });
+
   window.addEventListener("online", flush);
   window.addEventListener("offline", updateNote);
   setInterval(function () { if (pendingList().length) flush(); }, 20000);

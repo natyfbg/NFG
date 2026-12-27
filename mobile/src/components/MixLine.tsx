@@ -1,16 +1,17 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, View, ViewStyle } from 'react-native';
+import { Pressable, View, ViewStyle } from 'react-native';
 
 import { GROUPS } from '@/art/mixer';
 import { api } from '@/lib/api';
 import { usePrefs } from '@/lib/prefs';
-import { gutter, tint, useTheme } from '@/lib/theme';
+import { tint, useTheme } from '@/lib/theme';
 import type { Mix } from '@/lib/types';
 import { buzz } from '@/lib/workout';
 
 import { Icon } from './Icon';
+import { Row } from './Rail';
 import { Button, Chip, T } from './ui';
 
 /** The website's limit: the oldest pick makes room for the next one. */
@@ -60,12 +61,7 @@ export function MixLine() {
           </Pressable>
         )}
       </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ marginHorizontal: -gutter, flexGrow: 0 }}
-        contentContainerStyle={{ gap: 8, paddingHorizontal: gutter, paddingVertical: 2 }}
-      >
+      <Row>
         {GROUPS.map((g) => (
           <Chip
             key={g.key}
@@ -75,7 +71,7 @@ export function MixLine() {
             onPress={() => toggle(g.key)}
           />
         ))}
-      </ScrollView>
+      </Row>
       {names.length ? (
         <View style={{ marginTop: 4 }}>
           <T kind="strong">

@@ -1,12 +1,13 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import Constants from 'expo-constants';
-import { useRouter } from 'expo-router';
+import { type Href, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { usePrograms } from '@/components/ProgramCard';
 import { GoogleButton, GoogleMark } from '@/components/GoogleButton';
+import { MacroLog } from '@/components/MacroLog';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Heading } from '@/components/Rail';
 import { AlertSettings } from '@/components/RestAlerts';
@@ -20,9 +21,10 @@ import { useFoodDay } from '@/lib/food';
 import { useGoogleOffered } from '@/lib/google';
 import { ThemeChoice, Units, usePrefs } from '@/lib/prefs';
 import { useTheme } from '@/lib/theme';
+import { useWaitingUpdate } from '@/lib/updates';
 
 const THEMES: [ThemeChoice, string][] = [
-  ['system', 'Phone'],
+  ['system', 'Auto'],
   ['light', 'Light'],
   ['dark', 'Dark'],
 ];
@@ -44,6 +46,7 @@ export default function Account() {
   const router = useRouter();
   const { me, logout, deleteAccount, disconnectGoogle } = useAuth();
   const offered = useGoogleOffered();
+  const update = useWaitingUpdate();
   const { theme, units, set } = usePrefs();
   const [asking, setAsking] = useState(false);
   const [password, setPassword] = useState('');
@@ -61,16 +64,18 @@ export default function Account() {
   const typed = me?.has_password === false ? 'email' : 'password'; // to delete the account
   const remove = useMutation({ mutationFn: () => deleteAccount(password) });
 
-  const link = (title: string, path: string) => (
+  const go = (title: string, path: string, onPress = () => router.push(path as Href)) => (
     <Pressable
       accessibilityRole="link"
-      onPress={() => void Linking.openURL(SITE + path)}
+      onPress={onPress}
       style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}
     >
       <T style={{ flex: 1 }}>{title}</T>
       <Icon name="chevron-right" size={13} color={c.muted} />
     </Pressable>
   );
+  const link = (title: string, path: string) =>
+    go(title, path, () => void Linking.openURL(SITE + path));
 
   return (
     <Page>
@@ -154,16 +159,11 @@ export default function Account() {
       {day?.targets ? (
         <View style={{ gap: 10 }}>
           <Heading title="Macros today" more="Tracker" onMore={toTracker} />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Open the tracker"
-            onPress={toTracker}
-            style={({ pressed }) => pressed && { opacity: 0.7 }}
-          >
-            <Card>
-              <Rings totals={day.totals} targets={day.targets} />
-            </Card>
-          </Pressable>
+          <Card style={{ gap: 12 }}>
+            <MacroLog day={day}>
+              {(pick) => <Rings totals={day.totals} targets={day.targets!} onPick={pick} />}
+            </MacroLog>
+          </Card>
         </View>
       ) : null}
 
@@ -216,7 +216,8 @@ export default function Account() {
 
       <Card style={{ paddingVertical: 4 }}>
         {member ? link('Password and a copy of your data', '/account#your-data') : null}
-        {link('Send feedback', '/feedback')}
+        {go('About Qiltsim', '/about')}
+        {go('Send feedback', '/feedback')}
         {link('Privacy policy', '/privacy')}
         {link('Terms', '/terms')}
       </Card>
@@ -236,6 +237,7 @@ export default function Account() {
       <T kind="small" muted style={{ textAlign: 'center' }}>
         Qiltsim {Constants.expoConfig?.version}
       </T>
+      {update ? <Button title="Restart to update" kind="line" small onPress={update} /> : null}
 
       <Sheet
         open={asking}

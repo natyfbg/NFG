@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
 import { ReactNode, useState } from 'react';
 import { Pressable, View, ViewStyle } from 'react-native';
 
@@ -25,6 +26,9 @@ export default function Targets() {
   const queries = useQueryClient();
   const [asking, setAsking] = useState(false);
   const [byHand, setByHand] = useState(false);
+  /** They just answered the questions: this is what they get. */
+  const [fresh, setFresh] = useState(false);
+  const router = useRouter();
   const { data, error, refetch } = useQuery({
     queryKey: KEY,
     queryFn: () => api<Calculator>('/macros/profile'),
@@ -53,6 +57,7 @@ export default function Targets() {
         onSaved={(next) => {
           saved(next);
           setAsking(false);
+          setFresh(true);
         }}
       />
     );
@@ -97,6 +102,12 @@ export default function Targets() {
           {change.error.message}
         </T>
       ) : null}
+      <Button
+        title={fresh ? 'Use these targets' : 'Done'}
+        icon="check-lg"
+        busy={change.isPending}
+        onPress={() => router.dismissTo({ pathname: '/food', params: { tab: 'today' } })}
+      />
       <Button title="Change my answers" kind="line" onPress={() => setAsking(true)} />
       <Button title="Set them by hand" kind="line" onPress={() => setByHand(true)} />
       {targets.custom ? (

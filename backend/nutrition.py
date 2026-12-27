@@ -511,6 +511,10 @@ def register(
     def wants_json() -> bool:
         return "application/json" in (request.headers.get("Accept") or "")
 
+    def eaten(key: str) -> dict:
+        """Today's totals."""
+        return mx.day_totals(db.food_log.find({"viewer_id": key, "date": today().isoformat()}))
+
     def day_summary(key: str, day: dt.date, profile: Optional[dict]) -> Optional[dict]:
         if not profile:
             return None
@@ -852,12 +856,17 @@ def register(
         entry, error = food_entry(request.form)
         if error == NO_RECIPE:
             abort(404)
+        if error and wants_json():  # the pop-up on the rings (static/js/macro-add.js)
+            return jsonify({"error": error}), 400
         if error:
             flash(error, "warning")
             return redirect(back_to(url_for("macros")))
-        db.food_log.insert_one(
+        added = db.food_log.insert_one(
             dict(entry, viewer_id=key, date=day, created_at=dt.datetime.utcnow())
         )
+        if wants_json():
+            undo = url_for("macros_log_delete", entry_id=str(added.inserted_id))
+            return jsonify({"undo": undo, "totals": eaten(key)})
         flash(f"Added {entry['name']} to today.", "success")
         return redirect(back_to(url_for("macros")))
 
@@ -889,6 +898,8 @@ def register(
         except (InvalidId, TypeError):
             abort(404)
         db.food_log.delete_one({"_id": oid, "viewer_id": key})
+        if wants_json():
+            return jsonify({"totals": eaten(key)})
         return redirect(back_to(url_for("macros")))
 
     def macros_weight():

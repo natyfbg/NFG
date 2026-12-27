@@ -37,6 +37,8 @@ Routes (all under /api/v1):
     POST /me/profile          {level, env, goal}: any of them, saved on the account (a guest's
                               stay on the phone: nothing is kept, the reply is the same)
     GET  /me/export           everything kept for the caller, as JSON (the website's download)
+    POST /feedback            {message, rating, topic, email, may_share, screen, version, system}:
+                              the website's feedback form (feedback.py), 400 bad_feedback
     POST /me/delete           a member: {password} -> the account and everything with it
                               (403 wrong_password, 429 too_many: the website's throttle);
                               a guest: everything kept for the guest, and its token
@@ -197,6 +199,7 @@ from functools import lru_cache, wraps
 from typing import Callable, Dict, List, Optional
 
 import bodyglyphs
+import feedback as feedback_rules
 import foods
 import google_login
 import howto
@@ -372,6 +375,7 @@ def register(
     program_view: Callable[..., Optional[dict]] = lambda slug, level, env, prefer: None,
     program_day_done: Callable[..., None] = lambda view, week, day, done, date: None,
     program_day_key: Callable[..., str] = lambda view, week, day: "",
+    send_feedback: Callable[[dict, dict], List[str]] = lambda form, extra: [],
 ) -> None:
     try:
         db.api_tokens.create_index("token_hash", unique=True)
@@ -495,6 +499,25 @@ def register(
                 "google": google_login.enabled(),  # show "Continue with Google"
             }
         )
+
+    @bp.post("/feedback")
+    @need_token
+    def feedback():
+        data = payload()
+        form = {k: data.get(k, "") for k in ("message", "rating", "topic", "name", "email")}
+        form["may_share"] = "1" if data.get("may_share") in ("1", "true", "True") else ""
+        form["back"] = data.get("screen", "")[:200]
+        system = data.get("system", "").strip()[:40]
+        extra = {
+            "app": "phone",
+            "version": data.get("version", "").strip()[:20],
+            "device": f"Qiltsim app · {system}" if system else "Qiltsim app",
+        }
+        errors = send_feedback(form, extra)
+        if errors:
+            many = errors[0] == feedback_rules.TOO_MANY
+            return err(429 if many else 400, "too_many" if many else "bad_feedback", errors[0])
+        return jsonify({"ok": True}), 201
 
     @bp.post("/auth/guest")
     def auth_guest():

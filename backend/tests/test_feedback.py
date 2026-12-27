@@ -164,3 +164,31 @@ def test_device_labels():
         == "Windows · Edge"
     )
     assert feedback.device_label("") == "Other · Browser"
+
+
+def test_feedback_from_the_app(client, nfg_app, sent):
+    token = client.post("/api/v1/auth/guest").get_json()["token"]
+    auth = {"Authorization": f"Bearer {token}"}
+    body = {
+        "message": "Swiping feels right now",
+        "rating": 5,
+        "topic": "idea",
+        "email": "sam@example.com",
+        "may_share": 1,
+        "screen": "/train",
+        "version": "0.4.0",
+        "system": "Android 16",
+    }
+    assert client.post("/api/v1/feedback", json=body).status_code == 401  # only the app
+    assert client.post("/api/v1/feedback", json=body, headers=auth).status_code == 201
+    doc = nfg_app.db.feedback.find_one({"message": "Swiping feels right now"})
+    assert (doc["rating"], doc["topic"], doc["app"], doc["page"]) == (5, "idea", "phone", "/train")
+    assert (doc["version"], doc["device"]) == ("0.4.0", "Qiltsim app · Android 16")
+    assert doc["may_share"] is True and doc["viewer_id"]
+    assert "Device: Qiltsim app · Android 16 0.4.0" in sent[0][2] and sent[0][3] == body["email"]
+    # What's wrong with it, in words.
+    for wrong, code in ((dict(body, message="x"), 400), (dict(body, email="nope"), 400)):
+        resp = client.post("/api/v1/feedback", json=wrong, headers=auth)
+        assert resp.status_code == code and resp.get_json()["error"]["message"]
+    codes = [client.post("/api/v1/feedback", json=body, headers=auth).status_code for _ in range(5)]
+    assert codes[-1] == 429

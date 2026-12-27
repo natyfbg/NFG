@@ -1,5 +1,5 @@
 /* The small set of parts every screen is made of. */
-import { ReactNode, useRef, useState } from 'react';
+import { ReactNode, Ref, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -11,9 +11,11 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  TextInputInstance,
   TextInputProps,
   TextProps,
   TextStyle,
+  useWindowDimensions,
   View,
   ViewInstance,
   ViewStyle,
@@ -25,6 +27,7 @@ import { ApiError } from '@/lib/api';
 import { Colors, font, gutter, on as textOn, radius, useStyles, useTheme } from '@/lib/theme';
 
 import { Icon } from './Icon';
+import { NoSwipe } from './SwipeBack';
 
 const sizes = {
   title: { fontFamily: font.heavy, fontSize: 28, lineHeight: 34, letterSpacing: -0.6 },
@@ -253,8 +256,16 @@ export function Field({
   label,
   error,
   secret,
+  tall,
   ...rest
-}: TextInputProps & { label: string; error?: string; secret?: boolean }) {
+}: TextInputProps & {
+  label: string;
+  error?: string;
+  secret?: boolean;
+  /** Room for a few lines. */
+  tall?: boolean;
+  ref?: Ref<TextInputInstance>;
+}) {
   const s = useStyles(themed);
   const { c } = useTheme();
   const [show, setShow] = useState(false);
@@ -273,6 +284,7 @@ export function Field({
             s.input,
             error ? { borderColor: c.danger } : null,
             secret && { paddingRight: 64 },
+            tall && { minHeight: 130, paddingVertical: 12 },
           ]}
         />
         {secret ? (
@@ -397,7 +409,7 @@ export function Sheet(props: {
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ gap: 12, paddingBottom: 4 }}
           >
-            {props.children}
+            <NoSwipe>{props.children}</NoSwipe>
           </ScrollView>
           {props.footer}
         </View>
@@ -405,6 +417,51 @@ export function Sheet(props: {
     </Modal>
   );
 }
+
+/** A small card near the top, like the website's: for typing a number or two, where no
+    keyboard can cover it. */
+export function PopUp(props: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+  onShow?: () => void;
+}) {
+  const s = useStyles(themed);
+  const { c } = useTheme();
+  const { height } = useWindowDimensions();
+  return (
+    <Modal
+      visible={props.open}
+      transparent
+      animationType="fade"
+      onRequestClose={props.onClose}
+      onShow={afterShow(props.onShow)}
+      statusBarTranslucent
+    >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Close"
+        onPress={props.onClose}
+        style={[StyleSheet.absoluteFill, { backgroundColor: c.scrim }]}
+      />
+      <View style={[s.popUp, { marginTop: height * 0.13 }]}>
+        <View style={s.sheetHead}>
+          <T kind="heading" style={{ flex: 1 }}>
+            {props.title}
+          </T>
+          <IconButton icon="x-lg" label="Close" onPress={props.onClose} size={16} />
+        </View>
+        {props.children}
+      </View>
+    </Modal>
+  );
+}
+
+/** Right away Android doesn't open the keyboard: what's shown isn't in front yet. */
+const afterShow = (fn?: () => void) => () => {
+  if (fn) setTimeout(fn, 60);
+};
 
 /** What a screen shows while it has nothing to show: loading, or what went wrong. */
 export function Waiting({ error, retry }: { error?: Error | null; retry?: () => void }) {
@@ -535,6 +592,18 @@ const themed = (c: Colors) => ({
     paddingTop: 14,
     maxHeight: '86%',
     gap: 10,
+  } as ViewStyle,
+  popUp: {
+    alignSelf: 'center',
+    width: '92%',
+    maxWidth: 400,
+    backgroundColor: c.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: c.border,
+    padding: 16,
+    paddingTop: 10,
+    gap: 12,
   } as ViewStyle,
   sheetHead: { flexDirection: 'row', alignItems: 'center' } as ViewStyle,
 });

@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
-import type { MaterialTopTabBarProps } from 'expo-router/js-top-tabs';
-import { Animated, Pressable, useWindowDimensions, View, ViewStyle } from 'react-native';
+import { Pressable, useWindowDimensions, View, ViewStyle } from 'react-native';
+import Animated, { interpolate, type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
@@ -9,6 +9,7 @@ import { BAR as LOOK, Colors, radius, useStyles } from '@/lib/theme';
 import { useWorkout } from '@/lib/workout';
 
 import { Icon } from './Icon';
+import type { TabBarProps } from './SwipeTabs';
 import { T } from './ui';
 
 /** Each tab's icon: outlined, and filled in where you are. */
@@ -32,23 +33,20 @@ export function useTabBarSpace(): number {
 }
 
 /** Four places on a floating bar like the website's, and the workout in progress above
-    them so it's one tap from anywhere. The dark tile hangs on the pages' own place
-    (`position`), moved by the phone itself: it goes along with the finger, and doesn't wait
-    for a page to be drawn. */
-export function TabBar(props: MaterialTopTabBarProps) {
-  const { state, descriptors, emitter, position, jumpTo } = props;
+    them so it's one tap from anywhere. The dark tile hangs on the pages' own place (`at`),
+    moved by the phone itself: it goes along with the finger, and doesn't wait for a page to
+    be drawn. */
+export function TabBar({ tabs, index, at, press }: TabBarProps) {
   const s = useStyles(make);
   const screen = useWindowDimensions().width;
   const edge = useSafeAreaInsets();
   const router = useRouter();
   const { workout } = useWorkout();
-  const count = state.routes.length;
+  const count = tabs.length;
   const wide = (screen - 2 * (SIDE + 1 + PAD) - (count - 1) * PAD) / count;
-  const tile = position.interpolate({
-    inputRange: [0, count - 1],
-    outputRange: [0, (count - 1) * (wide + PAD)],
-    extrapolate: 'clamp',
-  });
+  const tile = useAnimatedStyle(() => ({
+    transform: [{ translateX: Math.max(0, Math.min(count - 1, at.get())) * (wide + PAD) }],
+  }));
   return (
     <View pointerEvents="box-none" style={[s.wrap, { bottom: Math.max(edge.bottom, 12) }]}>
       {workout ? (
@@ -82,67 +80,50 @@ export function TabBar(props: MaterialTopTabBarProps) {
             <Rect width="100%" height="100%" rx={radius.lg + 1} fill="url(#bar)" />
           </Svg>
         </View>
-        <Animated.View
-          pointerEvents="none"
-          style={[s.tile, { width: wide, transform: [{ translateX: tile }] }]}
-        >
+        <Animated.View pointerEvents="none" style={[s.tile, { width: wide }, tile]}>
           <View style={s.mark} />
         </Animated.View>
-        {state.routes.map((route, i) => {
-          const on = state.index === i;
-          const { title } = descriptors[route.key].options;
-          const face = (filled: boolean) => (
-            <>
-              <Icon
-                name={ICONS[route.name][filled ? 1 : 0]}
-                size={20}
-                color={filled ? LOOK.onTile : LOOK.ink}
-              />
-              <T
-                kind="label"
-                color={filled ? LOOK.onTile : LOOK.ink}
-                style={s.name}
-                numberOfLines={1}
-              >
-                {title}
-              </T>
-            </>
-          );
-          const lit = position.interpolate({
-            inputRange: [i - 1, i, i + 1],
-            outputRange: [0, 1, 0],
-            extrapolate: 'clamp',
-          });
-          const dim = position.interpolate({
-            inputRange: [i - 1, i, i + 1],
-            outputRange: [1, 0, 1],
-            extrapolate: 'clamp',
-          });
-          const press = () => {
-            const event = emitter.emit({
-              type: 'tabPress',
-              target: route.key,
-              canPreventDefault: true,
-            });
-            if (!on && !event.defaultPrevented) jumpTo(route.key);
-          };
-          return (
-            <Pressable
-              // Not route.key: that changes when a tab loads, and a tap under way would be lost.
-              key={route.name}
-              accessibilityRole="tab"
-              accessibilityLabel={title}
-              accessibilityState={{ selected: on }}
-              onPress={press}
-              style={({ pressed }) => [s.tab, pressed && !on && s.pressed]}
-            >
-              <Animated.View style={[s.face, { opacity: dim }]}>{face(false)}</Animated.View>
-              <Animated.View style={[s.face, { opacity: lit }]}>{face(true)}</Animated.View>
-            </Pressable>
-          );
-        })}
+        {tabs.map(({ name, title }, i) => (
+          <Pressable
+            key={name}
+            accessibilityRole="tab"
+            accessibilityLabel={title}
+            accessibilityState={{ selected: index === i }}
+            onPress={() => press(i)}
+            style={({ pressed }) => [s.tab, pressed && index !== i && s.pressed]}
+          >
+            <Face name={name} title={title} at={at} place={i} />
+            <Face name={name} title={title} at={at} place={i} lit />
+          </Pressable>
+        ))}
       </View>
     </View>
+  );
+}
+
+/** The icon and the word, once as they are and once on the dark tile: one fades into the
+    other as the tile comes by. */
+function Face(props: {
+  name: string;
+  title: string;
+  at: SharedValue<number>;
+  place: number;
+  lit?: boolean;
+}) {
+  const s = useStyles(make);
+  const { at, place, lit } = props;
+  const color = lit ? LOOK.onTile : LOOK.ink;
+  const fade = useAnimatedStyle(() => {
+    const on = interpolate(Math.abs(at.get() - place), [0, 1], [1, 0], 'clamp');
+    return { opacity: lit ? on : 1 - on };
+  });
+  return (
+    <Animated.View style={[s.face, fade]}>
+      <Icon name={ICONS[props.name][lit ? 1 : 0]} size={20} color={color} />
+      <T kind="label" color={color} style={s.name} numberOfLines={1}>
+        {props.title}
+      </T>
+    </Animated.View>
   );
 }
 

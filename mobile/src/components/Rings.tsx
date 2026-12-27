@@ -1,10 +1,11 @@
-import { useWindowDimensions, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { thousands } from '@/lib/format';
-import { MACRO, useTheme } from '@/lib/theme';
+import { gutter, MACRO, useTheme } from '@/lib/theme';
 import type { Macros } from '@/lib/types';
 
+import { Icon } from './Icon';
 import { T } from './ui';
 
 export const MACRO_NAMES = [
@@ -12,6 +13,7 @@ export const MACRO_NAMES = [
   ['carbs', 'Carbs'],
   ['fat', 'Fat'],
 ] as const;
+export type MacroKey = (typeof MACRO_NAMES)[number][0];
 
 /** How much of a target is eaten, as a circle that fills up. */
 function Ring(props: { size: number; line: number; part: number; color: string }) {
@@ -47,13 +49,24 @@ const middle = {
   justifyContent: 'center',
 } as const;
 
-/** Today against the targets, like the website: calories, and a small ring for each macro. */
-export function Rings({ totals, targets }: { totals: Macros; targets: Macros }) {
+const BIG = 104;
+/** Beside the rings: the page's edges, the card's and its padding. */
+const AROUND = 2 * gutter + 34;
+
+/** Today against the targets, like the website: calories, and a small ring for each macro.
+    With `onPick` a small ring can be tapped, to log grams of it. */
+export function Rings(props: {
+  totals: Macros;
+  targets: Macros;
+  onPick?: (key: MacroKey) => void;
+}) {
+  const { totals, targets, onPick } = props;
   const { c, dark } = useTheme();
-  // Side by side from the usual phone up; under each other on the smallest.
-  const narrow = useWindowDimensions().width < 372;
+  // Side by side where the small ones have room; under each other on the smallest phones.
+  const room = Math.floor((useWindowDimensions().width - AROUND - BIG - 12 - 2 * 8) / 3);
+  const narrow = room < 58;
+  const small = narrow ? 64 : Math.min(64, room);
   const left = Math.round(targets.kcal - totals.kcal);
-  const small = 64;
   return (
     <View
       style={{
@@ -69,7 +82,7 @@ export function Rings({ totals, targets }: { totals: Macros; targets: Macros }) 
         style={{ alignItems: 'center', gap: 6 }}
       >
         <View>
-          <Ring size={104} line={10} part={totals.kcal / (targets.kcal || 1)} color={c.ink} />
+          <Ring size={BIG} line={10} part={totals.kcal / (targets.kcal || 1)} color={c.ink} />
           <View style={middle}>
             <T maxFontSizeMultiplier={1.1} kind="heading" style={{ fontSize: 22, lineHeight: 26 }}>
               {thousands(totals.kcal)}
@@ -79,17 +92,21 @@ export function Rings({ totals, targets }: { totals: Macros; targets: Macros }) 
             </T>
           </View>
         </View>
-        <T kind="label" color={left >= 0 ? c.text : c.danger}>
+        <T maxFontSizeMultiplier={1.1} kind="label" color={left >= 0 ? c.text : c.danger}>
           {thousands(Math.abs(left))} kcal {left >= 0 ? 'left' : 'over'}
         </T>
       </View>
       <View style={{ flexDirection: 'row', gap: narrow ? 18 : 8 }}>
         {MACRO_NAMES.map(([k, label]) => (
-          <View
+          <Pressable
             key={k}
             accessible
-            accessibilityLabel={`${label}: ${Math.round(totals[k])} of ${targets[k]} grams`}
-            style={{ alignItems: 'center', gap: 6 }}
+            accessibilityRole={onPick ? 'button' : undefined}
+            accessibilityLabel={`${label}: ${Math.round(totals[k])} of ${targets[k]} grams${onPick ? '. Add some' : ''}`}
+            disabled={!onPick}
+            onPress={() => onPick?.(k)}
+            hitSlop={4}
+            style={({ pressed }) => ({ alignItems: 'center', gap: 6, opacity: pressed ? 0.6 : 1 })}
           >
             <View>
               <Ring
@@ -116,8 +133,8 @@ export function Rings({ totals, targets }: { totals: Macros; targets: Macros }) 
                 </T>
               </View>
             </View>
-            <MacroName name={k} label={label} />
-          </View>
+            <MacroName name={k} label={label} plus={!!onPick} />
+          </Pressable>
         ))}
       </View>
     </View>
@@ -129,17 +146,30 @@ export function MacroName({
   name,
   label,
   small,
+  plus,
 }: {
   name: keyof typeof MACRO.light;
   label: string;
   small?: boolean;
+  /** Tapping it adds some: a small + in place of the dot. */
+  plus?: boolean;
 }) {
   const { dark } = useTheme();
   const color = MACRO[dark ? 'dark' : 'light'][name];
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: small ? 4 : 5 }}>
-      <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: color }} />
-      <T kind="label" muted numberOfLines={1} style={small && { fontSize: 12 }}>
+      {plus ? (
+        <Icon name="plus-lg" size={10} color={color} />
+      ) : (
+        <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: color }} />
+      )}
+      <T
+        kind="label"
+        muted
+        numberOfLines={1}
+        maxFontSizeMultiplier={1.1}
+        style={small && { fontSize: 12 }}
+      >
         {label}
       </T>
     </View>

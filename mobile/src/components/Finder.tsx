@@ -120,30 +120,32 @@ export function PickerBar({ finder }: { finder: Finder }) {
         </View>
         <FilterButton on={filtersOn(filter)} onPress={() => setOpen(true)} />
       </View>
-      <ScrollView
-        ref={chips}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        style={{ flexGrow: 0, flexShrink: 0 }}
-        contentContainerStyle={{ gap: 8, paddingHorizontal: gutter, paddingVertical: 12 }}
-      >
-        {dropped(catalog.data?.equipment.find((x) => x.key === filter.eq)?.label, { eq: '' })}
-        {dropped(filter.level, { level: '' })}
-        {dropped(ENVS.find(([k]) => k === filter.env)?.[1], { env: '' })}
-        {dropped(SORTS.find(([k]) => k === filter.sort && k !== 'popular')?.[1], {
-          sort: 'popular',
-        })}
-        {groups.map((g) => (
-          <Chip
-            key={g.key}
-            label={g.label}
-            dot={tint(g.color, dark)}
-            on={filter.groups.includes(g.key)}
-            onPress={() => change({ groups: flip(filter.groups, g.key) })}
-          />
-        ))}
-      </ScrollView>
+      <OwnSwipe>
+        <ScrollView
+          ref={chips}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          style={{ flexGrow: 0, flexShrink: 0 }}
+          contentContainerStyle={{ gap: 8, paddingHorizontal: gutter, paddingVertical: 12 }}
+        >
+          {dropped(catalog.data?.equipment.find((x) => x.key === filter.eq)?.label, { eq: '' })}
+          {dropped(filter.level, { level: '' })}
+          {dropped(ENVS.find(([k]) => k === filter.env)?.[1], { env: '' })}
+          {dropped(SORTS.find(([k]) => k === filter.sort && k !== 'popular')?.[1], {
+            sort: 'popular',
+          })}
+          {groups.map((g) => (
+            <Chip
+              key={g.key}
+              label={g.label}
+              dot={tint(g.color, dark)}
+              on={filter.groups.includes(g.key)}
+              onPress={() => change({ groups: flip(filter.groups, g.key) })}
+            />
+          ))}
+        </ScrollView>
+      </OwnSwipe>
       <FilterSheet finder={finder} which="all" open={open} onClose={() => setOpen(false)} />
     </View>
   );

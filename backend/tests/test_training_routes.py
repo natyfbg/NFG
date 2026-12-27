@@ -326,3 +326,18 @@ def test_export_and_delete_cover_workouts(synced, client, make_user):
     assert export["training_sessions"] and "viewer_id" not in export["training_sessions"][0]
     client.post("/account/delete", data={"password": "password123"})
     assert synced.db.training_sessions.count_documents({}) == 0
+
+
+def test_an_exercise_opens_from_its_picture_and_name(synced, client):
+    _start_push(client)
+    html = client.get("/train/session").get_data(as_text=True)
+    cards = html.split('class="nfg-tex-head"')[1:]
+    assert cards
+    for card in cards:
+        head = card.split("</summary>")[0]
+        links = re.findall(r'<a class="nfg-tex-(look|name)" href="(/workouts/[^"]+)"', head)
+        assert [name for name, _ in links] == ["look", "name"] and len(
+            {url for _, url in links}
+        ) == 1
+    page = client.get(re.search(r'class="nfg-tex-look" href="([^"]+)"', html)[1])
+    assert page.status_code == 200 and b"data-crumb" in page.data

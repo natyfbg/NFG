@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% import "_components.html" as ui %}
-{% import "_nutrition.html" as nut %}
+{% import "_nutrition.html" as nut with context %}
 
 {% block title %}Macros – {{ app_name }}{% endblock %}
 {% block back_url %}{{ url_for('recipes') }}{% endblock %}
@@ -36,10 +36,11 @@
       {{ nut.ring(rings.kcal, 'kcal', 'Calories', totals.kcal, goal_targets.kcal, 'kcal', big=True) }}
     </div>
     <div class="nfg-macro-today-small">
-      {{ nut.ring(rings.protein, 'protein', 'Protein', totals.protein, goal_targets.protein, 'g') }}
-      {{ nut.ring(rings.carbs, 'carbs', 'Carbs', totals.carbs, goal_targets.carbs, 'g') }}
-      {{ nut.ring(rings.fat, 'fat', 'Fat', totals.fat, goal_targets.fat, 'g') }}
+      {{ nut.ring(rings.protein, 'protein', 'Protein', totals.protein, goal_targets.protein, 'g', pick=True) }}
+      {{ nut.ring(rings.carbs, 'carbs', 'Carbs', totals.carbs, goal_targets.carbs, 'g', pick=True) }}
+      {{ nut.ring(rings.fat, 'fat', 'Fat', totals.fat, goal_targets.fat, 'g', pick=True) }}
     </div>
+    {{ nut.macro_added() }}
   </section>
 
   {# Edit targets: set calories and grams by hand for the goal in use (per goal). #}
@@ -124,7 +125,7 @@
   </section>
 
   {# Today's entries #}
-  <section class="nfg-section" aria-labelledby="log-title">
+  <section class="nfg-section" id="log" aria-labelledby="log-title">
     <h2 class="nfg-section-title" id="log-title">Today's food</h2>
     {% if entries %}
       <ul class="nfg-log">
@@ -329,6 +330,7 @@
 {% endblock %}
 
 {% block overlays %}
+{{ nut.macro_add(totals, goal_targets) }}
 <script src="{{ url_for('static', filename='js/foods.js', v=asset_v) }}" defer></script>
 <script type="application/json" id="macro-targets">{{ targets_all|tojson }}</script>
 <script>
@@ -353,6 +355,7 @@
       var t = targets[goal];
       document.querySelectorAll('.nfg-macros .nfg-ring').forEach(function (r) {
         var key = r.dataset.key, value = parseFloat(r.dataset.value), target = t[key];
+        r.dataset.target = target;
         var fill = r.querySelector('.nfg-ring-fill'), circ = parseFloat(fill.dataset.circ);
         fill.setAttribute('stroke-dasharray', (circ * Math.min(value / target, 1)).toFixed(2) + ' ' + circ);
         r.classList.toggle('is-over', value > target);

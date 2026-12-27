@@ -43,14 +43,17 @@ export function Heading(props: {
 }
 
 /** Cards on one line that scrolls sideways, to both edges of the screen. */
-export function Rail({ children }: { children: ReactNode }) {
+export const Rail = ({ children }: { children: ReactNode }) => <Row gap={12}>{children}</Row>;
+
+/** The same for chips. Swiping on it never turns the page. */
+export function Row({ children, gap = 8 }: { children: ReactNode; gap?: number }) {
   return (
     <OwnSwipe>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         style={{ marginHorizontal: -gutter, flexGrow: 0 }}
-        contentContainerStyle={{ gap: 12, paddingHorizontal: gutter }}
+        contentContainerStyle={{ gap, paddingHorizontal: gutter, paddingVertical: 2 }}
       >
         {children}
       </ScrollView>

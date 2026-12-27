@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useKeepAwake } from 'expo-keep-awake';
 import { Href, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -21,10 +21,11 @@ import { Icon } from '@/components/Icon';
 import { RestAlertOffer } from '@/components/RestAlerts';
 import { TogetherHead } from '@/components/Together';
 import { Button, Card, Footer, KeyboardRoom, Page, Sheet, T, Waiting } from '@/components/ui';
+import { restText } from '@/lib/format';
 import { clock, MAX_EXERCISES, nextItem, swapFor } from '@/lib/outbox';
 import { joined, matesOf, turn } from '@/lib/together';
 import { usePrefs } from '@/lib/prefs';
-import { useCatalog } from '@/lib/saved';
+import { exerciseQuery, useCatalog } from '@/lib/saved';
 import {
   fieldLabel,
   FIELDS,
@@ -40,7 +41,7 @@ import type { Field, SwapChoice, WorkoutItem } from '@/lib/types';
 import { buzz, Rest, useWorkout } from '@/lib/workout';
 
 const GAP = 10;
-const after = (item: WorkoutItem) => (item.rest_seconds ? `${item.rest_seconds}s` : '');
+const after = (item: WorkoutItem) => (item.rest_seconds ? restText(item.rest_seconds) : '');
 
 export default function Train() {
   useKeepAwake();
@@ -61,6 +62,12 @@ export default function Train() {
   const [picking, setPicking] = useState<{ item?: WorkoutItem } | null>(null);
   const { level } = usePrefs();
   useCatalog(); // on the phone before the signal goes
+  // The page of the exercise they're on is one tap away: fetched ahead, so it opens at once.
+  const now = workout?.items[picked ?? Math.max(0, nextItem(workout))]?.slug;
+  const queries = useQueryClient();
+  useEffect(() => {
+    if (now) void queries.prefetchQuery(exerciseQuery(now));
+  }, [now, queries]);
   const scroller = useRef<ScrollViewInstance>(null);
   const first = useRef(0);
   const heights = useRef<number[]>([]);
@@ -126,6 +133,10 @@ export default function Train() {
       scroller.current?.scrollTo({ y: first.current + above - GAP });
     }, 80); // once the one that was open has folded
   };
+
+  /** Its page, over the workout: back (or a swipe) is right here again. */
+  const look = (item: WorkoutItem) =>
+    router.push({ pathname: '/exercise/[slug]', params: { slug: item.slug } });
 
   const tick = (item: WorkoutItem, index: number, row: number) => {
     const id = rowId(item, row);
@@ -278,14 +289,22 @@ export default function Train() {
                 ]}
               >
                 <View style={[s.edge, { backgroundColor: item.group?.color ?? '#6D4C9F' }]} />
+                {/* The picture is always the way to the exercise's page, and so is the name
+                    once the card is open; a closed card opens. */}
                 <Pressable
-                  accessibilityRole="button"
+                  accessibilityRole={on ? 'link' : 'button'}
                   accessibilityState={{ expanded: on }}
-                  accessibilityLabel={`${item.name}, ${item.done} of ${item.rows.length} sets done`}
-                  onPress={() => (on ? undefined : show(i))}
-                  style={s.itemHead}
+                  accessibilityLabel={`${item.name}, ${item.done} of ${item.rows.length} sets done${on ? ', see how to do it' : ''}`}
+                  onPress={() => (on ? look(item) : show(i))}
+                  style={({ pressed }) => [s.itemHead, pressed && { opacity: 0.7 }]}
                 >
-                  <View>
+                  <Pressable
+                    accessibilityRole="link"
+                    accessibilityLabel={`How to do ${item.name}`}
+                    hitSlop={8}
+                    onPress={() => look(item)}
+                    style={({ pressed }) => pressed && { opacity: 0.6 }}
+                  >
                     <Thumb works={item.works} color={item.group?.color ?? c.muted} size={52} />
                     <View style={[s.place, all && { backgroundColor: c.success }]}>
                       {all ? (
@@ -296,14 +315,24 @@ export default function Train() {
                         </T>
                       )}
                     </View>
-                  </View>
+                  </Pressable>
                   <View style={{ flex: 1 }}>
-                    <T kind="strong" numberOfLines={2} muted={all && !on}>
-                      {item.name}
-                    </T>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <T
+                        kind="strong"
+                        numberOfLines={2}
+                        muted={all && !on}
+                        style={{ flexShrink: 1 }}
+                      >
+                        {item.name}
+                      </T>
+                      {on ? <Icon name="chevron-right" size={11} color={c.muted} /> : null}
+                    </View>
                     <T kind="small" muted>
                       {item.target.sets} × {item.target.reps}
-                      {item.rest_seconds && !mates.length ? `   rest ${item.rest_seconds} s` : ''}
+                      {item.rest_seconds && !mates.length
+                        ? `   rest ${restText(item.rest_seconds)}`
+                        : ''}
                     </T>
                   </View>
                   <T kind="label" color={all ? c.success : c.muted}>
@@ -423,9 +452,7 @@ export default function Train() {
                         kind="quiet"
                         small
                         style={s.tool}
-                        onPress={() =>
-                          router.push({ pathname: '/exercise/[slug]', params: { slug: item.slug } })
-                        }
+                        onPress={() => look(item)}
                       />
                     </View>
                     {rows.error ? (
