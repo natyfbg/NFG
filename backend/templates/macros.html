@@ -43,6 +43,8 @@
     {{ nut.macro_added() }}
   </section>
 
+  {% if check %}{{ nut.weekly_check(check, day) }}{% endif %}
+
   {# Edit targets: set calories and grams by hand for the goal in use (per goal). #}
   {% set calc = goal_targets.calculated if goal_targets.custom else goal_targets %}
   <details class="nfg-targets" id="targets" data-targets{% if edit_targets %} open{% endif %}>
@@ -241,6 +243,7 @@
           {% endfor %}
         </svg>
       {% endif %}
+      {% if check_note %}<p class="nfg-prog-note">{{ check_note }}</p>{% endif %}
       <p class="nfg-prog-note">Weight jumps around from day to day with water and salt. The trend evens that out, so go by the line. Your targets follow your latest weight.</p>
       {% if weight.rows %}
         <details class="nfg-chart-table"{% if weight.count == 1 %} open{% endif %}>
@@ -312,8 +315,14 @@
     </div>
     <p class="nfg-prog-note">
       {{ sexes[profile.sex] }} · {{ profile.age }} · {{ height_text }} · {{ weight_text }} · {{ activity[profile.activity].label|lower }}{% if body_fat %} · ~{{ body_fat }}% body fat{% endif %}.
-      Maintenance is about <b>{{ "{:,}".format(goal_targets.tdee) }}</b> kcal a day.
+      Maintenance is about <b>{{ "{:,}".format(goal_targets.tdee) }}</b> kcal a day{% if profile.burn_adjust %}, {{ profile.burn_adjust|abs }} {{ 'more' if profile.burn_adjust > 0 else 'less' }} than the formula says, going by your weight{% endif %}.
     </p>
+    {% if profile.burn_adjust %}
+      <form method="post" action="{{ url_for('macros_check') }}">
+        {{ add_hidden() }}
+        <button class="nfg-tex-link" type="submit" name="answer" value="forget">{{ ui.icon('arrow-counterclockwise') }} Back to the formula</button>
+      </form>
+    {% endif %}
     <table class="nfg-numbers-table">
       <thead><tr><th></th><th>kcal</th><th><i class="is-protein"></i>Protein</th><th><i class="is-carbs"></i>Carbs</th><th><i class="is-fat"></i>Fat</th></tr></thead>
       <tbody>

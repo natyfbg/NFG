@@ -6,7 +6,9 @@ Maths is in `macros.py`, recipe content in `recipes_content.py`.
 
 Per-viewer data (keyed like program progress: `user:<id>` or the guest cookie, moved to
 the account on sign-in by `migrate_guest`):
-  macro_profiles  one per viewer: sex, age, height, weight, activity, goal, units, tape
+  macro_profiles  one per viewer: sex, age, height, weight, activity, goal, units, tape,
+                  targets set by hand, and for the weekly check (calorie_check.py) `plan`,
+                  `burn_adjust` and `check_answered`
   food_log        one per entry: date (the viewer's local day), name, kcal, P/C/F
   weight_log      one per viewer per day: weight_kg
 A "day" is the viewer's own date: the browser sends it (hidden `date` field, `nfg_tzo`
@@ -21,6 +23,7 @@ import math
 import re
 from typing import Callable, Dict, List, Optional
 
+import calorie_check
 import foods
 import macros as mx
 import onboarding
@@ -172,8 +175,13 @@ def helping(values) -> tuple:
 
 # The calculator and the targets, shared by the website's forms and the app's API.
 def save_profile(db, key: str, profile: dict, day: dt.date) -> dict:
-    """Keep a filled-in calculator, and today's weight with it. Targets set by hand stay."""
+    """Keep a filled-in calculator, and today's weight with it. Targets set by hand stay;
+    what the weekly check learned too, unless they're active in another way now."""
     now = dt.datetime.utcnow()
+    note_plan(db, key, day)
+    before = db.macro_profiles.find_one({"viewer_id": key}, {"activity": 1})
+    if before and before.get("activity") != profile["activity"]:
+        db.macro_profiles.update_one({"viewer_id": key}, {"$unset": {"burn_adjust": ""}})
     db.macro_profiles.update_one(
         {"viewer_id": key},
         {"$set": dict(profile, updated_at=now), "$setOnInsert": {"created_at": now}},
@@ -188,10 +196,72 @@ def save_profile(db, key: str, profile: dict, day: dt.date) -> dict:
         {"$set": {"weight_kg": profile["weight_kg"]}, "$setOnInsert": {"created_at": now}},
         upsert=True,
     )
+    note_plan(db, key, day)
     return db.macro_profiles.find_one({"viewer_id": key}) or profile
 
 
-def save_targets(db, key: str, goal: str, values: Optional[dict]) -> None:
+def note_plan(db, key: str, day: dt.date) -> None:
+    """Before and after anything that moves the target: the weekly check needs to know what it
+    was, and since when. The first time that's since they filled in the calculator."""
+    profile = db.macro_profiles.find_one({"viewer_id": key})
+    if not profile:
+        return
+    t, plan = mx.targets(profile), profile.get("plan")
+    if not plan and profile.get("created_at"):
+        day = min(day, profile["created_at"].date())
+    plan = calorie_check.noted(plan, t["goal"], t["kcal"], day)
+    if plan != profile.get("plan"):
+        db.macro_profiles.update_one({"_id": profile["_id"]}, {"$set": {"plan": plan}})
+
+
+def weekly_check(
+    db, key: str, profile: Optional[dict], today: dt.date, eaten: Optional[dict] = None
+) -> dict:
+    """calorie_check.check for this viewer."""
+    if not profile:
+        return {"state": "by_hand"}
+    since = today - dt.timedelta(days=calorie_check.WINDOW + 7)
+    weights = list(
+        db.weight_log.find(
+            {"viewer_id": key, "date": {"$gte": since.isoformat()}}, {"date": 1, "weight_kg": 1}
+        )
+    )
+    if len(weights) < calorie_check.MIN_WEIGH_INS:  # no need to add up what was eaten
+        eaten = {}
+    elif eaten is None:
+        eaten = totals_by_date(db, key, since)
+    return calorie_check.check(profile, weights, eaten, today)
+
+
+def answer_check(db, key: str, today: dt.date, adjust: Optional[str]) -> bool:
+    """Use the new target (`adjust` as it was offered) or keep the old one (None). False when
+    the offer is gone by now."""
+    profile = db.macro_profiles.find_one({"viewer_id": key})
+    if not profile:
+        return False
+    change = {"check_answered": today.isoformat()}
+    if adjust is not None:
+        found = weekly_check(db, key, profile, today)
+        if found["state"] != "change" or str(found["adjust"]) != str(adjust):
+            return False
+        change["burn_adjust"] = found["adjust"]
+    note_plan(db, key, today)
+    db.macro_profiles.update_one({"_id": profile["_id"]}, {"$set": change})
+    note_plan(db, key, today)
+    return True
+
+
+def forget_check(db, key: str, today: dt.date) -> None:
+    """Back to the plain formula."""
+    note_plan(db, key, today)
+    db.macro_profiles.update_one(
+        {"viewer_id": key},
+        {"$unset": {"burn_adjust": ""}, "$set": {"check_answered": today.isoformat()}},
+    )
+    note_plan(db, key, today)
+
+
+def save_targets(db, key: str, goal: str, values: Optional[dict], day: dt.date) -> None:
     """Targets set by hand for one goal, or None to go back to the calculated ones."""
     field = f"custom_targets.{goal}"
     change = (
@@ -199,7 +269,15 @@ def save_targets(db, key: str, goal: str, values: Optional[dict]) -> None:
         if values is None
         else {"$set": {field: dict(values, updated_at=dt.datetime.utcnow())}}
     )
+    note_plan(db, key, day)
     db.macro_profiles.update_one({"viewer_id": key}, change)
+    note_plan(db, key, day)
+
+
+def save_goal(db, key: str, goal: str, day: dt.date) -> None:
+    note_plan(db, key, day)
+    db.macro_profiles.update_one({"viewer_id": key}, {"$set": {"goal": goal}})
+    note_plan(db, key, day)
 
 
 def totals_by_date(db, key: str, since: dt.date) -> Dict[str, Dict[str, float]]:
@@ -266,6 +344,7 @@ def _follow_weight(db, key: str) -> None:
             {"viewer_id": key},
             {"$set": {"weight_kg": last["weight_kg"], "updated_at": dt.datetime.utcnow()}},
         )
+        note_plan(db, key, dt.datetime.utcnow().date())
 
 
 def weight_moved(points: List[dict], units: str, period: str, today: dt.date) -> str:
@@ -696,6 +775,8 @@ def register(
             else None
         )
 
+        found = weekly_check(db, key, profile, day, by_date)
+
         def link(**changes):
             args = {"view": view, **changes}
             return url_for("macros", **args) + "#progress"
@@ -750,6 +831,8 @@ def register(
             sexes=mx.SEXES,
             limits=mx.CUSTOM_LIMITS,
             edit_targets=request.args.get("targets") == "edit",
+            check=calorie_check.card(found, units),
+            check_note=calorie_check.note(found, units),
         )
 
     def _calculator(profile: Optional[dict], form=None, errors=None, status=200):
@@ -819,7 +902,7 @@ def register(
             goal = profile.get("goal") or "maintain"
         label = mx.GOALS[goal]["label"].lower()
         if request.form.get("action") == "reset":
-            save_targets(db, key, goal, None)
+            save_targets(db, key, goal, None, today())
             t = mx.calculated_targets(profile, goal)
             flash(f"Back to your calculated {label} target: {t['kcal']:,} kcal.", "success")
             return redirect(url_for("macros"))
@@ -827,7 +910,7 @@ def register(
         if errors:
             flash(" ".join(dict.fromkeys(errors.values())), "danger")
             return redirect(url_for("macros", targets="edit") + "#targets")
-        save_targets(db, key, goal, values)
+        save_targets(db, key, goal, values, today())
         flash(
             f"Your {label} targets: {values['kcal']:,} kcal · {values['protein']} g protein · "
             f"{values['carbs']} g carbs · {values['fat']} g fat.",
@@ -843,7 +926,7 @@ def register(
             if wants_json():
                 return jsonify({"ok": False}), 400
             return redirect(url_for("macros"))
-        db.macro_profiles.update_one({"viewer_id": key}, {"$set": {"goal": goal}})
+        save_goal(db, key, goal, today())
         if wants_json():
             return jsonify({"ok": True, "goal": goal, "targets": mx.targets(profile, goal)})
         return redirect(back_to(url_for("macros")))
@@ -913,6 +996,20 @@ def register(
             flash("Enter your weight as a number.", "warning")
         return redirect(url_for("macros", view="weight") + "#progress")
 
+    def macros_check():
+        """The weekly check's two buttons, and going back to the plain formula."""
+        key, answer = owner_key(), request.form.get("answer")
+        if answer == "forget":
+            forget_check(db, key, today())
+        elif not answer_check(
+            db, key, today(), request.form.get("adjust") if answer == "use" else None
+        ):
+            flash("Your weight log changed since then. Have another look.", "warning")
+        elif answer == "use":
+            t = mx.targets(profile_for(key))
+            flash(f"Your new target: {t['kcal']:,} kcal and {t['protein']} g protein.", "success")
+        return redirect(url_for("macros"))
+
     def macros_weight_delete(day):
         delete_weight(db, owner_key(), day)
         return redirect(url_for("macros", view="weight") + "#progress")
@@ -931,6 +1028,7 @@ def register(
     app.add_url_rule("/macros/profile", "macros_profile", macros_profile, methods=["POST"])
     app.add_url_rule("/macros/goal", "macros_goal", macros_goal, methods=["POST"])
     app.add_url_rule("/macros/targets", "macros_targets", macros_targets, methods=["POST"])
+    app.add_url_rule("/macros/check", "macros_check", macros_check, methods=["POST"])
     app.add_url_rule("/macros/log", "macros_log_add", macros_log_add, methods=["POST"])
     app.add_url_rule(
         "/macros/log/<entry_id>/delete", "macros_log_delete", macros_log_delete, methods=["POST"]

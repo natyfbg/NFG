@@ -6,7 +6,7 @@ import { Pressable, View, ViewStyle } from 'react-native';
 import { GOAL_MACROS } from '@/art/library';
 import { Button, Card, Field, Page, Segmented, Sheet, T, Title, Waiting } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
-import { thousands } from '@/lib/format';
+import { maintenance, thousands } from '@/lib/format';
 import { localDay } from '@/lib/outbox';
 import { usePrefs } from '@/lib/prefs';
 import { Colors, radius, useStyles, useTheme } from '@/lib/theme';
@@ -39,6 +39,11 @@ export default function Targets() {
   };
   const change = useMutation({
     mutationFn: (body: object) => api<Calculator>('/macros/targets', { body }),
+    onSuccess: saved,
+  });
+  const forget = useMutation({
+    mutationFn: () =>
+      api<Calculator>('/macros/check', { body: { forget: true, date: localDay(new Date()) } }),
     onSuccess: saved,
   });
 
@@ -94,8 +99,17 @@ export default function Targets() {
         <T kind="small" muted>
           {targets.custom
             ? `Set by you. The calculator says ${thousands(targets.calculated.kcal)} kcal and ${targets.calculated.protein} g protein.`
-            : `You burn about ${thousands(targets.tdee)} kcal a day.`}
+            : maintenance(targets)}
         </T>
+        {targets.adjusted && !targets.custom ? (
+          <Button
+            title="Back to the formula"
+            kind="quiet"
+            icon="arrow-counterclockwise"
+            busy={forget.isPending}
+            onPress={() => forget.mutate()}
+          />
+        ) : null}
       </Card>
       {change.error && !byHand ? (
         <T kind="small" color={c.danger}>

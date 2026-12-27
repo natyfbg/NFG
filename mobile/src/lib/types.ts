@@ -541,6 +541,19 @@ export type FoodDay = {
   entries: FoodEntry[];
   /** The last different things, to add again. */
   recent?: FoodEntry[];
+  /** The weekly check: a new target that fits what the scale did. Missing from an older server. */
+  check?: WeeklyCheck | null;
+};
+export type WeeklyCheck = {
+  title: string;
+  text: string;
+  from: number;
+  to: number;
+  macros: { key: 'protein' | 'carbs' | 'fat'; label: string; from: number; to: number }[];
+  /** Goes back to the server with "use it". */
+  adjust: number;
+  yes: string;
+  no: string;
 };
 export type WeightPeriod = 'month' | 'quarter' | 'year';
 export type IntakePeriod = 'week' | 'month' | 'year';
@@ -567,6 +580,8 @@ export type Progress = {
   } | null;
   /** Weight for each week from now: at the target, and at what they've been eating. */
   projection: { weeks: number; goal: string; target: Ahead; logged: Ahead | null } | null;
+  /** How the weekly check stands, in a line. */
+  check?: string;
 };
 export type Calculator = {
   options: { sexes: Option[]; activity: Option[]; goals: Option[] };
@@ -582,7 +597,16 @@ export type Calculator = {
     height_in: number;
     weight_lb: number;
   } | null;
-  targets: (Macros & { goal: string; custom: boolean; tdee: number; calculated: Macros }) | null;
+  targets:
+    | (Macros & {
+        goal: string;
+        custom: boolean;
+        tdee: number;
+        calculated: Macros;
+        /** What the weekly check added to the formula, kcal a day. */
+        adjusted?: number;
+      })
+    | null;
   /** Every goal's targets; missing from an older server. */
   all?: Record<string, Macros & { custom: boolean }>;
 };

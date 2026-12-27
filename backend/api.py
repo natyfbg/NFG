@@ -159,7 +159,8 @@ with any request, else the macros profile's, else lb); `weight_kg` is always the
 
 Macros (the day is the phone's: send `date` as YYYY-MM-DD, within a day of UTC)
     GET  /macros/today        targets (null until the calculator is filled in), totals,
-                              remaining, entries, and `recent` (to add again)
+                              remaining, entries, `recent` (to add again) and `check` (the
+                              weekly check's offer, in words, or null)
     POST /macros/log          {date, name, kcal, protein, carbs, fat} or {date, recipe,
                               servings} -> 201 the entry. A phone that had no signal sends
                               it later: `date` up to 30 days back, and a `client_id` so
@@ -175,7 +176,8 @@ Macros (the day is the phone's: send `date` as YYYY-MM-DD, within a day of UTC)
                               weigh-ins with their trend), `moved` (in words, for a month,
                               a quarter, a year), `intake` (calories a day, or a
                               week's average, against the target) and `projection` (weight by
-                              week at the target, and at what they log); null without targets
+                              week at the target, and at what they log); null without targets;
+                              `check`: how the weekly check stands, one line
     POST /macros/weight       {date (up to 30 days back), weight}: one a day, the last one
                               counts; targets follow
     DELETE /macros/weight/<date>
@@ -184,6 +186,8 @@ Macros (the day is the phone's: send `date` as YYYY-MM-DD, within a day of UTC)
     POST /macros/profile      {units, sex, age, height_ft + height_in + weight_lb (or
                               height_cm + weight_kg), activity, goal}; 400 has `fields`
     POST /macros/targets      {goal} | {kcal, protein, carbs, fat} by hand | {reset: true}
+    POST /macros/check        {use: the offer's `adjust`} | {keep: true} | {forget: true} (back
+                              to the plain formula) -> as /macros/profile; 409 changed
 """
 
 from __future__ import annotations
@@ -199,6 +203,7 @@ from functools import lru_cache, wraps
 from typing import Callable, Dict, List, Optional
 
 import bodyglyphs
+import calorie_check
 import feedback as feedback_rules
 import foods
 import google_login
@@ -1926,6 +1931,7 @@ def register(
             targets = {k: t[k] for k in mx.MACRO_KEYS}
             targets.update(goal=t.get("goal"), custom=bool(t.get("custom")))
             remaining = {k: max(0, round(t[k] - totals[k], 1)) for k in mx.MACRO_KEYS}
+        found = nutrition.weekly_check(db, key, profile, dt.date.fromisoformat(day))
         return jsonify(
             {
                 "date": day,
@@ -1933,6 +1939,7 @@ def register(
                 "targets": targets,
                 "totals": {k: round(totals[k], 1) for k in mx.MACRO_KEYS},
                 "remaining": remaining,
+                "check": calorie_check.card(found, units()),
                 "entries": [entry_json(e) for e in entries],
                 "recent": [
                     entry_json(e)
@@ -1965,11 +1972,14 @@ def register(
             "moved": {p: nutrition.weight_moved(points, u, p, today) for p in mx.WEIGHT_PERIODS},
             "intake": None,
             "projection": None,
+            "check": "",
         }
         if not profile:
             return out
         target = mx.targets(profile)
         eaten = nutrition.totals_by_date(db, key, today - dt.timedelta(days=371))
+        found = nutrition.weekly_check(db, key, profile, today, eaten)
+        out["check"] = calorie_check.note(found, u)
         period = request.args.get("period") or "week"
         out["intake"] = mx.history(eaten, target, today, period)
         weeks = request.args.get("weeks") or ""
@@ -2040,6 +2050,7 @@ def register(
         )
         t = mx.targets(profile)
         shown = {k: t[k] for k in (*mx.MACRO_KEYS, "goal", "custom", "tdee")}
+        shown["adjusted"] = profile.get("burn_adjust") or 0
         shown["calculated"] = t.get("calculated") or {k: t[k] for k in mx.MACRO_KEYS}
         # each goal's own, side by side ("Your numbers")
         numbers = {
@@ -2076,16 +2087,29 @@ def register(
         if not profile:
             return err(409, "no_profile", "Fill in the calculator first.")
         goal = form.get("goal") if form.get("goal") in mx.GOALS else profile.get("goal")
-        goal = goal or "maintain"
+        goal, day = goal or "maintain", dt.date.fromisoformat(phone_day())
         if goal != profile.get("goal"):
-            db.macro_profiles.update_one({"_id": profile["_id"]}, {"$set": {"goal": goal}})
+            nutrition.save_goal(db, owner_key(), goal, day)
         if form.get("reset"):
-            nutrition.save_targets(db, owner_key(), goal, None)
+            nutrition.save_targets(db, owner_key(), goal, None, day)
         elif any(k in form for k in mx.MACRO_KEYS):
             values, errors = mx.parse_custom_targets(form)
             if errors:
                 return field_errors(errors)
-            nutrition.save_targets(db, owner_key(), goal, values)
+            nutrition.save_targets(db, owner_key(), goal, values, day)
+        return jsonify(calculator_json(my_macros()))
+
+    @bp.post("/macros/check")
+    @need_token
+    def macros_check():
+        """The weekly check: {use: <its adjust>}, {keep: true} or {forget: true}."""
+        key, day, form = owner_key(), dt.date.fromisoformat(phone_day()), form_data()
+        if not my_macros():
+            return err(409, "no_profile", "Fill in the calculator first.")
+        if form.get("forget"):
+            nutrition.forget_check(db, key, day)
+        elif not nutrition.answer_check(db, key, day, form.get("use")):
+            return err(409, "changed", "Your weight log changed since then. Have another look.")
         return jsonify(calculator_json(my_macros()))
 
     def looked_up(ask: Callable[[], object]):

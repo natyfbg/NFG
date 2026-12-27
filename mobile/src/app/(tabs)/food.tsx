@@ -23,9 +23,10 @@ import {
   T,
   Waiting,
 } from '@/components/ui';
+import { WeeklyCheck } from '@/components/WeeklyCheck';
 import { api } from '@/lib/api';
 import { newEntryId, useDiary, useFoodDay } from '@/lib/food';
-import { thousands } from '@/lib/format';
+import { maintenance, thousands } from '@/lib/format';
 import { ALL, caloriesLeft, FITS, pick, type RecipeFilter, sortOf } from '@/lib/recipes';
 import { useSaved } from '@/lib/saved';
 import {
@@ -200,6 +201,8 @@ function Today() {
         )}
       </Card>
 
+      {data.check ? <WeeklyCheck check={data.check} /> : null}
+
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Button
           title="Add food"
@@ -306,7 +309,7 @@ function Numbers({ goal }: { goal: string | undefined }) {
     <View style={{ gap: 10, marginTop: 6 }}>
       <Heading
         title="Your numbers"
-        text={`Maintenance is about ${thousands(data.targets.tdee)} kcal a day.`}
+        text={maintenance(data.targets)}
         more="Edit"
         onMore={() => router.push('/targets')}
       />
