@@ -30,6 +30,7 @@ import howto
 import library_cache
 import mailer
 import musclecard
+import next_up
 import nutrition
 import onboarding
 import perf
@@ -900,6 +901,7 @@ def _migrate_guest_state_to_member(guest_viewer_id: str, member_key: str) -> Non
                     "hub_slug": row.get("hub_slug"),
                     "level": row.get("level"),
                     "env": row.get("env"),
+                    **{k: row[k] for k in ("via", "local_date") if row.get(k)},
                 }
             },
             upsert=True,
@@ -3027,30 +3029,6 @@ def _week_completion_map(owner_key: str, track_slug: str, week_numbers: List[int
     return completed_map
 
 
-def _week_progress_for_track(owner_key: str, track: dict, weeks: List[dict]) -> dict:
-    week_numbers = _ordered_week_numbers(weeks)
-    progress_map = {
-        wn: {"done": 0, "total": 0, "all_done": False} for wn in week_numbers if wn is not None
-    }
-    if not week_numbers:
-        return progress_map
-
-    day_keys_by_week = _week_day_keys_by_week(weeks)
-    done_by_week = _done_day_keys_by_week(owner_key, track.get("slug"), week_numbers)
-
-    for wn in week_numbers:
-        day_keys = day_keys_by_week.get(wn, [])
-        total = len(day_keys)
-        done = len(set(day_keys) & done_by_week.get(wn, set()))
-        progress_map[wn] = {
-            "done": done,
-            "total": total,
-            "all_done": bool(total) and done >= total,
-        }
-
-    return progress_map
-
-
 def _week_unlock_map(weeks: List[dict], week_progress: dict) -> dict:
     week_numbers = _ordered_week_numbers(weeks)
     unlock_map = {}
@@ -3068,50 +3046,6 @@ def _week_unlock_map(weeks: List[dict], week_progress: dict) -> dict:
     return unlock_map
 
 
-def _resume_target_for_track(
-    owner_key: str, track: dict, weeks: List[dict], week_progress: dict
-) -> tuple:
-    week_numbers = _ordered_week_numbers(weeks)
-    if not owner_key or not track.get("slug") or not week_numbers:
-        return None, ""
-
-    unlock_map = _week_unlock_map(weeks, week_progress)
-    day_keys_by_week = _week_day_keys_by_week(weeks)
-    done_by_week = _done_day_keys_by_week(owner_key, track.get("slug"), week_numbers)
-
-    # Preferred target: first incomplete day in the earliest unlocked week.
-    for wn in week_numbers:
-        if not unlock_map.get(wn, True):
-            continue
-        day_keys = day_keys_by_week.get(wn, [])
-        if not day_keys:
-            continue
-        done_for_week = done_by_week.get(wn, set())
-        for day_key in day_keys:
-            if day_key not in done_for_week:
-                return wn, day_key
-
-    # Fallback target: most recent completed day in this track.
-    last_row = db.program_day_progress.find_one(
-        {"viewer_id": owner_key, "track_slug": track.get("slug")},
-        sort=[("completed_at", -1)],
-    )
-    if last_row:
-        wn = last_row.get("week_number")
-        day_key = (last_row.get("day_key") or "").strip()
-        if wn in week_numbers and unlock_map.get(wn, True):
-            return wn, day_key
-
-    # Last resort: first day of first unlocked week (or just first week).
-    for wn in week_numbers:
-        if not unlock_map.get(wn, True):
-            continue
-        day_keys = day_keys_by_week.get(wn, [])
-        return wn, (day_keys[0] if day_keys else "")
-
-    return week_numbers[0], ""
-
-
 def _latest_progress_row(owner_key: str) -> Optional[dict]:
     """The viewer's most recent done day (one query per request, shared by Home's
     Continue card and the program cards)."""
@@ -3124,70 +3058,6 @@ def _latest_progress_row(owner_key: str) -> Optional[dict]:
             sort=[("completed_at", -1)],
         )
     return cache[owner_key]
-
-
-def _continue_plan_for_owner(owner_key: str) -> Optional[dict]:
-    if not owner_key:
-        return None
-
-    row = _latest_progress_row(owner_key)
-    if not row:
-        return None
-
-    track_slug = (row.get("track_slug") or "").strip()
-    week_number = row.get("week_number")
-    day_key = (row.get("day_key") or "").strip()
-    if not track_slug or not week_number:
-        return None
-
-    track = db.programs.find_one(_public_program_query({"slug": track_slug, "kind": "track"}))
-    if not track or track.get("kind") != "track":
-        return None
-
-    hub_slug = track.get("hub_slug")
-    if not hub_slug:
-        return None
-
-    weeks = list(
-        db.program_weeks.find({"program_id": track["_id"]}).sort([("week_number", 1), ("order", 1)])
-    )
-    week_progress = _week_progress_for_track(owner_key, track, weeks)
-    resume_week_number, resume_day_key = _resume_target_for_track(
-        owner_key, track, weeks, week_progress
-    )
-    if not resume_week_number:
-        resume_week_number = week_number
-    if not resume_day_key:
-        resume_day_key = day_key
-
-    level = _track_level_for_url(track)
-    env = _track_env_for_url(track)
-    env = "gym" if env == "hybrid" else env  # programs are Home/Gym; the day page finds the track
-    args = {
-        "hub_slug": hub_slug,
-        "week_number": resume_week_number,
-        "level": level,
-        "env": env,
-    }
-    if resume_day_key:
-        args["day"] = resume_day_key
-
-    total_days = sum(v.get("total", 0) for v in week_progress.values())
-    done_days = sum(v.get("done", 0) for v in week_progress.values())
-    percent = round(done_days * 100 / total_days) if total_days else None
-
-    # "8 Week Challenge — Beginner • Home" -> "8 Week Challenge": the setup is implied.
-    title = (track.get("title") or "Program").split(" — ")[0].strip() or "Program"
-    return {
-        "track_title": title,
-        "week_number": resume_week_number,
-        "day_label": (_day_style(resume_day_key.replace("-", " "))[0] if resume_day_key else None),
-        "url": url_for("program_hub_week_detail", **args),
-        "completed_at": row.get("completed_at"),
-        "done_days": done_days,
-        "total_days": total_days,
-        "percent": percent,
-    }
 
 
 # -----------------------------------------------------------------------------
@@ -4178,10 +4048,59 @@ def _home_splits(env: str, level: Optional[str] = None) -> List[dict]:
                 "count": len(built["main"]),
                 "minutes": built["minutes"],
                 "href": url_for("workouts_mix", p=preset["key"]),
+                "preset": preset["key"],
+                "train_key": _train_key("session", preset["key"], level, env, ""),
                 "focus": [p["short"] for p in split["presets"] if p.get("short")],
             }
         )
     return splits
+
+
+NEXT_TIME = "Done for today. Next:"
+
+
+def _up_next(splits: List[dict], cards: List[dict], lately: dict) -> Optional[dict]:
+    """Home's first card: today's day of the program they're in, or the session that has waited
+    longest (next_up.py). None for someone who hasn't trained lately. `splits` get `ago`."""
+    today = nutrition.local_today()
+    last, days = lately["last"], lately["days"]
+    for split in splits:
+        split["ago"] = next_up.ago(last.get(split["key"], ""), today)
+    done_today = today.isoformat() in days
+    going = [c for c in cards if c.get("next") and not c.get("finished")]
+    card = max(going, key=lambda c: c["last"], default=None)
+    if card and next_up.follows_program(card["last"], days, today):
+        day = card["next"]
+        fields = [("from", "program"), ("hub", card["slug"]), ("week", day["week"])]
+        fields += [("day", day["day"]), ("level", day["level"]), ("env", day["env"])]
+        plan = f"{card.get('title') or 'Program'} · week {day['week']}"
+        return dict(
+            day,
+            above=NEXT_TIME if done_today else plan,
+            title=day["name"],
+            why=plan if done_today else "",
+            href=card["href"],
+            see="See the day",
+            fields=fields,
+        )
+    key = next_up.longest_waiting(last, [s["key"] for s in splits], today) if days else None
+    if not key:
+        return None
+    split = next(s for s in splits if s["key"] == key)
+    ago = split["ago"]
+    return {
+        "above": NEXT_TIME if done_today else "Next for you",
+        "title": split["label"],
+        "why": f"Last trained {ago.lower()}" if ago else "Not in the last 4 weeks",
+        "split": key,
+        "color": split["color"],
+        "exercises": split["count"],
+        "minutes": split["minutes"],
+        "href": split["href"],
+        "see": "See it first",
+        "train_key": split["train_key"],
+        "fields": [("from", "session"), ("p", split["preset"])],
+    }
 
 
 # -----------------------------------------------------------------------------
@@ -4201,14 +4120,26 @@ def home():
     owner_key = _progress_owner_key()
     favorite_programs = _favorite_programs_for_viewer(owner_key, limit=6)
     program_cards = _program_cards(featured_programs or hub_programs)
-    continue_plan = _continue_from_cards(owner_key, program_cards) or _continue_plan_for_owner(
-        owner_key
-    )
     picks = _coach_picks()
 
     # The Muscle Mixer's chips: groups with exercises behind them in this setting; one with
     # nothing at this level stays in place, switched off, so the chips don't jump around.
     level = _current_level()
+    splits = _home_splits(env, level)
+    current = (_latest_progress_row(owner_key) or {}).get("hub_slug")
+    lately = training_routes.trained_lately(
+        db,
+        owner_key,
+        nutrition.local_today(),
+        _training_exercise_lookup,
+        programs=bool(current),
+    )
+    going = program_cards
+    if current and current not in {c.get("slug") for c in program_cards}:  # not featured
+        going = _program_cards(
+            list(db.programs.find(_public_program_query({"slug": current, "kind": "hub"})))
+        )
+    up_next = _up_next(splits, going, lately)
     counts = sb.mix_counts(_library_for_env(env), level)
     in_setting = _group_counts(env)
     mix_chips = [
@@ -4223,7 +4154,9 @@ def home():
         environments=tx.ENVIRONMENTS,
         level=level,
         levels={k: {"label": label} for k, label in LEVEL_CHOICES},
-        splits=_home_splits(env, level),
+        splits=splits,
+        up_next=up_next,
+        week=next_up.week(lately["days"], nutrition.local_today()) if up_next else [],
         mix_chips=mix_chips,
         mix_max=MIX_MAX_GROUPS,
         coach_picks=_exercises_by_slugs(picks.get("items", []), limit=12),
@@ -4232,7 +4165,6 @@ def home():
         featured_programs=featured_programs,
         home_programs=onboarding.with_recommendation(onboarding.goal_of(), program_cards),
         favorite_programs=favorite_programs,
-        continue_plan=continue_plan,
         active_workout=training_routes.active_card(db, owner_key),
         show_setup=onboarding.needs_setup(),
     )
@@ -4426,7 +4358,7 @@ def _program_cards(hubs: List[dict]) -> List[dict]:
     if owner_key and slugs and _latest_progress_row(owner_key):
         for row in db.program_day_progress.find(
             {"viewer_id": owner_key, "hub_slug": {"$in": slugs}},
-            {"hub_slug": 1, "level": 1, "env": 1, "completed_at": 1},
+            {"hub_slug": 1, "level": 1, "env": 1, "completed_at": 1, "local_date": 1},
         ).sort([("completed_at", -1)]):
             last_by_hub.setdefault(row.get("hub_slug"), row)
     cards = []
@@ -4439,24 +4371,10 @@ def _program_cards(hubs: List[dict]) -> List[dict]:
     return cards
 
 
-def _continue_from_cards(owner_key: str, cards: List[dict]) -> Optional[dict]:
-    """Home's Continue card from the program card of the plan trained most recently
-    (the cards already know today's day and the progress), so no extra queries."""
-    last = _latest_progress_row(owner_key)
-    if not last:
-        return None
-    card = next((c for c in cards if c.get("slug") == last.get("hub_slug")), None)
-    if not card or not card.get("started") or card.get("finished"):
-        return None
-    week, _, day = (card.get("status") or "").partition(" · ")
-    return {
-        "track_title": card.get("title") or "Program",
-        "week_number": week.replace("Week ", ""),
-        "day_label": day or None,
-        "url": card["href"],
-        "completed_at": last.get("completed_at"),
-        "percent": card.get("percent"),
-    }
+def _tick_date(row: dict) -> str:
+    """The day a program day was done: the viewer's own when it was kept, else in UTC."""
+    at = row.get("completed_at")
+    return row.get("local_date") or (at.date().isoformat() if at else "")
 
 
 def _program_card_progress(card: dict, last: dict) -> None:
@@ -4472,6 +4390,7 @@ def _program_card_progress(card: dict, last: dict) -> None:
     if not progress["started"]:
         return
     card.update(started=True, percent=progress["percent"], finished=progress["finished"])
+    card["last"] = _tick_date(last)
     if progress["finished"] or not progress["next_day"]:
         card["href"] = url_for("program_detail", slug=hub_slug, level=level, env=env)
         card["status"] = "Finished"
@@ -4479,6 +4398,19 @@ def _program_card_progress(card: dict, last: dict) -> None:
     week, day = progress["next_week"], progress["next_day"]
     card["status"] = f"Week {week['number']} · {day['name']}"
     card["day_color"] = day["color"]
+    drawing = (next_up.day_trains(day["name"]) or ("full-body",))[0]
+    card["next"] = {
+        "week": week["number"],
+        "day": day["key"],
+        "name": day["name"],
+        "split": drawing,
+        "color": bodyglyphs.color_of(drawing),
+        "exercises": len(day["items"]),
+        "minutes": day["minutes"],
+        "level": level,
+        "env": env,
+        "train_key": _train_key("program", track.get("slug"), week["number"], day["key"]),
+    }
     card["href"] = url_for(
         "program_hub_week_detail",
         hub_slug=hub_slug,
@@ -4818,9 +4750,11 @@ def _set_program_day_done(
     day_key: str,
     done: bool = True,
     via: str = "",
+    local_date: str = "",
 ) -> None:
     """Mark a program day done (or undo it) and keep the week's completion in step.
-    Used by "Mark complete" and by finishing a workout started from that day."""
+    Used by "Mark complete" (with the viewer's date: Home's week counts it as a trained day)
+    and by finishing a workout started from that day (which has a date of its own)."""
     query = {
         "viewer_id": owner_key,
         "track_slug": track.get("slug"),
@@ -4838,6 +4772,8 @@ def _set_program_day_done(
         }
         if via:
             fields["via"] = via
+        if local_date:
+            fields["local_date"] = local_date
         db.program_day_progress.update_one(query, {"$set": fields}, upsert=True)
 
     week_doc = db.program_weeks.find_one(
@@ -4902,7 +4838,15 @@ def program_hub_week_day_status(hub_slug, week_number: int):
     owner_key = _progress_owner_key()
     if day_key and owner_key:
         _set_program_day_done(
-            owner_key, hub_slug, level, env, track, week_number, day_key, done=action != "undo"
+            owner_key,
+            hub_slug,
+            level,
+            env,
+            track,
+            week_number,
+            day_key,
+            done=action != "undo",
+            local_date=nutrition.local_today().isoformat(),
         )
 
     target_day = next_day_key or day_key
@@ -5809,7 +5753,9 @@ def _api_program(hub_slug: str, level: str, env: str, prefer: Tuple[str, str]) -
     }
 
 
-def _api_program_day_done(view: dict, week_number: int, day_key: str, done: bool) -> None:
+def _api_program_day_done(
+    view: dict, week_number: int, day_key: str, done: bool, local_date: str = ""
+) -> None:
     _set_program_day_done(
         _progress_owner_key(),
         view["hub"]["slug"],
@@ -5819,6 +5765,7 @@ def _api_program_day_done(view: dict, week_number: int, day_key: str, done: bool
         week_number,
         day_key,
         done=done,
+        local_date=local_date,
     )
 
 
@@ -6729,10 +6676,12 @@ def _days_trained(owner_key: str) -> int:
     """Days with a workout in the log or a program day ticked, each day once."""
     mine = {"viewer_id": owner_key}
     logged = db.training_sessions.distinct("local_date", {**mine, "status": "done"})
+    # One done by finishing a workout is in the log already, under the viewer's own date.
     ticked = db.program_day_progress.find(
-        {**mine, "completed_at": {"$ne": None}}, {"_id": 0, "completed_at": 1}
+        {**mine, "completed_at": {"$ne": None}, "via": {"$ne": "workout"}},
+        {"_id": 0, "completed_at": 1, "local_date": 1},
     )
-    return len({d for d in logged if d} | {r["completed_at"].date().isoformat() for r in ticked})
+    return len({d for d in logged if d} | {_tick_date(r) for r in ticked})
 
 
 @app.route("/account")

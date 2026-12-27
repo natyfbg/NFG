@@ -77,13 +77,3 @@ def test_login_migrates_guest_state(client, nfg_app, make_user):
     member_key = f"user:{user_id}"
     assert db.program_day_progress.count_documents({"viewer_id": member_key}) == 1
     assert db.program_day_progress.count_documents({"viewer_id": GUEST_ID}) == 0
-
-
-def test_continue_plan_points_at_resume_target(nfg_app):
-    db = nfg_app.db
-    _seed_guest_state(db)
-    with nfg_app.app.test_request_context():
-        plan = nfg_app._continue_plan_for_owner(GUEST_ID)
-    assert plan is not None
-    assert plan["week_number"] == 1
-    assert "/programs/8-week-challenge/week/1" in plan["url"]

@@ -59,7 +59,7 @@ def test_there_is_something_for_every_level():
 def test_advanced_exercises_say_what_comes_first():
     exercises, _ = cs.load_exercises()
     for e in exercises:
-        if e["level"] == "advanced" and e["status"] == "draft":
+        if e["level"] == "advanced":
             assert e.get("safety") and e.get("regressions"), e["slug"]
 
 

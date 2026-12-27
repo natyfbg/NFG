@@ -1,6 +1,6 @@
 slug: box-pistol-squat
 name: Box Pistol Squat
-status: draft
+status: published
 level: intermediate
 category: strength
 movement: lunge
@@ -32,4 +32,6 @@ safety:
 breathing: Breathe in as you sit, out as you stand.
 regressions: [bodyweight-bulgarian-split-squat, bench-squat]
 progressions: [pistol-squat]
+videos:
+  youtube: https://www.youtube.com/watch?v=Huy0Le3k_Ak
 tags: [quads, home, bodyweight, unilateral, squat]

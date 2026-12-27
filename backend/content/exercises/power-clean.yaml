@@ -1,6 +1,6 @@
 slug: power-clean
 name: Power Clean
-status: draft
+status: published
 level: advanced
 category: strength
 movement: full_body
@@ -33,4 +33,6 @@ safety:
     space around you.
 breathing: Breathe in and brace on the floor, out once you've caught it.
 regressions: [deadlift, kettlebell-swing]
+videos:
+  youtube: https://www.youtube.com/watch?v=lI35socHJ4k
 tags: [full-body, barbell, gym, power]

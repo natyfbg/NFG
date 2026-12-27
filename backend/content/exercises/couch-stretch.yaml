@@ -1,6 +1,6 @@
 slug: couch-stretch
 name: Couch Stretch
-status: draft
+status: published
 level: intermediate
 category: mobility
 movement: mobility
@@ -31,4 +31,6 @@ safety:
     the thigh.
 breathing: Breathe slowly and ease a little further with each breath out.
 regressions: [kneeling-hip-flexor-stretch, standing-quad-stretch]
+videos:
+  youtube: https://www.youtube.com/watch?v=-rsIS-wl-ig
 tags: [hips, home, mobility, stretching]

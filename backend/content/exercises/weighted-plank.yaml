@@ -1,6 +1,6 @@
 slug: weighted-plank
 name: Weighted Plank
-status: draft
+status: published
 level: intermediate
 category: strength
 movement: core
@@ -29,4 +29,6 @@ safety:
 breathing: Breathe steadily; don't hold your breath.
 regressions: [plank]
 progressions: [long-lever-plank]
+videos:
+  youtube: https://www.youtube.com/watch?v=5RPDTHKYZEM
 tags: [abs, core, home, hold, isometric, weighted]

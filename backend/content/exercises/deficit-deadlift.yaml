@@ -1,6 +1,6 @@
 slug: deficit-deadlift
 name: Deficit Deadlift
-status: draft
+status: published
 level: advanced
 category: strength
 movement: hinge
@@ -32,4 +32,6 @@ safety:
     deadlift.
 breathing: Breathe in and brace before every rep, out at the top.
 regressions: [deadlift]
+videos:
+  youtube: https://www.youtube.com/watch?v=lsP12KpsBF0
 tags: [hinge, back, hamstrings, barbell, gym]

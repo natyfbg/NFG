@@ -40,7 +40,9 @@ export default function ProgramScreen() {
       api(`/programs/${slug}/reset`, { body: { level: data?.level, env: data?.env } }),
     onSuccess: async () => {
       await Promise.all(
-        ['program', 'programs'].map((k) => queries.invalidateQueries({ queryKey: [k] })),
+        ['program', 'programs', 'sessions'].map((k) =>
+          queries.invalidateQueries({ queryKey: [k] }),
+        ),
       );
       setPicked(null);
       setAsking(false);

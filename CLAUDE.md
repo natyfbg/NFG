@@ -570,7 +570,8 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   variants (chest vs shoulder push, vertical vs horizontal pull, quad vs glute/ham
   dominant) are named on the card and switched on the session page. Below, tinted
   muscle chips (only groups with exercises) feed the Mixer with a live count. No tabs.
-  Continue training stays at the top, compact, only when there is progress.
+  Continue training stays at the top, compact, only when there is progress (since
+  2026-12-26: the "next" card, `next_up.py`).
 - 2026-11-10 — The Home/Gym preference (`nfg_env`) applies to Home, the Mixer and
   session pages only. The Exercises page always shows the whole library; browse takes
   an explicit `?env=` filter that is kept in pager links but never saved.
@@ -869,19 +870,30 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-26 — **A personal Home, on both** (Nate said yes to a picture of it): for someone
+  who trains here, one card first with what's next, Start and the week (Monday to Sunday).
+  In a program that's today's day; without one, the kind of day trained longest ago. Its
+  rules are in `backend/next_up.py` and again in `mobile/src/lib/next.ts`, so the phone is
+  right with no signal too: **change both; `tests/next_up_cases.json` tests both**. A finished
+  workout counts as push, pull or lower by the sets done for its main muscles (3; 4 for lower,
+  so deadlifts on a pull day aren't leg day). When push, pull and lower are all from today or
+  yesterday it suggests arms, core or stretching. A program that's been quiet for two weeks
+  gives way once they train on their own. The session cards say how long ago ("43 min / 3
+  days ago"). A program day ticked without logging now keeps the viewer's own date
+  (`local_date`) and counts for the week. It replaces "Continue training"; new visitors see
+  Home as it was. `GET /api/v1/sessions` and `/programs` send what the app needs.
 - 2026-12-26 — **Levels, and 52 harder exercises** (Nate: "there are a lot more beginner
   workouts as opposed to intermediate and advanced"). He was right: 223 of 325 were Beginner
   (69%) and 19 Advanced, with no Advanced one at all for biceps, glutes, calves, forearms or
   mobility, so an Advanced workout from the Mixer was 16–23% Advanced exercises. A level now
   has a written rule (`content/README.md`, "Which level"); by it 13 went from Beginner to
   Intermediate (bent-over dumbbell row, standing shoulder press, leaning raises, spider curl…)
-  and 52 new ones were written: 21 Intermediate, 31 Advanced, all `draft` until Nate has read
-  them. Now 377: 56% / 31% / 13%, every muscle group has all three, and the Mixer's Advanced
+  and 52 new ones were written: 21 Intermediate, 31 Advanced, published once Nate had read
+  them ("They all look good"; 365 of 377 are published, each with a YouTube demo). Now 377: 56% / 31% / 13%, every muscle group has all three, and the Mixer's Advanced
   workouts are 32–43% Advanced. His sessions keep their exercises; the new ones are offered
-  there as swaps, mostly Harder. 13 still need a YouTube demo before they can be published (a
-  test checks). Poses in `tools/figures/poses/harder.py`. Open question for
-  him: sissy squat, reverse Nordic curl, Copenhagen plank and Turkish get-up are usually
-  called Advanced, but his Intermediate sessions use them, so they stay. The Mixer also counts
+  there as swaps, mostly Harder. Poses in `tools/figures/poses/harder.py`. Sissy squat, reverse
+  Nordic curl, Copenhagen plank and Turkish get-up are usually called Advanced, but his
+  Intermediate sessions use them, so they stay Intermediate. The Mixer also counts
   a chin-up as a pull-up on a back day (at most three of a kind).
 - 2026-12-26 — **Progress, the first tab of My workouts, on both** (Nate saw a picture of it
   and said to go on): a month of trained days (tap one for its workout) with weeks in a row,
@@ -1172,7 +1184,7 @@ Next six sprints, in order:
    empty workout + add exercise, swap mid-workout, Saved tab. ✅ Phase 3 (2026-11-18):
    last time / best / chart on exercise pages, personal bests in the summary.
 Alongside: full body (S3), cardio + mobility (S5), first 12 recipes (S6).
-Later, each gated: ✅ PWA (2026-11-18) · progress analytics · personalised Home · AI coach ·
+Later, each gated: ✅ PWA (2026-11-18) · ✅ progress analytics (2026-12-26) · ✅ personalised Home (2026-12-26) · AI coach ·
 native/wearables research · paid tier (to-do list: project doc `qiltsim-todo.md`).
 
 Standing decisions: workouts/session mode is the signature feature; programs and recipes

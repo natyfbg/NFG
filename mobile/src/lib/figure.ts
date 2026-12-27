@@ -89,6 +89,10 @@ export const SPLIT_MUSCLES: Record<string, { main: string[]; support: string[] }
   arms: { main: ['biceps', 'triceps', 'forearms'], support: [] },
   core: { main: ['abs', 'obliques'], support: [] },
   stretch: { main: ['chest', 'abs', 'quads', 'biceps', 'traps'], support: [] },
+  upper: {
+    main: ['chest', 'front_delts', 'side_delts', 'biceps'],
+    support: ['triceps', 'forearms'],
+  },
   'full-body': { main: ['chest', 'front_delts', 'abs', 'quads', 'biceps'], support: ['calves'] },
 };
 

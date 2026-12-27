@@ -1,6 +1,6 @@
 slug: tuck-jump
 name: Tuck Jump
-status: draft
+status: published
 level: advanced
 category: plyometric
 movement: squat
@@ -28,4 +28,6 @@ safety:
   - Keep sets short, 5 to 8 jumps, and stop when the landings get loud.
 breathing: Breathe out as you jump, in as you land.
 regressions: [jump-squat, box-jump]
+videos:
+  youtube: https://www.youtube.com/watch?v=-bnJGikRGsM
 tags: [quads, home, explosive, bodyweight]

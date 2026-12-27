@@ -149,6 +149,7 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
 
   const historyChanged = useCallback(() => {
     void queries.invalidateQueries({ queryKey: ['history'] });
+    void queries.invalidateQueries({ queryKey: ['sessions'] }); // Home: what's next
     void queries.invalidateQueries({ queryKey: ['exercise-history'] });
     void queries.invalidateQueries({ queryKey: ['preview'] }); // last time's numbers
     void queries.invalidateQueries({ queryKey: ['programs'] });

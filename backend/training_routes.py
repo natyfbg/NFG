@@ -35,6 +35,7 @@ import logging
 from typing import Callable, Dict, Iterable, List, Optional
 
 import musclecard
+import next_up
 import nutrition
 import popularity
 import progress
@@ -612,6 +613,30 @@ def progress_view(
         "muscles": progress.muscle_sets(list(lately), lookup, today),
         "bests": progress.bests(every, units),
     }
+
+
+def trained_lately(
+    db,
+    owner: str,
+    today: dt.date,
+    lookup: Callable[[List[str]], Dict[str, dict]],
+    programs: bool = True,
+) -> dict:
+    """The days trained in the last four weeks and when each kind of day was last (next_up.py):
+    what Home needs for "3 days ago", the week and what's next. `programs=False` saves a query
+    for someone who never did a program day."""
+    if not owner:
+        return {"days": [], "last": {}}
+    since = dt.datetime.combine(today, dt.time()) - dt.timedelta(days=next_up.BACK + 1)
+    first = (today - dt.timedelta(days=next_up.BACK)).isoformat()
+    done = db.training_sessions.find(
+        {"viewer_id": owner, "status": "done", "finished_at": {"$gte": since}},
+        {"local_date": 1, "items.slug": 1, "items.group": 1, "items.rows.done": 1},
+    )
+    ticked = {"viewer_id": owner, "local_date": {"$gte": first}}
+    days = {"local_date": 1, "day_key": 1}
+    ticks = db.program_day_progress.find(ticked, days) if programs else []
+    return next_up.lately(done, ticks, lookup)
 
 
 def find_done(db, owner: str, session_id: str) -> Optional[dict]:

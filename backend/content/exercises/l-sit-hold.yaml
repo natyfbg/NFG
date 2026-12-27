@@ -28,6 +28,7 @@ mistakes:
 safety:
   - Start with a tucked-knee hold and extend one leg at a time.
 breathing: Breathe steadily.
+regressions: [hollow-body-hold, hanging-knee-raise]
 videos:
   youtube: https://www.youtube.com/watch?v=ZZx_06F2iKs
 tags: [bodyweight, core, hold, home, isometric]

@@ -1,6 +1,6 @@
 slug: towel-pull-up
 name: Towel Pull-Up
-status: draft
+status: published
 level: advanced
 category: strength
 movement: vertical_pull
@@ -31,4 +31,6 @@ safety:
     goes.
 breathing: Breathe out as you pull, in as you lower.
 regressions: [towel-dead-hang, pull-up]
+videos:
+  youtube: https://www.youtube.com/watch?v=VXpzAvKs1-k
 tags: [forearms, grip, back, home, pull]

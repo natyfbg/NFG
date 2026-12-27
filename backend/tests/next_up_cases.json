@@ -1,0 +1,36 @@
+{
+  "about": "What Home puts first. Read by tests/test_next_up.py and mobile/src/lib/next.test.ts: the site and the app must agree. Today is Saturday 2026-12-26.",
+  "today": "2026-12-26",
+  "waiting": [
+    { "why": "one kind trained: the next in line", "last": { "push": "2026-12-26" }, "next": "pull" },
+    { "why": "the longest ago", "last": { "push": "2026-12-22", "pull": "2026-12-24", "lower": "2026-12-18" }, "next": "lower" },
+    { "why": "never counts as longest", "last": { "push": "2026-12-20", "lower": "2026-12-19" }, "next": "pull" },
+    { "why": "a tie goes on after the latest", "last": { "push": "2026-12-20", "pull": "2026-12-20", "lower": "2026-12-23" }, "next": "push" },
+    { "why": "all of them yesterday or today: something easier", "last": { "push": "2026-12-25", "pull": "2026-12-25", "lower": "2026-12-26" }, "next": "arms" },
+    { "why": "the easier one that waited", "last": { "push": "2026-12-25", "pull": "2026-12-25", "lower": "2026-12-26", "arms": "2026-12-25", "core": "2026-12-20", "stretch": "2026-12-21" }, "next": "core" },
+    { "why": "only what this place has", "last": { "push": "2026-12-26" }, "available": ["push", "lower", "core"], "next": "lower" },
+    { "why": "nothing to pick from", "last": {}, "available": ["core"], "next": null }
+  ],
+  "kinds": [
+    { "why": "a push day with arms at the end", "items": [{ "works": ["chest"], "sets": 4 }, { "works": ["triceps"], "sets": 3 }], "kinds": ["push", "arms"] },
+    { "why": "three sets of deadlifts isn't leg day", "items": [{ "works": ["hamstrings", "glutes", "upper_back"], "sets": 3 }], "kinds": ["pull"] },
+    { "why": "two sets aren't a day of anything", "items": [{ "works": ["abs"], "sets": 2 }], "kinds": [] },
+    { "why": "sets add up over exercises", "items": [{ "works": ["quads"], "sets": 2 }, { "works": ["glutes"], "sets": 2 }], "kinds": ["lower"] },
+    { "why": "one stretch is stretching, not leg work", "items": [{ "works": ["hamstrings"], "sets": 5, "stretch": true }], "kinds": ["stretch"] },
+    { "why": "nothing done", "items": [{ "works": ["chest"], "sets": 0 }], "kinds": [] }
+  ],
+  "program": [
+    { "why": "done lately", "ticked": "2026-12-12", "days": ["2026-12-20"], "first": true },
+    { "why": "quiet, and training on their own", "ticked": "2026-12-11", "days": ["2026-12-20"], "first": false },
+    { "why": "quiet, and nothing else either", "ticked": "2026-11-01", "days": [], "first": true }
+  ],
+  "ago": [
+    ["2026-12-26", "Today"],
+    ["2026-12-25", "Yesterday"],
+    ["2026-12-24", "2 days ago"],
+    ["2026-11-28", "28 days ago"],
+    ["2026-11-27", ""],
+    ["2026-12-27", ""],
+    ["", ""]
+  ]
+}

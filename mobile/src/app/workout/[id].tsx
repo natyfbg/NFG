@@ -40,6 +40,7 @@ export default function WorkoutScreen() {
         predicate: (q) => q.queryKey[1] !== id,
       });
       void queries.invalidateQueries({ queryKey: ['exercise-history'] });
+      void queries.invalidateQueries({ queryKey: ['sessions'] });
       router.dismissTo({ pathname: '/mine', params: { tab: 'progress' } });
     },
   });

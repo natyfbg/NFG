@@ -8,6 +8,7 @@ import { SaveWorkout } from '@/components/SaveWorkout';
 import { StartWorkout } from '@/components/StartWorkout';
 import { Button, Page, T, Tag, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
+import { localDay } from '@/lib/outbox';
 import { useTheme } from '@/lib/theme';
 import type { ProgramDay, StartFrom } from '@/lib/types';
 
@@ -25,11 +26,14 @@ export default function ProgramDayScreen() {
     queryFn: () => api<ProgramDay>(path, { query: { level, env } }),
   });
   const mark = useMutation({
-    mutationFn: (done: boolean) => api<ProgramDay>(path, { body: { level, env, done } }),
+    mutationFn: (done: boolean) =>
+      api<ProgramDay>(path, { body: { level, env, done, date: localDay(new Date()) } }),
     onSuccess: (next) => {
       queries.setQueryData(key, next);
       void queries.invalidateQueries({ queryKey: ['program', slug] });
       void queries.invalidateQueries({ queryKey: ['programs'] });
+      void queries.invalidateQueries({ queryKey: ['sessions'] }); // it counts as a day trained
+      void queries.invalidateQueries({ queryKey: ['history', 'trained'] });
     },
   });
 
