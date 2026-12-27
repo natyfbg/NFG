@@ -1,0 +1,35 @@
+slug: sphinx-push-up
+name: Sphinx Push-Up
+status: draft
+level: advanced
+category: strength
+movement: isolation
+mechanics: isolation
+laterality: bilateral
+muscles:
+  primary: [triceps]
+  secondary: [front_delts, abs, chest]
+equipment: []
+summary: >-
+  Pushing up from a forearm plank to straight arms. Nearly all triceps, no equipment.
+setup:
+  - Start in a forearm plank with the hands flat, shoulder-width, just in front of
+    your face.
+steps:
+  - Press through your palms and straighten both arms at the same time.
+  - Stop with straight arms and a straight body.
+  - Lower slowly until the forearms touch the floor.
+cues:
+  - Elbows point back, not out.
+  - Further forward hands make it harder.
+mistakes:
+  - Pushing up one arm at a time.
+  - Letting the hips sag.
+safety:
+  - Start from your knees; it's hard on the elbows when you're not used to it.
+breathing: Breathe in as you lower, out as you press.
+regressions: [diamond-push-up, kneeling-triceps-extension]
+progressions: [straight-leg-triceps-extension]
+videos:
+  youtube: https://www.youtube.com/watch?v=-kNqtuszJpA
+tags: [triceps, home, bodyweight, push-up]

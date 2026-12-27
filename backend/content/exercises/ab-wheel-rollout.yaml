@@ -29,7 +29,8 @@ mistakes:
 safety:
   - Start with short rollouts and lengthen over weeks.
 breathing: Breathe out as you roll out and brace.
-regressions: [plank]
+regressions: [plank, long-lever-plank]
+progressions: [standing-ab-wheel-rollout]
 videos:
   youtube: https://www.youtube.com/watch?v=NbudTqiwguk
 tags: [abs, core, hybrid]

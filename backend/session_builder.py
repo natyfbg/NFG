@@ -288,7 +288,8 @@ def _pick_count(counts: Tuple[int, int], available: int) -> int:
 class _Picker:
     """Keeps a session varied: one version per exercise; per movement + muscle group at
     most `cap` (two for the session's main group, one for the others); one isolation
-    exercise per muscle unless the session is about a single group."""
+    exercise per muscle unless the session is about a single group. Then a movement can go
+    one over `cap` with one filed under another group: a chin-up (biceps) on a back day."""
 
     def __init__(self, cap: int = 2, lead: Optional[str] = None, single: bool = False):
         self.cap = cap
@@ -320,6 +321,8 @@ class _Picker:
         if not self.fresh(doc):
             return False
         slot = self._slot(doc)
+        if self.single and sum(n for s, n in self.slots.items() if s[0] == slot[0]) > self.cap:
+            return False
         return self.slots.get(slot, 0) < self._cap(slot)
 
     def take(self, doc: dict) -> None:

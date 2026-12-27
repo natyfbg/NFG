@@ -56,7 +56,7 @@ intermediate:
     main:
     - {exercise: bodyweight-single-leg-rdl, sets: 3, reps: 8–10 each side, rest: 2 min, easier: [bodyweight-good-morning]}
     - {exercise: single-leg-hip-thrust, sets: 3, reps: 8–10 each side, rest: 2 min, easier: [single-leg-glute-bridge]}
-    - {exercise: sliding-hamstring-curl, sets: 3, reps: 10–12, rest: 60 s}
+    - {exercise: sliding-hamstring-curl, sets: 3, reps: 10–12, rest: 60 s, harder: [single-leg-sliding-hamstring-curl]}
     - {exercise: single-leg-glute-bridge, sets: 3, reps: 8–10 each side, rest: 90 s}
     - {exercise: frog-pump, sets: 3, reps: 15–20, rest: 45 s, note: "High reps, squeeze at the top"}
     - {exercise: donkey-kick, sets: 3, reps: 15–20 each side, rest: 45 s, swaps: [fire-hydrant]}
@@ -75,9 +75,9 @@ intermediate:
     - {exercise: dumbbell-hip-thrust, sets: 3, reps: 8–10, rest: 2 min, swaps: [single-leg-hip-thrust]}
     - {exercise: kettlebell-swing, sets: 3, reps: "15", rest: 75 s}
     - {exercise: single-leg-romanian-deadlift, sets: 3, reps: 8–10 each side, rest: 90 s, easier: [bodyweight-single-leg-rdl]}
-    - {exercise: sliding-hamstring-curl, sets: 3, reps: 10–12, rest: 60 s}
+    - {exercise: sliding-hamstring-curl, sets: 3, reps: 10–12, rest: 60 s, harder: [single-leg-sliding-hamstring-curl]}
     - {exercise: banded-lateral-walk, sets: 3, reps: 15–20, rest: 45 s}
-    - {exercise: standing-calf-raise, sets: 3, reps: 15–20, rest: 45 s, note: "Hold a dumbbell; one leg at a time when that's easy"}
+    - {exercise: standing-calf-raise, sets: 3, reps: 15–20, rest: 45 s, harder: [weighted-single-leg-calf-raise], note: "Hold a dumbbell; one leg at a time when that's easy"}
     secondary:
     - {exercise: frog-pump, sets: 2, reps: 15–20, rest: 45 s}
     - {exercise: clamshell, sets: 2, reps: 15–20 each side, rest: 45 s}
@@ -88,8 +88,8 @@ intermediate:
     - {exercise: leg-swings, reps: "10"}
     - {exercise: world-s-greatest-stretch, reps: "10"}
     main:
-    - {exercise: romanian-deadlift, sets: 3, reps: 8–10, rest: 2 min, swaps: [dumbbell-romanian-deadlift]}
-    - {exercise: barbell-hip-thrust, sets: 3, reps: 8–10, rest: 2 min, swaps: [smith-machine-hip-thrust]}
+    - {exercise: romanian-deadlift, sets: 3, reps: 8–10, rest: 2 min, swaps: [dumbbell-romanian-deadlift, barbell-good-morning], harder: [sumo-deadlift]}
+    - {exercise: barbell-hip-thrust, sets: 3, reps: 8–10, rest: 2 min, swaps: [smith-machine-hip-thrust, barbell-glute-bridge]}
     - {exercise: lying-leg-curl, sets: 3, reps: 10–12, rest: 60 s, swaps: [seated-leg-curl]}
     - {exercise: cable-pull-through, sets: 3, reps: 8–10, rest: 90 s, swaps: [kettlebell-swing]}
     - {exercise: glute-focused-back-extension, sets: 3, reps: 8–10, rest: 90 s, swaps: [back-extension]}
@@ -109,9 +109,9 @@ advanced:
     - {exercise: nordic-hamstring-curl, sets: 3, reps: 4–6, rest: 2 min, easier: [sliding-hamstring-curl]}
     - {exercise: bodyweight-single-leg-rdl, sets: 3, reps: 6–8 each side, rest: 2–3 min, note: "Loaded backpack"}
     - {exercise: single-leg-hip-thrust, sets: 3, reps: 6–8 each side, rest: 2–3 min, note: "Loaded backpack across the hips; pause at the top"}
-    - {exercise: sliding-hamstring-curl, sets: 3, reps: 8–12, rest: 75 s, note: "One leg at a time"}
+    - {exercise: sliding-hamstring-curl, sets: 3, reps: 8–12, rest: 75 s, harder: [single-leg-sliding-hamstring-curl], note: "One leg at a time"}
     - {exercise: frog-pump, sets: 3, reps: 15–20, rest: 45 s, note: "Loaded backpack across the hips"}
-    - {exercise: single-leg-calf-raise, sets: 3, reps: 15–20 each side, rest: 45 s, note: "Slow, pause at the top and bottom"}
+    - {exercise: single-leg-calf-raise, sets: 3, reps: 15–20 each side, rest: 45 s, swaps: [pogo-jump], harder: [single-leg-pogo-jump], note: "Slow, pause at the top and bottom"}
     secondary:
     - {exercise: fire-hydrant, sets: 2, reps: 15–20 each side, rest: 45 s}
     - {exercise: skater-jump, sets: 3, reps: 10–15 each side, rest: 60 s, note: "Stick each landing for a second"}
@@ -127,10 +127,10 @@ advanced:
     - {exercise: kettlebell-swing, sets: 4, reps: 15–20, rest: 75 s}
     - {exercise: nordic-hamstring-curl, sets: 3, reps: 4–6, rest: 2 min, easier: [sliding-hamstring-curl]}
     - {exercise: single-leg-romanian-deadlift, sets: 3, reps: 6–8 each side, rest: 2 min}
-    - {exercise: standing-calf-raise, sets: 3, reps: 15–20, rest: 45 s, note: "One leg at a time with a dumbbell"}
+    - {exercise: standing-calf-raise, sets: 3, reps: 15–20, rest: 45 s, harder: [weighted-single-leg-calf-raise], note: "One leg at a time with a dumbbell"}
     secondary:
     - {exercise: banded-lateral-walk, sets: 2, reps: 15–20, rest: 45 s}
-    - {exercise: sliding-hamstring-curl, sets: 3, reps: 10–15, rest: 60 s}
+    - {exercise: sliding-hamstring-curl, sets: 3, reps: 10–15, rest: 60 s, harder: [single-leg-sliding-hamstring-curl]}
     - {exercise: frog-pump, sets: 2, reps: 15–20, rest: 45 s}
   gym:
     warmup:
@@ -138,8 +138,8 @@ advanced:
     - {exercise: leg-swings, reps: "10"}
     - {exercise: world-s-greatest-stretch, reps: "10"}
     main:
-    - {exercise: deadlift, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [romanian-deadlift]}
-    - {exercise: barbell-hip-thrust, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [smith-machine-hip-thrust]}
+    - {exercise: deadlift, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [romanian-deadlift, sumo-deadlift], harder: [deficit-deadlift, snatch-grip-deadlift]}
+    - {exercise: barbell-hip-thrust, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [smith-machine-hip-thrust], harder: [single-leg-barbell-hip-thrust]}
     - {exercise: glute-focused-back-extension, sets: 3, reps: 6–8, rest: 2 min, note: "Hold a plate"}
     - {exercise: lying-leg-curl, sets: 3, reps: 8–12, rest: 75 s, swaps: [seated-leg-curl]}
     - {exercise: cable-pull-through, sets: 3, reps: 6–8, rest: 2 min}

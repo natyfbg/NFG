@@ -31,6 +31,7 @@ safety:
   - Add weight in small steps and keep full range. Take the plate off before you fail.
 breathing: Breathe in down, out up.
 regressions: [push-up, deficit-push-up]
+progressions: [single-arm-push-up]
 videos:
   youtube: https://www.youtube.com/watch?v=Q_FnrwhkdpU
 tags: [chest, home, push-up]

@@ -1,0 +1,34 @@
+slug: couch-stretch
+name: Couch Stretch
+status: draft
+level: intermediate
+category: mobility
+movement: mobility
+mechanics: isolation
+laterality: unilateral
+muscles:
+  primary: [hip_flexors, quads]
+equipment: []
+summary: >-
+  A deep stretch for the front of the thigh and hip, with the back shin up against a
+  wall or couch. Good after a day of sitting.
+setup:
+  - Kneel in front of a wall or couch and put one shin up against it, knee on
+    something soft.
+  - Step the other foot forward so both knees are bent.
+steps:
+  - Squeeze the glute on the kneeling side.
+  - Slowly bring your chest up until you feel the stretch in the front of the thigh.
+  - Hold, then switch sides.
+cues:
+  - Tuck the hips instead of arching the back.
+  - The closer the knee is to the wall, the stronger the stretch.
+mistakes:
+  - Arching the lower back to sit up.
+  - Holding your breath.
+safety:
+  - Move the knee away from the wall if the knee itself hurts; you should feel this in
+    the thigh.
+breathing: Breathe slowly and ease a little further with each breath out.
+regressions: [kneeling-hip-flexor-stretch, standing-quad-stretch]
+tags: [hips, home, mobility, stretching]

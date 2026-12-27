@@ -1,0 +1,36 @@
+slug: jefferson-curl
+name: Jefferson Curl
+status: draft
+level: advanced
+category: mobility
+movement: mobility
+mechanics: isolation
+laterality: bilateral
+muscles:
+  primary: [hamstrings, lower_back]
+  secondary: [upper_back]
+equipment: [dumbbell]
+summary: >-
+  Rolling down one vertebra at a time with a very light weight. Builds a back and
+  hamstrings that are strong when stretched.
+setup:
+  - Stand on a box or step with straight legs, a very light dumbbell in your hands.
+steps:
+  - Tuck your chin and roll down slowly, first the neck, then the upper back, then the
+    lower back.
+  - Let the weight hang and stay for two breaths.
+  - Roll back up in the opposite order, the head last.
+cues:
+  - Take 5 to 10 seconds each way.
+  - Knees straight but not locked.
+mistakes:
+  - Hinging with a flat back instead of rolling.
+  - Going up in weight quickly.
+safety:
+  - Start with no weight, and skip this one if you have a back injury or a disc
+    problem.
+breathing: Breathe out as you roll down, in at the bottom, out as you roll up.
+regressions: [standing-hamstring-stretch, bodyweight-good-morning]
+videos:
+  youtube: https://www.youtube.com/watch?v=1m7DIBpm4wo
+tags: [mobility, hybrid, stretching, hamstrings]

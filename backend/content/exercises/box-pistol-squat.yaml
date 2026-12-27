@@ -1,0 +1,35 @@
+slug: box-pistol-squat
+name: Box Pistol Squat
+status: draft
+level: intermediate
+category: strength
+movement: lunge
+mechanics: compound
+laterality: unilateral
+muscles:
+  primary: [quads, glutes]
+  secondary: [abs, hip_flexors]
+equipment: [box]
+summary: >-
+  A one-leg squat down to a box or bench. The box gives you a safe place to stop on
+  the way to a full pistol.
+setup:
+  - Stand on one foot in front of a sturdy box or bench, the other leg held out in
+    front.
+  - Reach your arms forward for balance.
+steps:
+  - Sit back slowly until you touch the box.
+  - Stand up again on the same leg, without rocking.
+  - Finish the reps, then switch legs.
+cues:
+  - Knee in line with the toes.
+  - Touch the box, don't drop onto it.
+mistakes:
+  - Falling the last few inches.
+  - Letting the knee cave in.
+safety:
+  - Start with a higher box and lower it over the weeks; hold a wall if you need to.
+breathing: Breathe in as you sit, out as you stand.
+regressions: [bodyweight-bulgarian-split-squat, bench-squat]
+progressions: [pistol-squat]
+tags: [quads, home, bodyweight, unilateral, squat]

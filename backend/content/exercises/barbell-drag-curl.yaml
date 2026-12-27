@@ -1,0 +1,32 @@
+slug: barbell-drag-curl
+name: Barbell Drag Curl
+status: draft
+level: intermediate
+category: strength
+movement: isolation
+mechanics: isolation
+laterality: bilateral
+muscles:
+  primary: [biceps]
+  secondary: [forearms, rear_delts]
+equipment: [barbell]
+summary: >-
+  A curl where the bar slides up your body and the elbows go back. Keeps the shoulders
+  out of it.
+setup:
+  - Stand tall holding a barbell with your palms forward, hands shoulder-width.
+steps:
+  - Pull your elbows back as you curl, the bar touching your body all the way.
+  - Go up to your lower chest and squeeze.
+  - Lower along the same line.
+cues:
+  - Elbows go back, not forward.
+  - The bar brushes your shirt the whole way.
+mistakes:
+  - Swinging the hips.
+  - Shrugging the shoulders.
+safety:
+  - Use less weight than for a normal barbell curl.
+breathing: Breathe out as you curl, in as you lower.
+regressions: [barbell-curl]
+tags: [biceps, barbell, gym]

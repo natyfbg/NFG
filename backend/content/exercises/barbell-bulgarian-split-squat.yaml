@@ -1,0 +1,36 @@
+slug: barbell-bulgarian-split-squat
+name: Barbell Bulgarian Split Squat
+status: draft
+level: advanced
+category: strength
+movement: lunge
+mechanics: compound
+laterality: unilateral
+muscles:
+  primary: [quads, glutes]
+  secondary: [hamstrings, adductors, abs]
+equipment: [barbell, bench]
+summary: >-
+  A split squat with the back foot on a bench and a bar on your back. The heaviest
+  one-leg squat there is.
+setup:
+  - Stand in a rack about two feet in front of a bench, with the bar on your upper
+    back.
+  - Put the top of one foot on the bench behind you.
+steps:
+  - Lower straight down until the front thigh is about level with the floor.
+  - Push through the whole front foot to stand up.
+  - Finish the reps, then switch legs.
+cues:
+  - Front foot flat, knee over the toes.
+  - Find your foot spot without weight first.
+mistakes:
+  - Standing too close to the bench.
+  - Pushing with the back leg.
+safety:
+  - Set the safeties, and switch to dumbbells if balance is what stops you.
+breathing: Breathe in on the way down, out as you stand.
+regressions: [bulgarian-split-squat, barbell-reverse-lunge]
+videos:
+  youtube: https://www.youtube.com/watch?v=obUobGzBRUY
+tags: [legs, barbell, gym, unilateral]

@@ -1,0 +1,34 @@
+slug: weighted-dip
+name: Weighted Dip
+status: draft
+level: advanced
+category: strength
+movement: horizontal_push
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [chest, triceps]
+  secondary: [front_delts]
+equipment: [dip_bars]
+summary: >-
+  A dip with extra weight on a belt. One of the heaviest presses you can do without a
+  bench.
+setup:
+  - Hang a plate from a dip belt, or hold a dumbbell between your feet.
+  - Step up and support yourself on the bars with straight arms.
+steps:
+  - Lean forward a little and lower until your upper arms are level with the bars.
+  - Press back up until the arms are straight, without swinging.
+cues:
+  - Shoulders down, away from the ears.
+  - Same depth on every rep.
+mistakes:
+  - Going much deeper than your shoulders allow.
+  - Swinging the weight to get up.
+safety:
+  - Only add weight once you can do 12 clean dips; add it in small steps.
+breathing: Breathe in on the way down, out as you press.
+regressions: [chest-dip, triceps-dip]
+videos:
+  youtube: https://www.youtube.com/watch?v=JannOlicL4w
+tags: [chest, triceps, gym, dip, weighted]

@@ -1,0 +1,35 @@
+slug: weighted-chin-up
+name: Weighted Chin-Up
+status: draft
+level: advanced
+category: strength
+movement: vertical_pull
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [biceps, lats]
+  secondary: [upper_back, forearms]
+equipment: [pullup_bar]
+summary: >-
+  A chin-up with extra weight on a belt. The heaviest work your biceps can get.
+setup:
+  - Hang a plate from a dip belt, or hold a dumbbell between your feet.
+  - Take the bar with your palms facing you, hands shoulder-width.
+steps:
+  - Start from straight arms with the shoulders pulled down.
+  - Pull until your chin is over the bar.
+  - Lower slowly, two to three seconds, to straight arms.
+cues:
+  - Elbows close to your sides.
+  - Keep the weight from swinging.
+mistakes:
+  - Stopping halfway down.
+  - Kicking the knees up.
+safety:
+  - Only add weight once you can do 8 to 10 clean chin-ups; sore elbows mean less
+    weight or a break.
+breathing: Breathe out as you pull, in as you lower.
+regressions: [chin-up]
+videos:
+  youtube: https://www.youtube.com/watch?v=9aA0-FbxK9E
+tags: [biceps, back, weighted, pull]

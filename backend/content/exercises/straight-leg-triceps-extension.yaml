@@ -30,7 +30,7 @@ mistakes:
 safety:
   - Master the kneeling version first.
 breathing: Breathe in down, out up.
-regressions: [kneeling-triceps-extension]
+regressions: [kneeling-triceps-extension, sphinx-push-up]
 videos:
   youtube: https://www.youtube.com/watch?v=W7j2dnr5lHs
 tags: [bodyweight, extension, home, triceps]

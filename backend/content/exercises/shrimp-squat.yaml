@@ -1,0 +1,33 @@
+slug: shrimp-squat
+name: Shrimp Squat
+status: draft
+level: advanced
+category: strength
+movement: lunge
+mechanics: compound
+laterality: unilateral
+muscles:
+  primary: [quads, glutes]
+  secondary: [adductors, abs]
+equipment: []
+summary: >-
+  A one-leg squat with the other foot held behind you. Like a pistol squat, but for
+  tight hamstrings.
+setup:
+  - Stand on one foot and hold the other foot behind you with the hand on that side.
+  - Reach the free arm forward for balance.
+steps:
+  - Lower until the back knee lightly touches the floor behind your front heel.
+  - Push through the whole front foot to stand up.
+  - Finish the reps, then switch legs.
+cues:
+  - Lean the chest forward a little to balance.
+  - Knee follows the toes.
+mistakes:
+  - Dropping onto the back knee.
+  - Lifting the front heel.
+safety:
+  - Put a folded mat under the knee, and let go of the foot to make it easier.
+breathing: Breathe in on the way down, out as you stand.
+regressions: [bodyweight-bulgarian-split-squat, box-pistol-squat]
+tags: [quads, home, bodyweight, unilateral, squat]

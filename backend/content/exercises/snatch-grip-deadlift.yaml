@@ -1,0 +1,38 @@
+slug: snatch-grip-deadlift
+name: Snatch-Grip Deadlift
+status: draft
+level: advanced
+category: strength
+movement: hinge
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [hamstrings, glutes, upper_back]
+  secondary: [traps, lower_back, forearms, lats]
+equipment: [barbell]
+summary: >-
+  A deadlift with a very wide grip. You start lower and the upper back works harder to
+  hold the bar.
+setup:
+  - Stand with the bar over the middle of your feet.
+  - Take a grip about twice shoulder-width, with straps if your grip gives out first.
+  - Sit the hips down until your back is flat and your shoulders are just over the
+    bar.
+steps:
+  - Push the floor away and keep the bar against your legs.
+  - Stand tall with the shoulders back.
+  - Lower it the same way, hips back first.
+cues:
+  - Squeeze the bar toward you with your upper back.
+  - Hips and chest rise together.
+mistakes:
+  - Rounding the upper back.
+  - Using your normal deadlift weight.
+safety:
+  - Start with about 60% of your deadlift and stop the set when your back starts to
+    round.
+breathing: Breathe in and brace before every rep, out at the top.
+regressions: [deadlift]
+videos:
+  youtube: https://www.youtube.com/watch?v=jGUYfhW0R4Y
+tags: [hinge, back, hamstrings, barbell, gym]

@@ -1,0 +1,36 @@
+slug: push-press
+name: Push Press
+status: draft
+level: intermediate
+category: strength
+movement: vertical_push
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [front_delts, side_delts]
+  secondary: [triceps, quads, glutes, abs]
+equipment: [barbell]
+summary: >-
+  An overhead press that starts with a short push from the legs. Lets the shoulders
+  handle more weight.
+setup:
+  - Hold the bar on the front of your shoulders, hands just wider than them.
+  - Stand with the feet hip-width, elbows slightly in front of the bar.
+steps:
+  - Dip straight down a few inches by bending the knees.
+  - Drive up fast and press the bar overhead as your legs straighten.
+  - Lock the arms with the bar over the middle of your feet, then lower it to the
+    shoulders.
+cues:
+  - Dip short and straight, heels down.
+  - Head through once the bar passes your face.
+mistakes:
+  - Leaning forward in the dip.
+  - Pressing before the legs have finished.
+safety:
+  - Learn the strict press first, and lower the bar to bent knees to soften the catch.
+breathing: Breathe in before the dip, out as the bar goes up.
+regressions: [barbell-overhead-press]
+videos:
+  youtube: https://www.youtube.com/watch?v=X6-DMh-t4nQ
+tags: [shoulders, barbell, gym, power]

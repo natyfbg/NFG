@@ -31,6 +31,7 @@ safety:
   - Use a rack with safety pins or a spotter.
 breathing: Breathe in down, out up.
 regressions: [dumbbell-shoulder-press]
+progressions: [z-press]
 videos:
   youtube: https://www.youtube.com/watch?v=OoE0pJm4Z_4
 tags: [barbell, gym, press, shoulders]

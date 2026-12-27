@@ -1,0 +1,34 @@
+slug: standing-ab-wheel-rollout
+name: Standing Ab Wheel Rollout
+status: draft
+level: advanced
+category: strength
+movement: core
+mechanics: isolation
+laterality: bilateral
+muscles:
+  primary: [abs]
+  secondary: [obliques, lats, front_delts]
+equipment: [ab_wheel]
+summary: >-
+  The ab wheel from the feet instead of the knees. About as hard as ab training gets.
+setup:
+  - Stand with the feet hip-width and bend down to put the wheel on the floor in front
+    of them.
+steps:
+  - Tuck the hips and brace as if someone were about to poke your stomach.
+  - Roll forward slowly until your body is close to one straight line.
+  - Pull the wheel back toward your feet with your abs.
+cues:
+  - Hips tucked, back slightly rounded.
+  - Go only as far as you can come back from.
+mistakes:
+  - Letting the lower back sag.
+  - Bending the arms to get back.
+safety:
+  - Roll toward a wall so it stops you, and move it further away as you get stronger.
+breathing: Breathe in as you roll out, out as you pull back.
+regressions: [ab-wheel-rollout]
+videos:
+  youtube: https://www.youtube.com/watch?v=gGHkadWVRkg
+tags: [abs, core, hybrid]

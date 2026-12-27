@@ -1,0 +1,33 @@
+slug: muscle-up
+name: Muscle-Up
+status: draft
+level: advanced
+category: strength
+movement: vertical_pull
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [lats]
+  secondary: [triceps, chest, upper_back, biceps, front_delts]
+equipment: [pullup_bar]
+summary: >-
+  A pull-up that goes over the bar into a dip. Pulling, a fast turn and pushing in one
+  move.
+setup:
+  - Hang from a bar with room above it, hands shoulder-width, thumbs over the bar.
+steps:
+  - Pull fast and slightly away from the bar until it's at your lower chest.
+  - Snap the elbows up and over so your chest is above the bar.
+  - Press until the arms are straight. Lower back down the same way.
+cues:
+  - Pull the bar to your waist, not your chin.
+  - Both elbows over at the same time.
+mistakes:
+  - One arm going over first.
+  - Trying it before chest-to-bar pull-ups and deep dips are easy.
+safety:
+  - Practise the turn on a low bar or with a band first; a one-armed turn strains the
+    shoulder.
+breathing: Breathe in at the bottom, out through the pull and the press.
+regressions: [chest-to-bar-pull-up, weighted-dip]
+tags: [back, bodyweight, pull, push, skill]

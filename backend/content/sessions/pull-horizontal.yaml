@@ -22,7 +22,7 @@ beginner:
     - {exercise: band-pull-apart, reps: "10"}
     - {exercise: thread-the-needle, reps: "10"}
     main:
-    - {exercise: one-arm-dumbbell-row, sets: 3, reps: 10–12 each side, rest: 90 s, swaps: [bent-over-dumbbell-row]}
+    - {exercise: one-arm-dumbbell-row, sets: 3, reps: 10–12 each side, rest: 90 s, harder: [bent-over-dumbbell-row]}
     - {exercise: chest-supported-dumbbell-row, sets: 3, reps: 10–12, rest: 75 s, swaps: [inverted-row]}
     - {exercise: band-face-pull, sets: 3, reps: 12–15, rest: 45 s}
     - {exercise: rear-delt-fly, sets: 3, reps: 12–15, rest: 60 s, swaps: [chest-supported-dumbbell-reverse-fly]}
@@ -76,7 +76,7 @@ intermediate:
     - {exercise: inverted-row, sets: 3, reps: 8–10, rest: 90 s, easier: [table-inverted-row]}
     - {exercise: rear-delt-fly, sets: 3, reps: 10–12, rest: 60 s, swaps: [chest-supported-dumbbell-reverse-fly]}
     - {exercise: dumbbell-shrug, sets: 3, reps: 10–12, rest: 60 s}
-    - {exercise: hammer-curl, sets: 3, reps: 10–12, rest: 60 s, swaps: [zottman-curl]}
+    - {exercise: hammer-curl, sets: 3, reps: 10–12, rest: 60 s, swaps: [zottman-curl, incline-hammer-curl]}
     secondary:
     - {exercise: band-face-pull, sets: 2, reps: 15–20, rest: 45 s}
     - {exercise: farmers-carry, sets: 2, reps: 40 s, rest: 60 s}
@@ -87,7 +87,7 @@ intermediate:
     - {exercise: band-pull-apart, reps: "10"}
     - {exercise: thread-the-needle, reps: "10"}
     main:
-    - {exercise: barbell-row, sets: 3, reps: 8–10, rest: 2 min, swaps: [t-bar-row, smith-machine-row]}
+    - {exercise: barbell-row, sets: 3, reps: 8–10, rest: 2 min, swaps: [t-bar-row, smith-machine-row], harder: [pendlay-row]}
     - {exercise: seated-cable-row, sets: 3, reps: 8–10, rest: 2 min, swaps: [iso-lateral-machine-row]}
     - {exercise: one-arm-dumbbell-row, sets: 3, reps: 8–10 each side, rest: 90 s, swaps: [landmine-row]}
     - {exercise: wide-grip-cable-row, sets: 3, reps: 8–10, rest: 90 s, swaps: [wide-grip-machine-row]}
@@ -113,7 +113,7 @@ advanced:
     - {exercise: iron-man-fly, sets: 3, reps: 15–20, rest: 45 s, swaps: [superman]}
     - {exercise: backpack-curl, sets: 3, reps: 8–12, rest: 75 s, note: "3-second lowering"}
     secondary:
-    - {exercise: towel-dead-hang, sets: 2, reps: 45–60 s, rest: 60 s}
+    - {exercise: towel-dead-hang, sets: 2, reps: 45–60 s, rest: 60 s, harder: [one-arm-dead-hang, towel-pull-up]}
     - {exercise: butterfly, sets: 2, reps: 15–20, rest: 45 s}
     - {exercise: doorframe-row, sets: 2, reps: max each side, rest: 60 s, note: "Finish: as many clean reps as you can"}
   hybrid:
@@ -139,7 +139,7 @@ advanced:
     - {exercise: band-pull-apart, reps: "10"}
     - {exercise: thread-the-needle, reps: "10"}
     main:
-    - {exercise: barbell-row, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [t-bar-row]}
+    - {exercise: barbell-row, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [t-bar-row, pendlay-row]}
     - {exercise: chest-supported-barbell-row, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [iso-lateral-machine-row]}
     - {exercise: landmine-row, sets: 3, reps: 6–8 each side, rest: 2 min, swaps: [one-arm-dumbbell-row]}
     - {exercise: wide-grip-cable-row, sets: 3, reps: 6–8, rest: 2 min, swaps: [wide-grip-machine-row]}

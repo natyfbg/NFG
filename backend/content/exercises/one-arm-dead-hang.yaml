@@ -1,0 +1,31 @@
+slug: one-arm-dead-hang
+name: One-Arm Dead Hang
+status: draft
+level: advanced
+category: strength
+movement: isolation
+mechanics: isolation
+laterality: unilateral
+muscles:
+  primary: [forearms]
+  secondary: [lats, obliques, rotator_cuff]
+equipment: [pullup_bar]
+summary: >-
+  Hanging from a bar by one hand. Simple, and one of the hardest grip tests there is.
+setup:
+  - Hang from the bar with both hands and pull the shoulders slightly down.
+steps:
+  - Let go with one hand and let the body settle.
+  - Hold with a tight grip and an active shoulder.
+  - Put the other hand back before you slip, then switch sides.
+cues:
+  - Keep the shoulder away from your ear.
+  - Thumb around the bar.
+mistakes:
+  - Sinking into a loose shoulder.
+  - Holding until the hand slips.
+safety:
+  - Build up to a 60-second hang on two hands first, and keep a step under your feet.
+breathing: Breathe slowly and steadily.
+regressions: [towel-dead-hang, dead-hang]
+tags: [forearms, grip, home, hold, isometric, unilateral]

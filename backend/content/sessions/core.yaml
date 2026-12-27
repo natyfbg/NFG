@@ -46,7 +46,7 @@ intermediate:
     - {exercise: cat-cow, reps: "10"}
     - {exercise: inchworm, reps: "10"}
     main:
-    - {exercise: hanging-knee-raise, sets: 3, reps: 12–15, rest: 45 s, easier: [reverse-crunch]}
+    - {exercise: hanging-knee-raise, sets: 3, reps: 12–15, rest: 45 s, easier: [reverse-crunch], swaps: [hanging-oblique-knee-raise]}
     - {exercise: hollow-body-hold, sets: 3, reps: 30–45 s, rest: 45 s, easier: [dead-bug]}
     - {exercise: v-up, sets: 3, reps: 12–15, rest: 45 s, easier: [crunch]}
     - {exercise: side-plank, sets: 3, reps: 30–45 s each side, rest: 45 s}
@@ -60,7 +60,7 @@ intermediate:
     - {exercise: cat-cow, reps: "10"}
     - {exercise: inchworm, reps: "10"}
     main:
-    - {exercise: hanging-knee-raise, sets: 3, reps: 12–15, rest: 45 s, easier: [reverse-crunch]}
+    - {exercise: hanging-knee-raise, sets: 3, reps: 12–15, rest: 45 s, easier: [reverse-crunch], swaps: [hanging-oblique-knee-raise]}
     - {exercise: ab-wheel-rollout, sets: 3, reps: 12–15, rest: 45 s, easier: [plank]}
     - {exercise: pallof-press, sets: 3, reps: 12–15 each side, rest: 45 s}
     - {exercise: russian-twist, sets: 3, reps: 12–15, rest: 45 s, note: "Hold a dumbbell"}
@@ -75,7 +75,7 @@ intermediate:
     - {exercise: inchworm, reps: "10"}
     main:
     - {exercise: cable-crunch, sets: 3, reps: 12–15, rest: 45 s, swaps: [ab-crunch-machine]}
-    - {exercise: hanging-knee-raise, sets: 3, reps: 12–15, rest: 45 s, easier: [reverse-crunch]}
+    - {exercise: hanging-knee-raise, sets: 3, reps: 12–15, rest: 45 s, easier: [reverse-crunch], swaps: [hanging-oblique-knee-raise]}
     - {exercise: cable-woodchop, sets: 3, reps: 12–15 each side, rest: 45 s}
     - {exercise: ab-wheel-rollout, sets: 3, reps: 12–15, rest: 45 s, easier: [plank]}
     - {exercise: pallof-press, sets: 3, reps: 12–15 each side, rest: 45 s}
@@ -89,23 +89,23 @@ advanced:
     - {exercise: cat-cow, reps: "10"}
     - {exercise: inchworm, reps: "10"}
     main:
-    - {exercise: toes-to-bar, sets: 3, reps: 8–12, rest: 45 s, easier: [hanging-knee-raise]}
+    - {exercise: toes-to-bar, sets: 3, reps: 8–12, rest: 45 s, easier: [hanging-knee-raise], harder: [windshield-wiper]}
     - {exercise: l-sit-hold, sets: 4, reps: 10–20 s, rest: 60 s}
-    - {exercise: hanging-leg-raise, sets: 3, reps: 8–12, rest: 45 s, easier: [hanging-knee-raise]}
+    - {exercise: hanging-leg-raise, sets: 3, reps: 8–12, rest: 45 s, easier: [hanging-knee-raise], harder: [windshield-wiper]}
     - {exercise: hollow-body-hold, sets: 3, reps: 45–60 s, rest: 60 s}
     - {exercise: copenhagen-plank, sets: 3, reps: 30–40 s each side, rest: 45 s}
     - {exercise: v-up, sets: 3, reps: 8–12, rest: 45 s}
     secondary:
-    - {exercise: side-plank, sets: 2, reps: 45–60 s each side, rest: 60 s, note: "Long holds"}
+    - {exercise: side-plank, sets: 2, reps: 45–60 s each side, rest: 60 s, harder: [star-plank], note: "Long holds"}
     - {exercise: russian-twist, sets: 2, reps: 8–12, rest: 45 s}
   hybrid:
     warmup:
     - {exercise: cat-cow, reps: "10"}
     - {exercise: inchworm, reps: "10"}
     main:
-    - {exercise: toes-to-bar, sets: 3, reps: 8–12, rest: 45 s, easier: [hanging-knee-raise]}
+    - {exercise: toes-to-bar, sets: 3, reps: 8–12, rest: 45 s, easier: [hanging-knee-raise], harder: [windshield-wiper]}
     - {exercise: dragon-flag, sets: 3, reps: 5–8, rest: 90 s, easier: [hollow-body-hold]}
-    - {exercise: ab-wheel-rollout, sets: 3, reps: 8–12, rest: 45 s}
+    - {exercise: ab-wheel-rollout, sets: 3, reps: 8–12, rest: 45 s, harder: [standing-ab-wheel-rollout]}
     - {exercise: l-sit-hold, sets: 4, reps: 10–20 s, rest: 60 s}
     - {exercise: suitcase-carry, sets: 3, reps: 45–60 s each side, rest: 75 s, note: "Heaviest dumbbell you can walk tall with"}
     - {exercise: copenhagen-plank, sets: 3, reps: 30–40 s each side, rest: 45 s}
@@ -117,9 +117,9 @@ advanced:
     - {exercise: cat-cow, reps: "10"}
     - {exercise: inchworm, reps: "10"}
     main:
-    - {exercise: hanging-leg-raise, sets: 3, reps: 8–12, rest: 45 s, swaps: [toes-to-bar]}
+    - {exercise: hanging-leg-raise, sets: 3, reps: 8–12, rest: 45 s, swaps: [toes-to-bar], harder: [windshield-wiper]}
     - {exercise: cable-crunch, sets: 3, reps: 8–12, rest: 45 s, note: "Heavy"}
-    - {exercise: ab-wheel-rollout, sets: 3, reps: 8–12, rest: 45 s}
+    - {exercise: ab-wheel-rollout, sets: 3, reps: 8–12, rest: 45 s, harder: [standing-ab-wheel-rollout]}
     - {exercise: cable-woodchop, sets: 3, reps: 8–12 each side, rest: 45 s}
     - {exercise: dragon-flag, sets: 3, reps: 5–8, rest: 90 s, easier: [hollow-body-hold]}
     - {exercise: suitcase-carry, sets: 3, reps: 45–60 s each side, rest: 75 s, note: "Heaviest dumbbell you can walk tall with"}

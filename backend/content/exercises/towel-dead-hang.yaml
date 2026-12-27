@@ -29,6 +29,7 @@ safety:
   - Have a box ready to step onto when the grip fails.
 breathing: Breathe steadily.
 regressions: [dead-hang]
+progressions: [towel-pull-up, one-arm-dead-hang]
 videos:
   youtube: https://www.youtube.com/watch?v=gvgpRes6FwA
 tags: [forearms, grip, hold, home, isometric]

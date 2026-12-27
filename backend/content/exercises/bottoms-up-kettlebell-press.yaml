@@ -1,0 +1,37 @@
+slug: bottoms-up-kettlebell-press
+name: Bottoms-Up Kettlebell Press
+status: draft
+level: advanced
+category: strength
+movement: vertical_push
+mechanics: compound
+laterality: unilateral
+muscles:
+  primary: [front_delts]
+  secondary: [forearms, triceps, rotator_cuff, abs, obliques]
+equipment: [kettlebell]
+summary: >-
+  Pressing a kettlebell upside down, the bell above the handle. Grip and shoulder have
+  to work together to keep it upright.
+setup:
+  - Take a light kettlebell by the handle and turn it so the bell points up, hand at
+    your shoulder.
+  - Stand tall with the feet hip-width and the other hand out for balance.
+steps:
+  - Squeeze the handle hard and find the balance.
+  - Press up slowly until the arm is straight, the bell still on top.
+  - Lower just as slowly. Finish the reps, then switch arms.
+cues:
+  - Crush the handle before you move.
+  - Wrist straight, forearm upright.
+mistakes:
+  - Going too heavy.
+  - Rushing the way up.
+safety:
+  - Use half your normal press weight or less and keep your face out of the way; let
+    it fall to the outside if it tips.
+breathing: Breathe out slowly as you press, in as you lower.
+regressions: [half-kneeling-dumbbell-press]
+videos:
+  youtube: https://www.youtube.com/watch?v=rWZV15utNdU
+tags: [shoulders, kettlebell, hybrid, grip, unilateral]

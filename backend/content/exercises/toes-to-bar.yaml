@@ -29,6 +29,7 @@ safety:
   - Master hanging leg raises first.
 breathing: Breathe out as you raise.
 regressions: [hanging-leg-raise]
+progressions: [windshield-wiper]
 videos:
   youtube: https://www.youtube.com/watch?v=iNouXsNdslw
 tags: [abs, core, home]

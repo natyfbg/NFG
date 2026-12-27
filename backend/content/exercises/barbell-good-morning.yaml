@@ -1,0 +1,35 @@
+slug: barbell-good-morning
+name: Barbell Good Morning
+status: draft
+level: intermediate
+category: strength
+movement: hinge
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [hamstrings, glutes]
+  secondary: [lower_back]
+equipment: [barbell]
+summary: >-
+  A hip hinge with a bar on your back. Builds the hamstrings and lower back that hold
+  up your squat and deadlift.
+setup:
+  - Take a light bar on your upper back, as for a squat, and step out of the rack.
+  - Stand with the feet hip-width and the knees slightly bent.
+steps:
+  - Push the hips back and let your chest come forward with a flat back.
+  - Stop when you feel a stretch in your hamstrings.
+  - Drive the hips forward to stand up.
+cues:
+  - The hips move back, not down.
+  - Bar tight against your back.
+mistakes:
+  - Rounding the back.
+  - Bending the knees until it becomes a squat.
+safety:
+  - Start with an empty bar, set the safeties and add weight slowly.
+breathing: Breathe in and brace as you bend, out as you stand.
+regressions: [bodyweight-good-morning, romanian-deadlift]
+videos:
+  youtube: https://www.youtube.com/watch?v=nWyx81AfTos
+tags: [hinge, hamstrings, glutes, barbell, gym]

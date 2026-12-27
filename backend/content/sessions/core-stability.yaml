@@ -91,7 +91,7 @@ advanced:
     main:
     - {exercise: copenhagen-plank, sets: 3, reps: 30–40 s each side, rest: 45 s, note: "Long holds"}
     - {exercise: hanging-knee-raise, sets: 3, reps: 8–12, rest: 45 s, note: "Bring the knees to each side in turn"}
-    - {exercise: side-plank, sets: 3, reps: 45–60 s each side, rest: 60 s, note: "Top leg lifted"}
+    - {exercise: side-plank, sets: 3, reps: 45–60 s each side, rest: 60 s, harder: [star-plank], note: "Top leg lifted"}
     - {exercise: plank-shoulder-tap, sets: 3, reps: 15–20, rest: 45 s, note: "Feet close together"}
     - {exercise: russian-twist, sets: 3, reps: 8–12, rest: 45 s, note: "Feet off the floor"}
     - {exercise: bicycle-crunch, sets: 3, reps: 8–12, rest: 45 s, note: "Slow, 2-second hold each side"}
@@ -111,7 +111,7 @@ advanced:
     - {exercise: dumbbell-side-bend, sets: 3, reps: 8–12, rest: 45 s}
     secondary:
     - {exercise: russian-twist, sets: 2, reps: 8–12, rest: 45 s, note: "Hold a dumbbell"}
-    - {exercise: side-plank, sets: 2, reps: 45–60 s each side, rest: 60 s}
+    - {exercise: side-plank, sets: 2, reps: 45–60 s each side, rest: 60 s, harder: [star-plank]}
   gym:
     warmup:
     - {exercise: cat-cow, reps: "10"}
@@ -125,4 +125,4 @@ advanced:
     - {exercise: renegade-row, sets: 3, reps: 6–8, rest: 2 min}
     secondary:
     - {exercise: farmers-carry, sets: 2, reps: 45–60 s, rest: 75 s}
-    - {exercise: side-plank, sets: 2, reps: 45–60 s each side, rest: 60 s}
+    - {exercise: side-plank, sets: 2, reps: 45–60 s each side, rest: 60 s, harder: [star-plank]}

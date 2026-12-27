@@ -1,0 +1,35 @@
+slug: deficit-deadlift
+name: Deficit Deadlift
+status: draft
+level: advanced
+category: strength
+movement: hinge
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [hamstrings, glutes]
+  secondary: [quads, lower_back, upper_back, traps, forearms]
+equipment: [barbell]
+summary: >-
+  A deadlift standing on a low platform. The longer pull makes you stronger off the
+  floor.
+setup:
+  - Stand on a plate or platform 1 to 3 inches high with the bar over the middle of
+    your feet.
+  - Grip the bar just outside your legs and drop the hips until your back is flat.
+steps:
+  - Push the platform away and keep the bar close.
+  - Stand tall and squeeze the glutes.
+  - Lower with control until the plates touch the floor.
+cues:
+  - A little more knee bend than in your normal deadlift.
+  - Chest up before the bar moves.
+mistakes:
+  - Standing so high that your back rounds to reach the bar.
+  - Jerking the bar off the floor.
+safety:
+  - Only go as high as you can with a flat back, and use less weight than your
+    deadlift.
+breathing: Breathe in and brace before every rep, out at the top.
+regressions: [deadlift]
+tags: [hinge, back, hamstrings, barbell, gym]

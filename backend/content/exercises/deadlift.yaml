@@ -37,7 +37,8 @@ safety:
   - Learn the hinge with the Romanian deadlift and keep the weight moderate until your
     back stays flat on every rep. Stop if you feel sharp pain in your lower back.
 breathing: Breathe in and brace before each rep. Breathe out at the top, reset, repeat.
-regressions: [romanian-deadlift, dumbbell-romanian-deadlift]
+regressions: [romanian-deadlift, dumbbell-romanian-deadlift, sumo-deadlift]
+progressions: [snatch-grip-deadlift, deficit-deadlift, power-clean]
 videos:
   youtube: https://www.youtube.com/watch?v=yPqv3ejnZvc
 tags: [hinge, back, hamstrings, barbell, strength]

@@ -123,7 +123,8 @@ def towels(body, want, things, view):
     return want, draw, view
 
 
-instead("towel-dead-hang", towels)
+for n in ("towel-dead-hang", "towel-pull-up"):
+    instead(n, towels)
 
 
 # --- the band comes down in front and loops under the feet
@@ -189,7 +190,7 @@ def dips(b, w, t, v):
     w["shrug"] = 10
 
 
-for n in ("chest-dip", "counter-dip", "assisted-dip"):
+for n in ("chest-dip", "counter-dip", "assisted-dip", "weighted-dip"):
     instead(n, dips)
 
 
@@ -237,6 +238,7 @@ instead("cable-lateral-raise", view(turn=172))
 instead("ez-bar-preacher-curl", view(turn=78))
 instead("machine-preacher-curl", view(turn=78))
 instead("wall-push-up", view(turn=106, height=10))
+instead("ez-bar-overhead-triceps-extension", lambda b, w, t, v: w.update(holds=True))
 instead("frog-pump", view(turn=100, height=5))
 instead("plank-shoulder-tap", view(turn=20, height=10))
 
@@ -256,7 +258,8 @@ def plate_on(b, w, t, v):
     return w, draw, v
 
 
-instead("weighted-push-up", plate_on)
+for n in ("weighted-push-up", "weighted-plank"):
+    instead(n, plate_on)
 
 
 # a doorway taller than the hands
@@ -426,7 +429,7 @@ def on_forearm(b, w, t, v):
     return w, t, {**v, "turn": -30, "height": 12}
 
 
-for n in ("side-plank", "copenhagen-plank"):
+for n in ("side-plank", "copenhagen-plank", "star-plank"):
     instead(n, on_forearm)
 
 

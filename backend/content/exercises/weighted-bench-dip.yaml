@@ -1,0 +1,37 @@
+slug: weighted-bench-dip
+name: Weighted Bench Dip
+status: draft
+level: intermediate
+category: strength
+movement: vertical_push
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [triceps]
+  secondary: [front_delts, chest]
+equipment: [box]
+summary: >-
+  A bench dip with a plate or a backpack on the lap. An easy way to make a home
+  classic harder.
+setup:
+  - Sit on the edge of a sturdy bench with your hands next to your hips and your legs
+    straight in front.
+  - Put a plate or a packed backpack on your thighs, close to the hips.
+steps:
+  - Slide off the bench and lower until your elbows are at about 90 degrees.
+  - Press back up until the arms are straight.
+cues:
+  - Back close to the bench.
+  - Shoulders down, away from the ears.
+mistakes:
+  - Going so low that the shoulders roll forward.
+  - Pushing with the feet.
+safety:
+  - Skip this one if it pinches the front of your shoulders; triceps dips or pushdowns
+    do the same job.
+breathing: Breathe in as you lower, out as you press.
+regressions: [bench-dip]
+progressions: [triceps-dip]
+videos:
+  youtube: https://www.youtube.com/watch?v=6PSSqPYtQUg
+tags: [triceps, home, gym, weighted]

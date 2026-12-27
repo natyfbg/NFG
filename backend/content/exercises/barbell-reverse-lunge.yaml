@@ -1,0 +1,36 @@
+slug: barbell-reverse-lunge
+name: Barbell Reverse Lunge
+status: draft
+level: intermediate
+category: strength
+movement: lunge
+mechanics: compound
+laterality: unilateral
+muscles:
+  primary: [quads, glutes]
+  secondary: [hamstrings, adductors, abs]
+equipment: [barbell]
+summary: >-
+  A step back into a lunge with a bar on your back. Easier on the knees than stepping
+  forward.
+setup:
+  - Take the bar on your upper back in a rack, as for a squat, and step back.
+  - Stand with the feet hip-width.
+steps:
+  - Step one foot straight back and lower until the knee is just above the floor.
+  - Push through the front foot to stand up again.
+  - Do all the reps on one side, or switch every rep.
+cues:
+  - Most of your weight stays on the front foot.
+  - Chest tall, slight lean from the hips.
+mistakes:
+  - "Stepping back onto a tightrope: keep the feet hip-width."
+  - Pushing off the back foot.
+safety:
+  - Learn it with dumbbells first and use a rack with safeties.
+breathing: Breathe in as you step back, out as you stand.
+regressions: [dumbbell-reverse-lunge]
+progressions: [barbell-bulgarian-split-squat]
+videos:
+  youtube: https://www.youtube.com/watch?v=qfpaNBDhidg
+tags: [legs, barbell, gym, unilateral]

@@ -54,7 +54,7 @@ intermediate:
     - {exercise: diamond-push-up, sets: 3, reps: 8–10, rest: 2 min, easier: [close-grip-push-up]}
     - {exercise: kneeling-triceps-extension, sets: 3, reps: 10–12, rest: 60 s}
     - {exercise: close-grip-push-up, sets: 3, reps: 8–10, rest: 90 s, note: "3-second lowering"}
-    - {exercise: bench-dip, sets: 3, reps: 8–10, rest: 90 s, note: "Feet raised on a second chair"}
+    - {exercise: bench-dip, sets: 3, reps: 8–10, rest: 90 s, harder: [weighted-bench-dip], note: "Feet raised on a second chair"}
     secondary:
     - {exercise: straight-leg-triceps-extension, sets: 3, reps: 12–15, rest: 60 s}
     - {exercise: pike-push-up, sets: 3, reps: 12–15, rest: 60 s}
@@ -64,7 +64,7 @@ intermediate:
     - {exercise: arm-circles, reps: "10"}
     - {exercise: wrist-stretch, reps: 30 s}
     main:
-    - {exercise: bench-dip, sets: 3, reps: 8–10, rest: 2 min, note: "A dumbbell on your lap"}
+    - {exercise: bench-dip, sets: 3, reps: 8–10, rest: 2 min, harder: [weighted-bench-dip], note: "A dumbbell on your lap"}
     - {exercise: dumbbell-skull-crusher, sets: 3, reps: 10–12, rest: 60 s}
     - {exercise: overhead-dumbbell-extension, sets: 3, reps: 10–12, rest: 60 s}
     - {exercise: diamond-push-up, sets: 3, reps: 8–10, rest: 2 min}
@@ -81,7 +81,7 @@ intermediate:
     main:
     - {exercise: close-grip-bench-press, sets: 3, reps: 8–10, rest: 2 min, swaps: [ez-bar-close-grip-press]}
     - {exercise: triceps-dip, sets: 3, reps: 8–10, rest: 2 min, easier: [assisted-dip]}
-    - {exercise: ez-bar-skull-crusher, sets: 3, reps: 10–12, rest: 60 s, swaps: [dumbbell-skull-crusher]}
+    - {exercise: ez-bar-skull-crusher, sets: 3, reps: 10–12, rest: 60 s, swaps: [dumbbell-skull-crusher, ez-bar-overhead-triceps-extension]}
     - {exercise: cable-overhead-triceps-extension, sets: 3, reps: 10–12, rest: 60 s}
     - {exercise: cable-pushdown, sets: 3, reps: 10–12, rest: 60 s}
     - {exercise: cable-triceps-kickback, sets: 3, reps: 10–12 each side, rest: 60 s}
@@ -96,10 +96,10 @@ advanced:
     - {exercise: wrist-stretch, reps: 30 s}
     main:
     - {exercise: counter-dip, sets: 3, reps: 6–8, rest: 2–3 min, note: "Weighted: loaded backpack"}
-    - {exercise: straight-leg-triceps-extension, sets: 3, reps: 8–12, rest: 75 s, easier: [kneeling-triceps-extension]}
+    - {exercise: straight-leg-triceps-extension, sets: 3, reps: 8–12, rest: 75 s, easier: [kneeling-triceps-extension], swaps: [sphinx-push-up]}
     - {exercise: diamond-push-up, sets: 3, reps: 6–8, rest: 2–3 min, note: "Loaded backpack"}
     - {exercise: close-grip-push-up, sets: 3, reps: 6–8, rest: 2 min, note: "Feet raised; 3-second lowering"}
-    - {exercise: bench-dip, sets: 3, reps: 6–8, rest: 2 min, note: "Feet raised, backpack on your lap"}
+    - {exercise: bench-dip, sets: 3, reps: 6–8, rest: 2 min, harder: [weighted-bench-dip], note: "Feet raised, backpack on your lap"}
     secondary:
     - {exercise: kneeling-triceps-extension, sets: 2, reps: max, rest: 60 s, note: "Finish: as many clean reps as you can"}
     - {exercise: pike-push-up, sets: 3, reps: 10–15, rest: 60 s}
@@ -109,10 +109,10 @@ advanced:
     - {exercise: arm-circles, reps: "10"}
     - {exercise: wrist-stretch, reps: 30 s}
     main:
-    - {exercise: counter-dip, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [bench-dip], note: "Weighted: loaded backpack"}
+    - {exercise: counter-dip, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [bench-dip, weighted-bench-dip], note: "Weighted: loaded backpack"}
     - {exercise: dumbbell-skull-crusher, sets: 3, reps: 8–12, rest: 75 s}
     - {exercise: overhead-dumbbell-extension, sets: 3, reps: 8–12, rest: 75 s}
-    - {exercise: straight-leg-triceps-extension, sets: 3, reps: 8–12, rest: 75 s}
+    - {exercise: straight-leg-triceps-extension, sets: 3, reps: 8–12, rest: 75 s, swaps: [sphinx-push-up]}
     - {exercise: dumbbell-triceps-kickback, sets: 3, reps: 8–12 each side, rest: 75 s}
     - {exercise: band-triceps-pushdown, sets: 3, reps: 8–12, rest: 75 s}
     secondary:
@@ -125,8 +125,8 @@ advanced:
     - {exercise: band-pull-apart, reps: "10"}
     main:
     - {exercise: close-grip-bench-press, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [ez-bar-close-grip-press]}
-    - {exercise: triceps-dip, sets: 3, reps: 6–8, rest: 2–3 min, note: "Add weight with a belt or a dumbbell between the feet"}
-    - {exercise: ez-bar-skull-crusher, sets: 3, reps: 8–12, rest: 75 s}
+    - {exercise: triceps-dip, sets: 3, reps: 6–8, rest: 2–3 min, harder: [weighted-dip], note: "Add weight with a belt or a dumbbell between the feet"}
+    - {exercise: ez-bar-skull-crusher, sets: 3, reps: 8–12, rest: 75 s, swaps: [ez-bar-overhead-triceps-extension]}
     - {exercise: cable-overhead-triceps-extension, sets: 3, reps: 8–12, rest: 75 s}
     - {exercise: triceps-extension-machine, sets: 3, reps: 8–12, rest: 75 s}
     - {exercise: cable-pushdown, sets: 3, reps: 8–12, rest: 75 s}

@@ -1,0 +1,37 @@
+slug: typewriter-push-up
+name: Typewriter Push-Up
+status: draft
+level: advanced
+category: strength
+movement: horizontal_push
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [chest]
+  secondary: [triceps, front_delts, abs]
+equipment: []
+summary: >-
+  A wide push-up where you slide from one hand to the other at the bottom. Long time
+  under tension for the chest.
+setup:
+  - Start in a push-up position with the hands about twice as wide as the shoulders,
+    fingers turned slightly out.
+steps:
+  - Lower your chest toward one hand while the other arm straightens.
+  - Stay low and move your chest across to the other hand.
+  - Go back and forth for the reps, then press up in the middle.
+cues:
+  - Keep the chest at the same height the whole way across.
+  - Body in one line from head to heels.
+mistakes:
+  - Rising in the middle.
+  - Letting the hips sag.
+safety:
+  - Get comfortable with archer push-ups first; this one loads the straight arm's
+    elbow.
+breathing: Breathe steadily; don't hold it at the bottom.
+regressions: [archer-push-up]
+progressions: [single-arm-push-up]
+videos:
+  youtube: https://www.youtube.com/watch?v=xxi1wQB1zn0
+tags: [chest, home, push-up]

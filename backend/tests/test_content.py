@@ -40,6 +40,29 @@ def test_repo_content_files_are_valid():
     assert {"push-up", "goblet-squat", "barbell-row", "deadlift"} <= {e["slug"] for e in exercises}
 
 
+def test_there_is_something_for_every_level():
+    """Beginner exercises don't crowd out the rest, and every muscle group has a next step."""
+    exercises, _ = cs.load_exercises()
+    levels = [e["level"] for e in exercises]
+    assert levels.count("beginner") / len(levels) < 0.62
+    for group in tx.MUSCLE_GROUPS:
+        if group == "full_body":
+            continue
+        here = {
+            e["level"]
+            for e in exercises
+            if group in tx.groups_for_muscles(e["muscles"]["primary"]) or e["category"] == group
+        }
+        assert here == {"beginner", "intermediate", "advanced"}, group
+
+
+def test_advanced_exercises_say_what_comes_first():
+    exercises, _ = cs.load_exercises()
+    for e in exercises:
+        if e["level"] == "advanced" and e["status"] == "draft":
+            assert e.get("safety") and e.get("regressions"), e["slug"]
+
+
 def test_every_exercise_without_images_has_a_placeholder_file():
     exercises, _ = cs.load_exercises()
     for ex in exercises:

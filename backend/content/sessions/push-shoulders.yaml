@@ -71,7 +71,7 @@ intermediate:
     - {exercise: band-shoulder-pass-through, reps: "10"}
     - {exercise: scapular-push-up, reps: "10"}
     main:
-    - {exercise: standing-dumbbell-shoulder-press, sets: 3, reps: 8–10, rest: 2 min, swaps: [dumbbell-shoulder-press]}
+    - {exercise: standing-dumbbell-shoulder-press, sets: 3, reps: 8–10, rest: 2 min, swaps: [dumbbell-shoulder-press, half-kneeling-dumbbell-press]}
     - {exercise: arnold-press, sets: 3, reps: 8–10, rest: 2 min, swaps: [neutral-grip-dumbbell-shoulder-press]}
     - {exercise: dumbbell-lateral-raise, sets: 3, reps: 10–12, rest: 60 s, swaps: [band-lateral-raise]}
     - {exercise: leaning-dumbbell-lateral-raise, sets: 3, reps: 10–12 each side, rest: 60 s}
@@ -88,7 +88,7 @@ intermediate:
     - {exercise: band-shoulder-pass-through, reps: "10"}
     - {exercise: scapular-push-up, reps: "10"}
     main:
-    - {exercise: barbell-overhead-press, sets: 3, reps: 8–10, rest: 2 min, swaps: [seated-barbell-shoulder-press, dumbbell-shoulder-press]}
+    - {exercise: barbell-overhead-press, sets: 3, reps: 8–10, rest: 2 min, swaps: [seated-barbell-shoulder-press, dumbbell-shoulder-press], harder: [push-press]}
     - {exercise: arnold-press, sets: 3, reps: 8–10, rest: 2 min, swaps: [machine-shoulder-press]}
     - {exercise: cable-lateral-raise, sets: 3, reps: 10–12 each side, rest: 60 s, swaps: [dumbbell-lateral-raise]}
     - {exercise: cable-rope-upright-row, sets: 3, reps: 10–12, rest: 60 s, swaps: [ez-bar-upright-row]}
@@ -123,7 +123,7 @@ advanced:
     - {exercise: arm-circles, reps: "10"}
     - {exercise: scapular-push-up, reps: "10"}
     main:
-    - {exercise: standing-dumbbell-shoulder-press, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [dumbbell-shoulder-press]}
+    - {exercise: standing-dumbbell-shoulder-press, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [dumbbell-shoulder-press, half-kneeling-dumbbell-press], harder: [bottoms-up-kettlebell-press]}
     - {exercise: wall-handstand-push-up, sets: 3, reps: 6–8, rest: 2–3 min, easier: [pike-push-up]}
     - {exercise: arnold-press, sets: 3, reps: 6–8, rest: 2 min, swaps: [neutral-grip-dumbbell-shoulder-press]}
     - {exercise: dumbbell-lateral-raise, sets: 3, reps: 8–12, rest: 75 s, swaps: [seated-dumbbell-lateral-raise]}
@@ -140,7 +140,7 @@ advanced:
     - {exercise: band-shoulder-pass-through, reps: "10"}
     - {exercise: scapular-push-up, reps: "10"}
     main:
-    - {exercise: barbell-overhead-press, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [standing-ez-bar-shoulder-press, seated-barbell-shoulder-press]}
+    - {exercise: barbell-overhead-press, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [standing-ez-bar-shoulder-press, seated-barbell-shoulder-press, push-press], harder: [z-press]}
     - {exercise: dumbbell-shoulder-press, sets: 3, reps: 6–8, rest: 2–3 min, swaps: [smith-machine-shoulder-press, iso-lateral-machine-shoulder-press]}
     - {exercise: single-arm-landmine-press, sets: 3, reps: 6–8 each side, rest: 2 min, swaps: [incline-dumbbell-press]}
     - {exercise: behind-the-back-cable-lateral-raise, sets: 3, reps: 8–12 each side, rest: 75 s, swaps: [cable-lateral-raise]}

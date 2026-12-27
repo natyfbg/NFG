@@ -1,0 +1,33 @@
+slug: depth-jump
+name: Depth Jump
+status: draft
+level: advanced
+category: plyometric
+movement: squat
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [quads, glutes]
+  secondary: [calves, hamstrings]
+equipment: [box]
+summary: >-
+  Stepping off a box and jumping straight up the moment you land. For people who
+  already jump well.
+setup:
+  - Stand on a box 12 to 20 inches high with room in front of it.
+steps:
+  - Step off, don't jump off.
+  - Land on both feet and jump straight up as fast as you can.
+  - Land softly, step back up and rest before the next one.
+cues:
+  - As little time on the floor as possible.
+  - Knees in line with the toes on both landings.
+mistakes:
+  - Using a box that's too high.
+  - Sinking into a deep squat before the jump.
+safety:
+  - "For trained people only: no more than 3 sets of 5, fresh, with full rest, and not
+    with sore knees."
+breathing: Breathe in as you step off, out as you jump.
+regressions: [box-jump, tuck-jump]
+tags: [quads, explosive, power, hybrid]

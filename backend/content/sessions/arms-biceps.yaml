@@ -50,7 +50,7 @@ intermediate:
     - {exercise: arm-circles, reps: "10"}
     - {exercise: wrist-stretch, reps: 30 s}
     main:
-    - {exercise: chin-up, sets: 3, reps: 6–10, rest: 2 min, easier: [negative-pull-up]}
+    - {exercise: chin-up, sets: 3, reps: 6–10, rest: 2 min, easier: [negative-pull-up], harder: [weighted-chin-up]}
     - {exercise: backpack-curl, sets: 3, reps: 10–12, rest: 60 s}
     - {exercise: table-inverted-row, sets: 3, reps: 8–10, rest: 2 min, note: "Palms facing up"}
     - {exercise: isometric-towel-curl, sets: 3, reps: 15–20 s, rest: 45 s}
@@ -65,10 +65,10 @@ intermediate:
     - {exercise: arm-circles, reps: "10"}
     - {exercise: wrist-stretch, reps: 30 s}
     main:
-    - {exercise: chin-up, sets: 3, reps: 6–10, rest: 2 min, easier: [band-assisted-pull-up]}
+    - {exercise: chin-up, sets: 3, reps: 6–10, rest: 2 min, easier: [band-assisted-pull-up], harder: [weighted-chin-up]}
     - {exercise: incline-dumbbell-curl, sets: 3, reps: 10–12, rest: 60 s, swaps: [dumbbell-curl]}
     - {exercise: spider-curl, sets: 3, reps: 10–12, rest: 60 s}
-    - {exercise: hammer-curl, sets: 3, reps: 10–12, rest: 60 s, swaps: [cross-body-hammer-curl]}
+    - {exercise: hammer-curl, sets: 3, reps: 10–12, rest: 60 s, swaps: [cross-body-hammer-curl, incline-hammer-curl]}
     - {exercise: zottman-curl, sets: 3, reps: 10–12, rest: 60 s}
     - {exercise: reverse-wrist-curl, sets: 3, reps: 10–12, rest: 60 s, swaps: [dumbbell-pronation-and-supination]}
     secondary:
@@ -80,7 +80,7 @@ intermediate:
     - {exercise: wrist-stretch, reps: 30 s}
     - {exercise: band-pull-apart, reps: "10"}
     main:
-    - {exercise: barbell-curl, sets: 3, reps: 10–12, rest: 60 s, swaps: [ez-bar-curl]}
+    - {exercise: barbell-curl, sets: 3, reps: 10–12, rest: 60 s, swaps: [ez-bar-curl, barbell-drag-curl]}
     - {exercise: bayesian-cable-curl, sets: 3, reps: 10–12, rest: 60 s, swaps: [incline-dumbbell-curl]}
     - {exercise: ez-bar-preacher-curl, sets: 3, reps: 10–12, rest: 60 s, swaps: [machine-preacher-curl]}
     - {exercise: cable-rope-hammer-curl, sets: 3, reps: 10–12, rest: 60 s, swaps: [hammer-curl]}
@@ -96,12 +96,12 @@ advanced:
     - {exercise: arm-circles, reps: "10"}
     - {exercise: wrist-stretch, reps: 30 s}
     main:
-    - {exercise: chin-up, sets: 3, reps: 6–8, rest: 2–3 min, note: "Weighted: loaded backpack"}
+    - {exercise: chin-up, sets: 3, reps: 6–8, rest: 2–3 min, harder: [weighted-chin-up], note: "Weighted: loaded backpack"}
     - {exercise: backpack-curl, sets: 3, reps: 8–12, rest: 75 s, note: "3-second lowering"}
     - {exercise: table-inverted-row, sets: 3, reps: 6–8, rest: 2–3 min, note: "Palms facing up; feet on a chair"}
     - {exercise: isometric-towel-curl, sets: 3, reps: 20–30 s, rest: 45 s, note: "Pull as hard as you can"}
     - {exercise: negative-pull-up, sets: 3, reps: 5–6, rest: 2 min, note: "Palms facing you; weighted, 5 seconds down"}
-    - {exercise: towel-dead-hang, sets: 3, reps: 45–60 s, rest: 60 s}
+    - {exercise: towel-dead-hang, sets: 3, reps: 45–60 s, rest: 60 s, harder: [one-arm-dead-hang, towel-pull-up]}
     secondary:
     - {exercise: doorframe-row, sets: 3, reps: 10–15 each side, rest: 60 s, note: "Palms facing up"}
     - {exercise: dead-hang, sets: 2, reps: 45–60 s, rest: 60 s}
@@ -111,7 +111,7 @@ advanced:
     - {exercise: arm-circles, reps: "10"}
     - {exercise: wrist-stretch, reps: 30 s}
     main:
-    - {exercise: chin-up, sets: 3, reps: 6–8, rest: 2–3 min, note: "Weighted: a dumbbell held between the feet"}
+    - {exercise: chin-up, sets: 3, reps: 6–8, rest: 2–3 min, harder: [weighted-chin-up], note: "Weighted: a dumbbell held between the feet"}
     - {exercise: incline-dumbbell-curl, sets: 3, reps: 8–12, rest: 75 s}
     - {exercise: spider-curl, sets: 3, reps: 8–12, rest: 75 s}
     - {exercise: cross-body-hammer-curl, sets: 3, reps: 8–12, rest: 75 s, swaps: [hammer-curl]}
@@ -126,7 +126,7 @@ advanced:
     - {exercise: wrist-stretch, reps: 30 s}
     - {exercise: band-pull-apart, reps: "10"}
     main:
-    - {exercise: barbell-curl, sets: 3, reps: 8–12, rest: 75 s, swaps: [ez-bar-curl]}
+    - {exercise: barbell-curl, sets: 3, reps: 8–12, rest: 75 s, swaps: [ez-bar-curl, barbell-drag-curl]}
     - {exercise: bayesian-cable-curl, sets: 3, reps: 8–12, rest: 75 s}
     - {exercise: ez-bar-preacher-curl, sets: 3, reps: 8–12, rest: 75 s, swaps: [machine-preacher-curl]}
     - {exercise: high-cable-curl, sets: 3, reps: 8–12, rest: 75 s}

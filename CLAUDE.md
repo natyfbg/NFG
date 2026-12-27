@@ -440,7 +440,7 @@ as committer, so GitHub shows them as Verified.
 - **Exercise pictures** (2026-12-26): `ui.thumb(w, cls)` in templates, never `w.images[0]`.
   Rows show the muscles (`static/img/body/x/`), bigger cards (`move=true`) and the exercise
   page show someone doing it: a **coloured pencil sketch** (`static/img/body/s/<slug>.webp`, and
-  `s/big/` for the page), all 325. The flat gray figures from before (`m/<slug>.svg`) are the
+  `s/big/` for the page), all of them. The flat gray figures from before (`m/<slug>.svg`) are the
   backup: `EXERCISE_PICTURES=flat` in Render brings them back on the site and in the app at
   once, and an exercise without a sketch shows its flat one (`pictures.py` decides). The API
   sends the address (`art`, `art_big`); the app shows whatever it says and falls back to the
@@ -869,6 +869,20 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-26 — **Levels, and 52 harder exercises** (Nate: "there are a lot more beginner
+  workouts as opposed to intermediate and advanced"). He was right: 223 of 325 were Beginner
+  (69%) and 19 Advanced, with no Advanced one at all for biceps, glutes, calves, forearms or
+  mobility, so an Advanced workout from the Mixer was 16–23% Advanced exercises. A level now
+  has a written rule (`content/README.md`, "Which level"); by it 13 went from Beginner to
+  Intermediate (bent-over dumbbell row, standing shoulder press, leaning raises, spider curl…)
+  and 52 new ones were written: 21 Intermediate, 31 Advanced, all `draft` until Nate has read
+  them. Now 377: 56% / 31% / 13%, every muscle group has all three, and the Mixer's Advanced
+  workouts are 32–43% Advanced. His sessions keep their exercises; the new ones are offered
+  there as swaps, mostly Harder. 13 still need a YouTube demo before they can be published (a
+  test checks). Poses in `tools/figures/poses/harder.py`. Open question for
+  him: sissy squat, reverse Nordic curl, Copenhagen plank and Turkish get-up are usually
+  called Advanced, but his Intermediate sessions use them, so they stay. The Mixer also counts
+  a chin-up as a pull-up on a back day (at most three of a kind).
 - 2026-12-26 — **Progress, the first tab of My workouts, on both** (Nate saw a picture of it
   and said to go on): a month of trained days (tap one for its workout) with weeks in a row,
   the body coloured by sets per muscle over 7 days or a week's worth of 4, what wasn't trained

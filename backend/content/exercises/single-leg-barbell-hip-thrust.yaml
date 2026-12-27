@@ -1,0 +1,34 @@
+slug: single-leg-barbell-hip-thrust
+name: Single-Leg Barbell Hip Thrust
+status: draft
+level: advanced
+category: strength
+movement: hinge
+mechanics: compound
+laterality: unilateral
+muscles:
+  primary: [glutes]
+  secondary: [hamstrings, abs, adductors]
+equipment: [barbell, bench]
+summary: >-
+  A barbell hip thrust on one leg. A light bar already feels heavy.
+setup:
+  - Sit with your upper back against a bench and a padded bar over your hips.
+  - Put one foot flat on the floor and lift the other knee.
+steps:
+  - Push through the heel until your hips are level with your knee and shoulders.
+  - Pause at the top with level hips.
+  - Lower with control. Finish the reps, then switch legs.
+cues:
+  - Keep both sides of the hips at the same height.
+  - Chin tucked, ribs down.
+mistakes:
+  - Letting the free side drop.
+  - Pushing off the toes.
+safety:
+  - Start with an empty bar or one dumbbell; the bar tips when the hips turn.
+breathing: Breathe in at the bottom, out as you lift.
+regressions: [single-leg-hip-thrust, barbell-hip-thrust]
+videos:
+  youtube: https://www.youtube.com/watch?v=6C7qV00SwpY
+tags: [glutes, barbell, gym, unilateral]

@@ -1,0 +1,36 @@
+slug: power-clean
+name: Power Clean
+status: draft
+level: advanced
+category: strength
+movement: full_body
+mechanics: compound
+laterality: bilateral
+muscles:
+  primary: [glutes, hamstrings]
+  secondary: [quads, traps, upper_back, front_delts, calves, forearms]
+equipment: [barbell]
+summary: >-
+  Pulling a bar from the floor to the shoulders in one fast move. Trains speed and
+  power from head to toe.
+setup:
+  - Stand with the bar over the middle of your feet, hands just outside your legs.
+  - Drop the hips until your back is flat and your shoulders are over the bar.
+steps:
+  - Lift the bar to mid-thigh as in a deadlift, staying close.
+  - "Jump tall: hips, knees and ankles straighten fast while you shrug."
+  - Pull yourself under and catch the bar on your shoulders with the elbows high and
+    the knees bent.
+  - Stand up, then lower the bar to the thighs and the floor.
+cues:
+  - Slow off the floor, fast past the knees.
+  - Elbows whip around to the front.
+mistakes:
+  - Curling the bar up with the arms.
+  - Swinging it away from the body.
+safety:
+  - Learn it from a coach or with an empty bar, on a platform with bumper plates and
+    space around you.
+breathing: Breathe in and brace on the floor, out once you've caught it.
+regressions: [deadlift, kettlebell-swing]
+tags: [full-body, barbell, gym, power]

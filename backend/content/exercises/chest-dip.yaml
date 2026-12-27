@@ -33,6 +33,7 @@ safety:
     comfortable.
 breathing: Breathe in down, out up.
 regressions: [assisted-dip, bench-dip]
+progressions: [weighted-dip]
 videos:
   youtube: https://www.youtube.com/watch?v=8xBVaG7tfbQ
 tags: [chest, dip, gym]

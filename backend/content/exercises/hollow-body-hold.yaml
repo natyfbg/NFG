@@ -34,6 +34,7 @@ safety:
     down.
 breathing: Take short, steady breaths while keeping your core tight.
 regressions: [dead-bug]
+progressions: [tuck-front-lever]
 videos:
   youtube: https://www.youtube.com/watch?v=qcwAB98I2Gc
 tags: [core, abs, bodyweight, isometric]

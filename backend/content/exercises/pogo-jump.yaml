@@ -1,0 +1,37 @@
+slug: pogo-jump
+name: Pogo Jump
+status: draft
+level: intermediate
+category: plyometric
+movement: isolation
+mechanics: isolation
+laterality: bilateral
+muscles:
+  primary: [calves]
+  secondary: [quads]
+equipment: []
+summary: >-
+  Quick little jumps from the ankles with nearly straight legs. Teaches the calves to
+  be springy.
+setup:
+  - Stand tall with the feet hip-width and the hands on your hips or loose at your
+    sides.
+steps:
+  - Jump by pushing through the balls of your feet, knees almost straight.
+  - Pull the toes up in the air.
+  - Land on the balls of the feet and go straight into the next one.
+cues:
+  - Quick off the floor, as if it were hot.
+  - Stiff ankles, quiet landings.
+mistakes:
+  - Bending the knees and jumping from the thighs.
+  - Landing on the heels.
+safety:
+  - Start with 2 sets of 15 on a soft surface, and skip it when your Achilles or shins
+    are sore.
+breathing: Breathe in a steady rhythm.
+regressions: [jump-rope, standing-calf-raise]
+progressions: [single-leg-pogo-jump]
+videos:
+  youtube: https://www.youtube.com/watch?v=c2LBofIzUqs
+tags: [calves, home, explosive, bodyweight]

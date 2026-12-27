@@ -1,0 +1,34 @@
+slug: curtsy-lunge
+name: Curtsy Lunge
+status: draft
+level: intermediate
+category: strength
+movement: lunge
+mechanics: compound
+laterality: unilateral
+muscles:
+  primary: [glutes, quads]
+  secondary: [abductors, adductors]
+equipment: [dumbbell]
+summary: >-
+  A lunge with the back foot crossing behind. Reaches the side of the glutes that
+  normal lunges miss.
+setup:
+  - Stand tall with the feet hip-width, a dumbbell in each hand or none to start.
+steps:
+  - Step one foot back and across, behind the other leg.
+  - Lower until the front thigh is close to level with the floor.
+  - Push through the front heel to come back. Switch sides.
+cues:
+  - Hips face forward the whole time.
+  - Front knee over the toes.
+mistakes:
+  - Turning the hips toward the back leg.
+  - Crossing so far that you lose your balance.
+safety:
+  - Take a smaller step across if your front knee twists or hurts.
+breathing: Breathe in as you step back, out as you stand.
+regressions: [dumbbell-reverse-lunge, reverse-lunge]
+videos:
+  youtube: https://www.youtube.com/watch?v=yVuDrPHXhFs
+tags: [glutes, hybrid, dumbbell, unilateral]
