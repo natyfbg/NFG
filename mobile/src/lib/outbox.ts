@@ -8,6 +8,7 @@
      before the ops arrive (it does after hours without a word).
    - `local`: a workout started with no signal. It stays on the phone until it's finished.
    - `uploads`: finished workouts to send whole. */
+import { yourTurn } from './together.ts';
 import type {
   CatalogEntry,
   Field,
@@ -278,6 +279,7 @@ export function withSwap(
     ...blankItem(pick, new_key, left),
     role: old.role,
     rest_seconds: old.rest_seconds,
+    together: old.together,
     swaps: done.length ? others : [back, ...others],
   };
   const kept = { ...old, rows: done, target: { ...old.target, sets: done.length } };
@@ -439,10 +441,10 @@ export const localDay = (d: Date) => {
 
 /** The first exercise with a set left, starting after `from` and coming back around. */
 export function nextItem(workout: Workout, from = -1): number {
-  const n = workout.items.length;
-  for (let step = 1; step <= n; step++) {
-    const i = (from + step) % n;
-    if (workout.items[i].done < workout.items[i].rows.length) return i;
+  const { items } = workout;
+  for (let step = 1; step <= items.length; step++) {
+    const i = (from + step) % items.length;
+    if (items[i].done < items[i].rows.length) return yourTurn(items, i);
   }
   return -1;
 }

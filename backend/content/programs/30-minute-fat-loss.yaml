@@ -1,0 +1,127 @@
+# 30-Minute Fat Loss: supersets of opposite muscles and a short finisher, in and out.
+# Supersets give about the same result as normal sets in much less time (content/PROGRAMS.md).
+# Pairs share a bench, a cable or a pair of dumbbells, so nobody walks across the gym.
+slug: 30-minute-fat-loss
+title: 30-Minute Fat Loss
+accent: "#E0552E"
+order: 12
+status: published
+for: lose_fat
+where: gym
+goal: Lose fat on a busy week
+summary: >-
+  Two exercises back to back, then rest: a full workout in about half an hour, with a short
+  finisher at the end. For weeks when an hour isn't there.
+weeks: 6
+session_minutes: 30
+rules:
+  - "Beginner trains three days a week, Intermediate four. Any days work; try not to do more than two in a row."
+  - "In a pair, do one set of each, then rest. Set both up before you start."
+  - "Pick weights you could lift two or three more times. Top of the range on every set? Go heavier."
+  - "The finisher is hard for 30 seconds, then easy. You should be glad when it's over."
+  - "Eat about 300–500 kcal a day under maintenance. Cut in Macros works out your numbers."
+  - "Protein every day: 1.6–2.2 g per kg of body weight."
+  - "Short workouts leave room for walking: 7,000 steps a day or more."
+  - "New to exercise, or a health condition? Check with your doctor before you start."
+
+phases:
+  - name: Learn
+    weeks: [1, 2]
+    note: Learn the pairs and find your weights. Rest longer if you need it.
+    main: {sets: 3, reps: "12–15", rest: 60s}
+    accessory: {sets: 2, reps: "12–15", rest: 60s}
+    hold: {sets: 2, reps: "20–30 s", rest: 60s}
+    cardio: {sets: 4, reps: "30 s", rest: 45s}
+  - name: Build
+    weeks: [3, 4]
+    note: A bit heavier, and one more round of the finisher.
+    main: {sets: 3, reps: "10–12", rest: 60s}
+    accessory: {sets: 2, reps: "12–15", rest: 60s}
+    hold: {sets: 2, reps: "30–40 s", rest: 60s}
+    cardio: {sets: 5, reps: "30 s", rest: 40s}
+  - name: Push
+    weeks: [5, 6]
+    note: Your heaviest weights with the same clean form. Want more? Start again at week 1 with these.
+    main: {sets: 3, reps: "8–10", rest: 75s}
+    accessory: {sets: 2, reps: "10–12", rest: 60s}
+    hold: {sets: 2, reps: "30–45 s", rest: 60s}
+    cardio: {sets: 6, reps: "30 s", rest: 30s}
+
+levels:
+  beginner:
+    summary: Three full-body days, mostly on machines.
+    days:
+      - label: Full Body A
+        focus: Legs + back · chest + hamstrings
+        items:
+          - {exercise: leg-press, with: A}
+          - {exercise: lat-pulldown, with: A}
+          - {exercise: machine-chest-press, with: B}
+          - {exercise: lying-leg-curl, role: main, with: B}
+          - {exercise: dumbbell-lateral-raise, with: C}
+          - {exercise: plank, role: hold, with: C}
+          - {exercise: stationary-bike, role: cardio}
+      - label: Full Body B
+        focus: Squat + shoulders · row + glutes
+        items:
+          - {exercise: goblet-squat, with: A}
+          - {exercise: dumbbell-shoulder-press, with: A}
+          - {exercise: seated-cable-row, with: B}
+          - {exercise: cable-pull-through, role: main, with: B}
+          - {exercise: cable-pushdown, with: C}
+          - {exercise: cable-curl, with: C}
+          - {exercise: rowing-machine, role: cardio}
+      - label: Full Body C
+        focus: Hinge + chest · quads + back
+        items:
+          - {exercise: dumbbell-romanian-deadlift, with: A}
+          - {exercise: dumbbell-bench-press, with: A}
+          - {exercise: leg-extension, role: main, with: B}
+          - {exercise: close-grip-lat-pulldown, with: B}
+          - {exercise: standing-calf-raise, with: C}
+          - {exercise: dead-bug, role: accessory, with: C}
+          - {exercise: stationary-bike, role: cardio}
+
+  intermediate:
+    summary: Four days, upper and lower body twice each.
+    days:
+      - label: Upper A
+        focus: Chest + back · arms + rear delts
+        items:
+          - {exercise: dumbbell-bench-press, with: A}
+          - {exercise: chest-supported-dumbbell-row, with: A}
+          - {exercise: lat-pulldown, with: B}
+          - {exercise: push-up, with: B}
+          - {exercise: cable-pushdown, with: C}
+          - {exercise: cable-rope-face-pull, with: C}
+          - {exercise: rowing-machine, role: cardio}
+      - label: Lower A
+        focus: Squat + hinge · quads + hamstrings
+        items:
+          - {exercise: goblet-squat, with: A}
+          - {exercise: dumbbell-romanian-deadlift, with: A}
+          - {exercise: leg-extension, role: main, with: B}
+          - {exercise: lying-leg-curl, role: main, with: B}
+          - {exercise: standing-calf-raise, with: C}
+          - {exercise: reverse-crunch, role: accessory, with: C}
+          - {exercise: stationary-bike, role: cardio}
+      - label: Upper B
+        focus: Shoulders + back · incline + rear delts
+        items:
+          - {exercise: standing-dumbbell-shoulder-press, with: A}
+          - {exercise: bent-over-dumbbell-row, with: A}
+          - {exercise: incline-dumbbell-press, with: B}
+          - {exercise: chest-supported-dumbbell-reverse-fly, role: main, with: B}
+          - {exercise: incline-dumbbell-curl, with: C}
+          - {exercise: overhead-dumbbell-extension, with: C}
+          - {exercise: skierg, role: cardio}
+      - label: Lower B
+        focus: Leg press + calves · glutes + core
+        items:
+          - {exercise: leg-press, with: A}
+          - {exercise: leg-press-calf-raise, role: main, with: A}
+          - {exercise: cable-pull-through, role: main, with: B}
+          - {exercise: cable-crunch, role: main, with: B}
+          - {exercise: walking-lunge, role: accessory, with: C}
+          - {exercise: kettlebell-swing, role: accessory, with: C}
+          - {exercise: stair-climber, role: cardio}

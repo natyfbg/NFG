@@ -128,8 +128,10 @@ def item_kind(doc: Optional[dict], reps: Optional[str]) -> str:
     kind = input_kind(doc)
     text = reps or ""
     if is_timed(text):
+        if not doc:  # one without a page: a walk, a drill
+            return "minutes" if "min" in text.lower() else "seconds"
         if kind == "weight_reps":
-            return "weight_seconds" if doc else kind
+            return "weight_seconds"
         if kind == "reps" or (kind == "minutes" and "min" not in text.lower()):
             return "seconds"
         return kind
@@ -261,17 +263,18 @@ def items_from_program_day(day_items: Iterable[dict]) -> List[dict]:
         if it.get("swap_for"):
             note = (note + " · " if note else "") + f"At home: {it['swap_for']}"
         role = "secondary" if (it.get("role") or "") in ("accessory", "secondary") else "main"
-        items.append(
-            make_item(
-                doc,
-                name=it.get("name") or "",
-                sets=sets,
-                reps=str(it.get("reps") or ""),
-                rest=str(it.get("rest") or "") or None,
-                role=role,
-                note=note,
-            )
+        item = make_item(
+            doc,
+            name=it.get("name") or "",
+            sets=sets,
+            reps=str(it.get("reps") or ""),
+            rest=str(it.get("rest") or "") or None,
+            role=role,
+            note=note,
         )
+        if it.get("together"):
+            item["together"] = it["together"]
+        items.append(item)
     return items[:MAX_ITEMS]
 
 
@@ -368,12 +371,32 @@ def item_progress(item: dict) -> Tuple[int, int]:
 
 
 def current_index(items: Sequence[dict]) -> int:
-    """The first exercise with a set still to do (the last one when all are done)."""
+    """The first exercise with a set still to do (the last one when all are done). In a
+    superset or circuit it's the one whose turn it is: the one with the fewest sets done."""
     for i, item in enumerate(items):
         done, total = item_progress(item)
         if done < total:
-            return i
+            mates = [
+                (item_progress(other)[0], n)
+                for n, other in enumerate(items)
+                if n == i
+                or item.get("together")
+                and other.get("together") == item["together"]
+                and item_progress(other)[0] < item_progress(other)[1]
+            ]
+            return min(mates)[1]
     return max(0, len(items) - 1)
+
+
+def together_text(items: Sequence[dict]) -> Tuple[str, str]:
+    """The heading over a superset or circuit: ("Circuit", "3 rounds, rest 90s after each").
+    `items` are its exercises (a workout's, or a program day's)."""
+    rounds = max([int(i.get("sets_target") or i.get("sets") or 0) for i in items] or [0])
+    rest = (items[-1].get("rest") or "") if items else ""
+    if len(items) == 2:
+        return "Superset", f"One set of each, then rest {rest}" if rest else "One set of each"
+    many = f"{rounds} rounds" if rounds != 1 else "1 round"
+    return "Circuit", f"{many}, rest {rest} after each" if rest else many
 
 
 # -----------------------------------------------------------------------------

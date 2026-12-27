@@ -4697,7 +4697,11 @@ body:has(.offcanvas.showing) .bottom-nav{ z-index: 1030; }
 .nfg-prog-card-kicker{ display: inline-flex; align-items: center; gap: .3rem; font-size: .7rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: color-mix(in srgb, var(--accent) 55%, var(--mix-deep)); }
 .nfg-prog-card-kicker .nfg-icon{ width: .9em; height: .9em; }
 .nfg-prog-card-title{ font-size: 1.4rem; font-weight: 850; letter-spacing: -.015em; line-height: 1.15; }
-.nfg-prog-card-copy{ font-size: .88rem; color: var(--app-text-muted); line-height: 1.45; }
+.nfg-prog-card-copy{ display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: .88rem; color: var(--app-text-muted); line-height: 1.45; }
+.nfg-prog-card-facts{ font-size: .82rem; font-weight: 700; line-height: 1.4; }
+.nfg-prog-card-facts span{ display: inline-block; white-space: pre; }
+.nfg-prog-group{ margin-top: 0; }
+.nfg-prog .nfg-rfilters{ margin-bottom: -.4rem; }
 .nfg-prog-card-status{ display: inline-flex; align-items: center; gap: .45rem; font-size: .92rem; font-weight: 800; }
 .nfg-prog-card-weeks{ display: grid; justify-items: center; align-self: start; line-height: 1; font-size: .68rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--app-text-muted); }
 .nfg-prog-card-weeks b{ font-size: 2.6rem; font-weight: 900; letter-spacing: -.04em; color: color-mix(in srgb, var(--accent) var(--tint-text), var(--mix-deep)); }
@@ -4705,6 +4709,17 @@ body:has(.offcanvas.showing) .bottom-nav{ z-index: 1030; }
 .nfg-prog-card-bar span{ display: block; height: 100%; border-radius: inherit; background: var(--accent); }
 .nfg-prog-card-cta{ display: inline-flex; align-items: center; gap: .35rem; margin-top: .1rem; font-weight: 800; color: var(--app-accent-strong); }
 .nfg-prog-card-cta .nfg-icon{ width: 1em; height: 1em; }
+
+/* A superset or circuit, on a program day and in the logger: a line over its exercises, and
+   their cards joined into one, so it's plain which ones go together. */
+.nfg-together{ display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .5rem; margin: .55rem .1rem -.1rem; font-size: .95rem; }
+.nfg-together:first-child{ margin-top: 0; }
+.nfg-together b{ font-weight: 800; }
+.nfg-together span{ font-size: .82rem; font-weight: 600; color: var(--app-text-muted); }
+.nfg-pday-list > .is-together + .is-together{ margin-top: -.5rem; }
+.nfg-train-list > .is-together + .is-together{ margin-top: -.6rem; }
+.nfg-pday-list > .is-together + .is-together > .nfg-pday-row, .nfg-train-list > .is-together + .is-together{ border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+.nfg-pday-list > .is-together:not(.is-last) > .nfg-pday-row, .nfg-train-list > .is-together:not(.is-last){ border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 
 /* Program cards in Home's rail: accent + "Week 3 · Pull" once started */
 .nfg-program-card{ position: relative; overflow: hidden; }

@@ -42,6 +42,7 @@
       {% if hub.duration_label %}<span>{{ hub.duration_label }}</span>{% endif %}
       {% if days_per_week %}<span>{{ days_per_week }} days a week</span>{% endif %}
       {% if hub.session_minutes %}<span>~{{ hub.session_minutes }} min</span>{% endif %}
+      {% if hub.where %}<span>{{ {'home': 'Home', 'gym': 'Gym'}[hub.where] }}{% if hub.kit %}: {{ hub.kit|lower }}{% endif %}</span>{% endif %}
       {% if hub.goal %}<span>{{ hub.goal }}</span>{% endif %}
     </div>
     {% if progress.started %}
@@ -162,18 +163,19 @@
   </section>
 
   {# How it works. #}
-  {% if hub.phases or hub.rules or track.rules or (progress.started and hub.summary) %}
+  {% set phases = track.phases or hub.phases %}
+  {% if phases or hub.rules or track.rules or (progress.started and hub.summary) %}
     <section class="nfg-section">
       <details class="nfg-prog-how">
         <summary>How this plan works</summary>
         {% if progress.started and hub.summary %}<p class="nfg-prog-note nfg-prog-how-lead">{{ hub.summary | visitor_text }}</p>{% endif %}
-        {% if hub.phases %}
+        {% if phases %}
           <ol class="nfg-phase-list">
-            {% for ph in hub.phases %}
+            {% for ph in phases %}
               <li>
                 <span class="nfg-phase-weeks">Week{% if ph.weeks|length > 1 %}s {{ ph.weeks[0] }}–{{ ph.weeks[-1] }}{% else %} {{ ph.weeks[0] }}{% endif %}</span>
                 <strong>{{ ph.name }}</strong>
-                {% if ph.main %}<span class="nfg-phase-scheme">Main lifts {{ ph.main.sets }} × {{ ph.main.reps }}{% if ph.accessory %} · others {{ ph.accessory.sets }} × {{ ph.accessory.reps }}{% endif %}</span>{% endif %}
+                {% if ph.main %}<span class="nfg-phase-scheme">Main lifts {{ ph.main.sets }} × {{ ph.main.reps }}{% if ph.accessory %} · others {{ ph.accessory.sets }} × {{ ph.accessory.reps }}{% endif %}{% for name, dose in (ph.extra or {}).items() %} · {{ name }} {{ dose }}{% endfor %}</span>{% endif %}
                 {% if ph.note %}<span class="nfg-phase-note">{{ ph.note }}</span>{% endif %}
               </li>
             {% endfor %}

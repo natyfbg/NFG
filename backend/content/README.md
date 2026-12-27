@@ -135,6 +135,10 @@ goal, rules and `phases` (which weeks use which sets/reps/rest for `main` and
   reps: "20–40 s"
 ```
 
+Supersets and circuits (`with:`), programs for one place (`where:`), what a program is for
+(`for:`), and the research behind sets, reps, rest and cardio are in
+[PROGRAMS.md](PROGRAMS.md).
+
 Program-level keys besides the basics: `accent: "#E07A2E"` (the card colour on
 Programs and Home), `order: 1` (position in the list; leave it out to keep Admin's
 order) and `session_minutes` (shown on the page; keep it close to the day estimates).

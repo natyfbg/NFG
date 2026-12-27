@@ -1,0 +1,158 @@
+# Strong and Fit: strength and conditioning in one week. Cardio and lifting don't get in each
+# other's way for muscle and strength, only for jumps when they share a session, so the jumps
+# come first and the hard cardio has its own day (content/PROGRAMS.md).
+slug: strong-and-fit
+title: Strong and Fit
+accent: "#2E8A5F"
+order: 33
+status: published
+for: recomp
+where: gym
+goal: Train like an athlete
+summary: >-
+  Three whole-body strength days that start with a jump or a swing, and your conditioning on
+  days of its own. Leaner, stronger and harder to tire out.
+weeks: 14
+session_minutes: 50
+rules:
+  - "Intermediate trains four days a week, Advanced five. Put a cardio day between two strength days."
+  - "Jumps and swings come first, when you're fresh. Every rep fast, full rest, stop when they get slow."
+  - "Heavy lifts stop with 1–2 reps left. Everything after them is about good reps, not grinding."
+  - "On intervals, go at a pace you can repeat. The last one should be as fast as the first."
+  - "Eat close to maintenance, a little more on hard days. Maintain in Macros works out your numbers."
+  - "Protein every day: 1.6–2.2 g per kg of body weight."
+  - "On Intermediate, add one easy walk, run or ride of 30–45 minutes at the weekend."
+  - "Sleep 7–9 hours and walk on your days off."
+
+phases:
+  - name: Base
+    weeks: [1, 2, 3, 4]
+    note: Learn to jump and land softly. Build the engine with two-minute intervals.
+    power: {sets: 3, reps: "5", rest: 90s}
+    heavy: {sets: 3, reps: "6–8", rest: 2 min}
+    main: {sets: 3, reps: "8–10", rest: 90s}
+    accessory: {sets: 2, reps: "10–12", rest: 60s}
+    hold: {sets: 2, reps: "30 s", rest: 45s}
+    cardio: {sets: 6, reps: "2 min", rest: 90s}
+    long: {sets: 1, reps: "30 min", rest: 0s}
+  - name: Build
+    weeks: [5, 6, 7]
+    note: Heavier lifts, a fourth set on the presses and rows, and one more interval.
+    power: {sets: 4, reps: "4", rest: 90s}
+    heavy: {sets: 4, reps: "5–6", rest: 2 min 30s}
+    main: {sets: 4, reps: "8–10", rest: 90s}
+    accessory: {sets: 2, reps: "10–12", rest: 60s}
+    hold: {sets: 2, reps: "40 s", rest: 45s}
+    cardio: {sets: 7, reps: "2 min", rest: 90s}
+    long: {sets: 1, reps: "40 min", rest: 0s}
+  - name: Easy week
+    weeks: [8]
+    note: Half the work. You should want to train more by Friday.
+    power: {sets: 2, reps: "4", rest: 90s}
+    heavy: {sets: 2, reps: "5", rest: 2 min}
+    main: {sets: 2, reps: "8", rest: 90s}
+    accessory: {sets: 2, reps: "10", rest: 60s}
+    hold: {sets: 2, reps: "30 s", rest: 45s}
+    cardio: {sets: 4, reps: "2 min", rest: 90s}
+    long: {sets: 1, reps: "30 min", rest: 0s}
+  - name: Peak
+    weeks: [9, 10, 11, 12, 13]
+    note: Four long intervals, your fastest jumps and your heaviest lifts.
+    power: {sets: 4, reps: "3", rest: 2 min}
+    heavy: {sets: 4, reps: "3–5", rest: 2 min 30s}
+    main: {sets: 4, reps: "6–8", rest: 90s}
+    accessory: {sets: 2, reps: "10–12", rest: 60s}
+    hold: {sets: 2, reps: "45 s", rest: 45s}
+    cardio: {sets: 4, reps: "4 min", rest: 2 min 30s}
+    long: {sets: 1, reps: "45 min", rest: 0s}
+  - name: Test
+    weeks: [14]
+    note: An easy week. See what you can lift for five clean reps and how far you get in 12 minutes.
+    power: {sets: 3, reps: "3", rest: 90s}
+    heavy: {sets: 2, reps: "5", rest: 2 min 30s}
+    main: {sets: 2, reps: "8", rest: 90s}
+    accessory: {sets: 2, reps: "10", rest: 60s}
+    hold: {sets: 2, reps: "30 s", rest: 45s}
+    cardio: {sets: 1, reps: "12 min", rest: 0s}
+    long: {sets: 1, reps: "30 min", rest: 0s}
+
+levels:
+  intermediate:
+    summary: Three strength days and one conditioning day.
+    days:
+      - label: Full Body A
+        focus: Jump · squat · bench · row
+        items:
+          - {exercise: box-jump, role: power, note: "Step down. Don't jump down."}
+          - {exercise: barbell-back-squat, role: heavy}
+          - {exercise: barbell-bench-press}
+          - {exercise: barbell-row}
+          - {exercise: lying-leg-curl}
+          - {exercise: farmers-carry, role: accessory, reps: "40 m"}
+      - label: Cardio
+        focus: Intervals on the rower or bike
+        items:
+          - {exercise: rowing-machine, role: cardio, note: "Hard but repeatable. Move slowly in the breaks."}
+          - {exercise: stationary-bike, sets: 1, reps: "10 min", rest: 0s, note: "Easy, to cool down."}
+          - {exercise: world-s-greatest-stretch, sets: 1, reps: "45 s", rest: 0s}
+      - label: Full Body B
+        focus: Swing · deadlift · press · pull-up
+        items:
+          - {exercise: kettlebell-swing, role: power, reps: "10"}
+          - {exercise: sumo-deadlift, role: heavy}
+          - {exercise: push-press}
+          - {exercise: pull-up, note: "Use a band if you can't get the reps yet."}
+          - {exercise: walking-lunge, role: accessory}
+          - {exercise: hanging-knee-raise, role: accessory}
+      - label: Full Body C
+        focus: Bound · hip thrust · incline · row
+        items:
+          - {exercise: skater-jump, role: power}
+          - {exercise: barbell-hip-thrust, role: heavy}
+          - {exercise: incline-dumbbell-press}
+          - {exercise: seated-cable-row}
+          - {exercise: bulgarian-split-squat, role: accessory}
+          - {exercise: side-plank, role: hold}
+
+  advanced:
+    summary: Three strength days and two conditioning days, one hard and one long.
+    days:
+      - label: Full Body A
+        focus: Jump · squat · bench · pull-up
+        items:
+          - {exercise: box-jump, role: power, note: "Step down. Don't jump down."}
+          - {exercise: barbell-back-squat, role: heavy}
+          - {exercise: barbell-bench-press}
+          - {exercise: weighted-pull-up}
+          - {exercise: seated-leg-curl}
+          - {exercise: farmers-carry, role: accessory, reps: "40 m"}
+      - label: Cardio A
+        focus: Hard intervals
+        items:
+          - {exercise: rowing-machine, role: cardio, note: "Hard but repeatable. Move slowly in the breaks."}
+          - {exercise: stationary-bike, sets: 1, reps: "10 min", rest: 0s, note: "Easy, to cool down."}
+          - {exercise: world-s-greatest-stretch, sets: 1, reps: "45 s", rest: 0s}
+      - label: Full Body B
+        focus: Clean · deadlift · press · row
+        items:
+          - {exercise: power-clean, role: power}
+          - {exercise: deadlift, role: heavy}
+          - {exercise: push-press}
+          - {exercise: chest-supported-barbell-row}
+          - {exercise: walking-lunge, role: accessory}
+          - {exercise: hanging-leg-raise, role: accessory}
+      - label: Cardio B
+        focus: Long and easy
+        items:
+          - {exercise: treadmill-run, role: long, note: "Slow enough to talk. Bike, row or run outside if you like that more."}
+          - {exercise: standing-calf-stretch, sets: 1, reps: "45 s", rest: 0s}
+          - {exercise: couch-stretch, sets: 1, reps: "45 s", rest: 0s}
+      - label: Full Body C
+        focus: Bound · front squat · incline · row
+        items:
+          - {exercise: skater-jump, role: power}
+          - {exercise: barbell-front-squat, role: heavy}
+          - {exercise: incline-barbell-bench-press}
+          - {exercise: single-arm-lat-pulldown, role: main}
+          - {exercise: barbell-hip-thrust, role: accessory}
+          - {exercise: suitcase-carry, role: accessory, reps: "40 m"}

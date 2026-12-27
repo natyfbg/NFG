@@ -1,0 +1,145 @@
+# Power and Size: two heavy days for strength, two higher-rep days for size, upper and lower.
+# Heavy sets are what strength needs (about 80% of your best single and up), weekly sets are
+# what size needs (content/PROGRAMS.md). Easy weeks at 7 and 12.
+slug: power-and-size
+title: Power and Size
+accent: "#5B4BB5"
+order: 22
+status: published
+for: build_muscle
+where: gym
+goal: Get bigger and stronger
+summary: >-
+  Two heavy days and two higher-rep days a week, upper and lower body. Bench, squat, press
+  and deadlift go up while the volume days put on size.
+weeks: 12
+session_minutes: 55
+rules:
+  - "Four days a week: Upper heavy, Lower heavy, rest, Upper volume, Lower volume."
+  - "Heavy lifts: rest the full three minutes and stop with one or two reps left."
+  - "Volume days: stop with 0–2 reps left. The last set of an isolation exercise can go to failure."
+  - "All heavy sets done with clean reps? Add 2.5 kg (5 lb) next week, or half that on presses."
+  - "Eat about 250–400 kcal a day over maintenance. Bulk in Macros works out your numbers."
+  - "Protein every day: 1.6–2.2 g per kg of body weight."
+  - "Weeks 7 and 12 are light on purpose. Don't skip them."
+
+phases:
+  - name: Base
+    weeks: [1, 2, 3]
+    note: Fives and sixes on heavy days, tens on volume days. Leave room to add weight.
+    heavy: {sets: 4, reps: "5–6", rest: 3 min}
+    main: {sets: 3, reps: "8–10", rest: 2 min}
+    volume: {sets: 3, reps: "10–12", rest: 90s}
+    accessory: {sets: 3, reps: "12–15", rest: 60s}
+  - name: Build
+    weeks: [4, 5, 6]
+    note: Heavier on the heavy days, one more set on the volume days.
+    heavy: {sets: 4, reps: "4–5", rest: 3 min}
+    main: {sets: 3, reps: "6–8", rest: 2 min}
+    volume: {sets: 4, reps: "8–10", rest: 90s}
+    accessory: {sets: 3, reps: "10–12", rest: 60s}
+  - name: Easy week
+    weeks: [7]
+    note: Half the sets, lighter weights. Let your joints catch up.
+    heavy: {sets: 2, reps: "5", rest: 2 min}
+    main: {sets: 2, reps: "8", rest: 90s}
+    volume: {sets: 2, reps: "10", rest: 90s}
+    accessory: {sets: 2, reps: "12", rest: 60s}
+  - name: Peak
+    weeks: [8, 9, 10, 11]
+    note: Your heaviest four weeks. Eat and sleep like it.
+    heavy: {sets: 5, reps: "3–4", rest: 3 min}
+    main: {sets: 3, reps: "6–8", rest: 2 min}
+    volume: {sets: 4, reps: "8–10", rest: 90s}
+    accessory: {sets: 3, reps: "10–12", rest: 60s}
+  - name: Test
+    weeks: [12]
+    note: On heavy lifts, build up to the heaviest three clean reps you can do. Everything else is light.
+    heavy: {sets: 3, reps: "3", rest: 3 min}
+    main: {sets: 2, reps: "8", rest: 90s}
+    volume: {sets: 2, reps: "10", rest: 90s}
+    accessory: {sets: 2, reps: "12", rest: 60s}
+
+levels:
+  intermediate:
+    summary: For lifters with a year or more behind them who know the barbell lifts.
+    days:
+      - label: Upper A
+        focus: Heavy bench and row
+        items:
+          - {exercise: barbell-bench-press, role: heavy}
+          - {exercise: barbell-row, role: heavy}
+          - {exercise: barbell-overhead-press}
+          - {exercise: lat-pulldown}
+          - {exercise: ez-bar-curl}
+          - {exercise: ez-bar-skull-crusher}
+      - label: Lower A
+        focus: Heavy squat · hamstrings · calves
+        items:
+          - {exercise: barbell-back-squat, role: heavy}
+          - {exercise: romanian-deadlift}
+          - {exercise: leg-press}
+          - {exercise: lying-leg-curl}
+          - {exercise: standing-calf-raise}
+          - {exercise: hanging-knee-raise, role: accessory}
+      - label: Upper B
+        focus: "Volume: incline, rows, shoulders, arms"
+        items:
+          - {exercise: incline-dumbbell-press, role: volume}
+          - {exercise: seated-cable-row, role: volume}
+          - {exercise: cable-fly}
+          - {exercise: dumbbell-lateral-raise}
+          - {exercise: cable-rope-face-pull}
+          - {exercise: incline-dumbbell-curl}
+          - {exercise: cable-overhead-triceps-extension}
+      - label: Lower B
+        focus: "Volume: hack squat, glutes, hamstrings"
+        items:
+          - {exercise: hack-squat, role: volume}
+          - {exercise: barbell-hip-thrust, role: volume}
+          - {exercise: walking-lunge, role: accessory}
+          - {exercise: seated-leg-curl}
+          - {exercise: seated-calf-raise}
+          - {exercise: cable-crunch, role: accessory}
+
+  advanced:
+    summary: Deadlift, weighted pull-ups and front squats, with more work on the volume days.
+    days:
+      - label: Upper A
+        focus: Heavy bench and weighted pull-ups
+        items:
+          - {exercise: barbell-bench-press, role: heavy}
+          - {exercise: weighted-pull-up, role: heavy}
+          - {exercise: barbell-overhead-press}
+          - {exercise: pendlay-row}
+          - {exercise: barbell-curl}
+          - {exercise: ez-bar-skull-crusher}
+      - label: Lower A
+        focus: Heavy squat and deadlift
+        items:
+          - {exercise: barbell-back-squat, role: heavy}
+          - {exercise: deadlift, sets: 3, role: heavy}
+          - {exercise: lying-leg-curl}
+          - {exercise: standing-calf-raise}
+          - {exercise: hanging-leg-raise, role: accessory}
+      - label: Upper B
+        focus: "Volume: incline, dips, rows, arms"
+        items:
+          - {exercise: incline-barbell-bench-press, role: volume}
+          - {exercise: chest-supported-barbell-row, role: volume}
+          - {exercise: weighted-dip, role: accessory}
+          - {exercise: single-arm-lat-pulldown, role: accessory}
+          - {exercise: cable-lateral-raise}
+          - {exercise: reverse-pec-deck-fly}
+          - {exercise: bayesian-cable-curl}
+          - {exercise: cable-overhead-triceps-extension}
+      - label: Lower B
+        focus: "Volume: front squat, glutes, hamstrings"
+        items:
+          - {exercise: barbell-front-squat, role: volume}
+          - {exercise: barbell-hip-thrust, role: volume}
+          - {exercise: barbell-bulgarian-split-squat, role: accessory}
+          - {exercise: leg-extension}
+          - {exercise: seated-leg-curl}
+          - {exercise: seated-calf-raise}
+          - {exercise: cable-crunch, role: accessory}

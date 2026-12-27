@@ -22,7 +22,19 @@ def test_sync_screen_is_admin_only(client):
     assert client.post("/admin/content-sync/apply").status_code in (302, 401, 403)
 
 
-def test_dry_run_lists_what_would_change(admin, nfg_app):
+def test_dry_run_lists_what_would_change(admin, nfg_app, monkeypatch):
+    load = content_admin.pc.load_programs
+    monkeypatch.setattr(
+        content_admin.pc,
+        "load_programs",
+        lambda ex: (
+            [
+                dict(p, status="draft") if p["slug"] == "12-week-body-recomposition" else p
+                for p in load(ex)[0]
+            ],
+            [],
+        ),
+    )
     html = admin.get("/admin/content-sync").get_data(as_text=True)
     plan = content_admin.build_plan(nfg_app.db)
     assert plan["exercises"]["creates"] and plan["changes"] > 0

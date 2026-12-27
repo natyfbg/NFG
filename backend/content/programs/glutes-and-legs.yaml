@@ -1,0 +1,166 @@
+# Glutes and Legs: most of the week's work goes to the glutes and legs, with enough upper body
+# to keep it in balance. Glutes get trained from three angles (thrust,
+# hinge, single leg): thrusts and squats grow them equally, squats add thigh (content/PROGRAMS.md).
+slug: glutes-and-legs
+title: Glutes and Legs
+accent: "#C24A86"
+order: 31
+status: published
+for: recomp
+where: gym
+goal: Shape your legs and glutes
+summary: >-
+  Lower body first, two or three times a week, with an upper-body day in between. Hip
+  thrusts, squats, hinges and lunges, a little heavier every few weeks.
+weeks: 12
+session_minutes: 45
+rules:
+  - "Beginner trains three days a week, the others four. Leave at least a day between two lower-body days."
+  - "First lift first: warm up with two lighter sets, then add weight whenever you hit the top of the range."
+  - "Stop most sets with 1–2 reps left. On kickbacks and abductions the last set can go all the way."
+  - "Hold every hip thrust for a second at the top. If you feel your lower back, use less weight."
+  - "Eat close to maintenance. Maintain in Macros works out your numbers."
+  - "Protein every day: 1.6–2.2 g per kg of body weight."
+  - "Walk 7,000–10,000 steps a day, and give it all twelve weeks: legs take time."
+  - "New to exercise, or a health condition? Check with your doctor before you start."
+
+phases:
+  - name: Learn
+    weeks: [1, 2, 3]
+    note: Learn the thrust, the hinge and the squat. Feel it where you should.
+    main: {sets: 3, reps: "10–12", rest: 90s}
+    accessory: {sets: 2, reps: "12–15", rest: 60s}
+    hold: {sets: 2, reps: "20–30 s", rest: 45s}
+  - name: Grow
+    weeks: [4, 5, 6, 7]
+    note: Another set on everything. Most of the change happens here.
+    main: {sets: 4, reps: "8–12", rest: 90s}
+    accessory: {sets: 3, reps: "12–15", rest: 60s}
+    hold: {sets: 3, reps: "30 s", rest: 45s}
+  - name: Stronger
+    weeks: [8, 9, 10, 11]
+    note: Heavier thrusts, squats and hinges for fewer reps.
+    main: {sets: 4, reps: "6–8", rest: 2 min}
+    accessory: {sets: 3, reps: "10–15", rest: 60s}
+    hold: {sets: 3, reps: "30–45 s", rest: 45s}
+  - name: Easy week
+    weeks: [12]
+    note: Light on purpose. Take your photos and measurements at the end of it.
+    main: {sets: 2, reps: "10", rest: 90s}
+    accessory: {sets: 2, reps: "12", rest: 60s}
+    hold: {sets: 2, reps: "30 s", rest: 45s}
+
+levels:
+  beginner:
+    summary: Two lower-body days and one upper-body day, on machines and with dumbbells.
+    days:
+      - label: Lower A
+        focus: Glutes · hamstrings, and a row
+        items:
+          - {exercise: smith-machine-hip-thrust}
+          - {exercise: dumbbell-romanian-deadlift}
+          - {exercise: leg-press, role: accessory}
+          - {exercise: one-arm-dumbbell-row, role: accessory}
+          - {exercise: hip-abduction-machine}
+          - {exercise: dead-bug, role: accessory}
+      - label: Upper
+        focus: Back · chest · shoulders
+        items:
+          - {exercise: lat-pulldown}
+          - {exercise: machine-chest-press}
+          - {exercise: seated-cable-row, role: accessory}
+          - {exercise: dumbbell-shoulder-press, role: accessory}
+          - {exercise: dumbbell-lateral-raise}
+          - {exercise: cable-pushdown}
+          - {exercise: dumbbell-curl}
+      - label: Lower B
+        focus: Quads · glutes, and a press
+        items:
+          - {exercise: goblet-squat}
+          - {exercise: dumbbell-hip-thrust}
+          - {exercise: dumbbell-step-up, role: accessory}
+          - {exercise: dumbbell-bench-press, role: accessory}
+          - {exercise: lying-leg-curl}
+          - {exercise: standing-calf-raise}
+          - {exercise: plank, role: hold}
+
+  intermediate:
+    summary: Three days with lower-body work and one for the upper body.
+    days:
+      - label: Lower A
+        focus: Hip thrust · hinge · side glutes
+        items:
+          - {exercise: barbell-hip-thrust}
+          - {exercise: romanian-deadlift}
+          - {exercise: bulgarian-split-squat, role: accessory, note: "Lean forward a little and push through the heel."}
+          - {exercise: hip-abduction-machine}
+          - {exercise: cable-crunch, role: accessory}
+      - label: Upper
+        focus: Back · shoulders · chest · arms
+        items:
+          - {exercise: lat-pulldown}
+          - {exercise: dumbbell-shoulder-press}
+          - {exercise: seated-cable-row, role: accessory}
+          - {exercise: incline-dumbbell-press, role: accessory}
+          - {exercise: dumbbell-lateral-raise}
+          - {exercise: cable-pushdown}
+          - {exercise: cable-curl}
+      - label: Lower B
+        focus: Squat · leg press · quads · calves
+        items:
+          - {exercise: barbell-back-squat}
+          - {exercise: leg-press}
+          - {exercise: leg-extension}
+          - {exercise: lying-leg-curl}
+          - {exercise: hip-adduction-machine}
+          - {exercise: standing-calf-raise}
+      - label: Full Body
+        focus: Glutes again, with a push and a pull
+        items:
+          - {exercise: sumo-deadlift}
+          - {exercise: machine-chest-press, role: accessory}
+          - {exercise: chest-supported-dumbbell-row, role: accessory}
+          - {exercise: walking-lunge, role: accessory}
+          - {exercise: cable-glute-kickback}
+          - {exercise: hanging-knee-raise, role: accessory}
+
+  advanced:
+    summary: Heavier lifts, harder single-leg work and the most volume of the three.
+    days:
+      - label: Lower A
+        focus: Hip thrust · hinge · single leg
+        items:
+          - {exercise: barbell-hip-thrust}
+          - {exercise: romanian-deadlift}
+          - {exercise: barbell-bulgarian-split-squat, role: accessory, note: "Lean forward a little and push through the heel."}
+          - {exercise: cable-glute-kickback}
+          - {exercise: hip-abduction-machine}
+          - {exercise: seated-leg-curl}
+      - label: Upper
+        focus: Back · shoulders · chest · arms
+        items:
+          - {exercise: pull-up}
+          - {exercise: barbell-overhead-press}
+          - {exercise: chest-supported-barbell-row, role: accessory}
+          - {exercise: incline-dumbbell-press, role: accessory}
+          - {exercise: cable-lateral-raise}
+          - {exercise: cable-overhead-triceps-extension}
+          - {exercise: incline-dumbbell-curl}
+      - label: Lower B
+        focus: Front squat · quads · calves
+        items:
+          - {exercise: barbell-front-squat}
+          - {exercise: hack-squat}
+          - {exercise: leg-extension}
+          - {exercise: nordic-hamstring-curl, role: accessory, reps: "4–6", note: "Lower as slowly as you can and push back up with your hands."}
+          - {exercise: hip-adduction-machine}
+          - {exercise: seated-calf-raise}
+      - label: Full Body
+        focus: Deadlift, one-leg thrusts, a push and a pull
+        items:
+          - {exercise: sumo-deadlift}
+          - {exercise: single-leg-barbell-hip-thrust, role: accessory}
+          - {exercise: dumbbell-bench-press, role: accessory}
+          - {exercise: single-arm-lat-pulldown, role: accessory}
+          - {exercise: walking-lunge, role: accessory}
+          - {exercise: hanging-leg-raise, role: accessory}

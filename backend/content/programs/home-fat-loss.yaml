@@ -1,0 +1,179 @@
+# Home Fat Loss: bodyweight circuits and one longer walk or run a week, no equipment.
+# Circuits because they keep the heart rate up and still train every muscle; the numbers
+# (3 a week, 21 in all, 12+ reps, 15-20 s between moves) are from the research in
+# content/PROGRAMS.md.
+slug: home-fat-loss
+title: Home Fat Loss
+accent: "#C96A1E"
+order: 13
+status: published
+for: lose_fat
+where: home
+kit: No equipment
+goal: Lose fat at home
+summary: >-
+  Three bodyweight circuits and one longer walk or run a week, in your living room and
+  outside. No equipment, about half an hour a session.
+weeks: 7
+session_minutes: 30
+rules:
+  - "Four days a week: three circuits and one cardio day. Leave a day between circuits when you can."
+  - "Go through the circuit in order, one set of each, then rest and go again."
+  - "Eat about 300–500 kcal a day under maintenance. Cut in Macros works out your numbers."
+  - "Protein every day: 1.6–2.2 g per kg of body weight. It protects your muscle while the fat comes off."
+  - "Walk every day, 7,000 steps or more. The circuits start the fat loss, the walking and the food finish it."
+  - "Reps too easy? Lower for three seconds. Too hard? Do the number you can with clean form and add one next time."
+  - "New to exercise, or a health condition? Check with your doctor before you start."
+
+phases:
+  - name: Learn
+    weeks: [1, 2]
+    note: Learn the moves and find a pace you can hold for all three rounds.
+    main: {sets: 3, reps: "10–12", rest: 90s}
+    accessory: {sets: 3, reps: "10–12", rest: 90s}
+    hold: {sets: 3, reps: "20–30 s", rest: 90s}
+    cardio: {sets: 3, reps: "30 s", rest: 90s}
+    long: {sets: 1, reps: "25 min", rest: 0s}
+    quick: 20s
+  - name: Build
+    weeks: [3, 4]
+    note: A few more reps, less rest between moves.
+    main: {sets: 3, reps: "12–15", rest: 75s}
+    accessory: {sets: 3, reps: "12–15", rest: 75s}
+    hold: {sets: 3, reps: "30–40 s", rest: 75s}
+    cardio: {sets: 3, reps: "40 s", rest: 75s}
+    long: {sets: 1, reps: "35 min", rest: 0s}
+    quick: 15s
+  - name: Push
+    weeks: [5, 6]
+    note: A fourth round. These are the two hardest weeks.
+    main: {sets: 4, reps: "12–15", rest: 75s}
+    accessory: {sets: 4, reps: "12–15", rest: 75s}
+    hold: {sets: 4, reps: "30–45 s", rest: 75s}
+    cardio: {sets: 4, reps: "40 s", rest: 75s}
+    long: {sets: 1, reps: "40 min", rest: 0s}
+    quick: 15s
+  - name: Finish
+    weeks: [7]
+    note: Back to three rounds. Beat your reps from week 1.
+    main: {sets: 3, reps: "15–20", rest: 75s}
+    accessory: {sets: 3, reps: "15–20", rest: 75s}
+    hold: {sets: 3, reps: "40–60 s", rest: 75s}
+    cardio: {sets: 3, reps: "40 s", rest: 75s}
+    long: {sets: 1, reps: "35 min", rest: 0s}
+    quick: 15s
+
+levels:
+  beginner:
+    summary: Easy on the joints, nothing to jump over. A wall, a chair and a door frame are enough.
+    days:
+      - label: Full Body A
+        focus: Squat · push · glutes · row
+        items:
+          - {exercise: bodyweight-squat, with: A}
+          - {exercise: incline-push-up, with: A}
+          - {exercise: glute-bridge, with: A}
+          - {exercise: doorframe-row, with: A}
+          - {exercise: dead-bug, role: accessory, with: A}
+          - {exercise: jumping-jacks, role: cardio, with: A, note: "Step out to the side instead of jumping if that feels better."}
+      - label: Cardio
+        focus: One long walk and a stretch
+        items:
+          - {exercise: brisk-walk, role: long, note: "Fast enough to breathe harder but still talk."}
+          - {exercise: standing-hamstring-stretch, sets: 1, reps: "45 s", rest: 0s}
+          - {exercise: kneeling-hip-flexor-stretch, sets: 1, reps: "45 s", rest: 0s}
+          - {exercise: child-s-pose, sets: 1, reps: "60 s", rest: 0s}
+      - label: Full Body B
+        focus: Lunge · push · row · core
+        items:
+          - {exercise: reverse-lunge, with: A}
+          - {exercise: knee-push-up, with: A}
+          - {exercise: backpack-row, with: A, note: "Fill a backpack with books or water bottles."}
+          - {exercise: bodyweight-good-morning, role: accessory, with: A}
+          - {exercise: plank, role: hold, with: A}
+          - {exercise: shadow-boxing, role: cardio, with: A}
+      - label: Full Body C
+        focus: Side lunge · shoulders · hinge · back
+        items:
+          - {exercise: lateral-lunge, role: main, with: A}
+          - {exercise: incline-pike-push-up, with: A}
+          - {exercise: bodyweight-good-morning, role: accessory, with: A}
+          - {exercise: superman, role: accessory, with: A}
+          - {exercise: bird-dog, role: accessory, with: A}
+          - {exercise: high-knees, role: cardio, with: A, note: "March on the spot instead of running if that feels better."}
+
+  intermediate:
+    summary: Single-leg work, full push-ups and rows under a table, with a jump at the end of each round.
+    days:
+      - label: Full Body A
+        focus: Single leg · push-ups · hamstrings · row
+        items:
+          - {exercise: bodyweight-bulgarian-split-squat, with: A}
+          - {exercise: push-up, with: A}
+          - {exercise: sliding-hamstring-curl, role: main, with: A}
+          - {exercise: table-inverted-row, with: A}
+          - {exercise: bicycle-crunch, role: accessory, with: A}
+          - {exercise: burpee, role: cardio, with: A}
+      - label: Cardio
+        focus: One easy run and a stretch
+        items:
+          - {exercise: outdoor-run, role: long, note: "Slow enough to talk. Walk when you need to; it still counts."}
+          - {exercise: standing-hamstring-stretch, sets: 1, reps: "45 s", rest: 0s}
+          - {exercise: kneeling-hip-flexor-stretch, sets: 1, reps: "45 s", rest: 0s}
+          - {exercise: standing-calf-stretch, sets: 1, reps: "45 s", rest: 0s}
+      - label: Full Body B
+        focus: Lunge · shoulders · glutes · row
+        items:
+          - {exercise: forward-lunge, with: A}
+          - {exercise: pike-push-up, with: A}
+          - {exercise: single-leg-glute-bridge, role: main, with: A}
+          - {exercise: backpack-row, with: A, note: "Fill a backpack with books or water bottles."}
+          - {exercise: reverse-crunch, role: accessory, with: A}
+          - {exercise: high-knees, role: cardio, with: A}
+      - label: Full Body C
+        focus: Jumps · decline push-ups · hinge · back
+        items:
+          - {exercise: jump-squat, role: main, with: A}
+          - {exercise: decline-push-up, with: A}
+          - {exercise: bodyweight-single-leg-rdl, role: main, with: A}
+          - {exercise: lying-towel-pull, role: main, with: A}
+          - {exercise: side-plank, role: hold, reps: "20–30 s", with: A}
+          - {exercise: mountain-climber, role: cardio, with: A}
+
+  advanced:
+    summary: The hardest bodyweight versions. A pull-up bar helps; rows under a table work too.
+    days:
+      - label: Full Body A
+        focus: Pistols · decline push-ups · pull-ups
+        items:
+          - {exercise: box-pistol-squat, reps: "6–10", with: A}
+          - {exercise: decline-push-up, with: A}
+          - {exercise: single-leg-sliding-hamstring-curl, role: main, reps: "6–10", with: A}
+          - {exercise: pull-up, reps: "6–10", with: A, note: "No bar? Do rows under a sturdy table."}
+          - {exercise: v-up, role: accessory, with: A}
+          - {exercise: burpee, role: cardio, with: A}
+      - label: Cardio
+        focus: One steady run and a stretch
+        items:
+          - {exercise: outdoor-run, role: long, note: "Steady, not a race: you can still say a sentence."}
+          - {exercise: standing-hamstring-stretch, sets: 1, reps: "45 s", rest: 0s}
+          - {exercise: couch-stretch, sets: 1, reps: "45 s", rest: 0s}
+          - {exercise: standing-calf-stretch, sets: 1, reps: "45 s", rest: 0s}
+      - label: Full Body B
+        focus: Cossacks · pike push-ups · glutes · row
+        items:
+          - {exercise: cossack-squat, with: A}
+          - {exercise: feet-elevated-pike-push-up, reps: "6–10", with: A}
+          - {exercise: single-leg-hip-thrust, role: main, with: A}
+          - {exercise: table-inverted-row, with: A}
+          - {exercise: hollow-body-hold, role: hold, with: A}
+          - {exercise: tuck-jump, role: cardio, reps: "20 s", with: A}
+      - label: Full Body C
+        focus: Jumps · archer push-ups · hinge · chin-ups
+        items:
+          - {exercise: jump-squat, role: main, with: A}
+          - {exercise: archer-push-up, reps: "5–8", with: A}
+          - {exercise: bodyweight-single-leg-rdl, role: main, with: A}
+          - {exercise: chin-up, reps: "6–10", with: A, note: "No bar? Do rows under a sturdy table."}
+          - {exercise: lying-leg-raise, role: accessory, with: A}
+          - {exercise: mountain-climber, role: cardio, with: A}

@@ -4,7 +4,8 @@ One file describes a whole program (e.g. the 8 Week Challenge): the phases that
 set sets/reps/rest week by week, and for each level the training days with their
 exercises. A day lists the gym exercise and, where it needs gym-only equipment, a
 named home alternative (`home:`). Nate chooses the swaps; nothing is substituted
-automatically.
+automatically. A program made for one place says so (`where: home` or `where: gym`) and
+has no swaps. How to write one, and the research behind the numbers: content/PROGRAMS.md.
 
 `expand_program()` turns a file into the database shape the app already uses:
 one hub program, one track per level × environment (home / gym / hybrid), one
@@ -25,15 +26,37 @@ from typing import Dict, List, Optional, Tuple
 
 import taxonomy as tx
 import yaml
+from bson.objectid import ObjectId
 
 PROGRAMS_DIR = Path(__file__).resolve().parent / "content" / "programs"
 
 ENVS = ("home", "gym", "hybrid")
 ROLES = ("main", "accessory")
+# Sets, reps and rest a phase can name besides those two -> which of the two a set counts as
+# (that's what is stored). An exercise takes one with `role:`.
+EXTRA_ROLES = {
+    "heavy": "main",
+    "volume": "main",
+    "power": "main",
+    "hold": "accessory",
+    "cardio": "accessory",
+    "long": "accessory",
+}
+ROLE_LABELS = {
+    "heavy": "heavy lifts",
+    "volume": "volume lifts",
+    "power": "power",
+    "hold": "holds",
+    "cardio": "cardio",
+    "long": "long cardio",
+}
+FOR_GOALS = ("lose_fat", "build_muscle", "recomp")  # what a program is for (`for:`)
+QUICK_REST = "15s"  # between the exercises of a superset or a circuit
 # A program's Home track assumes the basic home kit (dumbbells, a bench, bands):
 # the planner's Hybrid tier. Programs offer Home or Gym only (Nate, 2026-11-16).
 HOME_EQUIPMENT = set(tx.ENVIRONMENTS["hybrid"]["equipment"])
 WORK_SECONDS_PER_SET = 40  # rough time under tension + setup, for the time estimate
+ONE_SIDE = " each side"
 
 
 class ProgramError(Exception):
@@ -83,12 +106,23 @@ def rest_seconds(rest: Optional[str]) -> int:
     return 60 if found is None else found
 
 
+def work_seconds(reps: Optional[str]) -> int:
+    """How long a set takes: the time it asks for in minutes ("20 min"), else about 40 s,
+    and more when each side has its turn."""
+    text = reps or ""
+    if "min" in text:
+        asked = duration_seconds(text.replace(ONE_SIDE, ""))
+        if asked:
+            return asked
+    return 70 if ONE_SIDE in text else WORK_SECONDS_PER_SET
+
+
 def estimate_minutes(items: List[dict]) -> int:
     """Rough session length: sets × (work + rest), plus 5 minutes to warm up."""
     seconds = 0
     for it in items:
         sets = int(it.get("sets") or 0)
-        seconds += sets * (WORK_SECONDS_PER_SET + rest_seconds(it.get("rest")))
+        seconds += sets * (work_seconds(it.get("reps")) + rest_seconds(it.get("rest")))
     return int(round(seconds / 60)) + 5 if seconds else 0
 
 
@@ -144,6 +178,11 @@ def validate_program(raw, filename: str, exercises: Dict[str, dict]) -> List[str
     order = raw.get("order")
     if order is not None and (not isinstance(order, int) or isinstance(order, bool)):
         errors.append(f"{filename}: order must be a whole number")
+    if raw.get("for") is not None and raw["for"] not in FOR_GOALS:
+        errors.append(f"{filename}: for must be one of {list(FOR_GOALS)}")
+    where_to = raw.get("where")
+    if where_to is not None and where_to not in ("home", "gym"):
+        errors.append(f"{filename}: where must be home or gym (leave it out for both)")
     weeks = raw["weeks"]
     if not isinstance(weeks, int) or not 1 <= weeks <= 52:
         errors.append(f"{filename}: weeks must be a whole number from 1 to 52")
@@ -165,6 +204,11 @@ def validate_program(raw, filename: str, exercises: Dict[str, dict]) -> List[str
             covered.extend(phase["weeks"])
             for role in ROLES:
                 _validate_scheme(phase.get(role), f"{label} {role}", errors)
+            for role in EXTRA_ROLES:
+                if role in phase:
+                    _validate_scheme(phase[role], f"{label} {role}", errors)
+            if "quick" in phase and duration_seconds(str(phase["quick"])) is None:
+                errors.append(f"{label}: quick must be a time like '15s'")
         if sorted(covered) != list(range(1, weeks + 1)):
             errors.append(f"{where}: phases must cover weeks 1–{weeks} exactly once")
 
@@ -184,6 +228,11 @@ def validate_program(raw, filename: str, exercises: Dict[str, dict]) -> List[str
             continue
         if "phases" in body:
             check_phases(body["phases"], where)
+        body_phases = body.get("phases") or raw["phases"]
+        extras = [
+            {r for r in EXTRA_ROLES if r in p} for p in body_phases or [] if isinstance(p, dict)
+        ]
+        known = set(ROLES) | (set.intersection(*extras) if extras else set())
         labels = set()
         for d, day in enumerate(body["days"], 1):
             dwhere = f"{where} day {d}"
@@ -198,6 +247,13 @@ def validate_program(raw, filename: str, exercises: Dict[str, dict]) -> List[str
             if not isinstance(items, list) or not items:
                 errors.append(f"{dwhere} ({label}): needs a list of items")
                 continue
+            marks = [i.get("with") for i in items if isinstance(i, dict)]
+            for mark in {str(m) for m in marks if m}:
+                at = [i for i, m in enumerate(marks) if str(m) == mark]
+                if len(at) < 2 or at != list(range(at[0], at[0] + len(at))):
+                    errors.append(
+                        f"{dwhere} ({label}): 'with: {mark}' needs two or more exercises in a row"
+                    )
             for n, item in enumerate(items, 1):
                 iwhere = f"{dwhere} ({label}) item {n}"
                 if not isinstance(item, dict):
@@ -207,11 +263,13 @@ def validate_program(raw, filename: str, exercises: Dict[str, dict]) -> List[str
                 if bool(slug) == bool(custom):
                     errors.append(f"{iwhere}: give exactly one of exercise or custom")
                     continue
-                if item.get("role") and item["role"] not in ROLES:
-                    errors.append(f"{iwhere}: role must be main or accessory")
+                if item.get("role") and item["role"] not in known:
+                    errors.append(
+                        f"{iwhere}: role must be main, accessory or one that every phase has"
+                    )
                 if custom:
                     for key in ("sets", "reps"):
-                        if not item.get(key):
+                        if not item.get(key) and item.get("role") not in EXTRA_ROLES:
                             errors.append(f"{iwhere}: custom items need {key}")
                     continue
                 ex = exercises.get(slug)
@@ -219,7 +277,12 @@ def validate_program(raw, filename: str, exercises: Dict[str, dict]) -> List[str
                     errors.append(f"{iwhere}: no exercise file for '{slug}'")
                     continue
                 home = item.get("home")
-                if home:
+                if where_to == "gym" or (where_to == "home" and _home_ok(ex) and not home):
+                    if home:
+                        errors.append(f"{iwhere}: a gym program has no home swaps")
+                elif where_to == "home":
+                    errors.append(f"{iwhere}: '{slug}' doesn't fit a program for home")
+                elif home:
                     alt = exercises.get(home)
                     if not alt:
                         errors.append(f"{iwhere}: no exercise file for home swap '{home}'")
@@ -261,9 +324,24 @@ def track_slug(hub_slug: str, level: str, env: str) -> str:
     return f"{hub_slug}-{level}-{env}"
 
 
+def _together(items: List[dict]) -> List[int]:
+    """Which superset or circuit of the day each exercise is in: 1, 2, ... (0: on its own)."""
+    marks = [str(i.get("with") or "") for i in items]
+    order = list(dict.fromkeys(m for m in marks if m))
+    return [order.index(m) + 1 if m else 0 for m in marks]
+
+
+def _one_sided(ex: dict, reps: str) -> str:
+    """ "10–12" -> "10–12 each side" for a move that trains one side at a time."""
+    sided = ex.get("laterality") == "unilateral" and ex.get("category") != "cardio"
+    return reps + ONE_SIDE if sided and reps and "side" not in reps else reps
+
+
 def _item_rows(day: dict, env: str, phase: dict, exercises: Dict[str, dict]) -> List[dict]:
-    rows = []
-    for item in day["items"]:
+    rows: List[dict] = []
+    together = _together(day["items"])
+    for n, item in enumerate(day["items"]):
+        ex = {}
         if item.get("custom"):
             role = item.get("role") or "accessory"
             slug, name = None, item["custom"]
@@ -276,20 +354,68 @@ def _item_rows(day: dict, env: str, phase: dict, exercises: Dict[str, dict]) -> 
             name = ex["name"]
         swap_for = None if item.get("custom") or slug == item["exercise"] else item["exercise"]
         scheme = phase.get(role) or {}
-        rows.append(
-            {
-                "workout_slug": slug,
-                "custom_name": None if slug else name,
-                "name": name,
-                "role": role,
-                "sets": int(item.get("sets") or scheme.get("sets") or 0),
-                "reps": str(item.get("reps") or scheme.get("reps") or ""),
-                "rest": str(item.get("rest") or scheme.get("rest") or ""),
-                "notes": item.get("note") or "",
-                "swap_for": swap_for,
-            }
-        )
+        sets = int(item.get("sets") or scheme.get("sets") or 0)
+        rest = str(item.get("rest") or scheme.get("rest") or "")
+        # A superset or circuit goes in rounds: everything in it has the first one's sets, and
+        # the real rest comes after the last one.
+        if together[n]:
+            if n and together[n - 1] == together[n]:
+                sets = rows[-1]["sets"]
+            if n + 1 < len(together) and together[n + 1] == together[n]:
+                rest = str(phase.get("quick") or QUICK_REST)
+        row = {
+            "workout_slug": slug,
+            "custom_name": None if slug else name,
+            "name": name,
+            "role": EXTRA_ROLES.get(role, role),
+            "sets": sets,
+            "reps": _one_sided(ex, str(item.get("reps") or scheme.get("reps") or "")),
+            "rest": rest,
+            "notes": item.get("note") or "",
+            "swap_for": swap_for,
+        }
+        if together[n]:
+            row["together"] = together[n]
+        rows.append(row)
     return rows
+
+
+def card_facts(hub: dict) -> List[str]:
+    """What a program's card says under its name: days, minutes, place, level."""
+    days = hub.get("days_per_week") or []
+    days = sorted(days) if isinstance(days, (list, tuple)) else [days]
+    facts = []
+    if days:
+        several = f"{days[0]}–{days[-1]}" if days[0] != days[-1] else f"{days[0]}"
+        facts.append(f"{several} days a week")
+    if hub.get("session_minutes"):
+        facts.append(f"~{hub['session_minutes']} min")
+    if hub.get("goal_key"):
+        facts.append({"home": "Home", "gym": "Gym"}.get(hub.get("where") or "", "Gym or home"))
+    levels = [lv for lv in tx.LEVELS if lv in (hub.get("levels") or [])]
+    if len(levels) == len(tx.LEVELS):
+        facts.append("All levels")
+    elif levels:
+        ends = [tx.LEVELS[lv]["label"] for lv in (levels[0], levels[-1])]
+        facts.append(ends[0] if ends[0] == ends[1] else f"{ends[0]} to {ends[1]}")
+    return facts
+
+
+def phase_list(phases: List[dict]) -> List[dict]:
+    """The phases as the program's page shows them: "Main lifts 3 × 10–12 · cardio 20 min"."""
+    out = []
+    for p in phases:
+        extra = {}
+        for role, label in ROLE_LABELS.items():
+            s = p.get(role)
+            if s:
+                extra[label] = f"{s['sets']} × {s['reps']}" if s["sets"] > 1 else str(s["reps"])
+        shown = {k: p.get(k) for k in ("name", "main", "accessory")}
+        shown.update(weeks=list(p["weeks"]), note=p.get("note") or "")
+        if extra:
+            shown["extra"] = extra
+        out.append(shown)
+    return out
 
 
 def expand_program(raw: dict, exercises: List[dict]) -> dict:
@@ -297,12 +423,13 @@ def expand_program(raw: dict, exercises: List[dict]) -> dict:
     by_slug = {e["slug"]: e for e in exercises}
     hub_slug = raw["slug"]
     weeks = raw["weeks"]
+    envs = (raw["where"],) if raw.get("where") else ENVS
     level_days = {}
     tracks = []
     for level, body in raw["levels"].items():
         phases = body.get("phases") or raw["phases"]
         level_days[level] = len(body["days"])
-        for env in ENVS:
+        for env in envs:
             track_weeks = []
             for w in range(1, weeks + 1):
                 phase = _phase_for(phases, w)
@@ -338,6 +465,8 @@ def expand_program(raw: dict, exercises: List[dict]) -> dict:
                     "summary": body.get("summary") or raw.get("summary") or "",
                     "days_per_week": len(body["days"]),
                     "weeks": track_weeks,
+                    # A level with its own phases shows those on the program's page.
+                    "phases": phase_list(body["phases"]) if body.get("phases") else [],
                 }
             )
     counts = sorted(set(level_days.values()))
@@ -354,16 +483,11 @@ def expand_program(raw: dict, exercises: List[dict]) -> dict:
             "accent": raw.get("accent") or "",
             "order": raw.get("order"),
             "status": raw.get("status", "published"),
-            "phases": [
-                {
-                    "name": p["name"],
-                    "weeks": list(p["weeks"]),
-                    "note": p.get("note") or "",
-                    "main": p.get("main"),
-                    "accessory": p.get("accessory"),
-                }
-                for p in raw["phases"]
-            ],
+            "phases": phase_list(raw["phases"]),
+            "goal_key": raw.get("for") or "",
+            "where": raw.get("where") or "",
+            "kit": raw.get("kit") or "",
+            "levels": [lv for lv in tx.LEVELS if lv in raw["levels"]],
         },
         "tracks": tracks,
     }
@@ -483,6 +607,7 @@ def apply_program_sync(db, plan: List[dict], force: bool = False) -> None:
                         "days_per_week": hub["days_per_week"],
                         "phases": hub["phases"],
                         "accent": hub.get("accent") or "",
+                        **{k: hub[k] for k in ("goal_key", "where", "kit", "levels")},
                         "publish_status": publish,
                         "active": True,
                         "content_managed": True,
@@ -507,6 +632,7 @@ def apply_program_sync(db, plan: List[dict], force: bool = False) -> None:
                     "rules": hub["rules"],
                     "duration_label": f"{hub['weeks']} weeks",
                     "days_per_week": track["days_per_week"],
+                    "phases": track["phases"],
                     "publish_status": publish,
                     "active": True,
                     "content_managed": True,
@@ -536,9 +662,13 @@ def apply_program_sync(db, plan: List[dict], force: bool = False) -> None:
             if it["workout_slug"]
         ]
         ids = _workout_ids(db, slugs)
+        # The whole track in two writes: ten programs are some hundred weeks.
+        weeks, rows = [], []
         for week in track["weeks"]:
-            week_id = db.program_weeks.insert_one(
+            week_id = ObjectId()
+            weeks.append(
                 {
+                    "_id": week_id,
                     "program_id": program_id,
                     "week_number": week["week_number"],
                     "order": week["week_number"],
@@ -547,9 +677,8 @@ def apply_program_sync(db, plan: List[dict], force: bool = False) -> None:
                     "content_managed": True,
                     "created_at": now,
                 }
-            ).inserted_id
+            )
             order_n = 0
-            rows = []
             for day in week["days"]:
                 for it in day["items"]:
                     order_n += 1
@@ -569,9 +698,12 @@ def apply_program_sync(db, plan: List[dict], force: bool = False) -> None:
                             "rest": it["rest"],
                             "notes": it["notes"],
                             "swap_for": it.get("swap_for"),
+                            **({"together": it["together"]} if it.get("together") else {}),
                             "content_managed": True,
                             "created_at": now,
                         }
                     )
-            if rows:
-                db.program_items.insert_many(rows)
+        if weeks:
+            db.program_weeks.insert_many(weeks)
+        if rows:
+            db.program_items.insert_many(rows)

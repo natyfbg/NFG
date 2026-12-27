@@ -160,6 +160,8 @@ export type WorkoutItem = {
   target: { sets: number; reps: string };
   rest_seconds: number;
   note: string;
+  /** The superset or circuit it's in: 1, 2, ... (0: none). */
+  together?: number;
   works: Works;
   done: number;
   total: number;
@@ -353,6 +355,11 @@ export type ProgramCard = {
   days_per_week: number[];
   session_minutes: number | string | null;
   category?: string;
+  /** Its heading on the Programs page, where it's for ("" both), and what its card says;
+      missing from an older server. */
+  goal_key?: string;
+  where?: string;
+  facts?: string[];
   /** The one that suits their goal. */
   for_you?: boolean;
   progress: {
@@ -399,6 +406,9 @@ export type Program = {
   about?: string;
   summary: string;
   session_minutes?: number | string | null;
+  /** "home" or "gym" when it's only for there, and what it takes at home. */
+  where?: string;
+  kit?: string;
   accent: string;
   level: string;
   env: string;
@@ -413,7 +423,15 @@ export type Program = {
   };
   next: NextDay;
   /** How it works. */
-  phases?: { name: string; weeks: [number, number]; main: string; others: string; note: string }[];
+  phases?: {
+    name: string;
+    weeks: [number, number];
+    main: string;
+    others: string;
+    /** What it asks for besides: [["cardio", "20 min"]]. */
+    extra?: [string, string][];
+    note: string;
+  }[];
   rules?: string[];
   weeks: {
     number: number;
@@ -444,6 +462,8 @@ export type ProgramDay = {
     note: string;
     role: string;
     at_home: string;
+    /** The superset or circuit it's in: 1, 2, ... (0: none). */
+    together?: number;
   }[];
   train_key: string;
   next: NextDay;

@@ -71,6 +71,9 @@ export default function ProgramScreen() {
     `${data.weeks.length} weeks`,
     data.weeks[0]?.days.length ? `${data.weeks[0].days.length} days a week` : '',
     data.session_minutes ? `~${data.session_minutes} min` : '',
+    [{ home: 'Home', gym: 'Gym' }[data.where ?? ''], data.kit?.toLowerCase()]
+      .filter(Boolean)
+      .join(': '),
     data.goal,
   ].filter(Boolean);
   // An older server only says what this setup is, not what the plan is.
@@ -293,6 +296,7 @@ export default function ProgramScreen() {
                       <T kind="small">
                         Main lifts {p.main}
                         {p.others ? ` · others ${p.others}` : ''}
+                        {p.extra?.map(([name, dose]) => ` · ${name} ${dose}`).join('')}
                       </T>
                     ) : null}
                     {p.note ? (

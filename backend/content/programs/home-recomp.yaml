@@ -1,0 +1,145 @@
+# Home Recomp: dumbbell supersets, then a short finisher. Whole body four times a week, eating
+# near maintenance: hard sets build, the pace and the steps burn (content/PROGRAMS.md).
+slug: home-recomp
+title: Home Recomp
+accent: "#5E9A3A"
+order: 32
+status: published
+for: recomp
+where: home
+kit: Dumbbells, a bench, a band
+goal: Lose fat, build muscle at home
+summary: >-
+  Whole-body dumbbell workouts in pairs, with a short finisher at the end. Enough lifting to
+  build muscle, enough pace to lose fat, in about 40 minutes.
+weeks: 10
+session_minutes: 40
+rules:
+  - "Beginner: three workouts and a long walk a week. Intermediate: four workouts."
+  - "In a pair, do one set of each, then rest. The finisher is one round after another."
+  - "Lifting comes first: pick weights that leave 1–2 reps, and go up when you hit the top of the range."
+  - "Eat close to maintenance: about 200 kcal under on days off, maintenance on training days. Maintain in Macros works it out."
+  - "Protein every day: 1.8–2.2 g per kg of body weight. It matters most of all here."
+  - "Walk 7,000–10,000 steps a day."
+  - "The scale may not move. Take a photo and measure your waist every two weeks instead."
+  - "New to exercise, or a health condition? Check with your doctor before you start."
+
+phases:
+  - name: Learn
+    weeks: [1, 2]
+    note: Learn the pairs. Keep the finisher easy.
+    main: {sets: 3, reps: "10–12", rest: 75s}
+    accessory: {sets: 2, reps: "12–15", rest: 60s}
+    hold: {sets: 2, reps: "20–30 s", rest: 60s}
+    cardio: {sets: 2, reps: "30 s", rest: 60s}
+    long: {sets: 1, reps: "30 min", rest: 0s}
+  - name: Build
+    weeks: [3, 4, 5]
+    note: Add weight on the pairs. Three rounds of the finisher.
+    main: {sets: 3, reps: "8–12", rest: 75s}
+    accessory: {sets: 3, reps: "12–15", rest: 60s}
+    hold: {sets: 3, reps: "30–40 s", rest: 60s}
+    cardio: {sets: 3, reps: "30 s", rest: 60s}
+    long: {sets: 1, reps: "40 min", rest: 0s}
+  - name: Push
+    weeks: [6, 7, 8, 9]
+    note: A fourth set on the big pairs and longer work in the finisher.
+    main: {sets: 4, reps: "8–12", rest: 75s}
+    accessory: {sets: 3, reps: "12–15", rest: 60s}
+    hold: {sets: 3, reps: "30–45 s", rest: 60s}
+    cardio: {sets: 3, reps: "40 s", rest: 60s}
+    long: {sets: 1, reps: "45 min", rest: 0s}
+  - name: Check
+    weeks: [10]
+    note: A lighter week. Compare photos, waist and weights with week 1.
+    main: {sets: 2, reps: "10", rest: 75s}
+    accessory: {sets: 2, reps: "12", rest: 60s}
+    hold: {sets: 2, reps: "30 s", rest: 60s}
+    cardio: {sets: 2, reps: "30 s", rest: 60s}
+    long: {sets: 1, reps: "40 min", rest: 0s}
+
+levels:
+  beginner:
+    summary: Three whole-body workouts and one long walk a week.
+    days:
+      - label: Full Body A
+        focus: Squat + press · row + glutes
+        items:
+          - {exercise: goblet-squat, with: A}
+          - {exercise: dumbbell-bench-press, with: A}
+          - {exercise: one-arm-dumbbell-row, with: B}
+          - {exercise: dumbbell-hip-thrust, with: B}
+          - {exercise: jumping-jacks, role: cardio, with: C}
+          - {exercise: mountain-climber, role: cardio, with: C}
+          - {exercise: shadow-boxing, role: cardio, with: C}
+      - label: Full Body B
+        focus: Hinge + shoulders · lunge + pulldown
+        items:
+          - {exercise: dumbbell-romanian-deadlift, with: A}
+          - {exercise: dumbbell-shoulder-press, with: A}
+          - {exercise: dumbbell-reverse-lunge, with: B}
+          - {exercise: band-lat-pulldown, with: B}
+          - {exercise: high-knees, role: cardio, with: C}
+          - {exercise: bicycle-crunch, role: cardio, with: C}
+          - {exercise: squat-pulse, role: cardio, with: C}
+      - label: Full Body C
+        focus: Hinge + incline · row + step-up
+        items:
+          - {exercise: dumbbell-romanian-deadlift, with: A}
+          - {exercise: incline-dumbbell-press, with: A}
+          - {exercise: chest-supported-dumbbell-row, with: B}
+          - {exercise: dumbbell-step-up, with: B}
+          - {exercise: dumbbell-curl, with: C}
+          - {exercise: overhead-dumbbell-extension, with: C}
+          - {exercise: plank, role: hold}
+      - label: Cardio
+        focus: The long walk and a stretch
+        items:
+          - {exercise: brisk-walk, role: long}
+          - {exercise: standing-hamstring-stretch, sets: 1, reps: "45 s", rest: 0s}
+          - {exercise: kneeling-hip-flexor-stretch, sets: 1, reps: "45 s", rest: 0s}
+          - {exercise: child-s-pose, sets: 1, reps: "60 s", rest: 0s}
+
+  intermediate:
+    summary: Four whole-body workouts, each with a different pair of big lifts.
+    days:
+      - label: Full Body A
+        focus: Single leg + press · row + hamstrings
+        items:
+          - {exercise: bulgarian-split-squat, with: A}
+          - {exercise: dumbbell-bench-press, with: A}
+          - {exercise: bent-over-dumbbell-row, with: B}
+          - {exercise: sliding-hamstring-curl, role: main, with: B}
+          - {exercise: dumbbell-thruster, role: cardio, with: C, note: "Use light dumbbells and keep moving."}
+          - {exercise: mountain-climber, role: cardio, with: C}
+          - {exercise: jumping-jacks, role: cardio, with: C}
+      - label: Full Body B
+        focus: Hinge + shoulders · pulldown + arms
+        items:
+          - {exercise: dumbbell-romanian-deadlift, with: A}
+          - {exercise: arnold-press, with: A}
+          - {exercise: band-lat-pulldown, with: B}
+          - {exercise: dumbbell-lateral-raise, role: main, with: B}
+          - {exercise: dumbbell-curl, with: C}
+          - {exercise: dumbbell-skull-crusher, with: C}
+          - {exercise: v-up, role: accessory}
+      - label: Full Body C
+        focus: Squat + incline · one-arm row + glutes
+        items:
+          - {exercise: goblet-squat, with: A}
+          - {exercise: incline-dumbbell-press, with: A}
+          - {exercise: one-arm-dumbbell-row, with: B}
+          - {exercise: dumbbell-hip-thrust, with: B}
+          - {exercise: burpee, role: cardio, with: C}
+          - {exercise: plank-shoulder-tap, role: cardio, with: C}
+          - {exercise: skater-jump, role: cardio, with: C}
+      - label: Full Body D
+        focus: Lunge + push-ups · row + rear delts
+        items:
+          - {exercise: walking-lunge, with: A}
+          - {exercise: push-up, with: A, note: "Put your feet up or wear a backpack when 12 is easy."}
+          - {exercise: chest-supported-dumbbell-row, with: B}
+          - {exercise: single-leg-romanian-deadlift, with: B}
+          - {exercise: hammer-curl, with: C}
+          - {exercise: overhead-dumbbell-extension, with: C}
+          - {exercise: side-plank, role: hold, reps: "20–30 s"}

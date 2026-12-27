@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Pressable, useWindowDimensions, View, ViewStyle } from 'react-native';
 
@@ -12,10 +12,11 @@ import { T, Tag } from './ui';
 
 /** The programs, the one that suits their goal first. */
 export function usePrograms() {
-  const { goal } = usePrefs();
+  const { goal, level, env } = usePrefs();
   return useQuery({
-    queryKey: ['programs', goal],
-    queryFn: () => api<{ items: Card[] }>('/programs', { query: { goal } }),
+    queryKey: ['programs', goal, level, env],
+    queryFn: () => api<{ items: Card[] }>('/programs', { query: { goal, level, env } }),
+    placeholderData: keepPreviousData,
   });
 }
 
