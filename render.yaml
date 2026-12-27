@@ -33,6 +33,10 @@ services:
         sync: false   # qiltsim.com, only after the custom domain is verified (turns on redirects)
       - key: RESEND_API_KEY
         sync: false   # Resend sending key; password reset is hidden until it is set
+      - key: GOOGLE_CLIENT_ID
+        sync: false   # "Continue with Google"; the button is hidden until both are set
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
       - key: USDA_API_KEY
         sync: false   # free, from fdc.nal.usda.gov/api-key-signup; food search by name needs it
     healthCheckPath: /healthz

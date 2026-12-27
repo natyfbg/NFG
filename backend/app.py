@@ -26,6 +26,7 @@ import content_admin
 import curation
 import feedback
 import foods
+import google_login
 import howto
 import library_cache
 import mailer
@@ -6048,6 +6049,25 @@ def _create_member(username: str, email: str, password: str) -> Tuple[Optional[d
     return doc, ""
 
 
+def _create_google_member(who: dict) -> dict:
+    """A new account for someone who came with Google: no password, the address is checked."""
+    username = google_login.username_for(
+        who["email"], lambda name: bool(db.users.find_one({"username_lower": name.lower()}))
+    )
+    doc = {
+        "username": username,
+        "username_lower": username.lower(),
+        "email": who["email"],
+        "email_lower": who["email"].lower(),
+        "google_sub": who["sub"],
+        "google_email": who["email"],
+        "active": True,
+        "created_at": datetime.datetime.utcnow(),
+    }
+    db.users.insert_one(doc)
+    return doc
+
+
 # The app's JSON API (/api/v1): after the workout helpers it shares with the logger.
 api.register(
     app,
@@ -6078,6 +6098,7 @@ api.register(
     complete_program_day=_training_complete_program,
     exercise_lookup=_training_exercise_lookup,
     create_member=_create_member,
+    create_google_member=_create_google_member,
     # defined further down; looked up when called
     delete_member=lambda user: _delete_member(user),
     password_problem=lambda user, password: _password_problem(user, password),
@@ -6235,6 +6256,36 @@ def account_register():
     return render_template("account_register.html", form=request.form)
 
 
+def _sign_in_member(doc: dict) -> None:
+    """Sign a member in on the website: what they did as a guest comes along, and their
+    level, setting, goal and theme come back."""
+    _migrate_guest_state_to_member(_viewer_id(), f"user:{doc['_id']}")
+    login_user(
+        User(
+            _member_login_id(doc),
+            role="member",
+            user_oid=str(doc["_id"]),
+            username=doc.get("username"),
+        )
+    )
+    db.users.update_one(
+        {"_id": doc["_id"]}, {"$set": {"last_login_at": datetime.datetime.utcnow()}}
+    )
+    onboarding.apply_profile(doc.get("training_profile"), sb.LEVELS, tx.ENVIRONMENTS)
+    g._apply_theme = (doc.get("training_profile") or {}).get("theme")
+    g._profile_from_account = True
+
+
+google_login.register(
+    app,
+    db=db,
+    public_base=_public_base,
+    safe_path=_is_safe_local_path,
+    sign_in=_sign_in_member,
+    create_member=_create_google_member,
+)
+
+
 @app.route("/account/login", methods=["GET", "POST"])
 def account_login():
     if getattr(current_user, "is_authenticated", False) and getattr(
@@ -6274,27 +6325,12 @@ def account_login():
             return render_template("account_login.html", identity=request.form.get("identity", ""))
 
         _clear_failed_logins(throttle_key)
-        member_key = f"user:{doc['_id']}"
-        _migrate_guest_state_to_member(_viewer_id(), member_key)
-        login_user(
-            User(
-                _member_login_id(doc),
-                role="member",
-                user_oid=str(doc["_id"]),
-                username=doc.get("username"),
-            )
-        )
-        db.users.update_one(
-            {"_id": doc["_id"]},
-            {"$set": {"last_login_at": datetime.datetime.utcnow()}},
-        )
-        onboarding.apply_profile(doc.get("training_profile"), sb.LEVELS, tx.ENVIRONMENTS)
-        g._apply_theme = (doc.get("training_profile") or {}).get("theme")
-        g._profile_from_account = True
-        flash("Signed in.", "success")
+        _sign_in_member(doc)
+        linked = google_login.finish_link(db, doc)
+        flash("Signed in, and Google is connected." if linked else "Signed in.", "success")
         return redirect(_safe_next_url(default_endpoint="home"))
 
-    return render_template("account_login.html")
+    return render_template("account_login.html", identity=google_login.waiting_email())
 
 
 @app.route("/account/logout", methods=["POST"])
@@ -6479,6 +6515,7 @@ def account_reset(token):
                 username=doc.get("username"),
             )
         )
+        google_login.finish_link(db, doc)
         flash("Password changed. You're signed in.", "success")
         return redirect(url_for("home"))
 
@@ -6504,7 +6541,7 @@ VIEWER_COLLECTIONS = (
     "feedback",
 )
 CONTACT_EMAIL = (os.getenv("CONTACT_EMAIL") or "").strip()
-PRIVACY_UPDATED = "24 December 2026"
+PRIVACY_UPDATED = "26 December 2026"
 TERMS_UPDATED = "18 November 2026"
 # Daily database backups (kept off Render, by the person running Qiltsim) are deleted after
 # this many days, so deleted accounts and data are fully gone by then. privacy.html and
@@ -6539,6 +6576,7 @@ def _viewer_export(owner_key: str, user: Optional[dict] = None) -> dict:
         data["account"] = {
             "username": user.get("username"),
             "email": user.get("email"),
+            "google_account": user.get("google_email"),
             "created_at": user.get("created_at"),
             "password_changed_at": user.get("password_changed_at"),
             "training_profile": user.get("training_profile"),
@@ -6557,6 +6595,10 @@ def _password_problem(user: Optional[dict], password: str) -> str:
     throttle_key = _login_throttle_key("password")
     if not _allowed_login_attempt(throttle_key):
         return "Too many attempts. Try again in about 15 minutes."
+    if user and not user.get("password_hash"):  # signs in with Google: types the email instead
+        if password.lower() == user.get("email_lower"):
+            return ""
+        return "That isn't this account's email, so nothing was deleted."
     if not user or not check_password_hash(user.get("password_hash") or "", password or ""):
         _record_failed_login(throttle_key)
         return "That password isn't right, so nothing was deleted."

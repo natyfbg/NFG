@@ -22,6 +22,13 @@ Routes (all under /api/v1):
     GET  ""                   version: {api, name, min_app_version (APP_MIN_VERSION env),
                               links: privacy, terms, delete_account, feedback, support}
     POST /auth/guest          a guest token (20 an hour per network address)
+    POST /auth/google         Continue with Google (when `google` in GET "" is true):
+                              {url, secret}. Open the url in the phone's browser; it comes back
+                              to qiltsim://google?code=... or ?error=cancelled|slow|failed
+    POST /auth/google/finish  {secret, code} -> member token (a new account if it's new), or, with
+                              a member's token, the account is connected; 409 password_needed:
+                              send google_secret and google_code along with /auth/login
+    POST /me/google/disconnect   back to the password only (needs one)
     POST /auth/login          {identity, password} (JSON or form) -> member token; a guest
                               token in the header moves the guest's data to the account
     POST /auth/logout         revokes the token used
@@ -191,6 +198,7 @@ from typing import Callable, Dict, List, Optional
 
 import bodyglyphs
 import foods
+import google_login
 import howto
 import macros as mx
 import nutrition
@@ -337,6 +345,7 @@ def register(
     complete_program_day: Callable[[str, dict], None] = lambda owner, source: None,
     exercise_lookup: Callable[[List[str]], Dict[str, dict]] = lambda slugs: {},
     create_member: Callable[[str, str, str], tuple] = lambda u, e, p: (None, "Not available."),
+    create_google_member: Callable[[dict], dict] = lambda who: {},
     delete_member: Callable[[dict], None] = lambda user: None,
     password_problem: Callable[[Optional[dict], str], str] = lambda user, pw: "Not available.",
     export_data: Callable[..., dict] = lambda owner, user=None: {},
@@ -464,6 +473,8 @@ def register(
             "kind": "member",
             "username": user.get("username") or "",
             "email": user.get("email") or "",
+            "google": user.get("google_email") or "",  # connected to Google
+            "has_password": bool(user.get("password_hash")),
             "is_admin": bool(getattr(current_user, "is_admin", False)),
             "member_since": created.date().isoformat() if created else None,
             "training_profile": {
@@ -481,6 +492,7 @@ def register(
                 "name": app_name,
                 "min_app_version": (os.getenv("APP_MIN_VERSION") or "0.1.0").strip(),
                 "links": legal_links(),
+                "google": google_login.enabled(),  # show "Continue with Google"
             }
         )
 
@@ -515,26 +527,83 @@ def register(
         if user.get("active") is False:
             return err(403, "inactive", "This account is inactive.")
         throttle_clear(key)
+        # They came from Google, which has this address too: now it's connected.
+        who = google_login.app_who(
+            db, data.get("google_secret") or "", data.get("google_code") or ""
+        )
+        if who and who["email"].lower() == user.get("email_lower"):
+            google_login.connect(db, user["_id"], who)
+        return signed_in(user)
+
+    def signed_in(user: dict, via: str = ""):
+        """A member's token, with what they did as a guest."""
         member_key = f"user:{user['_id']}"
         guest = g.get("api_token")
         if guest and guest.get("kind") == "guest" and guest.get("owner"):
-            migrate_guest(guest["owner"], member_key)  # what they did as a guest comes along
+            migrate_guest(guest["owner"], member_key)
             db.api_tokens.delete_one({"_id": guest["_id"]})
         db.users.update_one({"_id": user["_id"]}, {"$set": {"last_login_at": now()}})
-        issued = issue("member", member_key, user)
+        issued = issue("member", member_key, user, via=via)
         g._login_user = user_for(user)
         g.api_token = {"kind": "member", "user_id": user["_id"]}
         return jsonify(dict(issued, me=me_json())), 201
 
-    @bp.post("/auth/register")
-    def auth_register():
+    def too_many_signups() -> bool:
         since = now() - dt.timedelta(hours=1)
-        if (
+        return (
             db.api_tokens.count_documents(
                 {"ip_key": ip_key(), "via": "register", "created_at": {"$gte": since}}
             )
             >= SIGNUPS_PER_HOUR
-        ):
+        )
+
+    @bp.post("/auth/google")
+    def auth_google():
+        """The app's "Continue with Google": the page to open, and a secret to keep."""
+        started = google_login.app_start(db, ip_key()) if google_login.enabled() else None
+        if not started:
+            return err(429, "too_many", "Google isn't available right now. Try again later.")
+        visit, secret = started
+        url = f"{public_base()}/account/google?app={visit}"
+        return jsonify({"url": url, "secret": secret}), 201
+
+    @bp.post("/auth/google/finish")
+    def auth_google_finish():
+        """Back from the browser: signs in, makes the account, or connects the one that's
+        signed in. 409 password_needed: that address has an account with a password; send it
+        to /auth/login with the same secret and code."""
+        data = payload()
+        secret, code = data.get("secret") or "", data.get("code") or ""
+        who = google_login.app_who(db, secret, code, keep=True)
+        if not who:
+            return err(410, "slow", google_login.SLOW)
+        tok = g.get("api_token") or {}
+        member = tok.get("user_id") if tok.get("kind") == "member" else None
+        what, user = google_login.settle(db, who, member)
+        if what == "password":
+            return err(409, "password_needed", google_login.HAS_PASSWORD, email=who["email"])
+        if what == "new" and too_many_signups():
+            return err(429, "too_many", "Too many new accounts from here. Try again in an hour.")
+        google_login.app_who(db, secret, code)  # used up
+        if what == "taken":
+            return err(409, "taken", google_login.TAKEN)
+        if what == "inactive":
+            return err(403, "inactive", google_login.INACTIVE)
+        if what == "connected":
+            return jsonify({"token": None, "kind": "member", "me": me_json()})
+        if what == "new":
+            return signed_in(create_google_member(who), via="register")
+        return signed_in(user)
+
+    @bp.post("/me/google/disconnect")
+    @need_token
+    def me_google_disconnect():
+        google_login.disconnect(db, g.api_token.get("user_id"))
+        return jsonify(me_json())
+
+    @bp.post("/auth/register")
+    def auth_register():
+        if too_many_signups():
             return err(429, "too_many", "Too many new accounts from here. Try again in an hour.")
         data = payload()
         user, problem = create_member(
@@ -543,16 +612,7 @@ def register(
         if not user:
             taken = "taken" in problem or "already exists" in problem
             return err(409 if taken else 400, "taken" if taken else "invalid", problem)
-        member_key = f"user:{user['_id']}"
-        guest = g.get("api_token")
-        if guest and guest.get("kind") == "guest" and guest.get("owner"):
-            migrate_guest(guest["owner"], member_key)  # what they did as a guest comes along
-            db.api_tokens.delete_one({"_id": guest["_id"]})
-        db.users.update_one({"_id": user["_id"]}, {"$set": {"last_login_at": now()}})
-        issued = issue("member", member_key, user, via="register")
-        g._login_user = user_for(user)
-        g.api_token = {"kind": "member", "user_id": user["_id"]}
-        return jsonify(dict(issued, me=me_json())), 201
+        return signed_in(user, via="register")
 
     @bp.post("/auth/logout")
     @need_token

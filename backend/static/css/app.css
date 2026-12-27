@@ -5785,6 +5785,13 @@ html[data-saved-copy] .alert-dismissible{ display: none; }
 .nfg-pass-toggle[aria-pressed="true"] .is-hide{ display: inline-flex; }
 .nfg-auth-aside{ justify-self: end; margin-top: calc(-.35rem - 8px); padding-block: 8px; margin-bottom: -8px; font-size: .82rem; font-weight: 700; color: var(--app-text-muted); }
 .nfg-auth-submit{ width: 100%; justify-content: center; height: 50px; font-size: 1rem; margin-top: .2rem; }
+.nfg-google{ width: 100%; height: 50px; justify-content: center; gap: .65rem; font-size: 1rem; }
+.nfg-auth-or{ display: flex; align-items: center; gap: .75rem; margin: .1rem 0; font-size: .8rem; color: var(--app-text-soft); }
+.nfg-auth-or::before, .nfg-auth-or::after{ content: ""; flex: 1; height: 1px; background: var(--app-border); }
+.nfg-acct-google{ display: flex; align-items: center; gap: .8rem; padding: .85rem 1rem; border: 1px solid var(--app-border); border-radius: var(--radius-md); background: var(--app-surface-strong); }
+.nfg-acct-google > span{ flex: 1; min-width: 0; display: grid; }
+.nfg-acct-google small{ color: var(--app-text-muted); overflow-wrap: anywhere; }
+.nfg-acct-google button{ border: 0; background: none; }
 .nfg-auth-legal, .nfg-auth-note{ margin: 0; font-size: .76rem; color: var(--app-text-soft); text-align: center; }
 .nfg-auth-legal a, .nfg-auth-note a, .nfg-auth-aside{ color: var(--app-text-muted); }
 .nfg-auth-foot{ margin: 0; font-size: .9rem; color: var(--app-text-muted); text-align: center; }

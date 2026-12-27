@@ -343,6 +343,9 @@ export type Me = {
   username?: string;
   email?: string;
   member_since?: string | null;
+  /** The connected Google account's address, "" for none; missing from an older server. */
+  google?: string;
+  has_password?: boolean;
   training_profile?: { level?: string | null; env?: string | null; goal?: string | null };
 };
 

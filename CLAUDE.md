@@ -226,6 +226,16 @@ as committer, so GitHub shows them as Verified.
   needs typing. Weight: the last one logged in this workout, else today's plan, else last
   time's. The API sends the same as `suggested` (what a tick logs) and `hint` (what the
   box shows).
+- **Continue with Google lives in `google_login.py`** (website routes under `/account/google`,
+  the app's part in `api.py`: `/auth/google`, `/auth/google/finish`). Off, and the buttons
+  hidden, until `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are in Render; the redirect address
+  at Google is `https://qiltsim.com/account/google/callback`. Scope `openid email` only. Rules
+  that must stay: `google_sub` signs in, never the email address; an account made with a
+  password isn't opened by an equal address, its password (or a reset by email) is asked for
+  once, because sign-up never checks an address; the app needs its own secret *and* the code
+  that came through the browser; an account without a password can't disconnect Google and is
+  deleted by typing its email. `users` may have no `password_hash`. An iPhone app in the App
+  Store needs Apple's button next to it.
 - **What to lift today lives in `progression.py`** (pure; `tr.todays_plan` calls it, the
   website and the API show the same line under "Last time"). Double progression: every set
   at the top of the range → one step up (5 lb, 2.5 kg, 2 kg for dumbbells); first set under
@@ -887,6 +897,11 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-26 — **Continue with Google, on both** (Nate: "you can definitely add google sign up
+  and sign in"): a button on Join, Sign in and the app's first screen, "Connect" on the
+  account page. Built and tested against a stand-in; waits for his two keys in Render. The
+  first real Android build worked the same evening (Expo project id in `mobile/app.json`);
+  the app is 0.3.0, the button needs a new build.
 - 2026-12-26 — **Weights that adjust themselves, on both** (Nate: "yes, i think so as long as
   you think you can build these out with no bloat or errors"): one line under "Last time" and
   the gray weight ("Go up to 140 lb: you got every rep last time."), from `progression.py`.
