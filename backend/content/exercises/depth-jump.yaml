@@ -1,6 +1,6 @@
 slug: depth-jump
 name: Depth Jump
-status: draft
+status: published
 level: advanced
 category: plyometric
 movement: squat
@@ -30,4 +30,6 @@ safety:
     with sore knees."
 breathing: Breathe in as you step off, out as you jump.
 regressions: [box-jump, tuck-jump]
+videos:
+  youtube: https://www.youtube.com/watch?v=EqKPPvjciZ0
 tags: [quads, explosive, power, hybrid]

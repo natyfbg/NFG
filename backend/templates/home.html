@@ -12,7 +12,7 @@
   </header>
 
   {# First visit: three quick questions, or "not now" and Home stops asking. #}
-  {% if show_setup and not active_workout %}
+  {% if show_setup and not active_workout and not up_next %}
     <section class="nfg-setup-card" aria-label="Set up {{ app_name }}">
       <div class="nfg-setup-body">
         <b>Make {{ app_name }} yours</b>
@@ -45,26 +45,33 @@
     </a>
   {% endif %}
 
-  {# Only shown once someone has progress; guests keep theirs without signing up. #}
-  {% if continue_plan %}
-    <a class="nfg-continue is-compact" href="{{ continue_plan.url }}">
-      <span class="nfg-continue-body">
-        <span class="nfg-continue-kicker">Continue training</span>
-        <span class="nfg-continue-title">{{ continue_plan.track_title }}</span>
-        <span class="nfg-continue-meta">
-          Week {{ continue_plan.week_number }}{% if continue_plan.day_label %} · {{ continue_plan.day_label }}{% endif %}
-          {% if continue_plan.percent is not none %} · {{ continue_plan.percent }}%{% endif %}
-        </span>
-        {% if continue_plan.percent is not none %}
-          <span class="nfg-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"
-                aria-valuenow="{{ continue_plan.percent }}" aria-label="Program progress">
-            <span class="nfg-progress-bar" style="width: {{ continue_plan.percent }}%;"></span>
-          </span>
-        {% endif %}
-      </span>
-      <span class="nfg-continue-go" aria-hidden="true">{{ ui.icon('arrow-right') }}</span>
-    </a>
-  {% endif %}
+  {# What's next and the week, for someone who trains here: today's day of their program, or
+     the session that has waited longest (next_up.py). Home is as before for anyone else. #}
+  <div data-up-next>
+    {% if up_next and not active_workout %}
+      <section class="nfg-next" style="--split-color: {{ up_next.color }};" aria-label="What’s next">
+        <span class="nfg-split-fig" style="--fig: url({{ drawing_url(up_next.split ~ '.svg') }});"></span>
+        <a class="nfg-next-main" href="{{ up_next.href }}">
+          <span class="nfg-next-above">{{ up_next.above }}</span>
+          <span class="nfg-next-name">{{ up_next.title }}</span>
+          <span class="nfg-next-meta">{{ up_next.exercises }} exercise{{ 's' if up_next.exercises != 1 }}{% if up_next.minutes %} · {{ up_next.minutes }} min{% endif %}{% if up_next.why %}<br>{{ up_next.why }}{% endif %}</span>
+        </a>
+        <div class="nfg-next-go">
+          {{ ui.start_workout(up_next.train_key, up_next.fields, label="Start") }}
+          <a class="nfg-next-see" href="{{ up_next.href }}">{{ up_next.see }}</a>
+        </div>
+        <a class="nfg-week" href="{{ url_for('train_index', tab='progress') }}" aria-label="Your progress">
+          {% for d in week %}
+            <span class="nfg-week-day{% if d.done %} is-done{% endif %}{% if d.today %} is-today{% endif %}">
+              <span aria-hidden="true">{{ d.letter }}</span>
+              <i>{% if d.done %}{{ ui.icon('check-lg') }}{% endif %}</i>
+              <span class="visually-hidden">{{ d.name }}{% if d.today %}, today{% endif %}{% if d.done %}: trained{% endif %}</span>
+            </span>
+          {% endfor %}
+        </a>
+      </section>
+    {% endif %}
+  </div>
 
   {# Build today's session: where you train, then a session type or your own muscle mix. #}
   {% set level_options = [] %}
@@ -76,7 +83,7 @@
     {% if splits %}
       <div>
         <div class="nfg-today-set">
-          <h2 class="nfg-today-label">Pick a session</h2>
+          <h2 class="nfg-today-label">{{ 'Or pick a session' if up_next and not active_workout else 'Pick a session' }}</h2>
           {{ setup }}
         </div>
         <div class="nfg-split-grid">
@@ -84,7 +91,7 @@
             <a class="nfg-split-card" href="{{ sp.href }}" style="--split-color: {{ sp.color }};">
               <span class="nfg-split-fig" style="--fig: url({{ drawing_url(sp.key ~ '.svg') }});"></span>
               <span class="nfg-split-name">{{ sp.label }}</span>
-              <span class="nfg-split-count">{{ sp.count }} exercise{{ 's' if sp.count != 1 }}{% if sp.minutes %}<br>{{ sp.minutes }} min{% endif %}</span>
+              <span class="nfg-split-count">{% if sp.ago and sp.minutes %}{{ sp.minutes }} min<br>{{ sp.ago }}{% else %}{{ sp.count }} exercise{{ 's' if sp.count != 1 }}{% if sp.minutes %}<br>{{ sp.minutes }} min{% endif %}{% endif %}</span>
             </a>
           {% endfor %}
         </div>
@@ -210,8 +217,12 @@
         if (!r.ok) throw new Error(r.status);
         return r.text();
       }).then(function (html) {
-        var fresh = new DOMParser().parseFromString(html, 'text/html').querySelector('.nfg-today');
+        var page = new DOMParser().parseFromString(html, 'text/html');
+        var fresh = page.querySelector('.nfg-today');
         if (!fresh) throw new Error('no card');
+        /* What's next depends on the level and the place too. */
+        var next = document.querySelector('[data-up-next]'), then = page.querySelector('[data-up-next]');
+        if (next && then) next.replaceChildren.apply(next, Array.prototype.slice.call(then.childNodes));
         var form = card.querySelector('.nfg-session-form');
         var keys = form ? picked(form) : [];
         var rail = card.querySelector('.nfg-rail'), left = rail ? rail.scrollLeft : 0;

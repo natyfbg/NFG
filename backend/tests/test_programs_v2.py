@@ -251,7 +251,7 @@ def test_continue_training_on_home_points_at_the_next_day(synced, client):
         data={"level": "beginner", "env": "gym", "day_key": "full-body-a"},
     )
     html = client.get("/").get_data(as_text=True)
-    assert "Continue training" in html and "day=full-body-b" in html
+    assert 'class="nfg-next"' in html and "day=full-body-b" in html
 
 
 def test_program_files_are_valid_yaml_with_matching_slugs():

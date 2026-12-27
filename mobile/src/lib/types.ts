@@ -85,6 +85,9 @@ export type SessionCard = {
   exercises: number;
   minutes: number;
   focuses: Focus[];
+  /** The day it was last trained, "" for not lately; missing from an older server. */
+  last?: string;
+  train_key?: string;
 };
 
 export type SwapOption = {
@@ -352,7 +355,27 @@ export type ProgramCard = {
   category?: string;
   /** The one that suits their goal. */
   for_you?: boolean;
-  progress: { status: string; percent: number; finished: boolean } | null;
+  progress: {
+    status: string;
+    percent: number;
+    finished: boolean;
+    /** When they last did a day of it, and the day that's next; missing from an older server. */
+    last?: string;
+    next?: TodaysDay | null;
+  } | null;
+};
+export type TodaysDay = {
+  week: number;
+  day: string;
+  name: string;
+  /** Its drawing on Home: "push", "full-body", ... */
+  split: string;
+  color: string;
+  exercises: number;
+  minutes: number;
+  level: string;
+  env: string;
+  train_key: string;
 };
 export type DayCard = {
   key: string;

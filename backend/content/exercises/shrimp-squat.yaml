@@ -1,6 +1,6 @@
 slug: shrimp-squat
 name: Shrimp Squat
-status: draft
+status: published
 level: advanced
 category: strength
 movement: lunge
@@ -30,4 +30,6 @@ safety:
   - Put a folded mat under the knee, and let go of the foot to make it easier.
 breathing: Breathe in on the way down, out as you stand.
 regressions: [bodyweight-bulgarian-split-squat, box-pistol-squat]
+videos:
+  youtube: https://www.youtube.com/watch?v=85YE86ipw_w
 tags: [quads, home, bodyweight, unilateral, squat]

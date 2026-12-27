@@ -1,6 +1,6 @@
 slug: one-arm-dead-hang
 name: One-Arm Dead Hang
-status: draft
+status: published
 level: advanced
 category: strength
 movement: isolation
@@ -28,4 +28,6 @@ safety:
   - Build up to a 60-second hang on two hands first, and keep a step under your feet.
 breathing: Breathe slowly and steadily.
 regressions: [towel-dead-hang, dead-hang]
+videos:
+  youtube: https://www.youtube.com/watch?v=AVEe_bLMdbo
 tags: [forearms, grip, home, hold, isometric, unilateral]

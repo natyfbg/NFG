@@ -54,6 +54,7 @@ CARDS: Dict[str, Tuple[tuple, List[str], List[str]]] = {
     "core": (UPPER_F, ["core"], []),
     "stretch": (FULL_F, [], []),
     "full-body": (FULL_F, ["chest", "shoulders", "core", "quads", "biceps"], ["calves"]),
+    "upper": (UPPER_F, ["chest", "shoulders", "biceps"], ["triceps", "forearms"]),
     "g-chest": (UPPER_F, ["chest"], []),
     "g-back": (UPPER_B, ["back"], []),
     "g-shoulders": (UPPER_F, ["shoulders"], []),
@@ -70,7 +71,7 @@ CARDS: Dict[str, Tuple[tuple, List[str], List[str]]] = {
 
 
 def color_of(key: str) -> str:
-    if key == "g-full_body":  # its own colour is ink: invisible on dark
+    if key in ("g-full_body", "upper"):  # ink is invisible on dark; Upper days are purple
         return color_of("full-body")
     if key.startswith("g-"):
         return tx.MUSCLE_GROUPS[key[2:]]["color"]

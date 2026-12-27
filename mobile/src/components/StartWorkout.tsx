@@ -30,11 +30,11 @@ type Props = {
   children?: ReactNode;
 };
 
-/** The bar with "Start workout". It fetches the workout ahead, so Start works in a gym
-    basement: once a session has been opened with signal, it can start without. */
-export function StartWorkout(props: Props) {
-  const { from, trainKey, title = 'Start workout', disabled, note, ahead = true, children } = props;
-  const { c } = useTheme();
+/** What pressing Start does, for any button: go back to the workout if it's this one that's in
+    progress, ask when it's another, else start. The workout is fetched ahead, so Start works in
+    a gym basement: what has been on the screen with signal can start without. */
+export function useStart(what: Pick<Props, 'from' | 'trainKey' | 'disabled' | 'ahead'>) {
+  const { from, trainKey, disabled, ahead = true } = what;
   const router = useRouter();
   const { units } = usePrefs();
   const { workout, start } = useWorkout();
@@ -64,32 +64,13 @@ export function StartWorkout(props: Props) {
     },
   });
   const here = !!workout && workout.source.key === trainKey;
-  return (
-    <>
-      <Footer>
-        {begin.error ? (
-          <T kind="small" color={c.danger}>
-            {begin.error.message}
-          </T>
-        ) : null}
-        {note ? (
-          <T kind="label" muted style={{ textAlign: 'center' }}>
-            {note}
-          </T>
-        ) : null}
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Button
-            title={here ? 'Resume workout' : title}
-            icon="play-fill"
-            busy={begin.isPending}
-            disabled={disabled}
-            onPress={() => (here ? router.push('/train') : begin.mutate(false))}
-            style={{ flex: 1 }}
-          />
-          {props.save ? <SaveWorkout key={JSON.stringify(from)} from={from} /> : null}
-        </View>
-        {children}
-      </Footer>
+  return {
+    here,
+    busy: begin.isPending,
+    error: begin.error,
+    press: () => (here ? router.push('/train') : begin.mutate(false)),
+    /** The question when another workout is going; put it anywhere on the screen. */
+    ask: (
       <Sheet open={conflict} onClose={() => setConflict(false)} title="You have a workout going">
         <T muted>
           {workout?.title}: {workout?.progress.done} of {workout?.progress.total} sets done.
@@ -111,6 +92,42 @@ export function StartWorkout(props: Props) {
           onPress={() => begin.mutate(true)}
         />
       </Sheet>
+    ),
+  };
+}
+
+/** The bar with "Start workout" under a page. */
+export function StartWorkout(props: Props) {
+  const { from, title = 'Start workout', disabled, note, children } = props;
+  const { c } = useTheme();
+  const { here, busy, error, press, ask } = useStart(props);
+  return (
+    <>
+      <Footer>
+        {error ? (
+          <T kind="small" color={c.danger}>
+            {error.message}
+          </T>
+        ) : null}
+        {note ? (
+          <T kind="label" muted style={{ textAlign: 'center' }}>
+            {note}
+          </T>
+        ) : null}
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Button
+            title={here ? 'Resume workout' : title}
+            icon="play-fill"
+            busy={busy}
+            disabled={disabled}
+            onPress={press}
+            style={{ flex: 1 }}
+          />
+          {props.save ? <SaveWorkout key={JSON.stringify(from)} from={from} /> : null}
+        </View>
+        {children}
+      </Footer>
+      {ask}
     </>
   );
 }

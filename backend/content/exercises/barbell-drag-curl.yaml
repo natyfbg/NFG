@@ -1,6 +1,6 @@
 slug: barbell-drag-curl
 name: Barbell Drag Curl
-status: draft
+status: published
 level: intermediate
 category: strength
 movement: isolation
@@ -29,4 +29,6 @@ safety:
   - Use less weight than for a normal barbell curl.
 breathing: Breathe out as you curl, in as you lower.
 regressions: [barbell-curl]
+videos:
+  youtube: https://www.youtube.com/watch?v=bFS6hlRLBPI
 tags: [biceps, barbell, gym]

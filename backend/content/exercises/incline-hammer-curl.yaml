@@ -1,6 +1,6 @@
 slug: incline-hammer-curl
 name: Incline Hammer Curl
-status: draft
+status: published
 level: intermediate
 category: strength
 movement: isolation
@@ -28,4 +28,6 @@ safety:
   - Go lighter than for standing hammer curls; the stretch makes it harder.
 breathing: Breathe out as you curl, in as you lower.
 regressions: [hammer-curl, incline-dumbbell-curl]
+videos:
+  youtube: https://www.youtube.com/watch?v=1Z6XiaBxwHQ
 tags: [biceps, forearms, dumbbell, gym]

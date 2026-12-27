@@ -1,6 +1,5 @@
 """Discovery Home, training environment, Muscle Mixer, favorites and curation."""
 
-import datetime
 import re
 
 import content_sync as cs
@@ -219,31 +218,6 @@ def test_saved_exercises_move_to_member_on_register(client, library):
     user = library.users.find_one({"username_lower": "saver"})
     assert library.favorites.count_documents({"viewer_id": f"user:{user['_id']}"}) == 1
     assert library.favorites.count_documents({"viewer_id": "guest-2"}) == 0
-
-
-# --------------------------------------------------------------------------
-# Continue training progress
-# --------------------------------------------------------------------------
-
-
-def test_continue_plan_reports_percent(nfg_app):
-    db = nfg_app.db
-    track = db.programs.find_one({"slug": "8-week-challenge-beginner-home"})
-    week = db.program_weeks.insert_one({"program_id": track["_id"], "week_number": 1, "order": 1})
-    for day in ("push", "pull", "legs", "core"):
-        db.program_items.insert_one({"week_id": week.inserted_id, "day": day, "order": 1})
-    db.program_day_progress.insert_one(
-        {
-            "viewer_id": "guest-3",
-            "track_slug": track["slug"],
-            "week_number": 1,
-            "day_key": "push",
-            "completed_at": datetime.datetime.utcnow(),
-        }
-    )
-    with nfg_app.app.test_request_context("/"):
-        plan = nfg_app._continue_plan_for_owner("guest-3")
-    assert plan["total_days"] == 4 and plan["done_days"] == 1 and plan["percent"] == 25
 
 
 # --------------------------------------------------------------------------

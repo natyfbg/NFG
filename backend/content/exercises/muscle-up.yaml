@@ -1,6 +1,6 @@
 slug: muscle-up
 name: Muscle-Up
-status: draft
+status: published
 level: advanced
 category: strength
 movement: vertical_pull
@@ -30,4 +30,6 @@ safety:
     shoulder.
 breathing: Breathe in at the bottom, out through the pull and the press.
 regressions: [chest-to-bar-pull-up, weighted-dip]
+videos:
+  youtube: https://www.youtube.com/watch?v=Mf7hjynGhh8
 tags: [back, bodyweight, pull, push, skill]

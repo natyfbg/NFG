@@ -361,7 +361,7 @@ def register(
     food_lists: Optional[foods.Foods] = None,
     save_profile: Callable[[object, dict], None] = lambda user_id, fields: None,
     program_view: Callable[..., Optional[dict]] = lambda slug, level, env, prefer: None,
-    program_day_done: Callable[..., None] = lambda view, week, day, done: None,
+    program_day_done: Callable[..., None] = lambda view, week, day, done, date: None,
     program_day_key: Callable[..., str] = lambda view, week, day: "",
 ) -> None:
     try:
@@ -847,8 +847,13 @@ def register(
     @bp.get("/sessions")
     @need_token
     def sessions():
+        """Home's sessions. With them what the app needs to say what's next, also with no
+        signal later on (mobile/src/lib/next.ts): the days trained in four weeks and when each
+        kind of day was last."""
         level, env = training_choice()
         cards = []
+        date = phone_day()
+        lately = trr.trained_lately(db, owner_key(), nutrition.local_today(date), exercise_lookup)
         for card in session_cards(env, level):
             split = next(s for s in tx.SESSION_SPLITS if s["key"] == card["key"])
             cards.append(
@@ -861,9 +866,11 @@ def register(
                     "exercises": card["count"],
                     "minutes": card["minutes"],
                     "focuses": [{"key": p["key"], "label": p["label"]} for p in split["presets"]],
+                    "last": lately["last"].get(card["key"], ""),
+                    "train_key": card["train_key"],
                 }
             )
-        return jsonify({"level": level, "env": env, "items": cards})
+        return jsonify({"level": level, "env": env, "items": cards, "days": lately["days"]})
 
     @bp.get("/picks")
     @need_token
@@ -958,6 +965,9 @@ def register(
                             "status": card.get("status") or "",
                             "percent": card.get("percent") or 0,
                             "finished": bool(card.get("finished")),
+                            # today's day, for Home; `last` is when they last did one
+                            "last": card.get("last") or "",
+                            "next": card.get("next"),
                         }
                         if card.get("started")
                         else None
@@ -1070,7 +1080,7 @@ def register(
         if request.method == "POST":
             if not week["unlocked"]:
                 return err(409, "locked", "Finish the earlier weeks first.")
-            program_day_done(view, number, day_key, bool(form_data().get("done")))
+            program_day_done(view, number, day_key, bool(form_data().get("done")), phone_day())
             view = program_choice(slug)
             week = next(w for w in view["plan"] if w["number"] == number)
             day = next(d for d in week["days"] if d["key"] == day_key)
