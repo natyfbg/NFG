@@ -318,6 +318,7 @@ export default function Train() {
                         Last time: {item.last_time}
                       </T>
                     ) : null}
+                    {item.today ? <T kind="label">{item.today}</T> : null}
                     {item.note ? (
                       <T kind="small" muted>
                         {item.note}

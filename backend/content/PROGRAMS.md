@@ -19,7 +19,8 @@ the tests load them all.
 
 ## Phases: how much, week by week
 
-Phases cover every week exactly once. Each gives `sets`, `reps` and `rest` for `main` (the
+Phases cover every week exactly once. Name a light one Deload, Easy week, Reset, Check or Keep
+it: the workout then suggests lighter weights by itself (`progression.EASY_PHASES`). Each gives `sets`, `reps` and `rest` for `main` (the
 compound lifts) and `accessory` (the rest). It can also name `heavy`, `volume`, `power`,
 `hold`, `cardio` and `long`; an exercise takes one with `role:`. Without `role:` a compound
 lift is `main` and anything else `accessory`. A level can have its own `phases`.

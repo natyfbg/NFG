@@ -166,6 +166,8 @@ export type WorkoutItem = {
   done: number;
   total: number;
   last_time: string;
+  /** What to lift today and why, one line; missing from an older server. */
+  today?: string;
   rows: Row[];
   /** What can take its place, closest first (missing in a workout an older app saved). */
   swaps?: SwapChoice[];

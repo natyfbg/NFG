@@ -37,6 +37,7 @@ import perf
 import pictures
 import popularity
 import program_content
+import progression
 import pwa
 import session_builder as sb
 import session_content
@@ -5917,6 +5918,8 @@ def _training_source(form) -> Optional[Tuple[str, dict, List[dict]]]:
             "level": level_,
             "env": env_,
         }
+        if progression.is_easy_phase(week.get("title") or ""):
+            source["easy"] = True
         return title, source, tr.items_from_program_day(day["items"])
     if kind == "exercise":
         slug = slugify(form.get("slug") or "")
