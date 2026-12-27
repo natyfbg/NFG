@@ -2,10 +2,11 @@
 
 Pure functions (no Flask, no Mongo) so they're easy to test and reason about.
 
-Targets: Mifflin-St Jeor BMR × activity factor = maintenance (TDEE). Cut eats 20% under,
-bulk 10% over. Protein is set per kg (cut 2.2, maintain 1.8, bulk 2.0 g/kg), fat is a
-share of calories (25–30%), carbs fill the rest. For a BMI over 30 protein is worked out
-from the weight at BMI 30, so targets stay realistic for bigger bodies.
+Targets: Mifflin-St Jeor BMR × activity factor = maintenance (TDEE), which the weekly check
+corrects once there are weigh-ins to go by (calorie_check.py). Cut eats 20% under, bulk 10%
+over. Protein is set per kg (cut 2.2, maintain 1.8, bulk 2.0 g/kg), fat is a share of calories
+(25–30%), carbs fill the rest. For a BMI over 30 protein is worked out from the weight at BMI
+30, so targets stay realistic for bigger bodies.
 
 The projection is an estimate, and the page says so: 7,700 kcal ≈ 1 kg, maintenance is
 recomputed as weight changes, and about 75% of weight lost (50% of weight gained) is
@@ -183,11 +184,13 @@ def bmr(sex: str, age: float, height_cm: float, weight_kg: float) -> float:
 
 
 def tdee(profile: dict, weight_kg: Optional[float] = None) -> float:
+    """Burned in a day: the formula, plus what the weekly check learned (calorie_check.py)."""
     w = weight_kg if weight_kg is not None else profile["weight_kg"]
-    return (
+    formula = (
         bmr(profile["sex"], profile["age"], profile["height_cm"], w)
         * ACTIVITY[profile["activity"]]["factor"]
     )
+    return formula + (profile.get("burn_adjust") or 0)
 
 
 def protein_weight(height_cm: float, weight_kg: float) -> float:

@@ -178,6 +178,10 @@ as committer, so GitHub shows them as Verified.
   `mx.targets()` applies them on top of `mx.calculated_targets()`, so rings, Home, days on
   target and the projection all follow; per goal; recalculating keeps them; 1,200 kcal
   floor (`CUSTOM_LIMITS`).
+  **The weekly check:** `calorie_check.py` (pure) compares the weigh-ins with what was eaten
+  and offers a new target; accepted, it's `macro_profiles.burn_adjust`, which `mx.tdee()` adds
+  to the formula. It needs `plan` (what the target was since when), so anything that moves the
+  target calls `nutrition.note_plan` before and after.
 - **Sessions are hand-picked lists** (Push, Pull, Lower, Arms, Core, Stretching and their
   focuses): `content/sessions/<preset key>.yaml`, read at startup by `session_content.py`
   (pure; no database sync, format in `content/README.md`). `session_content.build` makes
@@ -901,6 +905,18 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-27 — **Macros that adjust themselves, on both** (Nate, Dec 26: "yes, i think so as
+  long as you think you can build these out with no bloat or errors"): a card under the rings
+  when the scale says the calories are off ("Time for 1,860 kcal a day?", what the weight did,
+  what was expected), with Use and Keep; it never changes anything by itself. Only there when
+  there's something to decide; otherwise one line under the weight chart. The rule is
+  `calorie_check.py`: a line through the weigh-ins of eight weeks with what was eaten taken out,
+  mixed with the formula by how sure it is; at least 4 weigh-ins over 2 weeks, 200 kcal of burn
+  at a time, nothing under 100 kcal. Tuned on made-up people so it stays quiet: those the
+  formula fits are rarely asked anything, someone 320 kcal off is within about 100 after twelve
+  weeks. Days that weren't logged count as on target, and the card says so. Targets set by hand
+  are left alone, the calorie floors stay, and nobody who's cutting near BMI 18.5 is sent lower.
+  Free while it's tested; planned as part of the paid version later (ads doc).
 - 2026-12-27 — **What Nate found with the app on his phone** (the first real build): sideways
   rows didn't move and a scroll down turned the page. The cause was `react-native-pager-view`
   (Compose on Android now): it takes a drag before the lists in it do, and has no setting for

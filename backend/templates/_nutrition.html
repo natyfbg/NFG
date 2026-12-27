@@ -71,6 +71,26 @@
   <script src="{{ url_for('static', filename='js/macro-add.js', v=asset_v) }}" defer></script>
 {% endmacro %}
 
+{# The weekly check (calorie_check.py): what the scale did, the new target, two buttons. #}
+{% macro weekly_check(check, day) %}
+  <section class="nfg-weekly" aria-labelledby="check-title">
+    <h2 class="nfg-weekly-title" id="check-title">{{ check.title }}</h2>
+    <p class="nfg-weekly-text">{{ check.text }}</p>
+    <p class="nfg-weekly-macros">
+      {% for m in check.macros %}
+        <span class="is-{{ m.key }}"><i></i>{{ m.label }} {% if m.from == m.to %}<b>{{ m.to }} g</b>{% else %}{{ m.from }} {{ ui.icon('arrow-right') }} <b>{{ m.to }} g</b>{% endif %}</span>
+      {% endfor %}
+    </p>
+    <form class="nfg-weekly-go" method="post" action="{{ url_for('macros_check') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="date" value="{{ day.isoformat() }}">
+      <input type="hidden" name="adjust" value="{{ check.adjust }}">
+      <button class="nfg-act is-primary" type="submit" name="answer" value="use">{{ check.yes }}</button>
+      <button class="nfg-act is-ghost" type="submit" name="answer" value="keep">{{ check.no }}</button>
+    </form>
+  </section>
+{% endmacro %}
+
 {# Where "Added 30 g protein · Undo" shows, under the rings. #}
 {% macro macro_added() %}
   <p class="nfg-madd-done" data-macro-done role="status" hidden><span></span> <button class="nfg-act is-ghost" type="button">Undo</button></p>

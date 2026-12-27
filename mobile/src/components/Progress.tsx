@@ -182,6 +182,11 @@ function Weight({ data }: { data: Progress }) {
                 />
               </>
             ) : null}
+            {data.check ? (
+              <T kind="small" muted>
+                {data.check}
+              </T>
+            ) : null}
             <T kind="small" muted>
               Weight jumps around from day to day with water and salt. The trend evens that out, so
               go by the line. Your targets follow your latest weight.

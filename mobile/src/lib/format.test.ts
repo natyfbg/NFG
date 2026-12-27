@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { restText, thousands } from './format.ts';
+import { maintenance, restText, thousands } from './format.ts';
 
 test('rest reads like on the website', () => {
   assert.equal(restText(45), '45 s');
@@ -15,4 +15,12 @@ test('rest reads like on the website', () => {
 test('thousands get a comma', () => {
   assert.equal(thousands(2400.4), '2,400');
   assert.equal(thousands(980), '980');
+});
+
+test('maintenance says when the weekly check changed it', () => {
+  assert.equal(maintenance({ tdee: 2650 }), 'Maintenance is about 2,650 kcal a day.');
+  assert.equal(
+    maintenance({ tdee: 2450, adjusted: -200 }),
+    'Maintenance is about 2,450 kcal a day, 200 less than the formula says, going by your weight.',
+  );
 });
