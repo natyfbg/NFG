@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { memo, useState } from 'react';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { memo, useEffect, useState } from 'react';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { SITE } from '@/lib/api';
 import { pictureOf } from '@/lib/picture';
@@ -16,8 +16,11 @@ export type Carded = Pick<Exercise, 'slug' | 'name' | 'equipment' | 'group' | 'w
   art?: string;
 };
 
+const SLOW = 900;
+
 /** Someone doing the exercise: the website's own picture, kept on the phone once it's been
-    seen. The muscles instead while there is none, or no signal to get it. */
+    seen. The muscles instead while there is none, it's slow to come, or there's no signal to
+    get it. */
 export function ExercisePicture(props: {
   x: Carded;
   width: number;
@@ -26,10 +29,16 @@ export function ExercisePicture(props: {
 }) {
   const { x, width, square } = props;
   const theme = useTheme();
-  const [missing, setMissing] = useState(false);
+  const [here, setHere] = useState<'coming' | 'slow' | 'yes' | 'no'>('coming');
+  useEffect(() => {
+    if (here !== 'coming') return;
+    const timer = setTimeout(() => setHere('slow'), SLOW);
+    return () => clearTimeout(timer);
+  }, [here]);
   const color = x.group?.color ?? '#6D4C9F';
   const height = square ? width : Math.round(width * 1.25);
   const { path, sketch } = pictureOf(x);
+  const figure = <BodyFigure {...x.works} color={color} width={width} />;
   return (
     <View
       style={{
@@ -40,15 +49,19 @@ export function ExercisePicture(props: {
         overflow: 'hidden',
       }}
     >
-      {missing ? (
-        <BodyFigure {...x.works} color={color} width={width} />
+      {here === 'no' ? (
+        figure
       ) : (
         <View style={theme.dark && !sketch && { filter: 'brightness(1.28)' }}>
+          {here === 'slow' ? (
+            <View style={{ ...StyleSheet.absoluteFill, justifyContent: 'center' }}>{figure}</View>
+          ) : null}
           <Image
             source={SITE + path}
             contentFit="contain"
             cachePolicy="memory-disk"
-            onError={() => setMissing(true)}
+            onLoad={() => setHere('yes')}
+            onError={() => setHere('no')}
             style={{ width, height }}
           />
         </View>

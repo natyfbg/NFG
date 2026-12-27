@@ -512,8 +512,8 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
 - **Site and app stay in step** (Nate, 2026-12-23): a decision about look, wording or how
   something works is made in both in the same round, or the gap goes on the list in
   `claude/qiltsim-todo.md` ("App vs website"). Content and accounts are shared already; the
-  screens are written twice. Not copied: admin, About, and layouts that only make sense
-  with a mouse or a browser's bars.
+  screens are written twice (About too: `about.html` and `about.tsx`). Not copied: admin, and
+  layouts that only make sense with a mouse or a browser's bars.
 - Expo changes its APIs every release: read the SDK 58 docs (or the installed types) first.
 - Every colour comes from `src/lib/theme.ts`; the body drawings and icons are written by
   `mobile/scripts/make_art.py` from the website's files, never edited by hand.
@@ -532,6 +532,10 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
 - The top bar belongs to the app, not to a page (`TopBar.tsx`, above the Stack): a new page
   starts with `Title` and never gets a header of its own.
 - The server is the source of truth for workouts; the app only lays unsent ticks on top.
+- A browser build can't show how a finger feels on a phone: Android's own scrolling and
+  gestures only exist there. Say so, and put it on Nate's list to try.
+- A change to our own screens goes out as an update (`mobile/README.md`, "Send a fix"); new
+  phone code, a permission or an Expo upgrade needs a new `version` in `app.json` and a build.
 - `APP_MIN_VERSION` (Render env) makes older apps show "Time to update": only for a change
   they can't live with.
 - `app.json` asks for the camera (barcodes) and says no to the microphone; `expo-camera`
@@ -897,6 +901,23 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-27 — **What Nate found with the app on his phone** (the first real build): sideways
+  rows didn't move and a scroll down turned the page. The cause was `react-native-pager-view`
+  (Compose on Android now): it takes a drag before the lists in it do, and has no setting for
+  it; a browser never showed it. The tabs are our own now (`SwipeTabs.tsx`, gesture-handler +
+  reanimated): a swipe is 22 points across before 11 down, whatever scrolls comes first, a
+  third of the screen or a flick turns the page, and both libraries are gone. Same numbers for
+  the back swipe. Charts kept the page from scrolling under the finger too: fixed. The
+  website's menu is in the app (About and feedback are pages there now, `POST /api/v1/feedback`
+  writes to the same list), and search left the top bar until there's one that covers
+  everything. In a workout the picture of an exercise opens its page, on the open card the name
+  too, and back is the same card with what was typed (app and site; on the site
+  `sessionStorage` where the browser didn't keep the page). Targets end with "Use these
+  targets". **Tap Protein, Carbs or Fat on the rings and type the grams** (Recipes, Macros and
+  the app's account): `MacroLog.tsx`, `static/js/macro-add.js`; logged in place, Undo for 8
+  seconds. Fixes reach the app by themselves from 0.4.0 on (`expo-updates`, channel `preview`;
+  the privacy page names Expo). Samsung Internet recolours dark pages itself, whatever the
+  page says: Settings → Labs → Use website dark theme.
 - 2026-12-26 — **Continue with Google, on both** (Nate: "you can definitely add google sign up
   and sign in"): a button on Join, Sign in and the app's first screen, "Connect" on the
   account page. Built and tested against a stand-in; waits for his two keys in Render. The

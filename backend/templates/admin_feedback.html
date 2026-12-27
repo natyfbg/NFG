@@ -55,7 +55,7 @@
             <span>{{ f.name or 'No name' }}{% if f.user_id %} · member{% else %} · guest{% endif %}</span>
             {% if f.email %}<a href="mailto:{{ f.email }}?subject={{ ('Re: your ' ~ app_name ~ ' feedback')|urlencode }}">{{ ui.icon('reply') }} {{ f.email }}</a>{% endif %}
             {% if f.page %}<a href="{{ f.page }}">{{ f.page }}</a>{% endif %}
-            <span>{{ f.device }}{% if f.app == 'installed' %} · home-screen app{% endif %}</span>
+            <span>{{ f.device }}{% if f.app == 'installed' %} · home-screen app{% elif f.app == 'phone' %} · version {{ f.version }}{% endif %}</span>
           </div>
           <form method="post" action="{{ url_for('admin_feedback') }}" class="nfg-fb-act">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

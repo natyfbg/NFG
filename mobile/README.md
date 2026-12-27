@@ -30,6 +30,19 @@ Built on Expo's servers from `eas.json`; the free plan is enough. In this folder
 `preview` is an APK to install from a link, `production` the bundle Google Play takes. Build
 numbers go up by themselves.
 
+## Send a fix to phones that have the app
+
+Most changes need no new build. In this folder (after `npm install`):
+
+`npx eas-cli@latest update --channel preview --environment preview --message "What changed"`
+
+The app looks for it when it opens and starts with it the next time; on the Account page there's
+"Restart to update" as soon as it's in. (`production` in both places: the Google Play one.)
+
+It only reaches apps with the same `version` as `app.json`. So: **a new package with phone code
+in it, a permission or an Expo upgrade means a new `version` and a new build**; a change to our
+own screens means neither.
+
 ## Where things are
 
 | Path                                                                                | What                                                                                                                                                                               |
@@ -41,6 +54,9 @@ numbers go up by themselves.
 | `src/lib/auth.tsx`                                                                  | Guest, member, sign in, sign out. The token lives in the phone's keychain.                                                                                                         |
 | `src/app/google.tsx`, `lib/google.ts`                                               | Continue with Google, through the phone's browser and back (`backend/google_login.py`). Needs a real build on Android: Expo Go can't be opened by our own address.                 |
 | `src/lib/workout.tsx`, `outbox.ts`                                                  | The workout in progress. Ticks, finishes and whole workouts are kept on the phone and sent in order, so a gym with no signal loses nothing.                                        |
+| `src/components/MacroLog.tsx`                                                       | Tap Protein, Carbs or Fat on the rings, type the grams: logged. The website's is `static/js/macro-add.js`.                                                                         |
+| `src/components/Menu.tsx`, `src/app/about.tsx`, `feedback.tsx`                      | The website's menu, About page and feedback form.                                                                                                                                  |
+| `src/lib/updates.ts`                                                                | Fixes that reach the phone without a new app (see above).                                                                                                                          |
 | `src/lib/diary.ts`, `food.tsx`                                                      | Food and weight: kept on the phone first and sent in order, like workouts.                                                                                                         |
 | `src/lib/saved.ts`, `catalog.ts`                                                    | My workouts and hearts, and every exercise on the phone to search, filter (`components/Finder.tsx`) and add with no signal.                                                        |
 | `src/components/UpNext.tsx`, `lib/next.ts`                                          | Home's first card: what's next, Start and the week. The same rules as the website's `backend/next_up.py`, tested with the same cases, worked out here so they hold with no signal. |
@@ -66,9 +82,14 @@ numbers go up by themselves.
   A thick border on one side bends around round corners: use a strip.
 - The top bar (`components/TopBar.tsx`) stands above every page but Welcome and holds Back. A
   page starts with `<Title>`; its own buttons go beside that, never in a header.
-- Swiping: the tabs are `expo-router/js-top-tabs` with our own bar at the bottom, and every
-  other page goes back on a right-swipe (`components/SwipeBack.tsx`). Anything on a page that
-  swipes sideways itself goes in `<OwnSwipe>`.
+- Swiping: the tabs are our own (`components/SwipeTabs.tsx`: the usual pager took slanted
+  scrolls and sideways rows for itself), and every other page goes back on a right-swipe
+  (`components/SwipeBack.tsx`). How far counts as a swipe is one number for both (`SIDEWAYS`).
+  Anything on a page that swipes sideways itself goes in `<OwnSwipe>`; a row of chips or cards
+  is a `<Row>` or `<Rail>`, which has it. Never return `true` from `onResponderGrant`: the page
+  can't scroll from there.
+- A number or two to type is a `<PopUp>` (near the top, clear of the keyboard); more is a
+  `<Sheet>`.
 - A release build shrinks the code (R8), Expo Go doesn't: try the real build before a release.
 - `outbox.ts` and `diary.ts` decide what's lost and what isn't: change them with a test.
 - A new endpoint must be live on qiltsim.com before an app version that needs it.

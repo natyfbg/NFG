@@ -1,4 +1,5 @@
-{# Shared bits for Recipes and Macros. {% import "_nutrition.html" as nut %} #}
+{# Shared bits for Recipes and Macros. {% import "_nutrition.html" as nut with context %} #}
+{% import "_components.html" as ui %}
 
 {# kcal · protein · carbs · fat, each with its colour dot (identity never by colour alone). #}
 {% macro macro_strip(m, cls="") %}
@@ -10,10 +11,11 @@
   </span>
 {% endmacro %}
 
-{# A progress ring: value of target, label underneath. #}
-{% macro ring(r, key, label, value, target, unit, big=False) %}
+{# A progress ring: value of target, label underneath. With `pick` a tap opens the pop-up to
+   log grams of it (macro_add below, on the same page); without JS it's the tracker's form. #}
+{% macro ring(r, key, label, value, target, unit, big=False, pick=False) %}
   {% set size = (r.r + 8) * 2 %}
-  <div class="nfg-ring is-{{ key }}{% if big %} is-big{% endif %}{% if r.over %} is-over{% endif %}" data-key="{{ key }}" data-value="{{ value }}">
+  <{% if pick %}a href="{{ url_for('macros') }}#add-title" role="button" data-macro-pick="{{ key }}" data-bs-toggle="modal" data-bs-target="#macroAdd" aria-label="{{ label }}: add some" data-no-prefetch{% else %}div{% endif %} class="nfg-ring is-{{ key }}{% if big %} is-big{% endif %}{% if r.over %} is-over{% endif %}" data-key="{{ key }}" data-value="{{ value }}" data-target="{{ target }}">
     <svg viewBox="0 0 {{ size }} {{ size }}" width="{{ size }}" height="{{ size }}" role="img"
          aria-label="{{ label }}: {{ value|round|int }} of {{ target }} {{ unit }}">
       <circle class="nfg-ring-track" cx="{{ size / 2 }}" cy="{{ size / 2 }}" r="{{ r.r }}"></circle>
@@ -33,10 +35,45 @@
         {% set left = target - value %}
         {% if left >= 0 %}{{ "{:,}".format(left|round|int) }} kcal left{% else %}{{ "{:,}".format((-left)|round|int) }} kcal over{% endif %}
       {% else %}
-        <i></i>{{ label }}
+        {% if pick %}{{ ui.icon('plus-lg') }}{% else %}<i></i>{% endif %}{{ label }}
       {% endif %}
     </span>
+  </{{ 'a' if pick else 'div' }}>
+{% endmacro %}
+
+{# The pop-up behind the rings (static/js/macro-add.js): how many grams, and it's logged. #}
+{% macro macro_add(totals, targets) %}
+  <div class="modal nfg-madd" id="macroAdd" tabindex="-1" aria-labelledby="macroAddTitle" aria-hidden="true">
+    <div class="modal-dialog nfg-madd-dialog">
+      <form class="modal-content nfg-madd-card" method="post" action="{{ url_for('macros_log_add') }}" data-macro-add novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="date" value="">
+        <input type="hidden" name="next" value="{{ request.path }}">
+        <div class="nfg-madd-head">
+          <h2 class="nfg-howto-title" id="macroAddTitle">Add to today</h2>
+          <button type="button" class="nfg-iconbtn" data-bs-dismiss="modal" aria-label="Close">{{ ui.icon('x-lg') }}</button>
+        </div>
+        <p class="nfg-madd-note">How many grams did you have? Leave out what you don't know.</p>
+        <div class="nfg-madd-nums">
+          {% for key, label in (('protein', 'Protein'), ('carbs', 'Carbs'), ('fat', 'Fat')) %}
+            <label class="nfg-field is-{{ key }}">
+              <span><i></i>{{ label }} g</span>
+              <input name="{{ key }}" inputmode="decimal" autocomplete="off" maxlength="5" placeholder="0" enterkeyhint="done">
+              <small><span data-macro-so-far="{{ key }}">{{ totals[key]|round|int }} of {{ targets[key] }}</span><span> so far</span></small>
+            </label>
+          {% endfor %}
+        </div>
+        <p class="nfg-madd-error" data-macro-error role="alert" hidden></p>
+        <button class="nfg-act is-primary" type="submit">{{ ui.icon('plus-lg') }} <span data-macro-title>Add</span></button>
+      </form>
+    </div>
   </div>
+  <script src="{{ url_for('static', filename='js/macro-add.js', v=asset_v) }}" defer></script>
+{% endmacro %}
+
+{# Where "Added 30 g protein · Undo" shows, under the rings. #}
+{% macro macro_added() %}
+  <p class="nfg-madd-done" data-macro-done role="status" hidden><span></span> <button class="nfg-act is-ghost" type="button">Undo</button></p>
 {% endmacro %}
 
 {# Recipe card: a colour tile by meal (no photos yet) with the protein up front. #}

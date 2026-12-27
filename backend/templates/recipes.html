@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% import "_components.html" as ui %}
-{% import "_nutrition.html" as nut %}
+{% import "_nutrition.html" as nut with context %}
 
 {% block title %}Recipes – {{ app_name }}{% endblock %}
 {% block meta_description %}High-protein recipes with the macros worked out: breakfasts, lunches, dinners and snacks, all 30 g+ protein a serving, plus a free macros calculator.{% endblock %}
@@ -16,20 +16,22 @@
 
   {# Macros first: your numbers for today, or the calculator invite. #}
   {% if summary %}
-    <a class="nfg-macro-card" href="{{ url_for('macros') }}">
-      <span class="nfg-macro-card-head">
+    <div class="nfg-macro-card">
+      {# Not fetched ahead: it would be from before what they log here. #}
+      <a class="nfg-macro-card-head" href="{{ url_for('macros') }}" data-no-prefetch>
         <span class="nfg-macro-card-kicker">Today · {{ goals[summary.targets.goal].label }}</span>
         <span class="nfg-macro-card-go">Tracker {{ ui.icon('arrow-right') }}</span>
-      </span>
+      </a>
       <span class="nfg-macro-card-rings">
         {{ nut.ring(rings.kcal, 'kcal', 'Calories', summary.totals.kcal, summary.targets.kcal, 'kcal', big=True) }}
         <span class="nfg-macro-card-small">
-          {{ nut.ring(rings.protein, 'protein', 'Protein', summary.totals.protein, summary.targets.protein, 'g') }}
-          {{ nut.ring(rings.carbs, 'carbs', 'Carbs', summary.totals.carbs, summary.targets.carbs, 'g') }}
-          {{ nut.ring(rings.fat, 'fat', 'Fat', summary.totals.fat, summary.targets.fat, 'g') }}
+          {{ nut.ring(rings.protein, 'protein', 'Protein', summary.totals.protein, summary.targets.protein, 'g', pick=True) }}
+          {{ nut.ring(rings.carbs, 'carbs', 'Carbs', summary.totals.carbs, summary.targets.carbs, 'g', pick=True) }}
+          {{ nut.ring(rings.fat, 'fat', 'Fat', summary.totals.fat, summary.targets.fat, 'g', pick=True) }}
         </span>
       </span>
-    </a>
+      {{ nut.macro_added() }}
+    </div>
   {% else %}
     <a class="nfg-macro-invite" href="{{ url_for('macros') }}">
       <span class="nfg-macro-invite-icon" aria-hidden="true">{{ ui.icon('pie-chart') }}</span>
@@ -101,4 +103,8 @@
 
 </div>
 <script src="{{ url_for('static', filename='js/recipes.js', v=asset_v) }}" defer></script>
+{% endblock %}
+
+{% block overlays %}
+{% if summary %}{{ nut.macro_add(summary.totals, summary.targets) }}{% endif %}
 {% endblock %}

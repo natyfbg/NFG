@@ -10,9 +10,9 @@
 
   <div class="nfg-ex-topline">
     {% if back_to_week_url %}
-      <a class="nfg-back" href="{{ back_to_week_url }}">{{ ui.icon('chevron-left') }} Back to your week</a>
+      <a class="nfg-back" href="{{ back_to_week_url }}" data-crumb>{{ ui.icon('chevron-left') }} <span>Back to your week</span></a>
     {% else %}
-      <a class="nfg-back" href="{{ url_for('workouts') }}">{{ ui.icon('chevron-left') }} Exercises</a>
+      <a class="nfg-back" href="{{ url_for('workouts') }}" data-crumb>{{ ui.icon('chevron-left') }} <span>Exercises</span></a>
     {% endif %}
   </div>
 
@@ -340,4 +340,15 @@
     }
   </script>
 {% endif %}
+<script>
+  /* Here from the workout in progress: the way back says so, and is one step back. */
+  (function () {
+    var crumb = document.querySelector('[data-crumb]'), from = '';
+    try { from = new URL(document.referrer); } catch (e) { return; }
+    if (!crumb || from.origin !== location.origin || from.pathname !== '{{ url_for('train_session') }}') return;
+    crumb.lastElementChild.textContent = 'Back to your workout';
+    crumb.href = from.pathname;
+    crumb.addEventListener('click', function (e) { if (history.length > 1) { e.preventDefault(); history.back(); } });
+  })();
+</script>
 {% endblock %}

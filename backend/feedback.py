@@ -6,11 +6,12 @@ Routes:
     POST /feedback          save it, email it to FEEDBACK_EMAIL, then the thank-you
     GET  /admin/feedback    every message, newest first (?show=all, ?page=N)
     POST /admin/feedback    mark one handled / new again
+    POST /api/v1/feedback   the same from the phone app (api.py, through `send` below)
 
 What's kept (`feedback` collection, per viewer, so it's in export / delete account /
 forget this device): rating 1-5 (optional), topic (optional), the message, name and email
 only if given, "OK to share" (for quoting on the site later), the page they came from,
-installed app or browser, a short device label, the app version and when. The IP is only
+the phone app, installed site or browser, a short device label, the app version and when. The IP is only
 kept as a salted hash, to limit how often one place can send (5 an hour).
 
 The email goes to FEEDBACK_EMAIL (Render env; else CONTACT_EMAIL, else ALERT_EMAIL) with
@@ -47,6 +48,7 @@ MESSAGE_MAX = 3000
 NAME_MAX = 80
 EMAIL_MAX = 254
 PER_IP_PER_HOUR = 5
+TOO_MANY = "Thanks! You've sent a few already. Try again in an hour."
 EMAILS_PER_DAY = 40
 ADMIN_PAGE_SIZE = 30
 
@@ -153,6 +155,7 @@ def email_text(doc: dict, app_name: str, admin_url: str) -> tuple:
     lines.append(
         f"Device: {doc.get('device') or 'unknown'}"
         + (" · home-screen app" if doc.get("app") == "installed" else "")
+        + (f" {doc.get('version') or ''}" if doc.get("app") == "phone" else "")
     )
     if doc.get("may_share"):
         lines.append("OK to share on the site (first name only).")
@@ -176,7 +179,8 @@ def register(
     app_name: str,
     asset_version: Callable[[], str],
     public_url: Callable[..., str],
-) -> None:
+) -> Callable[[dict, dict], List[str]]:
+    """Adds the pages; returns send(form, extra) -> errors, for the app's own form."""
     try:
         db.feedback.create_index([("created_at", -1)])
         db.feedback.create_index([("ip_key", 1), ("created_at", -1)])
@@ -223,6 +227,45 @@ def register(
         else:
             threading.Thread(target=run, name="feedback-email", daemon=True).start()
 
+    def keep(values: Dict[str, object], errors: List[str], extra: Optional[dict] = None) -> bool:
+        """Save it and email it, unless something is wrong with it (then `errors` says what)."""
+        key = ip_key()
+        if not errors and too_many(key):
+            errors.append(TOO_MANY)
+        if errors:
+            return False
+        member = member_doc()
+        to = recipient()
+        emailing = bool(to and mailer.configured() and may_email())
+        doc = {
+            "viewer_id": owner_key(),
+            "user_id": member["_id"] if member else None,
+            "rating": values["rating"],
+            "topic": values["topic"],
+            "message": values["message"],
+            "name": values["name"],
+            "email": values["email"],
+            "may_share": values["may_share"],
+            "page": values["back"],
+            "app": values["app"],
+            "device": device_label(request.headers.get("User-Agent", "")),
+            "version": asset_version(),
+            "ip_key": key,
+            "created_at": utcnow(),
+            "handled": False,
+            "emailed": emailing,
+            **(extra or {}),
+        }
+        db.feedback.insert_one(doc)
+        if emailing:
+            deliver(doc, to)
+        return True
+
+    def send(form: dict, extra: dict) -> List[str]:
+        values, errors = clean(form, is_safe_path=is_safe_path)
+        keep(values, errors, extra)
+        return errors
+
     def page():
         member = member_doc()
         if request.method == "POST":
@@ -230,10 +273,7 @@ def register(
             if (request.form.get("website") or "").strip():
                 # The hidden field only bots fill in: act as if it worked, keep nothing.
                 return redirect(url_for("feedback", sent=1))
-            key = ip_key()
-            if not errors and too_many(key):
-                errors.append("Thanks! You've sent a few already. Try again in an hour.")
-            if errors:
+            if not keep(values, errors):
                 return (
                     render_template(
                         "feedback.html",
@@ -244,29 +284,6 @@ def register(
                     ),
                     400,
                 )
-            to = recipient()
-            emailing = bool(to and mailer.configured() and may_email())
-            doc = {
-                "viewer_id": owner_key(),
-                "user_id": member["_id"] if member else None,
-                "rating": values["rating"],
-                "topic": values["topic"],
-                "message": values["message"],
-                "name": values["name"],
-                "email": values["email"],
-                "may_share": values["may_share"],
-                "page": values["back"],
-                "app": values["app"],
-                "device": device_label(request.headers.get("User-Agent", "")),
-                "version": asset_version(),
-                "ip_key": key,
-                "created_at": utcnow(),
-                "handled": False,
-                "emailed": emailing,
-            }
-            db.feedback.insert_one(doc)
-            if emailing:
-                deliver(doc, to)
             return redirect(url_for("feedback", sent=1, back=values["back"] or None))
         back = (request.args.get("back") or "").strip()
         values = {
@@ -334,3 +351,4 @@ def register(
 
     app.add_url_rule("/feedback", "feedback", page, methods=["GET", "POST"])
     app.add_url_rule("/admin/feedback", "admin_feedback", admin, methods=["GET", "POST"])
+    return send

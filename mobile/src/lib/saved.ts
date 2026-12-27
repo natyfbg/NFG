@@ -1,12 +1,12 @@
 /* What someone keeps: exercises, programs and recipes with a heart, and their own workouts. One list
    from the server, read by every screen, so a heart or a saved workout shows at once. */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { Alert } from 'react-native';
 
 import { api } from './api';
 import { usePrefs } from './prefs';
-import type { Catalog, Exercise, Saved, SavedWorkout, StartFrom } from './types';
+import type { Catalog, Exercise, ExerciseDetail, Saved, SavedWorkout, StartFrom } from './types';
 import { buzz } from './workout';
 
 const KEY = ['saved'];
@@ -17,6 +17,13 @@ export const useSaved = () =>
     queryFn: () => api<Saved>('/saved'),
     retry: 1,
     staleTime: 10 * 1000, // it's small, and the website changes it too
+  });
+
+/** One exercise's page: the page itself, and the workout, which fetches it ahead. */
+export const exerciseQuery = (slug: string) =>
+  queryOptions({
+    queryKey: ['exercise', slug],
+    queryFn: () => api<ExerciseDetail>(`/exercises/${slug}`),
   });
 
 /** Every exercise, on the phone: searching and adding one needs no signal. */

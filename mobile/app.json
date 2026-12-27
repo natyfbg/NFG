@@ -2,7 +2,13 @@
   "expo": {
     "name": "Qiltsim",
     "slug": "qiltsim",
-    "version": "0.3.0",
+    "version": "0.4.0",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/ca55c507-cb25-4c81-8d2a-dbb850f9a968"
+    },
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "qiltsim",

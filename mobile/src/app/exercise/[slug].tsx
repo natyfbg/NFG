@@ -16,8 +16,9 @@ import { StartWorkout } from '@/components/StartWorkout';
 import { Button, Card, Page, T, Title, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { usePrefs } from '@/lib/prefs';
+import { exerciseQuery } from '@/lib/saved';
 import { on, radius, tint, useTheme } from '@/lib/theme';
-import type { ExerciseDetail, ExerciseHistory } from '@/lib/types';
+import type { ExerciseHistory } from '@/lib/types';
 import { useWorkout } from '@/lib/workout';
 
 export default function ExerciseScreen() {
@@ -29,10 +30,7 @@ export default function ExerciseScreen() {
   const mine = workout?.source.key === `exercise:${slug}`;
   const { units } = usePrefs();
   const router = useRouter();
-  const { data, error, refetch } = useQuery({
-    queryKey: ['exercise', slug],
-    queryFn: () => api<ExerciseDetail>(`/exercises/${slug}`),
-  });
+  const { data, error, refetch } = useQuery(exerciseQuery(slug));
   const past = useQuery({
     queryKey: ['exercise-history', slug, units],
     queryFn: async () =>

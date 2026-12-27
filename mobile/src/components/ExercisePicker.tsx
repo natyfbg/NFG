@@ -20,6 +20,7 @@ import { buzz } from '@/lib/workout';
 import { Thumb } from './BodyFigure';
 import { PickerBar, useFinder } from './Finder';
 import { Icon } from './Icon';
+import { NoSwipe } from './SwipeBack';
 import { Button, Empty, Footer, IconButton, T, Waiting } from './ui';
 
 type Props = {
@@ -45,7 +46,9 @@ export function ExercisePicker(props: Props) {
       onRequestClose={props.onClose}
       statusBarTranslucent
     >
-      <Inside {...props} />
+      <NoSwipe>
+        <Inside {...props} />
+      </NoSwipe>
     </Modal>
   );
 }

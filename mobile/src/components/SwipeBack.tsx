@@ -15,9 +15,12 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 const FAR = 0.25;
 const FLICK = 500;
+/** When a finger is swiping, not scrolling: this far across before it's gone this far down
+    (points). Lists start to scroll after about 8, so anything slanted is theirs. */
+export const SIDEWAYS = { across: 22, down: 11 };
 
 /** True while a finger is on something with a sideways swipe of its own. */
-const Taken = createContext<SharedValue<boolean> | null>(null);
+export const Taken = createContext<SharedValue<boolean> | null>(null);
 
 export function SwipeBack({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -31,9 +34,9 @@ export function SwipeBack({ children }: { children: ReactNode }) {
     else router.replace('/');
   };
   const swipe = Gesture.Pan()
-    .activeOffsetX(16)
+    .activeOffsetX(SIDEWAYS.across)
     .failOffsetX(-12)
-    .failOffsetY([-14, 14])
+    .failOffsetY([-SIDEWAYS.down, SIDEWAYS.down])
     // The phone's own back swipe starts at the very edge.
     .hitSlop({ left: -10 })
     .onTouchesMove((_, state) => {
@@ -64,6 +67,12 @@ export function SwipeBack({ children }: { children: ReactNode }) {
     </Taken.Provider>
   );
 }
+
+/** Around what opens in a window of its own (a sheet, the exercise picker): the page under it
+    can't be swiped from there, and Android doesn't hear gestures there. */
+export const NoSwipe = ({ children }: { children: ReactNode }) => (
+  <Taken.Provider value={null}>{children}</Taken.Provider>
+);
 
 /** Around whatever has a sideways swipe of its own (a list, a chart): a swipe that starts on it
     is never the page's. Without this a quick flick on a list could leave the page. */

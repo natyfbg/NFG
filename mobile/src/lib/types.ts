@@ -346,6 +346,7 @@ export type Me = {
   /** The connected Google account's address, "" for none; missing from an older server. */
   google?: string;
   has_password?: boolean;
+  is_admin?: boolean;
   training_profile?: { level?: string | null; env?: string | null; goal?: string | null };
 };
 

@@ -584,3 +584,28 @@ def test_the_app_has_the_same_hearts(client, nfg_app):
     assert (
         client.post("/api/v1/saved/recipes/nope", json={"on": True}, headers=h).status_code == 404
     )
+
+
+def test_the_rings_open_a_pop_up_that_logs_grams(with_profile, nfg_app):
+    """Tapping Protein, Carbs or Fat on Recipes and Macros (static/js/macro-add.js)."""
+    for path in ("/recipes", "/macros"):
+        html = with_profile.get(path).get_data(as_text=True)
+        assert html.count("data-macro-pick=") == 3 and 'id="macroAdd"' in html
+        assert "js/macro-add.js" in html and f'name="next" value="{path}"' in html
+    # In the background: today's totals and how to undo it, no message for the next page.
+    ask = {"headers": {"Accept": "application/json"}}
+    got = with_profile.post("/macros/log", data={"protein": "42", "fat": "10"}, **ask).get_json()
+    assert got["totals"]["protein"] == 42 and got["totals"]["kcal"] == 258
+    entry = nfg_app.db.food_log.find_one({"viewer_id": GUEST})
+    assert (entry["name"], entry["carbs"]) == ("Quick add", 0)
+    assert "Added Quick add" not in with_profile.get("/macros").get_data(as_text=True)
+    assert with_profile.post(got["undo"], **ask).get_json()["totals"]["kcal"] == 0
+    bad = with_profile.post("/macros/log", data={"protein": ""}, **ask)
+    assert bad.status_code == 400 and bad.get_json()["error"]
+    # Without JS the same form is a plain one, and comes back to the page it was on.
+    plain = with_profile.post("/macros/log", data={"carbs": "60", "next": "/recipes"})
+    assert plain.status_code == 302 and plain.headers["Location"].endswith("/recipes")
+
+
+def test_no_pop_up_before_there_are_targets(guest):
+    assert "macroAdd" not in guest.get("/recipes").get_data(as_text=True)

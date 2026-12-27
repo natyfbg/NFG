@@ -5698,7 +5698,7 @@ def _feedback_member() -> Optional[dict]:
 
 
 # Feedback: /feedback (anyone, a link Nate can send people) and Admin → Feedback.
-feedback.register(
+send_feedback = feedback.register(
     app,
     db=db,
     owner_key=_progress_owner_key,
@@ -6122,6 +6122,7 @@ api.register(
     library_for_env=_library_for_env,
     group_cards=_group_cards,
     picture_url=lambda doc, big: _picture_url(doc, big),
+    send_feedback=send_feedback,
     days_trained=lambda owner: _days_trained(owner),
     related_exercises=lambda doc, but: _related_exercises(doc, but),
     exercise_usage=_popular_usage,
@@ -6541,7 +6542,7 @@ VIEWER_COLLECTIONS = (
     "feedback",
 )
 CONTACT_EMAIL = (os.getenv("CONTACT_EMAIL") or "").strip()
-PRIVACY_UPDATED = "26 December 2026"
+PRIVACY_UPDATED = "December 27, 2026"
 TERMS_UPDATED = "18 November 2026"
 # Daily database backups (kept off Render, by the person running Qiltsim) are deleted after
 # this many days, so deleted accounts and data are fully gone by then. privacy.html and

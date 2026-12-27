@@ -62,10 +62,9 @@ function Frame(props: FrameProps) {
           onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
           onStartShouldSetResponder={() => true}
           onMoveShouldSetResponder={() => true}
-          onResponderGrant={(e) => {
-            pick(e);
-            return true; // sliding along the chart is the chart's: no page swipe meanwhile
-          }}
+          // Not `true` from here: that would keep the page from scrolling under a finger that
+          // came down on the chart.
+          onResponderGrant={pick}
           onResponderMove={pick}
           style={{ height }}
         >

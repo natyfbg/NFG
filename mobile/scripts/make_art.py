@@ -32,7 +32,8 @@ ICONS = """arrow-counterclockwise arrow-left-right arrow-right box-arrow-right c
 chevron-left chevron-right clock-history grid grid-fill house-door house-door-fill journal-check
 person-circle play-fill question-lg plus-lg dash-lg search stopwatch trophy x-lg youtube wifi-off
 box-arrow-up lock trash3 circle-half calendar-week-fill egg-fried pie-chart pencil clock eye
-volume-up pause-fill lightbulb calendar-week heart heart-fill sliders upc-scan""".split()
+volume-up pause-fill lightbulb calendar-week heart heart-fill sliders upc-scan
+list shuffle info-circle chat-heart gear box-arrow-in-right person-plus star-fill""".split()
 HEAD = "// Written by scripts/make_art.py. Don't edit by hand.\n"
 
 

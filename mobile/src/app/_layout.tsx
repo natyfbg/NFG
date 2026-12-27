@@ -27,6 +27,7 @@ import { useVersion } from '@/lib/google';
 import { isOlder } from '@/lib/outbox';
 import { PrefsProvider, usePrefs } from '@/lib/prefs';
 import { useTheme } from '@/lib/theme';
+import { useFreshApp } from '@/lib/updates';
 import { WorkoutProvider } from '@/lib/workout';
 
 void SplashScreen.preventAutoHideAsync();
@@ -129,6 +130,8 @@ const MEMBERS = [
   'add-food',
   'progress',
   'account',
+  'about',
+  'feedback',
 ];
 /** Nothing to go back to: the tabs swipe between themselves. */
 const FIRST = new Set(['(tabs)', 'welcome']);
@@ -176,6 +179,8 @@ function Screens() {
     set({ weighInDay: 0 });
     void planWeighIn(null).catch(() => {});
   }, [ready, weighInDay, auth.signedIn, set, router]);
+
+  useFreshApp();
 
   // The oldest version the server still talks to. No signal: nothing to say about it.
   const server = useVersion();

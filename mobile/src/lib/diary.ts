@@ -26,11 +26,10 @@ export function readDiary(raw: string | null): DiaryOp[] {
 /** The number that's more than one line may hold. */
 export const tooMuch = (m: Macros) => KEYS.find((k) => m[k] > MOST[k]);
 
+export type Form = Record<keyof Macros | 'name', string>;
+
 /** What someone typed as a line in the log, or what's wrong with it. */
-export function typed(
-  form: Record<keyof Macros | 'name', string>,
-  id: string,
-): FoodEntry | { problem: string } {
+export function typed(form: Form, id: string): FoodEntry | { problem: string } {
   const read = (key: keyof Macros) => {
     const text = form[key].trim().replace(',', '.');
     return text ? Number(text) : null;

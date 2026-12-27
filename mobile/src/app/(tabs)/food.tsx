@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View, ViewStyle } from 'react-native';
+import { Pressable, useWindowDimensions, View, ViewStyle } from 'react-native';
 
 import { Choice } from '@/components/Finder';
 import { Icon } from '@/components/Icon';
+import { MacroLog } from '@/components/MacroLog';
 import { ProgressPanel, type ProgressTab } from '@/components/Progress';
-import { Heading } from '@/components/Rail';
+import { Heading, Row } from '@/components/Rail';
 import { MACRO_NAMES, MacroName, Rings } from '@/components/Rings';
 import { SearchBox } from '@/components/SearchBox';
 import { useTabBarSpace } from '@/components/TabBar';
@@ -69,49 +70,59 @@ export default function Food() {
   );
 }
 
-/** Today so far, on top of the recipes: one tap to the tracker. */
+/** Today so far, on top of the recipes: tap a ring to log some, or go to the tracker. */
 function Summary({ onTracker }: { onTracker: () => void }) {
   const { c } = useTheme();
   const router = useRouter();
   const { day } = useFoodDay();
   if (!day) return null;
   const { targets, totals } = day;
+  if (targets) {
+    return (
+      <Card style={{ gap: 12 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open the tracker"
+          onPress={onTracker}
+          hitSlop={{ top: 12, bottom: 10, left: 12, right: 12 }}
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 6,
+            opacity: pressed ? 0.6 : 1,
+          })}
+        >
+          <T kind="label" muted style={{ flex: 1 }}>
+            Today · {GOAL[targets.goal] ?? 'Goal'}
+          </T>
+          <T kind="label" color={c.goldText}>
+            Tracker
+          </T>
+          <Icon name="arrow-right" size={13} color={c.goldText} />
+        </Pressable>
+        <MacroLog day={day}>
+          {(pick) => <Rings totals={totals} targets={targets} onPick={pick} />}
+        </MacroLog>
+      </Card>
+    );
+  }
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={
-        targets
-          ? `Today: ${thousands(totals.kcal)} of ${thousands(targets.kcal)} calories. Open the tracker`
-          : 'Work out your macros'
-      }
-      onPress={targets ? onTracker : () => router.push('/targets')}
+      accessibilityLabel="Work out your macros"
+      onPress={() => router.push('/targets')}
       style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
     >
-      {targets ? (
-        <Card style={{ gap: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <T kind="label" muted style={{ flex: 1 }}>
-              Today · {GOAL[targets.goal] ?? 'Goal'}
-            </T>
-            <T kind="label" color={c.goldText}>
-              Tracker
-            </T>
-            <Icon name="arrow-right" size={13} color={c.goldText} />
-          </View>
-          <Rings totals={totals} targets={targets} />
-        </Card>
-      ) : (
-        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <Icon name="pie-chart" size={24} color={c.goldText} />
-          <View style={{ flex: 1, gap: 2 }}>
-            <T kind="strong">Work out your macros</T>
-            <T kind="small" muted>
-              Your daily calories, protein, carbs and fat. One minute.
-            </T>
-          </View>
-          <Icon name="arrow-right" size={16} color={c.goldText} />
-        </Card>
-      )}
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Icon name="pie-chart" size={24} color={c.goldText} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <T kind="strong">Work out your macros</T>
+          <T kind="small" muted>
+            Your daily calories, protein, carbs and fat. One minute.
+          </T>
+        </View>
+        <Icon name="arrow-right" size={16} color={c.goldText} />
+      </Card>
     </Pressable>
   );
 }
@@ -137,23 +148,34 @@ function Today() {
   return (
     <>
       <Card style={{ gap: 14 }}>
-        {targets ? (
-          <Rings totals={totals} targets={targets} />
-        ) : (
-          <>
-            <T kind="title">
-              {thousands(totals.kcal)} <T muted>kcal today</T>
-            </T>
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              {MACRO_NAMES.map(([k, label]) => (
-                <View key={k} style={{ flex: 1, gap: 5 }}>
-                  <MacroName name={k} label={label} />
-                  <T kind="strong">{Math.round(totals[k])} g</T>
+        <MacroLog day={data}>
+          {(pick) =>
+            targets ? (
+              <Rings totals={totals} targets={targets} onPick={pick} />
+            ) : (
+              <>
+                <T kind="title">
+                  {thousands(totals.kcal)} <T muted>kcal today</T>
+                </T>
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  {MACRO_NAMES.map(([k, label]) => (
+                    <Pressable
+                      key={k}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${label}: ${Math.round(totals[k])} grams. Add some`}
+                      onPress={() => pick(k)}
+                      hitSlop={6}
+                      style={({ pressed }) => ({ flex: 1, gap: 5, opacity: pressed ? 0.6 : 1 })}
+                    >
+                      <MacroName name={k} label={label} plus />
+                      <T kind="strong">{Math.round(totals[k])} g</T>
+                    </Pressable>
+                  ))}
                 </View>
-              ))}
-            </View>
-          </>
-        )}
+              </>
+            )
+          }
+        </MacroLog>
         {targets ? (
           <>
             <Segmented
@@ -504,20 +526,6 @@ function RecipeCard({ r, lead }: { r: Recipe; lead: RecipeSort }) {
         </View>
       </View>
     </Pressable>
-  );
-}
-
-/** Chips that scroll sideways to the edge of the screen. */
-function Row({ children }: { children: React.ReactNode }) {
-  return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      style={{ marginHorizontal: -gutter, flexGrow: 0 }}
-      contentContainerStyle={{ gap: 8, paddingHorizontal: gutter }}
-    >
-      {children}
-    </ScrollView>
   );
 }
 
