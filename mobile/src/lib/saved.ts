@@ -6,7 +6,15 @@ import { Alert } from 'react-native';
 
 import { api } from './api';
 import { usePrefs } from './prefs';
-import type { Catalog, Exercise, ExerciseDetail, Saved, SavedWorkout, StartFrom } from './types';
+import type {
+  Catalog,
+  Exercise,
+  ExerciseDetail,
+  RecipeList,
+  Saved,
+  SavedWorkout,
+  StartFrom,
+} from './types';
 import { buzz } from './workout';
 
 const KEY = ['saved'];
@@ -36,6 +44,14 @@ export function useCatalog(enabled = true) {
     queryFn: () => api<Catalog>('/catalog', { query: { level, units } }),
   });
 }
+
+/** Every recipe, for the same reason. */
+export const useRecipes = () =>
+  useQuery({
+    queryKey: ['recipes'],
+    staleTime: 60 * 60 * 1000,
+    queryFn: () => api<RecipeList>('/recipes'),
+  });
 
 function useChange() {
   const queries = useQueryClient();

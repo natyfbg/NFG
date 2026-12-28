@@ -33,11 +33,11 @@ export default function Browse() {
   const { c } = useTheme();
   const edge = useSafeAreaInsets();
   const asked = useLocalSearchParams<Record<string, string>>();
-  const { focus, groups, ...rest } = asked;
-  const finder = useFinder({
-    ...(rest as Partial<Filter>),
-    groups: groups ? groups.split(',') : [],
-  });
+  const { focus, groups, q, ...rest } = asked;
+  const finder = useFinder(
+    { ...(rest as Partial<Filter>), groups: groups ? groups.split(',') : [] },
+    q,
+  );
   const { catalog, items, filter, typed } = finder;
   const wide = (useWindowDimensions().width - 2 * gutter - GAP) / 2;
   // A–Z by itself is a list to run through, under its letters; everything else is pictures.

@@ -1,7 +1,6 @@
 """Regression tests for the Phase 0 security fixes."""
 
 import io
-import re
 
 import pytest
 from PIL import Image
@@ -141,10 +140,6 @@ def test_program_favorite_ignores_offsite_next(client):
 # --------------------------------------------------------------------------
 # Search and query parsing
 # --------------------------------------------------------------------------
-
-
-def test_search_input_is_literal_not_regex(nfg_app):
-    assert nfg_app._search_regex("a(b").pattern == re.escape("a(b")
 
 
 def test_search_query_is_length_capped(nfg_app):

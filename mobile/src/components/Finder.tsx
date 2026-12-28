@@ -13,8 +13,8 @@ import { OwnSwipe } from './SwipeBack';
 import { Button, Chip, Sheet, T } from './ui';
 
 /** Searching and filtering the whole library, on the phone: no waiting, no signal needed. */
-export function useFinder(start: Partial<Filter> = {}) {
-  const [typed, setTyped] = useState('');
+export function useFinder(start: Partial<Filter> = {}, words = '') {
+  const [typed, setTyped] = useState(words);
   const [filter, setFilter] = useState<Filter>({ ...ANY, ...start });
   const catalog = useCatalog();
   const q = useDeferredValue(typed.trim());

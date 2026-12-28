@@ -34,6 +34,7 @@ import musclecard
 import next_up
 import nutrition
 import onboarding
+import one_search
 import perf
 import pictures
 import popularity
@@ -268,11 +269,6 @@ SEARCH_MAX_LEN = 80
 
 def _clean_search_query(raw: Optional[str]) -> str:
     return (raw or "").strip()[:SEARCH_MAX_LEN]
-
-
-def _search_regex(q: str) -> Regex:
-    """Case-insensitive literal match: user input is never interpreted as a regex."""
-    return Regex(re.escape(q), "i")
 
 
 # -----------------------------------------------------------------------------
@@ -6138,45 +6134,28 @@ api.register(
 )
 
 
-SEARCH_EXERCISE_LIMIT = 24
-
-
 @app.route("/search")
 def search():
-    """Global search across exercises, programs and recipes."""
+    """One search over sessions, exercises, programs and recipes (one_search.py)."""
     q = _clean_search_query(request.args.get("q"))
-    exercises: List[dict] = []
-    exercise_total = 0
-    programs: List[dict] = []
-    recipes_found: List[dict] = []
+    found: dict = {"groups": [], "q": "", "instead": ""}
     if q:
-        rx = _search_regex(q)
-        pool = [d for d in _public_library() if popularity.matches(d, q)]
-        found = _ranked(pool, DEFAULT_BROWSE_SORT, q, [])
-        exercise_total = len(found)
-        exercises = [_with_metadata_fallbacks(dict(w)) for w in found[:SEARCH_EXERCISE_LIMIT]]
-        programs = list(
-            db.programs.find(
-                _public_program_query(
-                    {
-                        "kind": {"$ne": "track"},
-                        "$or": [{"title": rx}, {"summary": rx}, {"category": rx}],
-                    }
-                )
-            )
-            .sort([("order", 1), ("title", 1)])
-            .limit(10)
+        hubs = db.programs.find(_public_program_query({"kind": {"$ne": "track"}})).sort(
+            [("order", 1), ("created_at", -1)]
         )
-        recipes_found = nutrition.search(q)
-
+        programs = []
+        for hub in hubs:
+            facts = program_content.card_facts(hub)
+            programs.append(dict(hub, facts=facts, find=one_search.program_find(hub, facts)))
+        found = one_search.look(q, _public_library(), programs, nutrition.RECIPES, _popular_usage())
+        for group in found["groups"]:
+            if group["kind"] == "exercises":
+                group["items"] = [_with_metadata_fallbacks(dict(w)) for w in group["items"]]
     return render_template(
         "search_results.html",
         q=q,
-        exercises=exercises,
-        exercise_total=exercise_total,
-        programs=programs,
-        recipes=recipes_found,
-        group_cards=_group_cards(DEFAULT_ENV) if not q else [],
+        found=found,
+        group_cards=_group_cards(DEFAULT_ENV) if not found["groups"] else [],
     )
 
 

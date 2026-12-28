@@ -28,7 +28,7 @@ import { api } from '@/lib/api';
 import { newEntryId, useDiary, useFoodDay } from '@/lib/food';
 import { maintenance, thousands } from '@/lib/format';
 import { ALL, caloriesLeft, FITS, pick, type RecipeFilter, sortOf } from '@/lib/recipes';
-import { useSaved } from '@/lib/saved';
+import { useRecipes, useSaved } from '@/lib/saved';
 import {
   blend,
   Colors,
@@ -40,7 +40,7 @@ import {
   useStyles,
   useTheme,
 } from '@/lib/theme';
-import type { Calculator, Option, Recipe, RecipeList, RecipeSort } from '@/lib/types';
+import type { Calculator, Option, Recipe, RecipeSort } from '@/lib/types';
 
 const GOAL: Record<string, string> = { cut: 'Cut', maintain: 'Maintain', bulk: 'Bulk' };
 const GOALS = Object.entries(GOAL);
@@ -360,11 +360,7 @@ function Recipes({ onTracker }: { onTracker: () => void }) {
   const [open, setOpen] = useState(false);
   const hearts = useSaved().data?.recipes ?? [];
   const change = (next: Partial<RecipeFilter>) => setFilter((old) => ({ ...old, ...next }));
-  const { data, error, refetch } = useQuery({
-    queryKey: ['recipes'],
-    staleTime: 60 * 60 * 1000,
-    queryFn: () => api<RecipeList>('/recipes'),
-  });
+  const { data, error, refetch } = useRecipes();
   const today = useFoodDay();
   if (!data) return <Waiting error={error} retry={refetch} />;
   const left = caloriesLeft(data, today.day);
