@@ -91,6 +91,9 @@ own screens means neither.
   Anything on a page that swipes sideways itself goes in `<OwnSwipe>`; a row of chips or cards
   is a `<Row>` or `<Rail>`, which has it. Never return `true` from `onResponderGrant`: the page
   can't scroll from there.
+- iOS and Android end a gesture differently: whatever a gesture switches on has to be switched
+  off in `onTouchesCancelled` as well as `onFinalize` (iOS leaves the second out for a
+  `Gesture.Manual()` when a list takes the touch).
 - A number or two to type is a `<PopUp>` (near the top, clear of the keyboard); more is a
   `<Sheet>`.
 - An iPhone shows one sheet at a time and has no key to close its number keys: use our own

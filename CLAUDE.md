@@ -915,12 +915,18 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-29 — **Swiping pages died on his iPad mini** ("on my phone its perfect ... it simply
+  doesn't work on my ipad"): on iOS a gesture that only watches never gets `onFinalize` when a
+  list takes the touch, only `onTouchesCancelled`, so after one slide of a row the pages thought
+  a finger was still on it. Would have hit iPhones too. Also, how far a slow swipe has to go is
+  capped at a phone's width. Recreated in the browser (old code without `onFinalize` fails the
+  same way), not run on an iPad by Claude. The seven App Store pictures are approved ("i love it").
 - 2026-12-29 — **Apple's $99 a year is fine** (Nate: "1 Yes"); he tries the app on his iPad with
   Expo Go first. He asked for the to-dos to be apart from the documentation, by importance, with
   the steps, and for one or two tasks after each round ("it gets overwhelming"): they're in the
   Claude Doc "Qiltsim: to-do" now, everything else in "Qiltsim: status and test plan". Quick
   questions are welcome. App Store answers: Claude Doc "Qiltsim: App Store answers", pictures in
-  `mobile/store/iphone/` (wait for his yes). The 8-Week Challenge says "drink water through the
+  `mobile/store/iphone/`. The 8-Week Challenge says "drink water through the
   day" now instead of 3–6 L: no source for it, and 6 L is too much for many.
 - 2026-12-29 — **iPhone first.** Nate: "i do prioritize that and also i noticed that a majority
   of people are on iphone so it might make more sense to do apple first". Google's way has a

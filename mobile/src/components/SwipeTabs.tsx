@@ -18,7 +18,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { useTheme } from '@/lib/theme';
 
-import { SIDEWAYS, Taken } from './SwipeBack';
+import { reach, SIDEWAYS, Taken } from './SwipeBack';
 
 const FAR = 0.3; // of the screen, or
 const FLICK = 550; // this fast (points a second)
@@ -48,6 +48,8 @@ const waits = (route: { key: string; name: string }) => route.key === route.name
 function Tabs({ state, descriptors, actions, emitter, preload, bar }: Props) {
   const { c } = useTheme();
   const { width } = useWindowDimensions();
+  const far = reach(width, FAR) / width;
+  const tiny = reach(width, 0.04) / width;
   const still = useReducedMotion();
   const { routes, index } = state;
   const last = routes.length - 1;
@@ -106,8 +108,8 @@ function Tabs({ state, descriptors, actions, emitter, preload, bar }: Props) {
       const moved = caught.get() + swiped;
       // Quick, and still going the way it went: that way. Else how far the pages are.
       const flick =
-        Math.abs(e.velocityX) > FLICK && Math.abs(swiped) > 0.04 && swiped * e.velocityX < 0;
-      const step = flick ? Math.sign(swiped) : Math.abs(moved) > FAR ? Math.sign(moved) : 0;
+        Math.abs(e.velocityX) > FLICK && Math.abs(swiped) > tiny && swiped * e.velocityX < 0;
+      const step = flick ? Math.sign(swiped) : Math.abs(moved) > far ? Math.sign(moved) : 0;
       const next = Math.max(0, Math.min(last, to.get() + step));
       to.set(next);
       at.set(still ? next : withTiming(next, { duration: 240, easing: Easing.out(Easing.cubic) }));
