@@ -349,6 +349,10 @@ as committer, so GitHub shows them as Verified.
   is every exercise with its sets, reps and rest (17 KB compressed): the phone searches and
   filters it itself (`mobile/src/lib/catalog.ts`), with the rules of `popularity.matches`,
   `search_sort`, `_browse_filters` and `_ranked`: change both sides.
+- **Where our numbers come from:** `sources.py` holds the words and links of `/sources` and of
+  the app's page (`python mobile/scripts/make_sources.py` writes `mobile/src/art/sources.ts`; a
+  test says when). A new number people act on gets a line there in the same commit; link only
+  what was read, and say when a number is our own choice.
 - **One search over everything:** `one_search.py` (pure) for `/search`, and the same on the
   phone in `mobile/src/lib/search.ts`; `backend/tests/search_cases.json` tests both, so change
   both and the cases. It finds pages, sessions, exercises, programs and recipes; words for a
@@ -911,6 +915,16 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-29 — **iPhone first.** Nate: "i do prioritize that and also i noticed that a majority
+  of people are on iphone so it might make more sense to do apple first". Google's way has a
+  D-U-N-S number or 12 testers for 14 days in front of it, Apple's has neither for an individual;
+  it costs $99 a year (not paid yet). The free part is built: **/sources, "Where our numbers come
+  from"**, on both (Apple rejects health numbers without their sources, guideline 1.4.1), linked
+  from Macros, the calculator, About, Terms, the account page and every program; one pop-up
+  after another works on an iPhone (`Modal.tsx`); its number keys can be closed; "Get the update"
+  doesn't open Google Play there; the encryption question is answered and the unused Face ID text
+  is gone. Checked in the generated iPhone project, not on an iPhone yet. After the $99: Sign in
+  with Apple next to Google (guideline 4.8), TestFlight, the store page.
 - 2026-12-28 — **One search over everything, in the app too**, and back in its top bar (it left on
   Dec 27 until there was one that covers everything). It answers while they type and with no
   signal. The website's search got the same rule, because it missed plain things: "chest

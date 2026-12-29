@@ -1,4 +1,4 @@
-# Qiltsim app (Android first, iPhone later)
+# Qiltsim app (iPhone and Android)
 
 Expo SDK 58, React Native, TypeScript. It talks to the website's JSON API (`backend/api.py`,
 `/api/v1`): same accounts, same workouts, same content. Nothing here holds a secret.
@@ -56,6 +56,7 @@ own screens means neither.
 | `src/lib/workout.tsx`, `outbox.ts`                                                  | The workout in progress. Ticks, finishes and whole workouts are kept on the phone and sent in order, so a gym with no signal loses nothing.                                        |
 | `src/components/MacroLog.tsx`                                                       | Tap Protein, Carbs or Fat on the rings, type the grams: logged. The website's is `static/js/macro-add.js`.                                                                         |
 | `src/components/WeeklyCheck.tsx`                                                    | The weekly check on Macros: a new target when the scale says so. The rule and the words are the server's (`calorie_check.py`).                                                     |
+| `src/app/sources.tsx`, `components/SourcesLink.tsx`                                 | Where our numbers come from. The words are the website's (`src/art/sources.ts`, written by `scripts/make_sources.py`).                                                             |
 | `src/components/Menu.tsx`, `src/app/about.tsx`, `feedback.tsx`                      | The website's menu, About page and feedback form.                                                                                                                                  |
 | `src/lib/updates.ts`                                                                | Fixes that reach the phone without a new app (see above).                                                                                                                          |
 | `src/lib/diary.ts`, `food.tsx`                                                      | Food and weight: kept on the phone first and sent in order, like workouts.                                                                                                         |
@@ -92,6 +93,11 @@ own screens means neither.
   can't scroll from there.
 - A number or two to type is a `<PopUp>` (near the top, clear of the keyboard); more is a
   `<Sheet>`.
+- An iPhone shows one sheet at a time and has no key to close its number keys: use our own
+  `<Modal>` (`components/Modal.tsx`; `<Sheet>` and `<PopUp>` do), never React Native's, and give
+  a bare `<TextInput>` for numbers `inputAccessoryViewButtonLabel="Done"` (`<Field>` has it).
+- Apple refuses an app that names other phones or stores: words like "Android" or "Google Play"
+  only show on Android.
 - A release build shrinks the code (R8), Expo Go doesn't: try the real build before a release.
 - `outbox.ts` and `diary.ts` decide what's lost and what isn't: change them with a test.
 - A new endpoint must be live on qiltsim.com before an app version that needs it.

@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 
+import { SourcesLink } from '@/components/SourcesLink';
 import { Button, Card, Page, T } from '@/components/ui';
 
 /** The website's About page (templates/about.html): change both. */
@@ -66,6 +67,7 @@ export default function About() {
           stop if something hurts, and check with a doctor or physiotherapist if you have an injury
           or a health condition.
         </T>
+        <SourcesLink title="Where our numbers come from" />
       </Card>
       <Button title="Pick a session" onPress={() => router.dismissTo('/')} />
       <Button title="Browse exercises" kind="line" onPress={() => router.dismissTo('/exercises')} />

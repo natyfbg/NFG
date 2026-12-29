@@ -4,6 +4,7 @@ import { ReactNode, useState } from 'react';
 import { Pressable, View, ViewStyle } from 'react-native';
 
 import { GOAL_MACROS } from '@/art/library';
+import { SourcesLink } from '@/components/SourcesLink';
 import { Button, Card, Field, Page, Segmented, Sheet, T, Title, Waiting } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { maintenance, thousands } from '@/lib/format';
@@ -151,7 +152,7 @@ export default function Targets() {
 const Estimate = () => (
   <T kind="small" muted>
     An estimate for healthy adults. If you’re pregnant, under 18, or have a health condition or a
-    history with food, check with a doctor or dietitian first.
+    history with food, check with a doctor or dietitian first. <SourcesLink />
   </T>
 );
 

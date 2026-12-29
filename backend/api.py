@@ -20,7 +20,8 @@ Errors are {"error": {"code": ..., "message": ...}}. Replies are never cached (n
 
 Routes (all under /api/v1):
     GET  ""                   version: {api, name, min_app_version (APP_MIN_VERSION env),
-                              links: privacy, terms, delete_account, feedback, support}
+                              links: privacy, terms, delete_account, feedback, support,
+                              google, app_store: the iPhone app's page, "" until it has one}
     POST /auth/guest          a guest token (20 an hour per network address)
     POST /auth/google         Continue with Google (when `google` in GET "" is true):
                               {url, secret}. Open the url in the phone's browser; it comes back
@@ -229,6 +230,7 @@ from flask_login import AnonymousUserMixin, current_user
 from werkzeug.datastructures import MultiDict
 
 API_VERSION = 1
+APP_STORE_PAGE = ""  # the iPhone app's page, for "Get the update" (Apple's number is in it)
 TOKEN_DAYS = 90
 TOKEN_REFRESH = dt.timedelta(days=1)
 GUEST_TOKENS_PER_HOUR = 100  # per network address: a gym's Wi-Fi is one, for everyone in it
@@ -506,6 +508,7 @@ def register(
                 "min_app_version": (os.getenv("APP_MIN_VERSION") or "0.1.0").strip(),
                 "links": legal_links(),
                 "google": google_login.enabled(),  # show "Continue with Google"
+                "app_store": APP_STORE_PAGE,
             }
         )
 

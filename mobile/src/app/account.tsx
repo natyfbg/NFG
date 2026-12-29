@@ -217,6 +217,7 @@ export default function Account() {
       <Card style={{ paddingVertical: 4 }}>
         {member ? link('Password and a copy of your data', '/account#your-data') : null}
         {go('About Qiltsim', '/about')}
+        {go('Where our numbers come from', '/sources')}
         {go('Send feedback', '/feedback')}
         {link('Privacy policy', '/privacy')}
         {link('Terms', '/terms')}

@@ -16,7 +16,10 @@
     "backgroundColor": "#f1f1ef",
     "ios": {
       "bundleIdentifier": "com.qiltsim.app",
-      "supportsTablet": false
+      "supportsTablet": false,
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.qiltsim.app",
@@ -39,7 +42,12 @@
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
       "expo-font",
       [
         "expo-splash-screen",

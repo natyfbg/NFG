@@ -10,7 +10,7 @@ import { Platform } from 'react-native';
 import { api } from './api';
 
 export type GoogleVisit = { secret: string; code: string };
-export type Version = { min_app_version: string; google?: boolean };
+export type Version = { min_app_version: string; google?: boolean; app_store?: string };
 
 const BACK = 'qiltsim://google';
 const KEY = 'qiltsim.google';

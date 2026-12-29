@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{# The app has the same page (mobile/src/app/sources.tsx); the words of both are in sources.py. #}
+{% block title %}{{ sources.TITLE }} – {{ app_name }}{% endblock %}
+{% block meta_description %}The research and public health advice behind {{ app_name }}'s calories, macros, weights and programs, with a link for each.{% endblock %}
+{% block back_url %}{{ url_for('about_page') }}{% endblock %}
+
+{% block page %}
+<div class="nfg-discover nfg-legal nfg-sources">
+  <header class="nfg-page-head">
+    <h1 class="nfg-page-title">{{ sources.TITLE }}</h1>
+    <p class="nfg-prog-summary">{{ sources.LEAD }}</p>
+  </header>
+
+  <div class="nfg-about-note">
+    <h2 class="nfg-about-note-title">{{ sources.CARE_TITLE }}</h2>
+    <p>{{ sources.CARE }}</p>
+  </div>
+
+  {% for section in sources.sections() %}
+    <section class="nfg-source-group">
+      <h2 class="nfg-section-title">{{ section.title }}</h2>
+      {% for item in section['items'] %}
+        <div class="nfg-source">
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.text }}</p>
+          <p class="nfg-source-links">{% for link in item.links %}<a href="{{ link.url }}" target="_blank" rel="noopener">{{ link.name }}</a>{% endfor %}</p>
+        </div>
+      {% endfor %}
+    </section>
+  {% endfor %}
+
+  <p class="nfg-legal-links"><a href="{{ url_for('macros') }}">Macros</a> · <a href="{{ url_for('about_page') }}">About {{ app_name }}</a> · <a href="{{ url_for('terms_page') }}">Terms</a></p>
+</div>
+{% endblock %}

@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { type Href, usePathname, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View, ViewStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { IconName } from '@/art/icons';
@@ -12,6 +12,7 @@ import { ThemeChoice, usePrefs } from '@/lib/prefs';
 import { Colors, useStyles, useTheme } from '@/lib/theme';
 
 import { Icon } from './Icon';
+import { Modal } from './Modal';
 import { IconButton, T } from './ui';
 
 const THEMES: [ThemeChoice, string][] = [
