@@ -13,7 +13,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { SwipeBack } from '@/components/SwipeBack';
@@ -132,13 +132,17 @@ const MEMBERS = [
   'progress',
   'account',
   'about',
+  'sources',
   'feedback',
 ];
 /** Nothing to go back to: the tabs swipe between themselves. */
 const FIRST = new Set(['(tabs)', 'welcome']);
-const STORE_PAGE = 'https://play.google.com/store/apps/details?id=com.qiltsim.app';
+const PLAY_PAGE = 'https://play.google.com/store/apps/details?id=com.qiltsim.app';
 
-function UpdateNeeded() {
+/** `appStore`: the app's page in the App Store, from the server, which can still learn it when
+    this version is too old to. */
+function UpdateNeeded({ appStore }: { appStore?: string }) {
+  const page = Platform.OS === 'ios' ? appStore : PLAY_PAGE;
   const { c } = useTheme();
   return (
     <View
@@ -146,7 +150,11 @@ function UpdateNeeded() {
     >
       <T kind="title">Time to update</T>
       <T muted>This version of the app is too old to work with Qiltsim. Your workouts are safe.</T>
-      <Button title="Get the update" onPress={() => void Linking.openURL(STORE_PAGE)} />
+      {page ? (
+        <Button title="Get the update" onPress={() => void Linking.openURL(page)} />
+      ) : (
+        <T muted>You’ll find the new one where you got this one.</T>
+      )}
     </View>
   );
 }
@@ -189,7 +197,7 @@ function Screens() {
   const old = !!mine && !!server.data && isOlder(mine, server.data.min_app_version);
 
   if (!ready) return null;
-  if (old) return <UpdateNeeded />;
+  if (old) return <UpdateNeeded appStore={server.data?.app_store} />;
   return (
     <>
       <StatusBar style={dark ? 'light' : 'dark'} />

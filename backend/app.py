@@ -43,6 +43,7 @@ import progression
 import pwa
 import session_builder as sb
 import session_content
+import sources
 import taxonomy as tx
 import training as tr
 import training_routes
@@ -4180,6 +4181,12 @@ def home():
 @app.route("/about")
 def about_page():
     return render_template("about.html")
+
+
+@app.route("/sources")
+def sources_page():
+    """What the calorie, macro, weight and training numbers are based on (Apple asks for it)."""
+    return render_template("sources.html", sources=sources)
 
 
 # -----------------------------------------------------------------------------
@@ -9554,7 +9561,14 @@ def _sitemap_urls() -> List[str]:
         for endpoint in ("home", "workouts", "workouts_all", "programs_index", "recipes")
     ]
     urls += [
-        _public_url(e) for e in ("about_page", "privacy_page", "terms_page", "delete_account_help")
+        _public_url(e)
+        for e in (
+            "about_page",
+            "sources_page",
+            "privacy_page",
+            "terms_page",
+            "delete_account_help",
+        )
     ]
     urls += [_public_url("recipe_detail", slug=r["slug"]) for r in nutrition.RECIPES]
     hubs = db.programs.find(

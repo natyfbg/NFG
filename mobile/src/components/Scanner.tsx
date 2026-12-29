@@ -1,10 +1,11 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Modal, StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { buzz } from '@/lib/workout';
 
+import { Modal } from './Modal';
 import { Button, IconButton, T } from './ui';
 
 type Props = {

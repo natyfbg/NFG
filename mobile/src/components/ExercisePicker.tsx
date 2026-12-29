@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   SectionList,
@@ -20,6 +19,7 @@ import { buzz } from '@/lib/workout';
 import { Thumb } from './BodyFigure';
 import { PickerBar, useFinder } from './Finder';
 import { Icon } from './Icon';
+import { Modal } from './Modal';
 import { NoSwipe } from './SwipeBack';
 import { Button, Empty, Footer, IconButton, T, Waiting } from './ui';
 

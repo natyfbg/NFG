@@ -3,7 +3,6 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { Href, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Platform,
   Pressable,
   ScrollView,
   ScrollViewInstance,
@@ -376,6 +375,7 @@ export default function Train() {
                                 editable={!row.done}
                                 keyboardType="decimal-pad"
                                 inputMode="decimal"
+                                inputAccessoryViewButtonLabel="Done"
                                 selectTextOnFocus
                                 maxLength={6}
                                 value={shown(item, n, f, typed)}
@@ -528,8 +528,7 @@ export default function Train() {
             onPress={() => {
               const item = swapping ?? undefined;
               setSwapping(null);
-              // An iPhone shows one sheet at a time: wait until this one has gone.
-              setTimeout(() => setPicking({ item }), Platform.OS === 'ios' ? 500 : 0);
+              setPicking({ item });
             }}
           />
           {swapping && !swapping.done ? (

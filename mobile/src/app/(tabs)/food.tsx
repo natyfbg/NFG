@@ -10,6 +10,7 @@ import { ProgressPanel, type ProgressTab } from '@/components/Progress';
 import { Heading, Row } from '@/components/Rail';
 import { MACRO_NAMES, MacroName, Rings } from '@/components/Rings';
 import { SearchBox } from '@/components/SearchBox';
+import { SourcesLink } from '@/components/SourcesLink';
 import { useTabBarSpace } from '@/components/TabBar';
 import {
   Button,
@@ -347,6 +348,9 @@ function Numbers({ goal }: { goal: string | undefined }) {
           </T>
         ) : null}
       </View>
+      <T kind="small" muted>
+        Estimates for healthy adults, not medical advice. <SourcesLink />
+      </T>
     </View>
   );
 }

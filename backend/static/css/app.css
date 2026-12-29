@@ -5445,6 +5445,16 @@ a.nfg-ring .nfg-ring-label .nfg-icon{ width: .7rem; height: .7rem; color: var(--
 .nfg-legal-section code{ color: var(--app-text); background: var(--app-surface-inset); padding: .05rem .3rem; border-radius: 6px; font-size: .84em; }
 .nfg-legal-form{ margin: .2rem 0; }
 .nfg-legal-links{ margin: 0; font-size: .86rem; color: var(--app-text-soft); }
+/* Where our numbers come from (/sources) */
+.nfg-source-group{ display: grid; gap: 1rem; margin-top: .6rem; }
+.nfg-source-group > .nfg-section-title{ margin: 0; }
+.nfg-source{ display: grid; gap: .25rem; }
+.nfg-source h3{ margin: 0; font-size: .98rem; font-weight: 800; }
+.nfg-source p{ margin: 0; line-height: 1.5; color: var(--app-text-muted); }
+.nfg-source-links{ display: flex; flex-wrap: wrap; gap: 0 1.1rem; }
+.nfg-source-links a{ display: inline-flex; align-items: center; min-height: 40px; font-size: .9rem; font-weight: 700; color: var(--app-text); }
+.nfg-about-note .nfg-about-note-link{ margin-top: .5rem; }
+.nfg-about-note-link a{ color: var(--app-text); font-weight: 700; }
 .nfg-legal-links a{ color: var(--app-text); font-weight: 700; }
 .nfg-acct-data{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin: .55rem 0; }
 .nfg-acct-delete summary{ color: var(--danger-text, #b3261e); }

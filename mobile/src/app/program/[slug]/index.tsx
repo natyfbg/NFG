@@ -8,6 +8,7 @@ import { Heart } from '@/components/Heart';
 import { Icon } from '@/components/Icon';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Heading, Rail } from '@/components/Rail';
+import { SourcesLink } from '@/components/SourcesLink';
 import { Button, Card, Page, Segmented, Sheet, T, Tag, Title, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { usePrefs } from '@/lib/prefs';
@@ -314,6 +315,7 @@ export default function ProgramScreen() {
                     </T>
                   </View>
                 ))}
+                <SourcesLink title="The research behind it" />
               </View>
             ) : null}
           </Card>

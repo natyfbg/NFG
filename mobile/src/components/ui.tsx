@@ -3,7 +3,6 @@ import { ReactNode, Ref, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -27,6 +26,7 @@ import { ApiError } from '@/lib/api';
 import { Colors, font, gutter, on as textOn, radius, useStyles, useTheme } from '@/lib/theme';
 
 import { Icon } from './Icon';
+import { Modal } from './Modal';
 import { NoSwipe } from './SwipeBack';
 
 const sizes = {
@@ -279,6 +279,8 @@ export function Field({
           secureTextEntry={secret && !show}
           autoCapitalize="none"
           autoCorrect={false}
+          // An iPhone's number keys have no way to close them.
+          inputAccessoryViewButtonLabel={rest.keyboardType?.endsWith('pad') ? 'Done' : undefined}
           {...rest}
           style={[
             s.input,
