@@ -55,7 +55,7 @@ export function T({ kind = 'body', muted, color, style, ...rest }: TProps) {
 type ButtonProps = {
   title: string;
   onPress: () => void;
-  kind?: 'gold' | 'line' | 'quiet' | 'danger';
+  kind?: 'gold' | 'line' | 'quiet' | 'danger' | 'apple';
   icon?: IconName;
   /** A picture of its own instead of an icon (Google's mark). */
   mark?: ReactNode;
@@ -89,6 +89,7 @@ export function Button(props: ButtonProps) {
     line: { bg: c.surface, fg: c.text, line: c.borderStrong },
     quiet: { bg: 'transparent', fg: c.text, line: 'transparent' },
     danger: { bg: 'transparent', fg: c.danger, line: c.danger },
+    apple: { bg: '#fff', fg: '#000', line: '#000' }, // Apple's rules: black and white only
   }[kind];
   return (
     <Pressable

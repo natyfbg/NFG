@@ -361,7 +361,8 @@ export type Me = {
   username?: string;
   email?: string;
   member_since?: string | null;
-  /** The connected Google account's address, "" for none; missing from an older server. */
+  /** The connected account's address, "" for none; missing from an older server. */
+  apple?: string;
   google?: string;
   has_password?: boolean;
   is_admin?: boolean;

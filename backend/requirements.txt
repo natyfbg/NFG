@@ -11,6 +11,7 @@ dnspython==2.9.2  # enables mongodb+srv URIs (Atlas/Render-friendly)
 # Auth + forms
 Flask-Login==0.6.3
 Flask-WTF==1.2.1
+cryptography==51.0.1  # signs our requests to Apple (apple_login.py)
 
 # Production server (Render or Docker)
 gunicorn==22.0.0

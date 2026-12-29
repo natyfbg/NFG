@@ -6,8 +6,8 @@ import { createContext, ReactNode, use, useCallback, useEffect, useMemo, useStat
 
 import { api, setToken, whenSignedOut } from './api';
 import { Env, ENVS, Level, LEVELS, usePrefs } from './prefs';
+import type { Name, Visit } from './signin';
 import { loadToken, saveToken } from './storage';
-import type { GoogleVisit } from './google';
 import type { Me } from './types';
 
 type Issued = { token: string | null; me: Me };
@@ -17,11 +17,11 @@ type Auth = {
   signedIn: boolean;
   me: Me | null;
   guest: () => Promise<void>;
-  /** `google`: the Google account that waits for this password (lib/google.ts). */
-  login: (identity: string, password: string, google?: GoogleVisit) => Promise<void>;
-  /** Back from Google: signs in, makes the account, or connects the one signed in. */
-  google: (visit: GoogleVisit) => Promise<void>;
-  disconnectGoogle: () => Promise<void>;
+  /** `visit`: the Apple or Google account that waits for this password (lib/signin.ts). */
+  login: (identity: string, password: string, visit?: Visit) => Promise<void>;
+  /** Back from Apple or Google: signs in, makes the account, or connects the one signed in. */
+  comeBack: (visit: Visit) => Promise<void>;
+  disconnect: (name: Name) => Promise<void>;
   register: (username: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   deleteAccount: (password: string) => Promise<void>;
@@ -81,19 +81,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signedIn: !!token,
       me,
       guest: async () => adopt(await api<Issued>('/auth/guest', { method: 'POST' })),
-      login: async (identity, password, google) =>
+      login: async (identity, password, visit) =>
         adopt(
           await api<Issued>('/auth/login', {
             body: {
               identity,
               password,
-              ...(google && { google_secret: google.secret, google_code: google.code }),
+              ...(visit && {
+                [`${visit.with}_secret`]: visit.secret,
+                [`${visit.with}_code`]: visit.code,
+              }),
             },
           }),
         ),
-      google: async (visit) => adopt(await api<Issued>('/auth/google/finish', { body: visit })),
-      disconnectGoogle: async () =>
-        setMe(await api<Me>('/me/google/disconnect', { method: 'POST' })),
+      comeBack: async ({ with: name, secret, code }) =>
+        adopt(await api<Issued>(`/auth/${name}/finish`, { body: { secret, code } })),
+      disconnect: async (name) =>
+        setMe(await api<Me>(`/me/${name}/disconnect`, { method: 'POST' })),
       register: async (username, email, password) =>
         adopt(await api<Issued>('/auth/register', { body: { username, email, password } })),
       logout: async () => {

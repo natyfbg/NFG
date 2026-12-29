@@ -6,8 +6,8 @@ import { Linking, Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { usePrograms } from '@/components/ProgramCard';
-import { GoogleButton, GoogleMark } from '@/components/GoogleButton';
 import { MacroLog } from '@/components/MacroLog';
+import { ConnectedAccounts } from '@/components/OneTap';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Heading } from '@/components/Rail';
 import { AlertSettings } from '@/components/RestAlerts';
@@ -18,7 +18,6 @@ import { api, SITE } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { month } from '@/lib/dates';
 import { useFoodDay } from '@/lib/food';
-import { useGoogleOffered } from '@/lib/google';
 import { ThemeChoice, Units, usePrefs } from '@/lib/prefs';
 import { useTheme } from '@/lib/theme';
 import { useWaitingUpdate } from '@/lib/updates';
@@ -44,8 +43,7 @@ const avatar = {
 export default function Account() {
   const { c } = useTheme();
   const router = useRouter();
-  const { me, logout, deleteAccount, disconnectGoogle } = useAuth();
-  const offered = useGoogleOffered();
+  const { me, logout, deleteAccount } = useAuth();
   const update = useWaitingUpdate();
   const { theme, units, set } = usePrefs();
   const [asking, setAsking] = useState(false);
@@ -60,8 +58,7 @@ export default function Account() {
     queryFn: () => api<{ days_trained?: number }>('/me', { query: { days: 1 } }),
   }).data?.days_trained;
   const out = useMutation({ mutationFn: logout });
-  const off = useMutation({ mutationFn: disconnectGoogle });
-  const typed = me?.has_password === false ? 'email' : 'password'; // to delete the account
+  const typed = me?.has_password === false ? 'username' : 'password'; // to delete the account
   const remove = useMutation({ mutationFn: () => deleteAccount(password) });
 
   const go = (title: string, path: string, onPress = () => router.push(path as Href)) => (
@@ -191,28 +188,7 @@ export default function Account() {
 
       <AlertSettings />
 
-      {member && me?.google ? (
-        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <GoogleMark />
-          <View style={{ flex: 1 }}>
-            <T kind="label">Google is connected</T>
-            <T kind="small" muted numberOfLines={1}>
-              {me.google}
-            </T>
-          </View>
-          {me.has_password ? (
-            <Button
-              small
-              title="Disconnect"
-              kind="quiet"
-              busy={off.isPending}
-              onPress={() => off.mutate()}
-            />
-          ) : null}
-        </Card>
-      ) : member && offered ? (
-        <GoogleButton title="Connect Google" />
-      ) : null}
+      <ConnectedAccounts />
 
       <Card style={{ paddingVertical: 4 }}>
         {member ? link('Password and a copy of your data', '/account#your-data') : null}
@@ -252,12 +228,15 @@ export default function Account() {
         </T>
         {member ? (
           <Field
-            label={typed === 'email' ? 'Type your email to confirm' : 'Your password'}
+            label={
+              typed === 'username'
+                ? `Type your username (${me?.username}) to confirm`
+                : 'Your password'
+            }
             secret={typed === 'password'}
             value={password}
             onChangeText={setPassword}
-            autoComplete={typed === 'email' ? 'off' : 'current-password'}
-            keyboardType={typed === 'email' ? 'email-address' : undefined}
+            autoComplete={typed === 'username' ? 'off' : 'current-password'}
           />
         ) : null}
         {remove.error ? (

@@ -148,6 +148,11 @@
   <span class="nfg-icon {{ cls }}">{% include "icons/" ~ name ~ ".svg" %}</span>
 {%- endmacro %}
 
+{# The mark on "Continue with Apple" / "Continue with Google". #}
+{% macro sign_in_mark(name) -%}
+  {% if name == 'google' %}<img src="{{ url_for('static', filename='img/google.png') }}" alt="" width="18" height="18">{% else %}{{ icon(name) }}{% endif %}
+{%- endmacro %}
+
 {# Exercise card for grids: 4:5 image, name, one meta line. The first cards of a grid
    pass eager (loaded straight away: they're on screen) and priority (the biggest thing on
    screen, so the browser fetches it first). #}

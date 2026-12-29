@@ -37,6 +37,14 @@ services:
         sync: false   # "Continue with Google"; the button is hidden until both are set
       - key: GOOGLE_CLIENT_SECRET
         sync: false
+      - key: APPLE_TEAM_ID
+        sync: false   # "Continue with Apple"; the button is hidden until all four are set
+      - key: APPLE_KEY_ID
+        sync: false
+      - key: APPLE_SERVICES_ID
+        sync: false   # the website's identifier at Apple
+      - key: APPLE_PRIVATE_KEY
+        sync: false   # the text of the .p8 file
       - key: USDA_API_KEY
         sync: false   # free, from fdc.nal.usda.gov/api-key-signup; food search by name needs it
     healthCheckPath: /healthz

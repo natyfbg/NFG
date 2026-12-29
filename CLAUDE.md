@@ -230,16 +230,23 @@ as committer, so GitHub shows them as Verified.
   needs typing. Weight: the last one logged in this workout, else today's plan, else last
   time's. The API sends the same as `suggested` (what a tick logs) and `hint` (what the
   box shows).
-- **Continue with Google lives in `google_login.py`** (website routes under `/account/google`,
-  the app's part in `api.py`: `/auth/google`, `/auth/google/finish`). Off, and the buttons
-  hidden, until `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are in Render; the redirect address
-  at Google is `https://qiltsim.com/account/google/callback`. Scope `openid email` only. Rules
-  that must stay: `google_sub` signs in, never the email address; an account made with a
-  password isn't opened by an equal address, its password (or a reset by email) is asked for
+- **Continue with Apple and Google live in `social_login.py`** (the rules, and the website routes
+  under `/account/<apple|google>`; the app's part is in `api.py`: `/auth/<name>`,
+  `/auth/<name>/finish`). `google_login.py` and `apple_login.py` only know how to talk to each.
+  Off, and the buttons hidden, until the keys are in Render: `GOOGLE_CLIENT_ID` and
+  `GOOGLE_CLIENT_SECRET`; `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_SERVICES_ID` and
+  `APPLE_PRIVATE_KEY` (the text of the .p8 file). The return address at each is
+  `https://qiltsim.com/account/<name>/callback`. Only the email address is asked for. Rules that
+  must stay: `google_sub` / `apple_sub` signs in, never the email address; an account made with
+  a password isn't opened by an equal address, its password (or a reset by email) is asked for
   once, because sign-up never checks an address; the app needs its own secret *and* the code
-  that came through the browser; an account without a password can't disconnect Google and is
-  deleted by typing its email. `users` may have no `password_hash`. An iPhone app in the App
-  Store needs Apple's button next to it.
+  that came back; the last way in can't be disconnected; an account without a password is
+  deleted by typing its username. `users` may have no `password_hash`.
+  Apple only: its answer is a form posted from its own site, so our cookies don't come along;
+  that reply must never set one (`g.no_cookies`), or the guest's id and the session are lost.
+  The iPhone app uses the system's own window and button (`/auth/apple/native`), everything
+  else the browser. An address can be a hidden one (`is_private_email`): mail only arrives if
+  our sender is registered at Apple. Deleting or disconnecting also cuts the link at Apple.
 - **What to lift today lives in `progression.py`** (pure; `tr.todays_plan` calls it, the
   website and the API show the same line under "Last time"). Double progression: every set
   at the top of the range → one step up (5 lb, 2.5 kg, 2 kg for dumbbells); first set under
@@ -915,6 +922,15 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-29 — **Continue with Apple, on both** (Nate: "swipe good and i'll be joining apple
+  developer while you do this"): next to Google on Join, Sign in, the app's first screen and
+  the account page. App Store guideline 4.8 asks for it because Google is there. Built against a
+  stand-in; hidden until his four settings are in Render, and the iPhone's own window can only
+  be tried in a real build. Google moved to the same shared rules without changing. An account
+  without a password is now deleted by typing the username, not the email (a hidden Apple
+  address is a row of random letters; the email still works for older apps). Apple comes first
+  on an iPhone, iPad or Mac, Google elsewhere. New package: `cryptography`, loaded only when
+  someone uses Apple.
 - 2026-12-29 — **Swiping pages died on his iPad mini** ("on my phone its perfect ... it simply
   doesn't work on my ipad"): on iOS a gesture that only watches never gets `onFinalize` when a
   list takes the touch, only `onTouchesCancelled`, so after one slide of a row the pages thought

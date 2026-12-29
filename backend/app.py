@@ -19,6 +19,7 @@ from urllib.parse import parse_qs, urlparse, urlsplit
 from xml.sax.saxutils import escape as xml_escape
 
 import api
+import apple_login
 import assets
 import bodyglyphs
 import bodymap
@@ -43,6 +44,7 @@ import progression
 import pwa
 import session_builder as sb
 import session_content
+import social_login
 import sources
 import taxonomy as tx
 import training as tr
@@ -493,6 +495,8 @@ def _log_request(resp):
     except Exception:
         pass
 
+    if g.get("no_cookies"):  # Apple's answer, sent here without ours (social_login.py)
+        return resp
     viewer_to_set = getattr(g, "_set_viewer_id", None)
     if viewer_to_set:
         resp.set_cookie(
@@ -639,7 +643,7 @@ app.config["PERMANENT_SESSION_LIFETIME"] = datetime.timedelta(days=30)
 @app.after_request
 def _session_lifetime(resp):
     # After the request, so signing in / out on this very request counts.
-    if request.path.startswith("/static/") or getattr(g, "api", False):
+    if request.path.startswith("/static/") or getattr(g, "api", False) or g.get("no_cookies"):
         return resp  # the app API is cookie-free
     keep = getattr(current_user, "role", None) != "admin"
     if session.permanent != keep:
@@ -6052,18 +6056,22 @@ def _create_member(username: str, email: str, password: str) -> Tuple[Optional[d
     return doc, ""
 
 
-def _create_google_member(who: dict) -> dict:
-    """A new account for someone who came with Google: no password, the address is checked."""
-    username = google_login.username_for(
-        who["email"], lambda name: bool(db.users.find_one({"username_lower": name.lower()}))
+# "Continue with ...": each one shows once its keys are set.
+SIGN_IN_WITH = (apple_login.apple, google_login.google)
+
+
+def _create_social_member(provider: social_login.Provider, who: dict) -> dict:
+    """A new account for someone who came with Apple or Google: no password, the address is
+    checked."""
+    username = social_login.username_for(
+        who, lambda name: bool(db.users.find_one({"username_lower": name.lower()}))
     )
     doc = {
         "username": username,
         "username_lower": username.lower(),
         "email": who["email"],
         "email_lower": who["email"].lower(),
-        "google_sub": who["sub"],
-        "google_email": who["email"],
+        **social_login.fields(provider, who),
         "active": True,
         "created_at": datetime.datetime.utcnow(),
     }
@@ -6101,7 +6109,8 @@ api.register(
     complete_program_day=_training_complete_program,
     exercise_lookup=_training_exercise_lookup,
     create_member=_create_member,
-    create_google_member=_create_google_member,
+    sign_in_with=SIGN_IN_WITH,
+    create_social_member=_create_social_member,
     # defined further down; looked up when called
     delete_member=lambda user: _delete_member(user),
     password_problem=lambda user, password: _password_problem(user, password),
@@ -6263,13 +6272,15 @@ def _sign_in_member(doc: dict) -> None:
     g._profile_from_account = True
 
 
-google_login.register(
+_finish_links = social_login.register(
     app,
     db=db,
+    csrf=csrf,
+    providers=SIGN_IN_WITH,
     public_base=_public_base,
     safe_path=_is_safe_local_path,
     sign_in=_sign_in_member,
-    create_member=_create_google_member,
+    create_member=_create_social_member,
 )
 
 
@@ -6313,11 +6324,11 @@ def account_login():
 
         _clear_failed_logins(throttle_key)
         _sign_in_member(doc)
-        linked = google_login.finish_link(db, doc)
-        flash("Signed in, and Google is connected." if linked else "Signed in.", "success")
+        linked = " and ".join(_finish_links(doc))
+        flash(f"Signed in, and {linked} is connected." if linked else "Signed in.", "success")
         return redirect(_safe_next_url(default_endpoint="home"))
 
-    return render_template("account_login.html", identity=google_login.waiting_email())
+    return render_template("account_login.html")
 
 
 @app.route("/account/logout", methods=["POST"])
@@ -6502,7 +6513,7 @@ def account_reset(token):
                 username=doc.get("username"),
             )
         )
-        google_login.finish_link(db, doc)
+        _finish_links(doc)
         flash("Password changed. You're signed in.", "success")
         return redirect(url_for("home"))
 
@@ -6528,7 +6539,7 @@ VIEWER_COLLECTIONS = (
     "feedback",
 )
 CONTACT_EMAIL = (os.getenv("CONTACT_EMAIL") or "").strip()
-PRIVACY_UPDATED = "December 27, 2026"
+PRIVACY_UPDATED = "December 29, 2026"
 TERMS_UPDATED = "18 November 2026"
 # Daily database backups (kept off Render, by the person running Qiltsim) are deleted after
 # this many days, so deleted accounts and data are fully gone by then. privacy.html and
@@ -6563,7 +6574,7 @@ def _viewer_export(owner_key: str, user: Optional[dict] = None) -> dict:
         data["account"] = {
             "username": user.get("username"),
             "email": user.get("email"),
-            "google_account": user.get("google_email"),
+            **{f"{p.name}_account": user.get(p.email) for p in SIGN_IN_WITH},
             "created_at": user.get("created_at"),
             "password_changed_at": user.get("password_changed_at"),
             "training_profile": user.get("training_profile"),
@@ -6582,10 +6593,11 @@ def _password_problem(user: Optional[dict], password: str) -> str:
     throttle_key = _login_throttle_key("password")
     if not _allowed_login_attempt(throttle_key):
         return "Too many attempts. Try again in about 15 minutes."
-    if user and not user.get("password_hash"):  # signs in with Google: types the email instead
-        if password.lower() == user.get("email_lower"):
+    if user and not user.get("password_hash"):  # Apple or Google: types the username instead
+        # (or the email: an app from before 2027 asks for that)
+        if password.strip().lower() in (user.get("username_lower"), user.get("email_lower")):
             return ""
-        return "That isn't this account's email, so nothing was deleted."
+        return "That isn't this account's username, so nothing was deleted."
     if not user or not check_password_hash(user.get("password_hash") or "", password or ""):
         _record_failed_login(throttle_key)
         return "That password isn't right, so nothing was deleted."
@@ -6598,6 +6610,8 @@ def _delete_member(user: dict) -> None:
     db.password_resets.delete_many({"user_id": user["_id"]})
     db.api_tokens.delete_many({"user_id": user["_id"]})
     db.users.delete_one({"_id": user["_id"]})
+    for provider in SIGN_IN_WITH:
+        provider.forget(user)
     app.logger.info("Account deleted at the member's request.")
 
 

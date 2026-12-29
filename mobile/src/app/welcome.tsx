@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BodyFigure } from '@/components/BodyFigure';
-import { GoogleButton } from '@/components/GoogleButton';
+import { OneTap } from '@/components/OneTap';
 import { Icon } from '@/components/Icon';
 import { Button, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -63,7 +63,7 @@ export default function Welcome() {
           </T>
         ) : null}
         <Button title="Start training" busy={start.isPending} onPress={() => start.mutate()} />
-        <GoogleButton />
+        <OneTap />
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Button
             title="Create account"
