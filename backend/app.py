@@ -3200,7 +3200,7 @@ EIGHT_WEEK_TRACK_SLUGS = [
 ]
 
 DEFAULT_8W_RULES = [
-    "Diet: low/zero added sugar • 3–6L water • prioritize protein + whole foods.",
+    "Diet: low/zero added sugar • water through the day • prioritize protein + whole foods.",
     "Cardio: 20–30 min steady pace • conversational breathing • optional light intervals if you feel good.",
     "Rule: scale reps/weight to keep form clean — consistency beats intensity.",
 ]

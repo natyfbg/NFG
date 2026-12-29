@@ -72,7 +72,7 @@ own screens means neither.
 | `src/lib/alerts.ts`                                                                 | "Rest is over" on a locked phone, and the weekly weigh-in reminder. Both off until someone turns them on.                                                                          |
 | `src/art/`                                                                          | Body drawings, muscle groups and icons, written by `scripts/make_art.py` from the website's. Don't edit.                                                                           |
 | `assets/`                                                                           | Icon, splash and notification mark, written by `scripts/make_icons.py` (the website's icons too) from `mark.svg`.                                                                  |
-| `store/`                                                                            | The Google Play icon, feature graphic and description.                                                                                                                             |
+| `store/`                                                                            | The Google Play icon, feature graphic and description; `iphone/`: the App Store's.                                                                                                 |
 
 ## Rules
 
@@ -91,6 +91,9 @@ own screens means neither.
   Anything on a page that swipes sideways itself goes in `<OwnSwipe>`; a row of chips or cards
   is a `<Row>` or `<Rail>`, which has it. Never return `true` from `onResponderGrant`: the page
   can't scroll from there.
+- iOS and Android end a gesture differently: whatever a gesture switches on has to be switched
+  off in `onTouchesCancelled` as well as `onFinalize` (iOS leaves the second out for a
+  `Gesture.Manual()` when a list takes the touch).
 - A number or two to type is a `<PopUp>` (near the top, clear of the keyboard); more is a
   `<Sheet>`.
 - An iPhone shows one sheet at a time and has no key to close its number keys: use our own

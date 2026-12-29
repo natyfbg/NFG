@@ -15,6 +15,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 const FAR = 0.25;
 const FLICK = 500;
+/** A share of the screen's width, as on a phone: an iPad doesn't ask for a longer swipe. */
+export const reach = (width: number, share: number) => Math.min(width, 430) * share;
 /** When a finger is swiping, not scrolling: this far across before it's gone this far down
     (points). Lists start to scroll after about 8, so anything slanted is theirs. */
 export const SIDEWAYS = { across: 22, down: 11 };
@@ -25,6 +27,7 @@ export const Taken = createContext<SharedValue<boolean> | null>(null);
 export function SwipeBack({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { width } = useWindowDimensions();
+  const far = reach(width, FAR);
   const still = useReducedMotion();
   const x = useSharedValue(0);
   const taken = useSharedValue(false);
@@ -46,7 +49,7 @@ export function SwipeBack({ children }: { children: ReactNode }) {
       x.set(still ? 0 : Math.max(0, e.translationX) * 0.9);
     })
     .onEnd((e) => {
-      const goes = e.translationX > width * FAR || (e.velocityX > FLICK && e.translationX > 30);
+      const goes = e.translationX > far || (e.velocityX > FLICK && e.translationX > 30);
       if (goes) scheduleOnRN(back);
       x.set(withTiming(goes && !still ? width * 0.5 : 0, { duration: goes ? 120 : 200 }));
     })
@@ -79,12 +82,15 @@ export const NoSwipe = ({ children }: { children: ReactNode }) => (
 export function OwnSwipe({ children }: { children: ReactNode }) {
   const taken = useContext(Taken);
   if (!taken) return children;
-  // Only watches the finger; the list or chart under it works as always.
+  // Only watches the finger; the list or chart under it works as always. When the list starts to
+  // scroll, an iPhone and an iPad only say that the touch was cancelled: `onFinalize` never comes,
+  // and without `onTouchesCancelled` no page could be swiped any more.
   const watch = Gesture.Manual()
     .onTouchesDown(() => taken.set(true))
     .onTouchesUp((e, state) => {
       if (!e.numberOfTouches) state.fail();
     })
+    .onTouchesCancelled(() => taken.set(false))
     .onFinalize(() => taken.set(false));
   return (
     <GestureDetector gesture={watch}>
