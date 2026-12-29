@@ -208,6 +208,24 @@ export type Catalog = {
   items: CatalogEntry[];
   words: Record<string, string[]>;
   equipment: { key: string; label: string }[];
+  /** For the search over everything: every session and focus, the pages people look for, and
+      what a gym writes short ("ohp"). Missing from an older server. */
+  sessions?: FoundSession[];
+  pages?: FoundPage[];
+  short?: Record<string, string>;
+};
+export type FoundPage = { key: string; name: string; about: string; find: string };
+export type FoundSession = {
+  key: string;
+  name: string;
+  about: string;
+  short: string;
+  split: string;
+  color: string;
+  /** The whole session, not one of its focuses. */
+  full: boolean;
+  groups: string[];
+  find: string;
 };
 
 /* ---- My workouts ---- */
@@ -366,6 +384,8 @@ export type ProgramCard = {
   goal_key?: string;
   where?: string;
   facts?: string[];
+  /** What the search over everything finds it by, beside its title and summary. */
+  find?: string;
   /** The one that suits their goal. */
   for_you?: boolean;
   progress: {

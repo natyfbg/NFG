@@ -89,6 +89,8 @@ def sort_docs(docs: Iterable[dict], usage: Optional[Dict[str, int]] = None) -> L
 
 def word_forms(word: str) -> List[str]:
     """What was typed, and without its plural ("curls", "presses")."""
+    if word.endswith("ss") or word == "abs":  # "press"; "ab" is in "table" and "about"
+        return [word]
     short = [word[:-n] for n in (1, 2) if word.endswith("es"[-n:]) and len(word) - n >= 2]
     return [word] + short
 
@@ -117,14 +119,18 @@ def search_text(doc: dict) -> str:
 
 def matches(doc: dict, q: str) -> bool:
     """A search that only names muscles finds the exercises made for them. Any other: every
-    typed word is somewhere in `search_text`, in any order. "push up", "pushup" and
+    typed word is in the name, or starts a word of `search_text`, or is a muscle it's made for,
+    in any order ("weight" isn't "bodyweight"; "abs home" works). "push up", "pushup" and
     "push-ups" all find Push-Up."""
     groups = muscle_query(q)
     if groups and doc.get("primary_groups"):
         return any(g in doc["primary_groups"] for g in groups)
-    text, name = search_text(doc), doc.get("name")
+    name = doc.get("name") or ""
+    text, inside = " " + re.sub(r"[^a-z0-9]+", " ", search_text(doc)), name.lower()
     return all(
-        any(form in text for form in word_forms(w)) or written_as_one(name, w)
+        any(form in inside or f" {form}" in text for form in word_forms(w))
+        or written_as_one(name, w)
+        or bool(set(muscle_query(w)) & set(doc.get("primary_groups") or []))
         for w in (q or "").lower().split()
     )
 

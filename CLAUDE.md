@@ -349,6 +349,12 @@ as committer, so GitHub shows them as Verified.
   is every exercise with its sets, reps and rest (17 KB compressed): the phone searches and
   filters it itself (`mobile/src/lib/catalog.ts`), with the rules of `popularity.matches`,
   `search_sort`, `_browse_filters` and `_ranked`: change both sides.
+- **One search over everything:** `one_search.py` (pure) for `/search`, and the same on the
+  phone in `mobile/src/lib/search.ts`; `backend/tests/search_cases.json` tests both, so change
+  both and the cases. It finds pages, sessions, exercises, programs and recipes; words for a
+  kind of thing ("workout", "recipe") put that kind first; `SHORT` is gym shorthand, `PAGES`
+  the pages people look for, `GOAL_WORDS` what they call a program's goal. With no hit at all
+  it puts typing mistakes right and says so. `/catalog` carries sessions, pages and shorthand.
   `/workout/items` adds or removes with the phone's own `new_key`; the rules are
   `training_routes.add_exercise / remove_exercise / own_source`, shared with the website.
   **Google Play readiness:** `GET /api/v1` carries `links` (privacy, terms,
@@ -905,6 +911,16 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-28 — **One search over everything, in the app too**, and back in its top bar (it left on
+  Dec 27 until there was one that covers everything). It answers while they type and with no
+  signal. The website's search got the same rule, because it missed plain things: "chest
+  workout", "leg day", "stretching", "weight loss", "programs", "dumbell" found nothing or the
+  wrong thing (a program had to have the exact phrase). Sessions are in it now, the kind that
+  fits best comes first, and beside others exercises show two rows with "All 44". Same look as
+  the website's page had. 3,000 random searches over the real library gave the same answers on
+  both. A word has to start a word now, in every exercise search ("weight" isn't
+  "bodyweight", "loss" isn't "close"), or name a muscle ("abs at home"). On a narrow phone the
+  app's top bar shows the mark without the name when there's a Back button.
 - 2026-12-27 — **Macros that adjust themselves, on both** (Nate, Dec 26: "yes, i think so as
   long as you think you can build these out with no bloat or errors"): a card under the rings
   when the scale says the calories are off ("Time for 1,860 kcal a day?", what the weight did,

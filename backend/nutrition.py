@@ -49,12 +49,6 @@ RECIPES.sort(key=lambda r: (MEAL_ORDER.index(r["meal"]), -r["macros"]["protein"]
 BY_SLUG = {r["slug"]: r for r in RECIPES}
 
 
-def search(q: str, limit: int = 10) -> List[dict]:
-    if not (q or "").split():
-        return []
-    return [r for r in RECIPES if rc.matches(r, q)][:limit]
-
-
 def calories_left(summary: Optional[dict]) -> Optional[int]:
     """What's left of today's calories, when at least one recipe fits in it."""
     if not summary or not RECIPES:

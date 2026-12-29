@@ -1,5 +1,5 @@
 import { usePathname, useRouter, useSegments } from 'expo-router';
-import { Pressable, View, ViewStyle } from 'react-native';
+import { Pressable, useWindowDimensions, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/lib/auth';
@@ -11,8 +11,8 @@ import { IconButton, T } from './ui';
 
 const TALL = 52;
 
-/** The website's top bar, over every page: the name (home), My workouts, the account and the
-    menu, and a way back once there's a page to go back to. It's above the pages, not in them,
+/** The website's top bar, over every page: the name (home), the search over everything, My
+    workouts, the account and the menu, and a way back once there's a page to go back to. It's above the pages, not in them,
     so it stays where it is while they change. */
 export function TopBar() {
   const s = useStyles(make);
@@ -21,13 +21,14 @@ export function TopBar() {
   const router = useRouter();
   const path = usePathname();
   const inTabs = useSegments()[0] === '(tabs)';
+  const { width } = useWindowDimensions();
   const { signedIn } = useAuth();
 
   const back = () => {
     if (router.canGoBack()) router.back();
     else router.replace('/');
   };
-  const open = (to: '/mine' | '/account') => {
+  const open = (to: '/search' | '/mine' | '/account') => {
     if (path !== to) router.push(to);
   };
   return (
@@ -49,12 +50,16 @@ export function TopBar() {
         <View style={s.mark}>
           <Icon name="mark" size={19} color={c.onGold} />
         </View>
-        <T kind="heading" numberOfLines={1}>
-          Qiltsim
-        </T>
+        {/* On a narrow phone the mark says it: the name wouldn't fit beside four buttons. */}
+        {signedIn && width < (inTabs ? 310 : 350) ? null : (
+          <T kind="heading" numberOfLines={1} maxFontSizeMultiplier={1.1}>
+            Qiltsim
+          </T>
+        )}
       </Pressable>
       {signedIn ? (
         <>
+          <IconButton icon="search" label="Search" size={19} onPress={() => open('/search')} />
           <IconButton
             icon="journal-check"
             label="My workouts"

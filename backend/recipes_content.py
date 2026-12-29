@@ -281,6 +281,8 @@ def build_recipe(raw: dict, foods: Dict[str, dict]) -> dict:
     }
     labels = [TAGS.get(t) or DERIVED_TAGS[t] for t in tags + derived]
     words = [raw["name"], raw.get("summary") or "", MEALS[raw["meal"]]["label"], *labels]
+    if "smoothie" in raw["name"].lower():
+        words.append("shake")
     return {
         "slug": raw["slug"],
         "name": raw["name"],

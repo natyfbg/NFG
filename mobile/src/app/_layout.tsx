@@ -117,6 +117,7 @@ const MEMBERS = [
   'session/[key]',
   'mix',
   'browse',
+  'search',
   'exercise/[slug]',
   'train',
   'mine/index',

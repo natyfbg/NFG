@@ -52,7 +52,8 @@ Routes (all under /api/v1):
                               cards), `drawing` (someone doing it, the website's picture as
                               paths; one without a `fill` takes the group's colour) and
                               `moving` (the same, moving: tools/figures/move.py)
-    GET  /programs            published programs, with the caller's progress if started;
+    GET  /programs            published programs, with the caller's progress if started and
+                              `find` (words the search over everything finds them by);
                               ?goal (else the account's) puts the one that suits it first
     GET  /programs/<slug>     every week and day, the setup (?level&env; none: where they
                               last trained in it, else ?prefer_level&prefer_env, else the
@@ -110,7 +111,9 @@ Saved (what "My workouts" on the website keeps for the caller)
                               `envs`, `groups` (main ones first), `eq` (equipment keys),
                               `added`, `find` (more words to search); popular first.
                               `words`: what people call the muscles ("abs"). `equipment`:
-                              the filter's choices
+                              the filter's choices. `sessions` (every session and
+                              focus), `pages` and `short` (gym shorthand): for the search over
+                              everything (one_search.py)
 
 Workouts (the caller's: a guest's or a member's; same rules as the website's logger, from
 training_routes). Weights go in and out in `units` (lb / kg, or imperial / metric; sent
@@ -211,6 +214,7 @@ import howto
 import macros as mx
 import nutrition
 import onboarding
+import one_search
 import popularity
 import recipes_content as rc
 import session_builder as sb
@@ -860,7 +864,17 @@ def register(
         words.update(leg=popularity.LEG_GROUPS, legs=popularity.LEG_GROUPS)
         choices = [{"key": "bodyweight", "label": tx.BODYWEIGHT_LABEL}]
         choices += [{"key": k, "label": tx.EQUIPMENT[k]["label"]} for k in tx.EQUIPMENT_TILES]
-        return jsonify({"items": items, "words": words, "equipment": choices})
+        return jsonify(
+            {
+                "items": items,
+                "words": words,
+                "equipment": choices,
+                # for the one search over everything
+                "sessions": one_search.SESSIONS,
+                "pages": one_search.PAGES,
+                "short": one_search.SHORT,
+            }
+        )
 
     # ---- sessions -----------------------------------------------------------------
     def training_choice() -> tuple:
@@ -1053,6 +1067,7 @@ def register(
                     "goal_key": card.get("goal_key") or "",
                     "where": card.get("where") or "",
                     "facts": card["facts"],
+                    "find": one_search.program_find(card, card["facts"]),
                     "for_you": bool(card.get("for_you")),
                     "progress": (
                         {

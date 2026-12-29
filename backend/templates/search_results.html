@@ -1,8 +1,17 @@
 {% extends "base.html" %}
 {% import "_components.html" as ui %}
+{# One search over everything: one_search.py. #}
 
 {% block title %}{{ ('“' ~ q ~ '” – ') if q }}Search – {{ app_name }}{% endblock %}
 {% block back_url %}{{ url_for('home') }}{% endblock %}
+
+{% macro row(href, title, meta, color=None) %}
+  <a class="nfg-list-row" href="{{ href }}">
+    {% if color %}<i class="nfg-list-dot" style="--dot: {{ color }}"></i>{% endif %}
+    <span class="nfg-list-main"><span class="nfg-list-title">{{ title }}</span>{% if meta %}<span class="nfg-list-meta">{{ meta }}</span>{% endif %}</span>
+    {{ ui.icon('chevron-right') }}
+  </a>
+{% endmacro %}
 
 {% block page %}
 <div class="nfg-discover nfg-search">
@@ -16,62 +25,54 @@
     </form>
   </header>
 
-  {% if not q %}
+  {% if q and not found.groups %}
+    <div class="nfg-empty">Nothing for “{{ q }}”. Try a muscle (“chest”), equipment (“dumbbell”), a goal (“fat loss”) or a food (“chicken”).</div>
+  {% elif found.instead %}
+    <p class="nfg-search-instead">Nothing for “{{ q }}”. Here’s <b>{{ found.instead }}</b>.</p>
+  {% endif %}
+
+  {% for group in found.groups %}
+    {% set all = "All " ~ group.total %}
+    {% set few = group.kind == "exercises" and found.groups|rejectattr("kind", "equalto", "pages")|list|length > 1 %}
+    {% set more = group.total > (4 if few else group["items"]|length) %}{# a phone shows four #}
+    <section class="nfg-section">
+      {% if group.kind == "pages" %}
+        {% set where = {"macros": "macros", "mixer": "workouts_mix", "mine": "train_index", "account": "account_profile"} %}
+        {{ ui.section_head(None, "Go to") }}
+        <div class="nfg-list">
+          {% for p in group["items"] %}{{ row(url_for(where[p.key]), p.name, p.about) }}{% endfor %}
+        </div>
+      {% elif group.kind == "sessions" %}
+        {{ ui.section_head(None, "Sessions") }}
+        <div class="nfg-list">
+          {% for s in group["items"] %}{{ row(url_for('workouts_mix', p=s.key), s.name, s.about, s.color) }}{% endfor %}
+        </div>
+      {% elif group.kind == "exercises" %}
+        {{ ui.section_head(None, "Exercises", url_for('workouts_browse', q=found.q or None) if more else None, all) }}
+        <div class="nfg-card-grid{% if few %} is-few{% endif %}">
+          {% for w in group["items"] %}{{ ui.exercise_card(w, eager=loop.index <= 4, priority=loop.index <= 2) }}{% endfor %}
+        </div>
+      {% elif group.kind == "programs" %}
+        {{ ui.section_head(None, "Programs", url_for('programs_index') if more else None, "All programs") }}
+        <div class="nfg-list">
+          {% for p in group["items"] %}{{ row(url_for('program_detail', slug=p.slug), p.title or 'Program', [p.duration_label, p.goal or p.category]|select|join(' · '), p.accent) }}{% endfor %}
+        </div>
+      {% else %}
+        {{ ui.section_head(None, "Recipes", url_for('recipes', q=found.q or None) if more else None, all) }}
+        <div class="nfg-list">
+          {% for r in group["items"] %}{{ row(url_for('recipe_detail', slug=r.slug), r.name, r.meal_label ~ ' · ' ~ r.macros.protein ~ ' g protein · ' ~ r.macros.kcal ~ ' kcal', r.color) }}{% endfor %}
+        </div>
+      {% endif %}
+    </section>
+  {% endfor %}
+
+  {% if not found.groups %}
     <section class="nfg-section">
       {{ ui.section_head(None, "Browse by muscle") }}
       <div class="nfg-group-grid">
         {% for card in group_cards %}{{ ui.group_card(card, url_for("workouts_mix", g=card.key)) }}{% endfor %}
       </div>
     </section>
-  {% else %}
-    {% set nothing = not exercises and not programs and not recipes %}
-    {% if nothing %}
-      <div class="nfg-empty">No results for “{{ q }}”. Try a muscle (“chest”), equipment (“dumbbell”) or an exercise name.</div>
-    {% endif %}
-
-    {% if exercises %}
-      <section class="nfg-section">
-        {% if exercise_total > exercises|length %}
-          {{ ui.section_head(None, "Exercises", url_for('workouts_browse', q=q), "All " ~ exercise_total) }}
-        {% else %}
-          {{ ui.section_head(None, "Exercises") }}
-        {% endif %}
-        <div class="nfg-card-grid">
-          {% for w in exercises %}{{ ui.exercise_card(w, eager=loop.index <= 4, priority=loop.index <= 2) }}{% endfor %}
-        </div>
-      </section>
-    {% endif %}
-
-    {% if programs %}
-      <section class="nfg-section">
-        {{ ui.section_head(None, "Programs") }}
-        <div class="nfg-list">
-          {% for p in programs %}
-            <a class="nfg-list-row" href="{{ url_for('program_detail', slug=p.slug) }}">
-              <span class="nfg-list-main">
-                <span class="nfg-list-title">{{ p.title or 'Program' }}</span>
-                {% if p.duration_label or p.category %}<span class="nfg-list-meta">{{ p.category or '' }}{% if p.category and p.duration_label %} · {% endif %}{{ p.duration_label or '' }}</span>{% endif %}
-              </span>
-              {{ ui.icon('chevron-right') }}
-            </a>
-          {% endfor %}
-        </div>
-      </section>
-    {% endif %}
-
-    {% if recipes %}
-      <section class="nfg-section">
-        {{ ui.section_head(None, "Recipes") }}
-        <div class="nfg-list">
-          {% for r in recipes %}
-            <a class="nfg-list-row" href="{{ url_for('recipe_detail', slug=r.slug) }}">
-              <span class="nfg-list-main"><span class="nfg-list-title">{{ r.name }}</span><span class="nfg-list-meta">{{ r.meal_label }} · {{ r.macros.protein }} g protein · {{ r.macros.kcal }} kcal</span></span>
-              {{ ui.icon('chevron-right') }}
-            </a>
-          {% endfor %}
-        </div>
-      </section>
-    {% endif %}
   {% endif %}
 
 </div>
