@@ -72,7 +72,7 @@ own screens means neither.
 | `src/lib/alerts.ts`                                                                 | "Rest is over" on a locked phone, and the weekly weigh-in reminder. Both off until someone turns them on.                                                                          |
 | `src/art/`                                                                          | Body drawings, muscle groups and icons, written by `scripts/make_art.py` from the website's. Don't edit.                                                                           |
 | `assets/`                                                                           | Icon, splash and notification mark, written by `scripts/make_icons.py` (the website's icons too) from `mark.svg`.                                                                  |
-| `store/`                                                                            | The Google Play icon, feature graphic and description.                                                                                                                             |
+| `store/`                                                                            | The Google Play icon, feature graphic and description; `iphone/`: the App Store's.                                                                                                 |
 
 ## Rules
 

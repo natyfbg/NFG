@@ -915,6 +915,13 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-29 — **Apple's $99 a year is fine** (Nate: "1 Yes"); he tries the app on his iPad with
+  Expo Go first. He asked for the to-dos to be apart from the documentation, by importance, with
+  the steps, and for one or two tasks after each round ("it gets overwhelming"): they're in the
+  Claude Doc "Qiltsim: to-do" now, everything else in "Qiltsim: status and test plan". Quick
+  questions are welcome. App Store answers: Claude Doc "Qiltsim: App Store answers", pictures in
+  `mobile/store/iphone/` (wait for his yes). The 8-Week Challenge says "drink water through the
+  day" now instead of 3–6 L: no source for it, and 6 L is too much for many.
 - 2026-12-29 — **iPhone first.** Nate: "i do prioritize that and also i noticed that a majority
   of people are on iphone so it might make more sense to do apple first". Google's way has a
   D-U-N-S number or 12 testers for 14 days in front of it, Apple's has neither for an individual;
