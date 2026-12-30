@@ -13,7 +13,7 @@
   <section class="nfg-legal-section">
     <h2>How</h2>
     <ul>
-      <li><b>In the app:</b> Account, then Delete account, and type your password (your email, if you only sign in with Google).</li>
+      <li><b>In the app:</b> Account, then Delete account, and type your password (your username, if you only sign in with Google or Apple).</li>
       <li><b>On the website:</b> sign in, open <a href="{{ url_for('account_profile') }}#your-data">your account</a>, then Delete my account, and type your password or email there.</li>
       <li><b>Forgot your password?</b> <a href="{{ url_for('account_forgot') }}">Reset it</a> first, then delete.{% if contact_email %} Or email <a href="mailto:{{ contact_email }}?subject=Delete%20my%20account">{{ contact_email }}</a> from the address on your account and we'll delete it for you.{% endif %}</li>
       <li><b>No account?</b> Everything is kept against your device. Use Forget this device on the <a href="{{ url_for('privacy_page') }}">privacy page</a> (or Delete my data in the app).</li>
@@ -28,7 +28,7 @@
 
   <section class="nfg-legal-section">
     <h2>What's deleted</h2>
-    <p>Straight away, from the live database: your account (username, email, password, the link to Google), your workouts and their history, saved workouts, program progress and favorites, your macros profile, food and weigh-in logs, and feedback you sent. You're signed out everywhere, the app included.</p>
+    <p>Straight away, from the live database: your account (username, email, password, the link to Google or Apple), your workouts and their history, saved workouts, program progress and favorites, your macros profile, food and weigh-in logs, and feedback you sent. You're signed out everywhere, the app included.</p>
   </section>
 
   <section class="nfg-legal-section">

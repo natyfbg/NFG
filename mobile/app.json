@@ -17,6 +17,7 @@
     "ios": {
       "bundleIdentifier": "com.qiltsim.app",
       "supportsTablet": false,
+      "usesAppleSignIn": true,
       "config": {
         "usesNonExemptEncryption": false
       }

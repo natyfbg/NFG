@@ -23,7 +23,7 @@ import { planWeighIn, whenReminderTapped } from '@/lib/alerts';
 import { ApiError } from '@/lib/api';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { FoodProvider } from '@/lib/food';
-import { useVersion } from '@/lib/google';
+import { useVersion } from '@/lib/signin';
 import { isOlder } from '@/lib/outbox';
 import { PrefsProvider, usePrefs } from '@/lib/prefs';
 import { useTheme } from '@/lib/theme';
@@ -218,6 +218,7 @@ function Screens() {
         </Stack.Protected>
         <Stack.Screen name="sign-in" />
         <Stack.Screen name="register" />
+        <Stack.Screen name="apple" />
         <Stack.Screen name="google" />
       </Stack>
     </>

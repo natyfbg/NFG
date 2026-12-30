@@ -1,4 +1,5 @@
-"""Continue with Google (google_login.py): on the website, in the app's API, and who gets in."""
+"""Continue with Google, and the rules Apple shares (social_login.py): on the website, in the
+app's API, and who gets in."""
 
 import base64
 import datetime as dt
@@ -8,6 +9,7 @@ from urllib.parse import parse_qs, urlparse
 
 import google_login as gl
 import pytest
+import social_login
 
 ANA = {"sub": "1001", "email": "Ana.Lee+gym@example.com"}
 
@@ -214,15 +216,15 @@ def test_connect_and_disconnect_on_the_account_page(client, google, nfg_app):
     assert "google_sub" not in nfg_app.db.users.find_one({"username": "ben"})
 
 
-def test_without_a_password_google_stays_and_the_email_deletes(client, google, nfg_app):
+def test_without_a_password_google_stays_and_the_username_deletes(client, google, nfg_app):
     google.go(client)
     page = client.get("/account").get_data(as_text=True)
-    assert "Type your email to confirm" in page and "Change password" not in page
+    assert "Type your username (ana_lee) to confirm" in page and "Change password" not in page
     client.post("/account/google/disconnect")
     assert nfg_app.db.users.find_one({})["google_sub"] == "1001"
     client.post("/account/delete", data={"password": "nope"})
     assert nfg_app.db.users.count_documents({}) == 1
-    client.post("/account/delete", data={"password": "ana.lee+gym@example.com"})
+    client.post("/account/delete", data={"password": "Ana_Lee"})
     assert nfg_app.db.users.count_documents({}) == 0
 
 
@@ -234,12 +236,16 @@ def test_a_blocked_account_stays_shut(client, google, nfg_app):
 
 
 def test_usernames_from_an_address():
-    taken = {"ana", "ana2"}
-    assert gl.username_for("Ana@x.com", taken.__contains__) == "ana3"
-    assert gl.username_for("nate.g-99+gym@x.com", taken.__contains__) == "nate_g_99"
-    assert gl.username_for("a@x.com", taken.__contains__) == "a_lifter"
-    assert gl.username_for("..@x.com", taken.__contains__) == "lifter"
-    assert len(gl.username_for("x" * 60 + "@x.com", taken.__contains__)) == 24
+    def name(email, **who):
+        return social_login.username_for({"email": email, **who}, {"ana", "ana2"}.__contains__)
+
+    assert name("Ana@x.com") == "ana3"
+    assert name("nate.g-99+gym@x.com") == "nate_g_99"
+    assert name("a@x.com") == "a_lifter"
+    assert name("..@x.com") == "lifter"
+    assert len(name("x" * 60 + "@x.com")) == 24
+    hidden = name("dpdcnf87nu@privaterelay.appleid.com", hidden=True)
+    assert hidden.startswith("lifter_") and hidden[7:].isdigit()
 
 
 # --------------------------------------------------------------------------
@@ -289,7 +295,7 @@ def test_the_code_alone_or_the_secret_alone_is_worth_nothing(client, google, nfg
     assert _finish(client, secret=began["secret"], code="guess").status_code == 410
     assert _finish(client, secret=began["secret"], code="").status_code == 410
     assert nfg_app.db.users.count_documents({}) == 0
-    kept = nfg_app.db.google_visits.find_one({"sub": "1001"})
+    kept = nfg_app.db.google_visits.find_one({"who.sub": "1001"})
     assert code not in str(kept) and began["secret"] not in str(kept)
     # The same visit can't be walked through twice, and an old one is over.
     path = began["url"][began["url"].index("/account") :]
@@ -330,5 +336,5 @@ def test_the_app_connects_and_disconnects(client, google, nfg_app):
 def test_cancelling_and_trying_too_often_in_the_app(client, google, nfg_app, monkeypatch):
     began = _start(client)
     assert _browser(nfg_app, google, began["url"], error="access_denied") == {"error": "cancelled"}
-    monkeypatch.setattr(gl, "STARTS_PER_HOUR", 1)
+    monkeypatch.setattr(social_login, "STARTS_PER_HOUR", 1)
     assert client.post("/api/v1/auth/google").status_code == 429

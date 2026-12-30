@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
-import { GoogleButton } from '@/components/GoogleButton';
+import { OneTap } from '@/components/OneTap';
 import { Button, Field, Page, T, Title } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 
@@ -24,7 +24,7 @@ export default function Register() {
           ? 'Keeps the workouts you’ve logged on this phone, and shows them on qiltsim.com too.'
           : 'Your workouts, on this phone and on qiltsim.com.'}
       </T>
-      <GoogleButton or />
+      <OneTap or />
       <Field
         label="Username"
         value={username}

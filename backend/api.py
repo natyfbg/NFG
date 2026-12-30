@@ -21,15 +21,19 @@ Errors are {"error": {"code": ..., "message": ...}}. Replies are never cached (n
 Routes (all under /api/v1):
     GET  ""                   version: {api, name, min_app_version (APP_MIN_VERSION env),
                               links: privacy, terms, delete_account, feedback, support,
-                              google, app_store: the iPhone app's page, "" until it has one}
+                              apple, google: show "Continue with ...",
+                              app_store: the iPhone app's page, "" until it has one}
     POST /auth/guest          a guest token (20 an hour per network address)
-    POST /auth/google         Continue with Google (when `google` in GET "" is true):
-                              {url, secret}. Open the url in the phone's browser; it comes back
-                              to qiltsim://google?code=... or ?error=cancelled|slow|failed
+    POST /auth/google         Continue with Google, and the same with apple (when it's true in
+                              GET ""): {url, secret, nonce}. Open the url in the phone's browser;
+                              it comes back to qiltsim://google?code=... or ?error=cancelled|
+                              slow|failed
     POST /auth/google/finish  {secret, code} -> member token (a new account if it's new), or, with
                               a member's token, the account is connected; 409 password_needed:
                               send google_secret and google_code along with /auth/login
-    POST /me/google/disconnect   back to the password only (needs one)
+    POST /auth/apple/native   {secret, authorization_code} from the iPhone's own window (asked
+                              with `nonce`) -> {code}, for /auth/apple/finish
+    POST /me/google/disconnect   (or apple) only while there's another way to sign in
     POST /auth/login          {identity, password} (JSON or form) -> member token; a guest
                               token in the header moves the guest's data to the account
     POST /auth/logout         revokes the token used
@@ -204,13 +208,12 @@ import re
 import secrets
 import uuid
 from functools import lru_cache, wraps
-from typing import Callable, Dict, List, Optional
+from typing import Callable, Dict, List, Optional, Sequence
 
 import bodyglyphs
 import calorie_check
 import feedback as feedback_rules
 import foods
-import google_login
 import howto
 import macros as mx
 import nutrition
@@ -220,12 +223,13 @@ import popularity
 import recipes_content as rc
 import session_builder as sb
 import session_content
+import social_login
 import taxonomy as tx
 import training as tr
 import training_routes as trr
 from bson import ObjectId
 from bson.errors import InvalidId
-from flask import Blueprint, g, jsonify, request
+from flask import Blueprint, current_app, g, jsonify, request
 from flask_login import AnonymousUserMixin, current_user
 from werkzeug.datastructures import MultiDict
 
@@ -359,7 +363,8 @@ def register(
     complete_program_day: Callable[[str, dict], None] = lambda owner, source: None,
     exercise_lookup: Callable[[List[str]], Dict[str, dict]] = lambda slugs: {},
     create_member: Callable[[str, str, str], tuple] = lambda u, e, p: (None, "Not available."),
-    create_google_member: Callable[[dict], dict] = lambda who: {},
+    sign_in_with: Sequence[social_login.Provider] = (),
+    create_social_member: Callable[[social_login.Provider, dict], dict] = lambda p, who: {},
     delete_member: Callable[[dict], None] = lambda user: None,
     password_problem: Callable[[Optional[dict], str], str] = lambda user, pw: "Not available.",
     export_data: Callable[..., dict] = lambda owner, user=None: {},
@@ -488,7 +493,11 @@ def register(
             "kind": "member",
             "username": user.get("username") or "",
             "email": user.get("email") or "",
-            "google": user.get("google_email") or "",  # connected to Google
+            # "apple", "google": the address of the connected account, "" when it isn't
+            **{
+                p.name: user.get(p.email) or (f"{p.label} account" if user.get(p.sub) else "")
+                for p in sign_in_with
+            },
             "has_password": bool(user.get("password_hash")),
             "is_admin": bool(getattr(current_user, "is_admin", False)),
             "member_since": created.date().isoformat() if created else None,
@@ -507,7 +516,7 @@ def register(
                 "name": app_name,
                 "min_app_version": (os.getenv("APP_MIN_VERSION") or "0.1.0").strip(),
                 "links": legal_links(),
-                "google": google_login.enabled(),  # show "Continue with Google"
+                **{p.name: p.enabled() for p in sign_in_with},  # show "Continue with ..."
                 "app_store": APP_STORE_PAGE,
             }
         )
@@ -562,12 +571,12 @@ def register(
         if user.get("active") is False:
             return err(403, "inactive", "This account is inactive.")
         throttle_clear(key)
-        # They came from Google, which has this address too: now it's connected.
-        who = google_login.app_who(
-            db, data.get("google_secret") or "", data.get("google_code") or ""
-        )
-        if who and who["email"].lower() == user.get("email_lower"):
-            google_login.connect(db, user["_id"], who)
+        # They came from Apple or Google, which has this address too: now it's connected.
+        for p in sign_in_with:
+            secret, code = data.get(f"{p.name}_secret") or "", data.get(f"{p.name}_code") or ""
+            who = social_login.app_who(db, p, secret, code)
+            if who and who["email"].lower() == user.get("email_lower"):
+                social_login.connect(db, p, user["_id"], who)
         return signed_in(user)
 
     def signed_in(user: dict, via: str = ""):
@@ -592,48 +601,68 @@ def register(
             >= SIGNUPS_PER_HOUR
         )
 
-    @bp.post("/auth/google")
-    def auth_google():
-        """The app's "Continue with Google": the page to open, and a secret to keep."""
-        started = google_login.app_start(db, ip_key()) if google_login.enabled() else None
-        if not started:
-            return err(429, "too_many", "Google isn't available right now. Try again later.")
-        visit, secret = started
-        url = f"{public_base()}/account/google?app={visit}"
-        return jsonify({"url": url, "secret": secret}), 201
+    named = {p.name: p for p in sign_in_with}
 
-    @bp.post("/auth/google/finish")
-    def auth_google_finish():
+    @bp.post("/auth/<any(apple,google):name>")
+    def auth_social(name: str):
+        """The app's "Continue with ...": the page to open, and a secret to keep. `nonce` is
+        for the iPhone's own Apple window (/auth/apple/native)."""
+        p = named[name]
+        started = social_login.app_start(db, p, ip_key()) if p.enabled() else None
+        if not started:
+            return err(429, "too_many", f"{p.label} isn't available right now. Try again later.")
+        visit, secret = started
+        url = f"{public_base()}/account/{name}?app={visit}"
+        return jsonify({"url": url, "secret": secret, "nonce": visit}), 201
+
+    @bp.post("/auth/apple/native")
+    def auth_apple_native():
+        """The iPhone's own window gave the app a code from Apple. Checked with Apple, it
+        becomes a code like the browser would have brought back, for /auth/apple/finish."""
+        p, data = named["apple"], payload()
+        try:
+            code = social_login.from_phone(
+                db, p, data.get("secret") or "", data.get("authorization_code") or ""
+            )
+        except social_login.SignInError as e:
+            current_app.logger.warning("Apple sign-in stopped: %s", e)
+            return err(502, "failed", p.failed)
+        return jsonify({"code": code}) if code else err(410, "slow", p.slow)
+
+    @bp.post("/auth/<any(apple,google):name>/finish")
+    def auth_social_finish(name: str):
         """Back from the browser: signs in, makes the account, or connects the one that's
         signed in. 409 password_needed: that address has an account with a password; send it
         to /auth/login with the same secret and code."""
-        data = payload()
+        p, data = named[name], payload()
         secret, code = data.get("secret") or "", data.get("code") or ""
-        who = google_login.app_who(db, secret, code, keep=True)
+        who = social_login.app_who(db, p, secret, code, keep=True)
         if not who:
-            return err(410, "slow", google_login.SLOW)
+            return err(410, "slow", p.slow)
         tok = g.get("api_token") or {}
         member = tok.get("user_id") if tok.get("kind") == "member" else None
-        what, user = google_login.settle(db, who, member)
+        what, user = social_login.settle(db, p, who, member)
         if what == "password":
-            return err(409, "password_needed", google_login.HAS_PASSWORD, email=who["email"])
+            return err(409, "password_needed", social_login.HAS_PASSWORD, email=who["email"])
         if what == "new" and too_many_signups():
             return err(429, "too_many", "Too many new accounts from here. Try again in an hour.")
-        google_login.app_who(db, secret, code)  # used up
+        social_login.app_who(db, p, secret, code)  # used up
         if what == "taken":
-            return err(409, "taken", google_login.TAKEN)
+            return err(409, "taken", p.taken)
         if what == "inactive":
-            return err(403, "inactive", google_login.INACTIVE)
+            return err(403, "inactive", social_login.INACTIVE)
+        if what == "no_email":
+            return err(422, "no_email", p.no_email)
         if what == "connected":
             return jsonify({"token": None, "kind": "member", "me": me_json()})
         if what == "new":
-            return signed_in(create_google_member(who), via="register")
+            return signed_in(create_social_member(p, who), via="register")
         return signed_in(user)
 
-    @bp.post("/me/google/disconnect")
+    @bp.post("/me/<any(apple,google):name>/disconnect")
     @need_token
-    def me_google_disconnect():
-        google_login.disconnect(db, g.api_token.get("user_id"))
+    def me_social_disconnect(name: str):
+        social_login.disconnect(db, named[name], g.api_token.get("user_id"), sign_in_with)
         return jsonify(me_json())
 
     @bp.post("/auth/register")
