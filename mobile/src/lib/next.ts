@@ -62,6 +62,12 @@ export function ago(date: string | undefined, today: string): string {
   return n === 0 ? 'Today' : n === 1 ? 'Yesterday' : `${n} days ago`;
 }
 
+/** "Planned for Friday" for a day of a program they built themselves, "" on the day. */
+export function planned(weekday: number | null | undefined, today: string): string {
+  if (weekday == null || weekday === (new Date(today).getUTCDay() + 6) % 7) return '';
+  return `Planned for ${NAMES[weekday]}`;
+}
+
 export type WeekDay = { letter: string; name: string; done: boolean; today: boolean };
 const NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -125,7 +131,7 @@ export function upNext(
       split: day.split,
       color: day.color,
       meta: size(day.exercises, day.minutes),
-      why: doneToday ? plan : '',
+      why: doneToday ? plan : planned(day.weekday, today),
       from: {
         from: 'program',
         hub: going.slug,

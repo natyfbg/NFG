@@ -3,11 +3,12 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
+import { OwnCard } from '@/components/OwnCard';
 import { usePrograms } from '@/components/ProgramCard';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Heading, Rail } from '@/components/Rail';
 import { useTabBarSpace } from '@/components/TabBar';
-import { Card, Chip, Empty, Page, T, Waiting } from '@/components/ui';
+import { Button, Card, Chip, Empty, Page, T, Waiting } from '@/components/ui';
 import { usePrefs } from '@/lib/prefs';
 import { PROGRAM_FILTERS, programSections } from '@/lib/programs';
 import { legible, tint, useTheme } from '@/lib/theme';
@@ -25,6 +26,7 @@ const strip = { position: 'absolute', left: 0, right: 0, top: 0, height: 4 } as 
 export default function Programs() {
   const { data, error, refetch } = usePrograms();
   const { goal } = usePrefs();
+  const router = useRouter();
   const [picked, setPicked] = useState('');
   const all = data?.items ?? [];
   const several = all.length > 4 && all.some((p) => p.goal_key);
@@ -42,6 +44,8 @@ export default function Programs() {
       {data && !data.items.length ? (
         <Empty title="None yet" text="Programs are on their way. Sessions on Home work today." />
       ) : null}
+      {/* An older server doesn't know about own programs. */}
+      {!picked && all.length && all.every((p) => p.own === false) ? <OwnCard /> : null}
       {several ? (
         <Rail>
           {PROGRAM_FILTERS.map(([key, label]) => (
@@ -55,6 +59,15 @@ export default function Programs() {
           {section.items.map((p) => (
             <ProgramRow key={p.slug} p={p} />
           ))}
+          {section.own ? (
+            <Button
+              title="Build another program"
+              icon="plus-lg"
+              kind="line"
+              onPress={() => router.push('/program/build')}
+              style={{ borderStyle: 'dashed' }}
+            />
+          ) : null}
         </View>
       ))}
     </Page>

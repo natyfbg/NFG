@@ -24,6 +24,11 @@
     { "why": "quiet, and training on their own", "ticked": "2026-12-11", "days": ["2026-12-20"], "first": false },
     { "why": "quiet, and nothing else either", "ticked": "2026-11-01", "days": [], "first": true }
   ],
+  "planned": [
+    [0, "Planned for Monday"],
+    [5, ""],
+    [6, "Planned for Sunday"]
+  ],
   "ago": [
     ["2026-12-26", "Today"],
     ["2026-12-25", "Yesterday"],

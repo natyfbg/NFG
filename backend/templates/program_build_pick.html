@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% import "_components.html" as ui %}
+
+{% block title %}Exercises for {{ day_name }} – {{ app_name }}{% endblock %}
+{% block back_url %}{{ done }}{% endblock %}
+
+{% macro row(r) %}
+  {% set w = r.w %}
+  <div class="nfg-pick-row{% if r.on %} is-on{% endif %}">
+    {{ ui.thumb(w, 'nfg-tex-thumb') }}
+    <span class="nfg-tex-body">
+      <span class="nfg-tex-name">{{ w.name }}</span>
+      <span class="nfg-tex-meta"><span>{{ w.equipment_label or 'Bodyweight' }}</span>{% if w.level %}<span>{{ w.level }}</span>{% endif %}</span>
+    </span>
+    {% if r.href %}
+      <a class="nfg-act {{ 'is-ghost' if r.on else 'is-primary' }} nfg-pick-add" href="{{ r.href }}" data-go aria-label="{{ 'Take out' if r.on else 'Add' }} {{ w.name }}">{{ 'Take out' if r.on else 'Add' }}</a>
+    {% endif %}
+  </div>
+{% endmacro %}
+
+{% block page %}
+<div class="nfg-discover nfg-pick-page nfg-own-pick" data-build data-url="{{ request.full_path }}">
+  <a class="nfg-back" href="{{ done }}">{{ ui.icon('chevron-left') }} Your week</a>
+  <header class="nfg-page-head">
+    <div class="app-page-kicker">{{ day_name }}</div>
+    <h1 class="nfg-page-title">Pick exercises</h1>
+  </header>
+
+  <form class="nfg-pick-search" method="get" action="{{ url_for('own_pick') }}" role="search" data-go>
+    {% for key, value in fields.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+    <label class="visually-hidden" for="pick-q">Search exercises</label>
+    <span class="nfg-pick-search-box">
+      {{ ui.icon('search') }}
+      <input id="pick-q" name="q" type="search" value="{{ q }}" placeholder="Search exercises" autocomplete="off" enterkeyhint="search">
+    </span>
+  </form>
+  <div class="nfg-pick-groups" data-no-page-swipe>
+    {% for key, label, color, href in groups %}
+      <a class="nfg-pick{% if key == group %} is-on{% endif %}" href="{{ all_url if key == group else href }}" data-go style="--group-color: {{ color }};"{% if key == group %} aria-pressed="true"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </div>
+
+  {% for s in sections %}
+    <section>
+      {% if s.title %}<h2 class="nfg-results-head">{{ s.title }}</h2>{% endif %}
+      <div class="nfg-pick-list">{% for r in s.rows %}{{ row(r) }}{% endfor %}</div>
+    </section>
+  {% else %}
+    <p class="nfg-train-hint">Nothing matches{% if q %} "{{ q }}"{% endif %} here. <a href="{{ all_url }}" data-go>Clear</a> and try another word.</p>
+  {% endfor %}
+
+  <div class="nfg-own-done"><a class="nfg-btn" href="{{ done }}">{% if count %}Done · {{ count }} exercise{{ 's' if count != 1 }}{% else %}Back to your week{% endif %}</a></div>
+</div>
+{% endblock %}
+
+{% block overlays %}
+<script>
+  /* Adding and taking out without leaving the page. */
+  (function () {
+    var root = document.querySelector('[data-build]');
+    if (!root || !window.fetch) return;
+    function show(href) {
+      if (root.classList.contains('is-loading')) return;
+      root.classList.add('is-loading');
+      var rail = root.querySelector('.nfg-pick-groups'), left = rail ? rail.scrollLeft : 0;
+      fetch(href, { credentials: 'same-origin', headers: { 'Accept': 'text/html' } })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function (html) {
+          var fresh = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-build]');
+          if (!fresh) throw new Error('no page');
+          root.innerHTML = fresh.innerHTML;
+          root.classList.remove('is-loading');
+          history.replaceState(history.state, '', href);
+          root.querySelector('.nfg-pick-groups').scrollLeft = left;
+        })
+        .catch(function () { location.href = href; });
+    }
+    root.addEventListener('click', function (e) {
+      var a = e.target.closest('a[data-go]');
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      show(a.getAttribute('href'));
+    });
+    root.addEventListener('submit', function (e) {
+      if (!e.target.hasAttribute('data-go')) return;
+      e.preventDefault();
+      var input = root.querySelector('#pick-q');
+      if (input) input.blur();
+      show(e.target.getAttribute('action') + '?' + new URLSearchParams(new FormData(e.target)));
+    });
+  })();
+</script>
+{% endblock %}

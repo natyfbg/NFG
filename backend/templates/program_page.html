@@ -3,6 +3,7 @@
 
 {% block title %}{{ hub.title or 'Program' }} – {{ app_name }}{% endblock %}
 {% block back_url %}{{ url_for('programs_index') }}{% endblock %}
+{% set own = hub.own is defined and hub.own %}
 {% block meta_description %}{{ hub.title or 'Program' }}: a week-by-week plan with every session laid out, for home or the gym.{% endblock %}
 
 {% set days_per_week = track.days_per_week or (focus_week.days|length if focus_week else 0) %}
@@ -26,9 +27,12 @@
 <div class="nfg-discover nfg-prog">
 
   <header class="nfg-page-head nfg-prog-head">
-    <div class="app-page-kicker">Coach's Plan</div>
+    <div class="app-page-kicker">{{ 'Your own program' if own else "Coach's Plan" }}</div>
     <div class="nfg-title-row">
       <h1 class="nfg-page-title">{{ hub.title or 'Program' }}</h1>
+      {% if own %}
+        <a class="nfg-save-btn" href="{{ url_for('own_build', of=hub.slug) }}">{{ ui.icon('pencil') }} Edit</a>
+      {% else %}
       <form class="nfg-save-form" method="post" action="{{ url_for('program_favorite_toggle', slug=hub.slug) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="next" value="{{ request.full_path }}">
@@ -37,6 +41,7 @@
           {{ ui.icon('heart-fill' if is_saved else 'heart') }} {{ 'Saved' if is_saved else 'Save' }}
         </button>
       </form>
+      {% endif %}
     </div>
     <div class="nfg-prog-facts">
       {% if hub.duration_label %}<span>{{ hub.duration_label }}</span>{% endif %}
@@ -56,7 +61,7 @@
   </header>
 
   {% if next_day %}
-    {% if not progress.started %}
+    {% if not progress.started and not own %}
       {# First visit: two rows of pills, then start. #}
       <section class="nfg-prog-setup" aria-label="Set up your plan">
         <div class="nfg-prog-setup-row">

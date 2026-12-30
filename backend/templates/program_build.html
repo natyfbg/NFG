@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{% import "_components.html" as ui %}
+
+{% block title %}{{ 'Change your program' if doc else 'Build your own program' }} – {{ app_name }}{% endblock %}
+{% block back_url %}{{ url_for('program_detail', slug=doc.slug) if doc else url_for('programs_index') }}{% endblock %}
+
+{% set goal_options = [] %}
+{% for x in v.goals %}{% set _ = goal_options.append((x.key, x.label, link(goal=x.key))) %}{% endfor %}
+{% set week_options = [] %}
+{% for n in v.week_choices %}{% set _ = week_options.append((n, n ~ ' weeks', link(weeks=n))) %}{% endfor %}
+{% set level_options = [] %}
+{% for key, label in level_choices %}{% set _ = level_options.append((key, label, link(level=key))) %}{% endfor %}
+{% set env_options = [] %}
+{% for key, e in environments.items() %}{% set _ = env_options.append((key, e.label, link(env=key))) %}{% endfor %}
+
+{# A choice for one day. Without a day (the one sheet the script fills in) it only says what. #}
+{% macro go(i, token) -%}
+  href="{{ link(**{'d' ~ i: token}) if i is not none else '#' }}" data-token="{{ token }}"
+{%- endmacro %}
+
+{# What's in a day already: take one out, or add more. #}
+{% macro contents(i, day) %}
+  {% set slugs = day['items']|map(attribute='slug')|list %}
+  <div class="nfg-own-has" style="--split-color: {{ day.color }};">
+    <p class="nfg-own-has-head"><b>{{ day.name }}</b> <span>{{ slugs|length }} exercise{{ 's' if slugs|length != 1 }} · {{ day.minutes }} min</span></p>
+    <ul>
+      {% for it in day['items'] %}
+        {% set left = slugs|reject('equalto', it.slug)|join('.') %}
+        <li><span>{{ it.name }}</span>
+          <a href="{{ link(**{'d' ~ i: 'pick:' ~ day.base ~ ':' ~ left if left else ''}) }}" data-go data-stay aria-label="Take out {{ it.name }}">{{ ui.icon('x-lg') }}</a></li>
+      {% endfor %}
+    </ul>
+    <a class="nfg-act is-ghost" href="{{ url_for('own_pick', **dict(fields, day=i)) }}">{{ ui.icon('plus-lg') }} Add exercises</a>
+  </div>
+  <p class="nfg-own-or">Or something else</p>
+{% endmacro %}
+
+{% macro choices(i) %}
+  <div class="nfg-split-grid">
+    {% for sp in sessions %}
+      <a class="nfg-split-card" {{ go(i, 'session:' ~ sp.preset) }} style="--split-color: {{ sp.color }};">
+        <span class="nfg-split-fig" style="--fig: url({{ drawing_url(sp.key ~ '.svg') }});"></span>
+        <span class="nfg-split-name">{{ sp.label }}</span>
+        <span class="nfg-split-count">{{ sp.count }} exercise{{ 's' if sp.count != 1 }}</span>
+      </a>
+    {% endfor %}
+  </div>
+  <div class="nfg-own-rows">
+    <details>
+      <summary class="nfg-own-row"><span><b>Your workouts</b><small>{{ saved|length ~ ' saved' if saved else 'None saved yet' }}</small></span>{{ ui.icon('chevron-right') }}</summary>
+      {% if saved %}
+        {% for w in saved %}
+          <a class="nfg-own-row is-sub" {{ go(i, 'saved:' ~ w.id) }}><span><b>{{ w.title }}</b><small>{{ w.count }} exercise{{ 's' if w.count != 1 }} · {{ w.minutes }} min</small></span>{{ ui.icon('plus-lg') }}</a>
+        {% endfor %}
+      {% else %}
+        <p class="nfg-own-none">Save a session, a mix or a workout you finished, and it's here.</p>
+      {% endif %}
+    </details>
+    <a class="nfg-own-row" href="{{ url_for('own_mix', **dict(fields, day=i or 0)) }}" data-page><span><b>Mix muscles</b><small>Tap the body, get a workout</small></span>{{ ui.icon('chevron-right') }}</a>
+    <a class="nfg-own-row" href="{{ url_for('own_pick', **dict(fields, day=i or 0)) }}" data-page data-empty><span><b>Pick exercises yourself</b><small>Start with an empty day</small></span>{{ ui.icon('chevron-right') }}</a>
+    <a class="nfg-own-row" {{ go(i, '') }}><span><b>Rest</b><small>Nothing planned</small></span>{{ ui.icon('chevron-right') }}</a>
+  </div>
+{% endmacro %}
+
+{% block page %}
+<div class="nfg-discover nfg-prog nfg-own" data-build data-url="{{ link() }}">
+  <header class="nfg-own-head">
+    <h1 class="nfg-page-title">{{ v.title }}</h1>
+    <details class="nfg-own-name">
+      <summary>Rename</summary>
+      <form method="get" action="{{ url_for('own_build') }}" data-go>
+        {% for key, value in fields.items() if key != 'title' %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+        <label class="visually-hidden" for="own-title">Name</label>
+        <input id="own-title" name="title" value="{{ v.title }}" maxlength="40" required autocomplete="off" enterkeyhint="done">
+        <button class="nfg-act is-ghost" type="submit">Save</button>
+      </form>
+    </details>
+  </header>
+
+  {% if v.from_week %}<p class="nfg-prog-note">You're in week {{ v.from_week }}. What you change here starts this week; the weeks behind you stay as they are.</p>{% endif %}
+
+  <section class="nfg-own-set" aria-label="Goal and length">
+    {{ ui.seg_links(goal_options, v.goal, "Goal", "nfg-prog-seg") }}
+    {{ ui.seg_links(week_options, v.weeks, "Weeks", "nfg-prog-seg") }}
+    <div class="nfg-own-for"><span>Planned for</span>{{ ui.setup_pick(level_options, v.level, env_options, v.env) }}</div>
+  </section>
+
+  <section>
+    <div class="nfg-own-week-head"><h2>Your week</h2><span>{{ v.count }} day{{ 's' if v.count != 1 }}</span></div>
+    <ol class="nfg-own-week">
+      {% for d in v.days %}
+        <li>
+          <span class="nfg-own-day" aria-hidden="true">{{ d.name[:3] }}</span>
+          {% if d.day %}
+            <a class="nfg-own-slot" href="{{ url_for('own_build', **dict(fields, day=d.weekday)) }}#day" data-day="{{ d.weekday }}" style="--split-color: {{ d.day.color }};" aria-label="{{ d.name }}: {{ d.day.name }}, {{ d.day.label }}. Change it"><b>{{ d.day.name }}</b><span>{{ d.day.label }}</span></a>
+          {% else %}
+            <a class="nfg-own-slot is-rest" href="{{ url_for('own_build', **dict(fields, day=d.weekday)) }}#day" data-day="{{ d.weekday }}" aria-label="{{ d.name }}: rest. Add a workout"><b>+ Add</b><span>Rest</span></a>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ol>
+  </section>
+
+  {% if asked is not none %}
+    <section class="nfg-own-inline" id="day">
+      <h2>What's on {{ days[asked] }}?</h2>
+      {% if v.days[asked].day %}{{ contents(asked, v.days[asked].day) }}{% endif %}
+      {{ choices(asked) }}
+    </section>
+  {% endif %}
+
+  <section class="nfg-own-sets" aria-label="Sets a week">
+    <div class="nfg-own-week-head"><h2>Sets a week</h2><span>6 to 20 is good</span></div>
+    <dl>
+      {% for a in v.sets %}
+        <div><dt>{{ a.label }}</dt><dd><i><u style="width: {{ a.percent }}%; --bar: {{ a.color }};"></u></i><b>{{ a.sets }}</b></dd></div>
+      {% endfor %}
+    </dl>
+    <p>{{ v.tip }}</p>
+  </section>
+
+  <form class="nfg-own-go" method="post" action="{{ url_for('own_save') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% for key, value in fields.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+    <button class="nfg-btn" type="submit"{% if not v.count %} disabled{% endif %}>{{ 'Save changes' if doc else 'Start week 1' }}</button>
+  </form>
+
+  {% if doc %}
+    <form class="nfg-prog-reset" method="post" action="{{ url_for('own_delete') }}"
+          onsubmit="return confirm('Delete this program? The days you ticked go with it; your finished workouts stay.');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="of" value="{{ doc.slug }}">
+      <button class="nfg-link-btn" type="submit">Delete this program</button>
+    </form>
+  {% endif %}
+
+  {% for d in v.days if d.day %}<template data-has="{{ d.weekday }}">{{ contents(d.weekday, d.day) }}</template>{% endfor %}
+  <template data-choices>{{ choices(none) }}</template>
+</div>
+{% endblock %}
+
+{% block overlays %}
+<dialog class="nfg-own-sheet" id="ownSheet" aria-labelledby="ownSheetTitle" data-no-page-swipe>
+  <div class="nfg-own-sheet-head"><h2 id="ownSheetTitle"></h2><button type="button" data-close aria-label="Close">{{ ui.icon('x-lg') }}</button></div>
+  <div data-body></div>
+</dialog>
+<script>
+  /* The week is in the address. A tap fetches the page with that change and puts it here, and a
+     day's choices open in a sheet. Without this, every tap is a normal link. */
+  (function () {
+    var root = document.querySelector('[data-build]'), sheet = document.getElementById('ownSheet');
+    var names = {{ days|list|tojson }}, day = null;
+    if (!root || !window.fetch || !sheet.showModal) return;
+    var body = sheet.querySelector('[data-body]');
+
+    function show(href) {
+      if (root.classList.contains('is-loading')) return Promise.resolve();
+      root.classList.add('is-loading');
+      return fetch(href, { credentials: 'same-origin', headers: { 'Accept': 'text/html' } })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function (html) {
+          var fresh = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-build]');
+          if (!fresh) throw new Error('no page');
+          root.innerHTML = fresh.innerHTML;
+          root.dataset.url = fresh.dataset.url;
+          root.classList.remove('is-loading');
+          history.replaceState(history.state, '', fresh.dataset.url);
+        })
+        .catch(function () { location.href = href; });
+    }
+    function fill() {
+      var has = root.querySelector('template[data-has="' + day + '"]');
+      document.getElementById('ownSheetTitle').textContent = 'What\u2019s on ' + names[day] + '?';
+      body.innerHTML = (has ? has.innerHTML : '') + root.querySelector('template[data-choices]').innerHTML;
+      body.querySelectorAll('a[data-page]').forEach(function (a) {
+        var u = new URL(a.href);
+        u.searchParams.set('day', day);
+        if (a.hasAttribute('data-empty')) u.searchParams.set('d' + day, '');
+        a.href = u.pathname + u.search;
+      });
+      return !!has;
+    }
+    function open(n) {
+      day = n;
+      fill();
+      sheet.showModal();
+      body.scrollTop = 0;
+    }
+
+    root.addEventListener('click', function (e) {
+      var a = e.target.closest('a');
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      if (a.dataset.day) { e.preventDefault(); open(a.dataset.day); return; }
+      if (!a.classList.contains('nfg-seg-opt')) return;
+      e.preventDefault();
+      var stay = !!a.closest('.nfg-drop');
+      show(a.href).then(function () { if (stay) root.querySelector('.nfg-drop').open = true; });
+    });
+    root.addEventListener('submit', function (e) {
+      if (!e.target.hasAttribute('data-go')) return;
+      e.preventDefault();
+      show(e.target.action + '?' + new URLSearchParams(new FormData(e.target)));
+    });
+    root.addEventListener('toggle', function (e) {
+      if (e.target.open && e.target.classList.contains('nfg-own-name')) e.target.querySelector('input[name="title"]').select();
+    }, true);
+    sheet.addEventListener('click', function (e) {
+      if (e.target === sheet || e.target.closest('[data-close]')) { sheet.close(); return; }
+      var a = e.target.closest('a');
+      if (!a || a.hasAttribute('data-page')) return;
+      if (a.hasAttribute('data-token')) {
+        e.preventDefault();
+        var u = new URL(root.dataset.url, location.href);
+        u.searchParams.set('d' + day, a.dataset.token);
+        sheet.close();
+        show(u.pathname + u.search).then(function () {
+          var slot = root.querySelector('[data-day="' + day + '"]');
+          if (slot) slot.focus({ preventScroll: true });
+        });
+      } else if (a.hasAttribute('data-go')) {
+        e.preventDefault();
+        show(a.href).then(function () { if (!fill()) sheet.close(); });
+      }
+    });
+  })();
+</script>
+{% endblock %}

@@ -1,13 +1,13 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { Pressable, useWindowDimensions, View, ViewStyle } from 'react-native';
+import { useWindowDimensions, View, ViewStyle } from 'react-native';
 
-import { SplitFigure } from '@/components/BodyFigure';
 import { ExerciseCard, useRailWidth } from '@/components/ExerciseCard';
 import { MixLine } from '@/components/MixLine';
 import { Picks } from '@/components/Picks';
 import { ProgramCard, usePrograms } from '@/components/ProgramCard';
 import { Heading, Rail } from '@/components/Rail';
+import { SessionTile } from '@/components/SessionTile';
 import { SetupButton, SetupCard } from '@/components/Setup';
 import { useTabBarSpace } from '@/components/TabBar';
 import { Page, T, Waiting } from '@/components/ui';
@@ -18,13 +18,10 @@ import { ago, Sessions, upNext } from '@/lib/next';
 import { usePrefs } from '@/lib/prefs';
 import { homeShelf } from '@/lib/programs';
 import { useSaved } from '@/lib/saved';
-import { Colors, radius, useStyles, useTheme, wash } from '@/lib/theme';
 import { useToday } from '@/lib/today';
 import { useWorkout } from '@/lib/workout';
 
 export default function Home() {
-  const s = useStyles(make);
-  const theme = useTheme();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const { level, env } = usePrefs();
@@ -68,28 +65,17 @@ export default function Home() {
       {data ? (
         <View style={s.grid}>
           {data.items.map((card) => (
-            <Pressable
+            <SessionTile
               key={card.key}
-              accessibilityRole="button"
-              accessibilityLabel={`${card.label}: ${card.covers}`}
-              onPress={() => router.push({ pathname: '/session/[key]', params: { key: card.key } })}
-              style={({ pressed }) => [
-                s.card,
-                { backgroundColor: wash(card.color, theme) },
-                !theme.dark && { borderColor: 'transparent' },
-                pressed && { opacity: 0.8 },
-              ]}
-            >
-              <View style={s.figure} pointerEvents="none">
-                <SplitFigure split={card.split} color={card.color} size={width < 360 ? 68 : 84} />
-              </View>
-              <T kind="heading">{card.label}</T>
-              <T kind="small" muted style={{ marginTop: 'auto', fontSize: 12, lineHeight: 16 }}>
-                {when(last[card.split]) && card.minutes
+              card={card}
+              size={width < 360 ? 68 : 84}
+              text={
+                when(last[card.split]) && card.minutes
                   ? `${card.minutes} min\n${when(last[card.split])}`
-                  : `${card.exercises} exercises\n${card.minutes} min`}
-              </T>
-            </Pressable>
+                  : `${card.exercises} exercises\n${card.minutes} min`
+              }
+              onPress={() => router.push({ pathname: '/session/[key]', params: { key: card.key } })}
+            />
           ))}
         </View>
       ) : (
@@ -125,21 +111,8 @@ export default function Home() {
   );
 }
 
-const make = (c: Colors) => ({
+const s = {
   pick: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 } as ViewStyle,
   // Every session at once, two in a row: its name and size left, its muscles right.
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 } as ViewStyle,
-  card: {
-    flexGrow: 1,
-    flexBasis: '46%',
-    height: 94,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    overflow: 'hidden',
-    borderRadius: radius.lg - 2,
-    borderWidth: 1,
-    borderColor: c.border,
-    backgroundColor: c.surface,
-  } as ViewStyle,
-  figure: { position: 'absolute', right: -10, bottom: -4 } as ViewStyle,
-});
+};

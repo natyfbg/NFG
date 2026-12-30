@@ -40,6 +40,11 @@ def test_the_program_comes_first(case):
     assert next_up.follows_program(case["ticked"], case["days"], TODAY) is case["first"]
 
 
+def test_the_day_it_was_planned_for():
+    for weekday, text in CASES["planned"]:
+        assert next_up.planned(weekday, TODAY) == text, weekday
+
+
 def test_how_long_ago():
     for date, text in CASES["ago"]:
         assert next_up.ago(date, TODAY) == text, date

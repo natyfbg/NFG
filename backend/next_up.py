@@ -32,7 +32,9 @@ DAYS = {
     "full": ("full-body", "push", "pull", "lower"),
     "core": ("core",),
     "arms": ("arms",),
+    "stretch": ("stretch",),
 }
+DAY_NAMES = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 GONE_QUIET = 14  # days without a program day before other training counts for more
 
 
@@ -119,6 +121,13 @@ def follows_program(ticked: str, days: Sequence[str], today: dt.date) -> bool:
     if not day or (today - day).days <= GONE_QUIET:
         return True
     return not any(d > ticked for d in days)
+
+
+def planned(weekday: Optional[int], today: dt.date) -> str:
+    """ "Planned for Friday" for a day of a program someone built themselves, "" on the day."""
+    if weekday is None or weekday == today.weekday():
+        return ""
+    return "Planned for " + DAY_NAMES[weekday]
 
 
 def ago(date: str, today: dt.date) -> str:

@@ -389,6 +389,8 @@ export type ProgramCard = {
   find?: string;
   /** The one that suits their goal. */
   for_you?: boolean;
+  /** One they built themselves; missing from an older server. */
+  own?: boolean;
   progress: {
     status: string;
     percent: number;
@@ -410,6 +412,8 @@ export type TodaysDay = {
   level: string;
   env: string;
   train_key: string;
+  /** The day of the week they planned it for (0 is Monday), in a program of their own. */
+  weekday?: number | null;
 };
 export type DayCard = {
   key: string;
@@ -425,8 +429,39 @@ export type DayCard = {
 };
 export type NextDay = (DayCard & { week: number }) | null;
 export type Option = { key: string; label: string; hint?: string };
+/** A program they're building (lib/own.ts): what the server makes of it so far. */
+export type OwnItem = { slug: string; name: string; works: Works; group: Group | null };
+export type OwnDay = {
+  /** What it is in the draft, and what it was before exercises were added or taken out. */
+  token: string;
+  base: string;
+  name: string;
+  color: string;
+  minutes: number;
+  /** "43 min", or "Your workout". */
+  label: string;
+  items: OwnItem[];
+};
+export type OwnView = {
+  title: string;
+  goal: string;
+  weeks: number;
+  level: string;
+  env: string;
+  goals: Option[];
+  week_choices: number[];
+  days: { weekday: number; name: string; day: OwnDay | null }[];
+  count: number;
+  sets: { label: string; color: string; sets: number; percent: number }[];
+  tip: string;
+  /** For one they're in: the week a change starts from. */
+  from_week: number;
+};
+
 export type Program = {
   slug: string;
+  /** One they built themselves. */
+  own?: boolean;
   title: string;
   goal: string;
   /** The whole plan, and (`summary`) this setup of it. */

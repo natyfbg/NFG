@@ -30,7 +30,14 @@ THEME_COLOR = "#ffffff"  # the light top bar; pages set their own for dark
 BACKGROUND_COLOR = "#f1f1ef"  # the light page, used for the splash screen
 
 # Paths whose pages are never kept on the phone (personal or sign-in screens).
-NO_KEEP_PREFIXES = ("/account", "/admin", "/login", "/logout", "/privacy/forget-device")
+NO_KEEP_PREFIXES = (
+    "/account",
+    "/admin",
+    "/login",
+    "/logout",
+    "/privacy/forget-device",
+    "/programs/build",
+)
 # Posting to these signs out or wipes data, so the kept pages are thrown away too.
 CLEAR_ON_POST = ("/account/logout", "/logout", "/account/delete", "/privacy/forget-device")
 

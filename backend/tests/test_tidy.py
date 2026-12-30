@@ -74,8 +74,8 @@ def test_home_reads_the_library_once_then_from_cache(
     assert len(downloads) == 1 and again == []
     # Whole page, warm cache. mongomock counts a find_one as find_one + find; the last
     # pair is the "workout in progress" check (one indexed lookup). One is what they trained
-    # lately (the "next" card), indexed too.
-    assert len(query_log) <= 8, query_log
+    # lately (the "next" card), one the programs they built themselves, both indexed too.
+    assert len(query_log) <= 9, query_log
 
 
 def test_exercises_page_uses_the_snapshot(client, library, cached, query_log):
