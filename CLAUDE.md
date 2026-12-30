@@ -922,6 +922,11 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-29 — **iPhone builds go out through TestFlight** (Nate joined Apple's program the same
+  day): profile `testflight` in `mobile/eas.json`, on the `preview` channel so one app update
+  reaches the testers on both phones. He runs the first one himself: it asks for his Apple
+  password. `expo-apple-authentication` has phone code for the iPhone only, so Android stays on
+  0.4.0 without a new install.
 - 2026-12-29 — **Continue with Apple, on both** (Nate: "swipe good and i'll be joining apple
   developer while you do this"): next to Google on Join, Sign in, the app's first screen and
   the account page. App Store guideline 4.8 asks for it because Google is there. Built against a

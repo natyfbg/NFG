@@ -30,6 +30,19 @@ Built on Expo's servers from `eas.json`; the free plan is enough. In this folder
 `preview` is an APK to install from a link, `production` the bundle Google Play takes. Build
 numbers go up by themselves.
 
+## Build the real app (iPhone, through TestFlight)
+
+Also on Expo's servers, no Mac needed; it takes a paid Apple developer account. In this folder,
+in a terminal of your own (it asks for the Apple account's password, which belongs nowhere else):
+
+`npx eas-cli@latest build --platform ios --profile testflight --auto-submit`
+
+Say yes when it offers to make the certificate, the profile and the App Store Connect key, and
+no to push notifications (we only use the phone's own reminders). It registers the app at Apple
+with Sign in with Apple switched on (`usesAppleSignIn` in `app.json`), builds, and uploads to
+TestFlight. `testflight` listens to the same channel as `preview`, so testers on both phones get
+the same fixes; `production` is for the App Store itself.
+
 ## Send a fix to phones that have the app
 
 Most changes need no new build. In this folder (after `npm install`):
