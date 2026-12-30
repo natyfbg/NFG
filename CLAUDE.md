@@ -931,8 +931,9 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
 - 2026-12-29 — **Uploads off the disk**, so a push no longer takes the site down (our own list,
   "before a public launch"; done while Apple keeps his account on Pending). None of the 414
   public pages used a picture from the disk. In the database instead of a storage service: they're
-  few and small, and it needs no new account or key. After the push: Admin → Uploads, copy if it
-  asks, then he deletes the disk at Render; only then does `disk:` leave `render.yaml`.
+  few and small, and it needs no new account or key. Live as #71 on Dec 30; he copied the one
+  old picture over (Admin → Uploads) and deletes the disk at Render, so `disk:` left
+  `render.yaml`.
 - 2026-12-29 — **iPhone builds go out through TestFlight** (Nate joined Apple's program the same
   day): profile `testflight` in `mobile/eas.json`, on the `preview` channel so one app update
   reaches the testers on both phones. He runs the first one himself: it asks for his Apple
