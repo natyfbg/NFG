@@ -6060,3 +6060,107 @@ body.nfg-offline button{ font-family: inherit; cursor: pointer; }
   .nfg-rcard-kcal{ right: .4rem; padding: .1rem .4rem; font-size: .64rem; }
   .nfg-group-fig{ right: -20px; width: 76px; height: 76px; }
 }
+
+/* =====================================================================
+   Build your own program: the card on Programs, the week and a day's sheet
+   ===================================================================== */
+.nfg-own-card{ display: grid; gap: .75rem; padding: 1.05rem 1.1rem 1.1rem; border: 1px solid var(--app-border); border-radius: var(--radius-lg); background: var(--app-surface-strong); box-shadow: var(--shadow-md); }
+.nfg-own-card h2{ margin: 0; font-size: 1.22rem; font-weight: 850; letter-spacing: -.015em; }
+.nfg-own-card p{ margin: -.45rem 0 0; font-size: .9rem; line-height: 1.45; color: var(--app-text-muted); }
+.nfg-own-mini{ display: grid; grid-template-columns: repeat(7, 1fr); max-width: 24rem; }
+.nfg-own-mini span{ display: grid; justify-items: center; gap: .3rem; font-size: .76rem; font-weight: 700; color: var(--app-text-muted); }
+.nfg-own-mini i{ width: 26px; height: 26px; border-radius: 9px; background: color-mix(in srgb, var(--split-color, transparent) var(--tint-split), var(--card-quiet)); }
+.nfg-own-mini i.is-rest{ border: 1.5px dashed var(--app-border-strong); background: none; }
+.nfg-own-more{ justify-content: center; width: 100%; border-style: dashed; margin-top: .8rem; }
+.nfg-prog-cards:empty + .nfg-own-more{ margin-top: 0; }
+
+.nfg-own{ gap: 1.15rem; max-width: 640px; }
+a.nfg-save-btn{ text-decoration: none; }
+.nfg-own.is-loading{ opacity: .6; transition: opacity .15s ease .12s; }
+.nfg-own-head{ position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .5rem .8rem; }
+.nfg-own-head .nfg-page-title{ margin: 0; overflow-wrap: anywhere; }
+.nfg-own-name > summary{ list-style: none; display: inline-flex; align-items: center; min-height: 44px; font-size: .9rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.nfg-own-name > summary::-webkit-details-marker{ display: none; }
+.nfg-own-name[open]{ grid-column: 1 / -1; grid-row: 1; }
+.nfg-own-head:has(.nfg-own-name[open]) .nfg-page-title, .nfg-own-name[open] > summary{ display: none; }
+.nfg-own-name form{ display: flex; gap: .5rem; margin: 0; }
+.nfg-own-name input[name="title"]{ flex: 1; min-width: 0; height: 46px; padding: 0 1rem; border: 1.5px solid var(--app-border-strong); border-radius: 999px; background: var(--app-surface-strong); color: var(--app-text); font-size: 1rem; font-weight: 700; }
+.nfg-own-name .nfg-act{ height: 46px; }
+.nfg-own-set{ display: grid; gap: .55rem; padding: .75rem; border: 1px solid var(--app-border); border-radius: var(--radius-lg); background: var(--app-surface-strong); }
+.nfg-own-for{ display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding-left: .5rem; font-size: .86rem; font-weight: 650; color: var(--app-text-muted); }
+.nfg-own-for .nfg-drop{ position: static; }
+.nfg-own-set{ position: relative; }
+.nfg-own-for .nfg-drop > summary{ height: 38px; font-size: .84rem; color: var(--app-text); }
+.nfg-own-for .nfg-drop-pop{ left: auto; right: .75rem; }
+@media (max-width: 379.98px){ .nfg-own-for .nfg-drop-pop{ left: 0; right: 0; width: auto; } }
+
+.nfg-own-week-head{ display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; margin-bottom: .6rem; }
+.nfg-own-week-head h2{ margin: 0; font-size: 1.15rem; font-weight: 800; letter-spacing: -.01em; }
+.nfg-own-week-head span{ font-size: .86rem; color: var(--app-text-muted); }
+.nfg-own-week{ display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.nfg-own-week li{ display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); align-items: center; gap: .5rem; }
+.nfg-own-day{ font-size: .84rem; font-weight: 700; color: var(--app-text-muted); }
+.nfg-own-slot{ display: flex; align-items: center; justify-content: space-between; gap: .7rem; min-height: 50px; padding: .4rem .95rem; border: 1px solid var(--card-line); border-radius: 15px; background: color-mix(in srgb, var(--split-color) var(--tint-split), var(--card-quiet)); color: var(--app-text); text-decoration: none; transition: transform .15s ease; }
+.nfg-own-slot b{ min-width: 0; font-size: 1.02rem; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.nfg-own-slot span{ flex: none; font-size: .84rem; color: var(--app-text-muted); }
+.nfg-own-slot:hover{ color: var(--app-text); border-color: var(--app-border-strong); }
+.nfg-own-slot:active{ transform: scale(.985); }
+.nfg-own-slot:focus-visible, .nfg-own-row:focus-visible{ outline: 3px solid var(--app-accent); outline-offset: 2px; }
+.nfg-own-slot.is-rest{ border: 1.5px dashed var(--app-border-strong); background: none; }
+.nfg-own-slot.is-rest b{ font-size: .95rem; font-weight: 700; color: var(--app-text-muted); }
+
+.nfg-own-sets{ padding: 1rem 1.05rem; border: 1px solid var(--app-border); border-radius: var(--radius-lg); background: var(--app-surface-strong); }
+.nfg-own-sets .nfg-own-week-head{ margin-bottom: .5rem; }
+.nfg-own-sets .nfg-own-week-head h2{ font-size: 1.02rem; }
+.nfg-own-sets dl{ display: grid; gap: .1rem; margin: 0 0 .6rem; }
+.nfg-own-sets dl > div{ display: grid; grid-template-columns: 5.4rem minmax(0, 1fr); align-items: center; min-height: 27px; font-size: .9rem; }
+.nfg-own-sets dt{ font-weight: 700; }
+.nfg-own-sets dd{ display: flex; align-items: center; gap: .75rem; margin: 0; }
+.nfg-own-sets dd i{ flex: 1; height: 8px; border-radius: 9px; background: var(--app-surface-inset); overflow: hidden; }
+.nfg-own-sets dd u{ display: block; height: 100%; border-radius: inherit; background: color-mix(in srgb, var(--bar) var(--tint-text), var(--mix-deep)); }
+.nfg-own-sets dd b{ width: 1.5rem; text-align: right; font-variant-numeric: tabular-nums; }
+.nfg-own-sets p{ margin: 0; font-size: .9rem; line-height: 1.45; color: var(--app-text-muted); }
+.nfg-own-go{ margin: 0; }
+.nfg-own-go .nfg-btn{ width: 100%; height: 52px; font-size: 1.02rem; }
+.nfg-own-go .nfg-btn[disabled]{ opacity: .5; }
+
+/* A day's choices: a sheet from below on a phone, a window on a bigger screen. */
+.nfg-own-sheet{ width: 100%; max-width: 480px; max-height: 88dvh; margin: auto auto 0; padding: 0 1rem calc(1rem + env(safe-area-inset-bottom)); border: 0; border-radius: 24px 24px 0 0; background: var(--app-surface-strong); color: var(--app-text); overflow: auto; overscroll-behavior: contain; }
+.nfg-own-sheet::backdrop{ background: rgba(16,17,18,.5); }
+.nfg-own-sheet[open]{ animation: nfg-own-up .2s ease-out; }
+@keyframes nfg-own-up{ from{ transform: translateY(24px); opacity: 0; } }
+@media (min-width: 768px){ .nfg-own-sheet{ margin: auto; border-radius: 24px; } }
+@media (prefers-reduced-motion: reduce){ .nfg-own-sheet[open]{ animation: none; } }
+.nfg-own-sheet-head{ position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin: 0 -1rem; padding: .85rem .5rem .55rem 1rem; background: var(--app-surface-strong); }
+.nfg-own-sheet-head h2, .nfg-own-inline h2{ margin: 0; font-size: 1.22rem; font-weight: 800; letter-spacing: -.015em; }
+.nfg-own-sheet-head button{ display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; color: var(--app-text-muted); }
+.nfg-own-sheet .nfg-split-card, .nfg-own-inline .nfg-split-card{ height: 76px; }
+.nfg-own-sheet .nfg-split-grid, .nfg-own-inline .nfg-split-grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.nfg-own-inline{ display: grid; gap: .8rem; }
+.nfg-own-rows{ margin-top: .5rem; }
+.nfg-own-row{ list-style: none; display: flex; align-items: center; justify-content: space-between; gap: .8rem; min-height: 58px; padding: .4rem .2rem; border-bottom: 1px solid var(--app-border); color: var(--app-text); text-decoration: none; cursor: pointer; }
+.nfg-own-row::-webkit-details-marker{ display: none; }
+.nfg-own-rows > .nfg-own-row:last-child{ border-bottom: 0; }
+.nfg-own-row:hover{ color: var(--app-text); }
+.nfg-own-row span:first-child{ display: grid; min-width: 0; }
+.nfg-own-row b{ font-size: 1rem; font-weight: 750; line-height: 1.3; overflow-wrap: anywhere; }
+.nfg-own-row small{ font-size: .84rem; color: var(--app-text-muted); }
+.nfg-own-row .nfg-icon{ flex: none; width: .95rem; height: .95rem; color: var(--app-text-muted); transition: transform .15s ease; }
+details[open] > .nfg-own-row .nfg-icon{ transform: rotate(90deg); }
+.nfg-own-row.is-sub{ padding-left: .9rem; }
+.nfg-own-none{ margin: 0; padding: .7rem .2rem .9rem; border-bottom: 1px solid var(--app-border); font-size: .88rem; color: var(--app-text-muted); }
+.nfg-own-has{ display: grid; gap: .55rem; padding: .85rem .5rem .9rem .95rem; border: 1px solid var(--card-line); border-radius: 18px; background: color-mix(in srgb, var(--split-color) var(--tint-split), var(--card-quiet)); }
+.nfg-own-has-head{ display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 .6rem; margin: 0; padding-right: .45rem; font-size: .84rem; color: var(--app-text-muted); }
+.nfg-own-has-head b{ font-size: 1.12rem; font-weight: 850; letter-spacing: -.02em; color: var(--app-text); overflow-wrap: anywhere; }
+.nfg-own-has ul{ margin: 0; padding: 0; list-style: none; }
+.nfg-own-has li{ display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .94rem; font-weight: 650; line-height: 1.25; }
+.nfg-own-has li a{ flex: none; display: grid; place-items: center; width: 44px; height: 38px; color: var(--app-text-muted); }
+.nfg-own-has li .nfg-icon{ width: .85rem; height: .85rem; }
+.nfg-own-has .nfg-act{ justify-self: start; }
+.nfg-own-or{ margin: 1rem 0 .55rem; font-size: .92rem; font-weight: 800; }
+
+.nfg-own-pick .nfg-results-head{ margin: 0 0 .5rem; }
+.nfg-own-pick .nfg-pick-row.is-on{ border-color: var(--app-border-strong); }
+.nfg-own-done{ position: sticky; bottom: calc(var(--bottom-nav-h) + var(--bottom-nav-gap) * 2 + env(safe-area-inset-bottom)); z-index: 5; display: flex; justify-content: center; pointer-events: none; }
+.nfg-own-done .nfg-btn{ pointer-events: auto; box-shadow: var(--shadow-lg); }
+@media (min-width: 992px){ .nfg-own-done{ bottom: 1.2rem; } }

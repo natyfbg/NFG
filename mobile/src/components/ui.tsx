@@ -228,6 +228,8 @@ export function Segmented<K extends string>(props: {
   value: K;
   onChange: (key: K) => void;
   label: string;
+  /** Long words on a small screen: each choice as wide as its text needs. */
+  fit?: boolean;
 }) {
   const s = useStyles(themed);
   const { c } = useTheme();
@@ -241,7 +243,7 @@ export function Segmented<K extends string>(props: {
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
             onPress={() => props.onChange(key)}
-            style={[s.segment, on && s.segmentOn]}
+            style={[s.segment, props.fit && { flexBasis: 'auto' }, on && s.segmentOn]}
           >
             <T kind="label" color={on ? c.onInk : c.muted} numberOfLines={1}>
               {text}

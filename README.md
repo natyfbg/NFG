@@ -102,7 +102,7 @@ service: `render.yaml` defines only `nfg-app` and `nfg-seed`, and both read
 `MONGO_URI` from the dashboard secret. Local Docker development is unaffected and
 still uses a local `mongo:7` container.
 
-Pictures uploaded in Admin are kept in the database (`backend/uploads.py`); the Render disk goes once Admin → Uploads says it is empty.
+Pictures uploaded in Admin are kept in the database (`backend/uploads.py`).
 
 Health endpoint:
 

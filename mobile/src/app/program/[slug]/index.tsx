@@ -84,7 +84,25 @@ export default function ProgramScreen() {
     <>
       <Page>
         <View style={{ gap: 8 }}>
-          <Title action={<Heart program={data.slug} />}>{data.title}</Title>
+          <Title
+            action={
+              data.own ? (
+                <Button
+                  title="Edit"
+                  icon="pencil"
+                  kind="line"
+                  small
+                  onPress={() =>
+                    router.push({ pathname: '/program/build', params: { of: data.slug } })
+                  }
+                />
+              ) : (
+                <Heart program={data.slug} />
+              )
+            }
+          >
+            {data.title}
+          </Title>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {facts.map((fact) => (
               <Tag key={fact} label={fact} />

@@ -40,6 +40,17 @@
     <p class="nfg-prog-summary">A plan for every week, so you don't have to decide what to train each day.</p>
   </header>
 
+  {% if not picked and not has_own %}
+    <section class="nfg-own-card">
+      <h2>Build your own</h2>
+      <p>Pick a session for each day. Qiltsim plans the sets, the easy weeks and your weights.</p>
+      <div class="nfg-own-mini" aria-hidden="true">
+        {% for d, color in own_example %}<span>{{ d }}<i{% if color %} style="--split-color: {{ color }};"{% else %} class="is-rest"{% endif %}></i></span>{% endfor %}
+      </div>
+      <a class="nfg-btn" href="{{ url_for('own_build') }}">Build a program</a>
+    </section>
+  {% endif %}
+
   {% if programs %}
     {% if programs|length > 4 %}
       <nav class="nfg-rfilters" aria-label="What the program is for">
@@ -57,6 +68,7 @@
         <div class="nfg-prog-cards">
           {% for p in section.cards %}{{ program_card(p) }}{% endfor %}
         </div>
+        {% if section.own %}<a class="nfg-act is-ghost nfg-own-more" href="{{ url_for('own_build') }}">{{ ui.icon('plus-lg') }} Build another program</a>{% endif %}
       </section>
     {% else %}
       <p class="nfg-empty">Nothing here yet. Try another one above.</p>

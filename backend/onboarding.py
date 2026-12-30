@@ -160,8 +160,11 @@ def program_sections(goal: str, cards: List[dict], picked: str = "") -> List[dic
         found = [c for c in cards if c.get("goal_key") == picked]
         return [{"title": title, "text": text, "cards": found}] if found else []
     going = [c for c in cards if c.get("started") and not c.get("finished")]
-    rest = [c for c in cards if c not in going]
+    rest = [c for c in cards if c not in going and not c.get("own")]
     out = [{"title": "Keep going", "text": "", "cards": going}] if going else []
+    if any(c.get("own") for c in cards):  # built by themselves; "Build another" is under it
+        mine = [c for c in cards if c.get("own") and c not in going]
+        out.append({"title": "Your own", "text": "", "cards": mine, "own": True})
     for key in sorted(PROGRAM_GOALS, key=lambda k: k != goal):
         found = [c for c in rest if c.get("goal_key") == key]
         if found:

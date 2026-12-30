@@ -2,7 +2,7 @@
 {% import "_components.html" as ui %}
 
 {% block title %}{{ mix_title or 'Muscle Mixer' }} – {{ app_name }}{% endblock %}
-{% block back_url %}{{ url_for('home') }}{% endblock %}
+{% block back_url %}{{ adding.back if adding else url_for('home') }}{% endblock %}
 
 {% set env_options = [] %}
 {% for key, e in environments.items() %}
@@ -37,10 +37,10 @@
   {# ---------------- Muscle Mixer: tap the body, picked chips underneath ---------------- #}
   <header class="nfg-session-top">
     <div class="nfg-session-id">
-      <div class="app-page-kicker">Muscle Mixer</div>
+      <div class="app-page-kicker">{{ 'Mix for ' ~ adding.day if adding else 'Muscle Mixer' }}</div>
       <h1 class="nfg-page-title">{{ mix_title or 'What do you want to train?' }}</h1>
     </div>
-    {{ ui.setup_pick(level_options, level, env_options, env) }}
+    {% if not adding %}{{ ui.setup_pick(level_options, level, env_options, env) }}{% endif %}
   </header>
 
   <section class="nfg-bodypick" data-no-page-swipe aria-label="Pick muscles on the body">
@@ -95,7 +95,11 @@
         {% if groups|length > 1 %}<span class="nfg-results-key"><span class="nfg-hit is-primary">Main target</span> <span class="nfg-hit">Also works</span></span>{% endif %}
       </h2>
       {% if tiers %}
-        <div class="nfg-session-start">{{ ui.start_workout(train_key, train_fields, "Start workout") }}{{ ui.save_workout(train_fields) }}</div>
+        {% if adding %}
+          <div class="nfg-session-start"><a class="nfg-act is-primary nfg-start" href="{{ adding.href }}">{{ ui.icon('plus-lg') }} Add to {{ adding.day }}</a></div>
+        {% else %}
+          <div class="nfg-session-start">{{ ui.start_workout(train_key, train_fields, "Start workout") }}{{ ui.save_workout(train_fields) }}</div>
+        {% endif %}
         {% set ns = namespace(n=0) %}
         {% for tier in tiers %}
           {% if tier.label %}<h3 class="nfg-tier">{{ tier.label }}</h3>{% endif %}
@@ -108,7 +112,7 @@
         {% endfor %}
         {{ more_list(more, muscle_groups) }}
       {% else %}
-        {{ empty_note(url_for('workouts_mix', g=groups, env='gym')) }}
+        {{ empty_note(adding.back if adding else url_for('workouts_mix', g=groups, env='gym')) }}
       {% endif %}
     </section>
   {% endif %}

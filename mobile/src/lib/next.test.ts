@@ -2,7 +2,16 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { ago, followsProgram, kindsOf, type Last, longestWaiting, upNext, weekOf } from './next.ts';
+import {
+  ago,
+  followsProgram,
+  kindsOf,
+  type Last,
+  longestWaiting,
+  planned,
+  upNext,
+  weekOf,
+} from './next.ts';
 import type { ProgramCard, SessionCard, WorkoutItem } from './types.ts';
 
 type Cases = {
@@ -14,6 +23,7 @@ type Cases = {
     kinds: string[];
   }[];
   program: { why: string; ticked: string; days: string[]; first: boolean }[];
+  planned: [number, string][];
   ago: [string, string][];
 };
 // The website's list: both have to give the same answers.
@@ -36,6 +46,8 @@ test('the same answers as the website', () => {
     assert.deepEqual(kindsOf(c.items.map((i) => item(i.works, i.sets, i.stretch))), c.kinds, c.why);
   for (const c of cases.program)
     assert.equal(followsProgram(c.ticked, c.days, today), c.first, c.why);
+  for (const [weekday, text] of cases.planned) assert.equal(planned(weekday, today), text);
+  assert.equal(planned(undefined, today), ''); // a coach's program, or an older server
   for (const [date, text] of cases.ago) assert.equal(ago(date, today), text, date);
 });
 

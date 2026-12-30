@@ -68,6 +68,12 @@ Routes (all under /api/v1):
                               POST {level, env, done: true|false} ticks it by hand
                               (409 locked: an earlier week isn't finished)
     POST /programs/<slug>/reset   {level, env}: start over in this setup (workouts stay)
+    POST /own/check           a program they're building: {title, goal, weeks, level, env, d0 …
+                              d6 (a day each, own_programs.py says how), of: a saved one's slug}
+                              -> the week, the sets a week and a tip; nothing is saved
+    POST /own                 the same body: save it -> {"slug", "first": the day to start with},
+                              then it's in /programs
+    DELETE /own/<slug>        with its ticks; finished workouts stay
     GET  /recipes             all of them, with calories and macros a serving, `lean` (protein
                               per 100 kcal) and `find` (words to search); the filters
                               (`meals`, `tags`, `goals`) and the `sorts` the page offers
@@ -219,6 +225,7 @@ import macros as mx
 import nutrition
 import onboarding
 import one_search
+import own_routes
 import popularity
 import recipes_content as rc
 import session_builder as sb
@@ -392,6 +399,7 @@ def register(
     program_day_done: Callable[..., None] = lambda view, week, day, done, date: None,
     program_day_key: Callable[..., str] = lambda view, week, day: "",
     send_feedback: Callable[[dict, dict], List[str]] = lambda form, extra: [],
+    own_builder: Optional[own_routes.OwnPrograms] = None,
 ) -> None:
     try:
         db.api_tokens.create_index("token_hash", unique=True)
@@ -1101,6 +1109,7 @@ def register(
                     "facts": card["facts"],
                     "find": one_search.program_find(card, card["facts"]),
                     "for_you": bool(card.get("for_you")),
+                    "own": bool(card.get("own")),
                     "progress": (
                         {
                             "status": card.get("status") or "",
@@ -1152,6 +1161,7 @@ def register(
             coming = dict(day_card(progress["next_day"]), week=progress["next_week"]["number"])
         return {
             "slug": hub["slug"],
+            "own": bool(hub.get("own")),
             "title": hub.get("title") or "Program",
             "goal": hub.get("goal") or "",
             "about": visitor_text(hub.get("summary") or ""),
@@ -1211,6 +1221,52 @@ def register(
             return err(404, "not_found", "No program by that name.")
         reset_program(owner_key(), view["track"])
         return jsonify(program_json(program_choice(slug)))
+
+    # ---- own programs: what's being built stays on the phone until it's saved ---------------
+    def own_draft() -> tuple:
+        """(the draft in the body, the saved program it changes (`of`), an error)."""
+        form = form_data()
+        doc = own_builder.find(form.get("of")) if form.get("of") else None
+        if form.get("of") and not doc:
+            return None, None, err(404, "not_found", own_routes.GONE)
+        level, env = training_choice()
+        return own_builder.draft(form, doc, {"level": level, "env": env}), doc, None
+
+    @bp.post("/own/check")
+    @need_token
+    def own_check():
+        """The week as it is now: every day's exercises, the sets a week and one tip."""
+        draft, doc, error = own_draft()
+        if error:
+            return error
+        view, docs = own_builder.view(draft, doc), own_builder.docs()
+        for row in view["days"]:
+            for it in (row["day"] or {}).get("items") or []:
+                known = docs.get(it["slug"])
+                it["works"] = works_json(known)
+                it["group"] = group_json(tr.primary_group(known))
+        return jsonify(view)
+
+    @bp.post("/own")
+    @need_token
+    def own_save():
+        draft, doc, error = own_draft()
+        if error:
+            return error
+        try:
+            made = own_builder.save(draft, doc)
+        except own_routes.OwnError as e:
+            return err(400, "not_saved", str(e))
+        first = own_builder.first_day(made)
+        return jsonify({"slug": made["slug"], "first": first}), 200 if doc else 201
+
+    @bp.delete("/own/<slug>")
+    @need_token
+    def own_delete(slug):
+        doc = own_builder.find(slug)
+        if doc:
+            own_builder.delete(doc)
+        return jsonify({"deleted": bool(doc)})
 
     @bp.route("/programs/<slug>/weeks/<int:number>/days/<day_key>", methods=["GET", "POST"])
     @need_token

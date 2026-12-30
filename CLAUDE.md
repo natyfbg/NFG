@@ -377,6 +377,15 @@ as committer, so GitHub shows them as Verified.
   that page and in privacy.html: Nate's daily backup script must delete archives older
   than that, so change all of them together. Privacy and terms have their own
   "last updated" dates (`PRIVACY_UPDATED`, `TERMS_UPDATED`): bump the one you change.
+- **Programs people build themselves:** the rules (what a day can be, sets and reps per goal,
+  level and stage, the easy weeks, "Sets a week" and its tip) are in `own_programs.py`, saving and
+  the builder's pages in `own_routes.py`, the app's part is `POST /own/check` and `/own`. Collection
+  `own_programs`, slugs `mine-…`. `app.py` turns one into a hub and a track (`_find_hub`,
+  `_tracks_for_hub`, `_track_plan`, `_day_keys_in_week`), so pages, progress, cards, Home and
+  workouts need nothing of their own: read a program through those, never straight from
+  `db.programs`. A day keeps a copy of its exercises, its `key` never changes and is never used
+  again in that program (ticks hang on it), and a change starts a new version from the week they're
+  in. Only the owner can open one.
 - **Uploaded pictures live in `uploads.py`:** collection `uploads`, shown at `/media/<day>/<name>`,
   at most 1600 px, saved without what a camera writes into them. Never put a disk back on the
   Render service, and never write anything a visitor needs to the server's own files: with a
@@ -928,11 +937,23 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-30 — **Build your own program, on both** (Nate saw a picture first: "Yes, build it").
+  Programs opens with "Build your own": a goal (muscle, strength, fat loss), 4, 8 or 12 weeks, and
+  for each day one of our sessions, a saved workout, a mix, picked exercises or rest. Qiltsim
+  plans the rest with the numbers in `content/PROGRAMS.md`: the first two big lifts of a day are its
+  main lifts, sets go up and reps down over the weeks, the last week is easy (in twelve weeks the
+  sixth too). Own workouts keep their own sets and reps, body weight and core keep their reps.
+  "Sets a week" counts per muscle (Legs is the average of quads and hamstrings), so it can be held
+  against 6 to 20; My progress counts every set in an area, so its numbers are higher. Changing a
+  program halfway starts in the week they're in. While it's being built it's in the address (the
+  app keeps it on the phone): nothing is saved until the button. Free while it's tested, part of
+  the paid version later.
 - 2026-12-29 — **Uploads off the disk**, so a push no longer takes the site down (our own list,
   "before a public launch"; done while Apple keeps his account on Pending). None of the 414
   public pages used a picture from the disk. In the database instead of a storage service: they're
-  few and small, and it needs no new account or key. After the push: Admin → Uploads, copy if it
-  asks, then he deletes the disk at Render; only then does `disk:` leave `render.yaml`.
+  few and small, and it needs no new account or key. Live as #71 on Dec 30; he copied the one
+  old picture over (Admin → Uploads) and deletes the disk at Render, so `disk:` left
+  `render.yaml`.
 - 2026-12-29 — **iPhone builds go out through TestFlight** (Nate joined Apple's program the same
   day): profile `testflight` in `mobile/eas.json`, on the `preview` channel so one app update
   reaches the testers on both phones. He runs the first one himself: it asks for his Apple

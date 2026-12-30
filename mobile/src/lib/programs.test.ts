@@ -44,3 +44,23 @@ test('Home shows six, the one they are in first', () => {
 test('an older server: one list, no headings', () => {
   assert.deepEqual(shape(programSections([card('x'), card('y')], 'recomp')), [': xy']);
 });
+
+test('their own come after the one they are in, and stay when that is one of them', () => {
+  const own = (slug: string, started = false) => ({
+    ...card(slug, 'build_muscle', 'gym', started),
+    own: true,
+  });
+  assert.deepEqual(shape(programSections([own('x'), ...all], '')).slice(0, 3), [
+    'Keep going: d',
+    'Your own: x',
+    'Lose fat: ab',
+  ]);
+  assert.deepEqual(shape(programSections([own('x', true), ...all], '')).slice(0, 2), [
+    'Keep going: xd',
+    'Your own: ',
+  ]);
+  assert.deepEqual(shape(programSections([own('x')], '')), ['Your own: x']);
+  assert.deepEqual(shape(programSections([own('x'), ...all], '', 'build_muscle')), [
+    'Build muscle: xc',
+  ]);
+});

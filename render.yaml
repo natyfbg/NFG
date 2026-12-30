@@ -27,8 +27,6 @@ services:
         sync: false   # emails of existing accounts that also get admin (comma-separated)
       - key: FEEDBACK_EMAIL
         sync: false   # where /feedback messages are emailed (else CONTACT_EMAIL, else ALERT_EMAIL)
-      - key: UPLOAD_FOLDER
-        value: /app/static/uploads
       - key: CANONICAL_HOST
         sync: false   # qiltsim.com, only after the custom domain is verified (turns on redirects)
       - key: RESEND_API_KEY
@@ -49,10 +47,7 @@ services:
         sync: false   # free, from fdc.nal.usda.gov/api-key-signup; food search by name needs it
     healthCheckPath: /healthz
     numInstances: 1
-    disk:   # goes as soon as Admin → Uploads says nothing is left on it (uploads.py)
-      name: uploads
-      mountPath: /app/static/uploads
-      sizeGB: 2
+    # No disk: with one, Render stops the old copy before a new one starts (uploads.py).
 
   # === 2) One-off seed job (manual trigger) ===
   - type: job
