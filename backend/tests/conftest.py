@@ -47,6 +47,7 @@ _USER_STATE_COLLECTIONS = (
     "password_resets",
     "google_visits",
     "apple_visits",
+    "uploads",
     "macro_profiles",
     "food_log",
     "weight_log",

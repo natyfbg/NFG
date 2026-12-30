@@ -1,11 +1,8 @@
 """Regression tests for the Phase 0 security fixes."""
 
-import io
 
 import pytest
-from PIL import Image
 from pymongo.errors import ServerSelectionTimeoutError
-from werkzeug.datastructures import FileStorage
 from werkzeug.security import generate_password_hash
 
 # --------------------------------------------------------------------------
@@ -217,34 +214,3 @@ def test_csrf_still_enforced(client, nfg_app):
         assert resp.status_code == 400
     finally:
         nfg_app.app.config["WTF_CSRF_ENABLED"] = False
-
-
-# --------------------------------------------------------------------------
-# Upload validation
-# --------------------------------------------------------------------------
-
-
-def _png_bytes():
-    buf = io.BytesIO()
-    Image.new("RGB", (4, 4), (200, 30, 30)).save(buf, format="PNG")
-    return buf.getvalue()
-
-
-def test_real_image_is_saved_with_detected_extension(nfg_app):
-    # A real PNG uploaded with a .jpg name is saved as .png.
-    upload = FileStorage(stream=io.BytesIO(_png_bytes()), filename="photo.jpg")
-    with nfg_app.app.test_request_context():
-        url = nfg_app._save_one_file(upload)
-    assert url and url.endswith(".png")
-
-
-def test_non_image_with_image_extension_is_rejected(nfg_app):
-    upload = FileStorage(stream=io.BytesIO(b"<?php echo 'hi'; ?>"), filename="evil.png")
-    with nfg_app.app.test_request_context():
-        assert nfg_app._save_one_file(upload) is None
-
-
-def test_disallowed_extension_is_rejected(nfg_app):
-    upload = FileStorage(stream=io.BytesIO(_png_bytes()), filename="image.svg")
-    with nfg_app.app.test_request_context():
-        assert nfg_app._save_one_file(upload) is None

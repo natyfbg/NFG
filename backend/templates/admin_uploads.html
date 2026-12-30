@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% import "_components.html" as ui %}
+{% block title %}Admin – Uploads{% endblock %}
+{% block back_url %}{{ url_for('admin_index') }}{% endblock %}
+
+{% block page %}
+{% set left = rows|selectattr('where', 'equalto', 'disk')|list %}
+{% set gone = rows|selectattr('where', 'equalto', 'missing')|list %}
+<div class="nfg-discover nfg-admin-speed">
+
+  <a class="nfg-back" href="{{ url_for('admin_index') }}">{{ ui.icon('chevron-left') }} Admin</a>
+
+  <header class="nfg-page-head">
+    <div class="app-page-kicker">Admin · Health</div>
+    <h1 class="nfg-page-title">Uploads</h1>
+    <p class="nfg-prog-summary">
+      {% if left %}
+        <b>{{ left|length }}</b> picture{{ 's' if left|length != 1 }} {{ 'are' if left|length != 1 else 'is' }} only on the disk at Render{% if left|sum(attribute='size') > 99999 %} ({{ (left|sum(attribute='size') / 1048576)|round(1) }} MB){% endif %}. Copy {{ 'them' if left|length != 1 else 'it' }} before the disk goes.
+      {% elif attached %}
+        Nothing is left on the disk. You can delete it at Render: your service, Disk, Delete.
+      {% else %}
+        The disk is gone, and pictures you upload are kept in the database.
+      {% endif %}
+    </p>
+    <p class="nfg-prog-note">Without a disk, the site stays up while a new version starts.</p>
+  </header>
+
+  {% if left %}
+    <form method="post" action="{{ url_for('admin_uploads_copy') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="nfg-act is-primary" type="submit">Copy to the database</button>
+    </form>
+  {% endif %}
+
+  {% if rows %}
+    <div class="nfg-speed-wrap">
+      <table class="nfg-speed">
+        <thead><tr><th>Picture</th><th>Where</th><th>Size</th><th>Shown on</th></tr></thead>
+        <tbody>
+          {% for r in rows %}
+            <tr class="{{ 'is-slow' if r.where == 'missing' else '' }}">
+              <td>{% if r.where == 'missing' %}<code>{{ r.name }}</code>{% else %}<a href="/media/{{ r.name }}"><code>{{ r.name }}</code></a>{% endif %}</td>
+              <td data-label="Where">{{ r.where }}</td>
+              <td data-label="Size">{{ (r.size / 1024)|round|int }} KB</td>
+              <td data-label="Shown on">{{ r.used|join(', ') or 'nothing' }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if gone %}<p class="nfg-prog-note">Missing: something still points to it, but the file isn't there. Its page shows the drawing instead, or nothing.</p>{% endif %}
+  {% endif %}
+</div>
+{% endblock %}

@@ -49,7 +49,7 @@ services:
         sync: false   # free, from fdc.nal.usda.gov/api-key-signup; food search by name needs it
     healthCheckPath: /healthz
     numInstances: 1
-    disk:
+    disk:   # goes as soon as Admin → Uploads says nothing is left on it (uploads.py)
       name: uploads
       mountPath: /app/static/uploads
       sizeGB: 2
