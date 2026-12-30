@@ -1,6 +1,5 @@
 """Regression tests for the Phase 0 security fixes."""
 
-
 import pytest
 from pymongo.errors import ServerSelectionTimeoutError
 from werkzeug.security import generate_password_hash
