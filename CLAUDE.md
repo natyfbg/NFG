@@ -12,7 +12,7 @@ migrate this app to Next.js/React or that project's architecture.
 - Python 3.11 · Flask 3 · Jinja2 server-rendered templates · Bootstrap 5 (self-hosted)
   · vanilla JS · PyMongo (raw dicts, no ODM) · Gunicorn · Docker
 - Production: Render (`nfg-app` web service + manual `nfg-seed` job) → MongoDB Atlas.
-  Uploaded media lives on a Render disk. Domain qiltsim.com (DNS on Cloudflare, proxied:
+  Pictures uploaded in Admin live in the database (`uploads.py`). Domain qiltsim.com (DNS on Cloudflare, proxied:
   replies say `server: cloudflare`, POP near the visitor, then Render). Email goes out
   through Resend's HTTP API (`mailer.py`).
 - Local: Docker Compose with a local `mongo:7` container. Never point local dev at Atlas.
@@ -377,6 +377,12 @@ as committer, so GitHub shows them as Verified.
   that page and in privacy.html: Nate's daily backup script must delete archives older
   than that, so change all of them together. Privacy and terms have their own
   "last updated" dates (`PRIVACY_UPDATED`, `TERMS_UPDATED`): bump the one you change.
+- **Uploaded pictures live in `uploads.py`:** collection `uploads`, shown at `/media/<day>/<name>`,
+  at most 1600 px, saved without what a camera writes into them. Never put a disk back on the
+  Render service, and never write anything a visitor needs to the server's own files: with a
+  disk Render stops the old copy before the new one starts (the site was away for about half a
+  minute at every push), without one the files are gone after a push. What's still on the old
+  disk is found too; Admin → Uploads copies it over (Nate does that, it writes to production).
 - **Public files are edge-cacheable:** `/static/*` and `/media/*` (`_is_public_file()`)
   never set a cookie or `Vary: Cookie` (`_SessionInterface` skips the session save, no
   `nfg_vid`), because Cloudflare never stores a reply that sets a cookie. Versioned links
@@ -922,6 +928,11 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-29 — **Uploads off the disk**, so a push no longer takes the site down (our own list,
+  "before a public launch"; done while Apple keeps his account on Pending). None of the 414
+  public pages used a picture from the disk. In the database instead of a storage service: they're
+  few and small, and it needs no new account or key. After the push: Admin → Uploads, copy if it
+  asks, then he deletes the disk at Render; only then does `disk:` leave `render.yaml`.
 - 2026-12-29 — **iPhone builds go out through TestFlight** (Nate joined Apple's program the same
   day): profile `testflight` in `mobile/eas.json`, on the `preview` channel so one app update
   reaches the testers on both phones. He runs the first one himself: it asks for his Apple

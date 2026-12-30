@@ -73,13 +73,8 @@ def test_a_drawings_address_changes_only_with_the_drawing(client, nfg_app, tmp_p
     assert nfg_app._drawing_version("img/body/g-cardio.svg") not in ("", before)
 
 
-def test_uploads_count_as_public_files(nfg_app, monkeypatch):
-    monkeypatch.setattr(nfg_app, "MEDIA_ROOT", "/data/media")
-    monkeypatch.setattr(nfg_app, "MEDIA_URL", "/media/")
+def test_uploads_count_as_public_files(nfg_app):
     with nfg_app.app.test_request_context("/media/exercises/x.jpg"):
         assert nfg_app._is_public_file()
     with nfg_app.app.test_request_context("/mediacenter"):
-        assert not nfg_app._is_public_file()
-    monkeypatch.setattr(nfg_app, "MEDIA_ROOT", "")
-    with nfg_app.app.test_request_context("/media/exercises/x.jpg"):
         assert not nfg_app._is_public_file()

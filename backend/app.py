@@ -6,7 +6,6 @@ import difflib
 import hashlib
 import hmac
 import logging
-import mimetypes
 import os
 import re
 import secrets
@@ -49,6 +48,7 @@ import sources
 import taxonomy as tx
 import training as tr
 import training_routes
+import uploads
 from bson.objectid import ObjectId
 from bson.regex import Regex
 from dotenv import load_dotenv
@@ -64,7 +64,6 @@ from flask import (
     render_template,
     render_template_string,
     request,
-    send_from_directory,
     session,
     url_for,
 )
@@ -80,11 +79,9 @@ from flask_login import (
 )
 from flask_wtf.csrf import CSRFProtect, generate_csrf
 from jinja2 import TemplateNotFound
-from PIL import Image, UnidentifiedImageError
 from pymongo import ASCENDING, MongoClient, ReturnDocument
 from pymongo.errors import DuplicateKeyError, PyMongoError
 from werkzeug.security import check_password_hash, generate_password_hash
-from werkzeug.utils import secure_filename
 
 # -----------------------------------------------------------------------------
 # Config / DB
@@ -116,11 +113,6 @@ CANONICAL_HOST = (os.getenv("CANONICAL_HOST") or "").strip().lower()
 # Email needs a Resend key on a hosted site; locally, messages go to the log instead.
 MAIL_ENABLED = mailer.configured() or not IS_HOSTED
 
-# Upload/media configuration (Render Disk ready)
-MEDIA_ROOT = os.getenv("MEDIA_ROOT", "").strip()
-MEDIA_URL = (os.getenv("MEDIA_URL") or "/media/").strip() or "/media/"
-UPLOAD_FOLDER_LEGACY = os.getenv("UPLOAD_FOLDER", "static/uploads").strip()
-
 app = Flask(__name__)
 app.secret_key = SECRET_KEY
 
@@ -133,10 +125,7 @@ if DEV_RELOAD:
 
 def _is_public_file() -> bool:
     """CSS, scripts, images and uploads: the same file for everyone."""
-    path = request.path
-    if path.startswith("/static/"):
-        return True
-    return bool(MEDIA_ROOT) and path.startswith("/" + MEDIA_URL.strip("/") + "/")
+    return request.path.startswith(("/static/", uploads.URL))
 
 
 class _SessionInterface(SecureCookieSessionInterface):
@@ -275,103 +264,9 @@ def _clean_search_query(raw: Optional[str]) -> str:
 
 
 # -----------------------------------------------------------------------------
-# Upload helpers
+# Pictures from the admin's forms (kept by uploads.py)
 # -----------------------------------------------------------------------------
-
-
-def _abs_upload_root() -> str:
-    """
-    Resolve the absolute folder where we write files.
-    - If MEDIA_ROOT is set and absolute, use it directly.
-    - If MEDIA_ROOT is set and relative, place it under app.root_path.
-    - Else fall back to legacy UPLOAD_FOLDER_LEGACY (relative to app).
-    """
-    base = MEDIA_ROOT if MEDIA_ROOT else UPLOAD_FOLDER_LEGACY
-    return base if os.path.isabs(base) else os.path.join(app.root_path, base)
-
-
-def _public_base_url() -> str:
-    """
-    Base URL prefix for serving files.
-    - If MEDIA_ROOT is used, serve at MEDIA_URL (defaults to /media/).
-    - Else serve under /static/uploads/...
-    """
-    if MEDIA_ROOT:
-        return MEDIA_URL if MEDIA_URL.endswith("/") else MEDIA_URL + "/"
-    path = "/" + UPLOAD_FOLDER_LEGACY.strip("/")
-    return path if path.endswith("/") else path + "/"
-
-
-UPLOAD_ROOT_ABS = _abs_upload_root()
-PUBLIC_BASE = _public_base_url()
-os.makedirs(UPLOAD_ROOT_ABS, exist_ok=True)
-
-# keep for backwards compat / easy debugging
-app.config["UPLOAD_ROOT_ABS"] = UPLOAD_ROOT_ABS
-app.config["PUBLIC_UPLOAD_BASE"] = PUBLIC_BASE
-
-app.logger.info("Uploads: saving to %s ; public at %s", UPLOAD_ROOT_ABS, PUBLIC_BASE)
-
 app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # 10 MB
-mimetypes.add_type("image/webp", ".webp")  # Python 3.11 doesn't know it on its own
-ALLOWED_IMAGE_EXTS = {"png", "jpg", "jpeg", "gif", "webp"}
-
-
-# Pillow format name -> extension we save with. The saved extension always comes
-# from the decoded content, never from the uploaded filename.
-IMAGE_FORMAT_EXTS = {"PNG": "png", "JPEG": "jpg", "GIF": "gif", "WEBP": "webp"}
-
-
-def _allowed_image(filename: str) -> bool:
-    return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_IMAGE_EXTS
-
-
-def _detect_image_ext(stream) -> Optional[str]:
-    """Return the save extension if the stream decodes as an allowed image, else None."""
-    try:
-        stream.seek(0)
-        with Image.open(stream, formats=list(IMAGE_FORMAT_EXTS)) as img:
-            fmt = (img.format or "").upper()
-            img.verify()
-    except (UnidentifiedImageError, Image.DecompressionBombError, OSError, SyntaxError, ValueError):
-        return None
-    finally:
-        try:
-            stream.seek(0)
-        except (OSError, ValueError):
-            pass
-    return IMAGE_FORMAT_EXTS.get(fmt)
-
-
-def _save_one_file(file_storage) -> Optional[str]:
-    """Save a single FileStorage and return its public URL path."""
-    if not file_storage or not getattr(file_storage, "filename", ""):
-        return None
-    if not _allowed_image(file_storage.filename):
-        return None
-
-    ext = _detect_image_ext(file_storage.stream)
-    if not ext:
-        app.logger.warning("Rejected upload that is not a valid image: %s", file_storage.filename)
-        flash(
-            f"Skipped '{file_storage.filename}': not a valid PNG, JPEG, GIF or WebP image.",
-            "warning",
-        )
-        return None
-
-    day = datetime.datetime.utcnow().strftime("%Y%m%d")
-    folder_abs = os.path.join(UPLOAD_ROOT_ABS, day)
-    os.makedirs(folder_abs, exist_ok=True)
-
-    fname = f"{uuid.uuid4().hex}.{ext}"
-    abs_path = os.path.join(folder_abs, secure_filename(fname))
-    file_storage.save(abs_path)
-
-    # Public URL
-    url = f"{PUBLIC_BASE}{day}/{fname}"
-    while "//" in url:
-        url = url.replace("//", "/")
-    return url
 
 
 def _collect_ordered_images_from_form(req) -> List[str]:
@@ -379,7 +274,7 @@ def _collect_ordered_images_from_form(req) -> List[str]:
     for i in range(1, 9):
         up = req.files.get(f"img{i}_file") or req.files.get(f"image_file_{i}")
         if up and getattr(up, "filename", ""):
-            saved = _save_one_file(up)
+            saved = uploads.save(db, up)
             if saved:
                 ordered.append(saved)
                 continue
@@ -397,7 +292,7 @@ def _collect_ordered_images_from_form(req) -> List[str]:
 def _collect_muscle_image_from_form(req) -> Optional[str]:
     up = req.files.get("muscle_image_file")
     if up and getattr(up, "filename", ""):
-        saved = _save_one_file(up)
+        saved = uploads.save(db, up)
         if saved:
             return saved
 
@@ -472,13 +367,6 @@ def _guard_admin_pages():
 def _log_request(resp):
     try:
         dt = (perf_counter() - getattr(g, "_t0", perf_counter())) * 1000.0
-
-        # Long caching for media routes
-        if MEDIA_ROOT and request.path.startswith(MEDIA_URL.rstrip("/") + "/"):
-            resp.headers.setdefault(
-                "Cache-Control",
-                "public, max-age=31536000, immutable",
-            )
 
         db_ms, db_n = perf.db_stats()
         app.logger.info(
@@ -3318,18 +3206,7 @@ LEGACY_WORKOUT_FILTER_TO_SORT = {
     "top-rated": "rating",
 }
 
-# -----------------------------------------------------------------------------
-# Static/media serving for Render Disk
-# -----------------------------------------------------------------------------
-if MEDIA_ROOT:
-    if not MEDIA_URL.startswith("/"):
-        MEDIA_URL = "/" + MEDIA_URL
-    if not MEDIA_URL.endswith("/"):
-        MEDIA_URL = MEDIA_URL + "/"
-
-    @app.route(f"{MEDIA_URL}<path:fp>")
-    def _serve_media(fp):
-        return send_from_directory(UPLOAD_ROOT_ABS, fp, conditional=True)
+uploads.register(app, db)
 
 
 # -----------------------------------------------------------------------------
@@ -9450,6 +9327,8 @@ def not_found(e):
     app.logger.warning("404: %s %s", request.method, request.path)
     if request.path.startswith("/api/"):
         return _api_error(404, "not_found", "Not found.")
+    if request.path.startswith("/static/uploads/"):  # where uploads were on the disk
+        return redirect(uploads.URL + request.path[len("/static/uploads/") :])
     return render_template("404.html"), 404
 
 
