@@ -56,7 +56,7 @@
         } catch (e) {}
         var clear = function () { delete document.documentElement.dataset.navDir; };
         window.addEventListener('pagereveal', function (e) {
-          if (e.viewTransition) e.viewTransition.finished.finally(clear); else setTimeout(clear, 50);
+          if (e.viewTransition) e.viewTransition.finished.then(clear, clear); else setTimeout(clear, 50);
         });
         window.addEventListener('load', function () { setTimeout(clear, 900); });
       })();
@@ -98,7 +98,7 @@
 
     {# Admin endpoints (expand to cover all admin pages) #}
     {% set admin_eps = [
-      'admin_index','admin_feedback','admin_speed','admin_uploads',
+      'admin_index','admin_feedback','admin_speed','admin_uploads','admin_database',
       'admin_workout_new','admin_workout_edit','admin_workout_quality',
       'admin_styles','admin_style_toggle','admin_style_delete',
       'admin_home_plans','admin_home_plan_new','admin_home_plan_edit','admin_home_plan_toggle','admin_home_plan_delete',

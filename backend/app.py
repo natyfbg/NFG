@@ -43,6 +43,7 @@ import popularity
 import program_content
 import progression
 import pwa
+import room
 import session_builder as sb
 import session_content
 import social_login
@@ -174,7 +175,14 @@ def _resolve_client_and_db() -> Tuple[MongoClient, object, str, Optional[Excepti
     last_error: Optional[Exception] = None
     for uri in candidates:
         # Compressed: the database plan counts every byte that travels (library_cache.py).
-        c = MongoClient(uri, serverSelectionTimeoutMS=1500, compressors="zlib")
+        # Its "are you there?" calls count too, to three servers from every worker: every
+        # 30 seconds instead of 10. A change of server is still told right away.
+        c = MongoClient(
+            uri,
+            serverSelectionTimeoutMS=1500,
+            compressors="zlib",
+            heartbeatFrequencyMS=30_000,
+        )
         try:
             c.admin.command("ping")
             return c, _resolve_db_for_client(c, uri), uri, None
@@ -9469,6 +9477,17 @@ def _send_error_alert(exc: BaseException) -> None:
         deliver()
     else:
         threading.Thread(target=deliver, name="error-alert", daemon=True).start()
+
+
+def _email_admin(subject: str, text: str) -> bool:
+    """For room.py: to the same address as the error alerts. False when there's none."""
+    if not ALERT_EMAIL or not mailer.configured():
+        return False
+    mailer.send(ALERT_EMAIL, f"[{APP_NAME}] {subject}", text)
+    return True
+
+
+room.register(app, db, _email_admin)
 
 
 @app.errorhandler(500)

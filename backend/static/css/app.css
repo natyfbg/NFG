@@ -6052,6 +6052,9 @@ body.nfg-offline button{ font-family: inherit; cursor: pointer; }
   .nfg-speed td:first-child{ grid-column: 1 / -1; margin-bottom: .2rem; overflow-wrap: anywhere; }
   .nfg-speed td[data-label]::before{ content: attr(data-label); display: block; font-size: .68rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--app-text-muted); }
 }
+/* Admin → Database: how full it is */
+.nfg-room{ max-width: 26rem; height: 12px; margin: .2rem 0 .8rem; border-radius: 999px; background: linear-gradient(var(--gold-a), var(--gold-a)) 0 / var(--full) no-repeat var(--app-border); }
+.nfg-room.is-high{ background-image: linear-gradient(var(--warn-text), var(--warn-text)); }
 .nfg-speed-err{ margin-left: .3rem; padding: .05rem .4rem; border-radius: 999px; background: var(--app-danger-soft); font-size: .7rem; font-weight: 800; }
 
 /* The narrowest phones (320 px). */

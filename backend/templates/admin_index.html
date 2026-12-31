@@ -70,6 +70,11 @@
        href="{{ url_for('admin_uploads') }}">
       Uploads
     </a>
+
+    <a class="list-group-item list-group-item-action {% if ep == 'admin_database' %}active{% endif %}"
+       href="{{ url_for('admin_database') }}">
+      Database
+    </a>
   </div>
 </div>
 {% endblock %}
@@ -121,6 +126,9 @@
   </a>
   <a class="btn btn-outline-secondary" href="{{ url_for('admin_uploads') }}">
     Uploads
+  </a>
+  <a class="btn btn-outline-secondary" href="{{ url_for('admin_database') }}">
+    Database
   </a>
   <a class="btn btn-outline-secondary" href="{{ url_for('admin_workout_quality') }}">
     Workout Quality

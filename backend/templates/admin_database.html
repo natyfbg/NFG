@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% import "_components.html" as ui %}
+{% block title %}Admin – Database{% endblock %}
+{% block back_url %}{{ url_for('admin_index') }}{% endblock %}
+
+{% macro mb(bytes) %}{% set n = bytes / 1048576 %}{{ n|round|int if n >= 10 else n|round(1) }} MB{% endmacro %}
+
+{% block page %}
+<div class="nfg-discover nfg-admin-speed">
+
+  <a class="nfg-back" href="{{ url_for('admin_index') }}">{{ ui.icon('chevron-left') }} Admin</a>
+
+  <header class="nfg-page-head">
+    <div class="app-page-kicker">Admin · Health</div>
+    <h1 class="nfg-page-title">Database</h1>
+    {% if size is none %}
+      <p class="nfg-prog-summary">The database didn't say how full it is. Atlas shows it too: your cluster, Metrics, Logical Size.</p>
+    {% else %}
+      <p class="nfg-prog-summary"><b>{{ mb(size) }}</b> of {{ limit }} MB used, <b>{{ full }}%</b>.</p>
+      <div class="nfg-room{{ ' is-high' if full >= marks[0] }}" role="img" aria-label="{{ full }}% full" style="--full: {{ [full, 100]|min }}%"></div>
+      <p class="nfg-prog-note">Room for about {{ people }} more people who train three times a week and log their food every day, for a year. When it's full, nothing new can be saved. You get an email at {{ marks[0] }}%, {{ marks[1] }}% and {{ marks[2] }}%.</p>
+    {% endif %}
+  </header>
+
+  {% if rows %}
+    <div class="nfg-speed-wrap">
+      <table class="nfg-speed">
+        <thead><tr><th>What</th><th>Count</th><th>Space</th></tr></thead>
+        <tbody>
+          {% for r in rows %}
+            <tr>
+              <td>{{ r.name }}</td>
+              <td data-label="Count">{{ '{:,}'.format(r.count) }}</td>
+              <td data-label="Space">{{ mb(r.size) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

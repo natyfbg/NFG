@@ -392,6 +392,9 @@ as committer, so GitHub shows them as Verified.
   disk Render stops the old copy before the new one starts (the site was away for about half a
   minute at every push), without one the files are gone after a push. What's still on the old
   disk is found too; Admin → Uploads copies it over (Nate does that, it writes to production).
+- **How full the database is lives in `room.py`:** Admin → Database, and an email to `ALERT_EMAIL`
+  at 60, 80 and 95 % of the plan's space (free: 512 MB with indexes, and past it nothing can be
+  saved). Each worker looks once a day in a thread. On a bigger plan, set `DB_LIMIT_MB` in Render.
 - **Public files are edge-cacheable:** `/static/*` and `/media/*` (`_is_public_file()`)
   never set a cookie or `Vary: Cookie` (`_SessionInterface` skips the session save, no
   `nfg_vid`), because Cloudflare never stores a reply that sets a cookie. Versioned links
@@ -937,6 +940,16 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2026-12-30 — **The free database: space runs out first, not traffic** (our own list, "before a
+  public launch"). Measured on a made-up member with four months of training and food: about
+  1.5 MB a week travels for someone who trains three times and logs five foods a day (of 10 GB:
+  thousands of people), and about 1.5 MB is kept for a year of it (of 512 MB: some 300 such
+  people). Nothing was trimmed: every read already has a limit and asks only for its fields. Next
+  step when the email comes: Atlas Flex, 5 GB and no traffic limit, $8 to $30 a month. The three
+  workers' own "are you there?" calls to the database now go every 30 seconds instead of 10.
+- 2026-12-30 — **First iPhone build, 0.4.0 (1), is at Apple** (Nate ran it himself). The app's number
+  there is in `mobile/eas.json` (`ascAppId`), so a next build finds it without asking. The key Expo
+  keeps for sending builds is App Manager, not Admin. Sign in with Apple is switched on in Render.
 - 2026-12-30 — **Build your own program, on both** (Nate saw a picture first: "Yes, build it").
   Programs opens with "Build your own": a goal (muscle, strength, fat loss), 4, 8 or 12 weeks, and
   for each day one of our sessions, a saved workout, a mix, picked exercises or rest. Qiltsim
