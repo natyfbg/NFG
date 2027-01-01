@@ -37,8 +37,9 @@ in a terminal of your own (it asks for the Apple account's password, which belon
 
 `npx eas-cli@latest build --platform ios --profile testflight --auto-submit`
 
-Say yes when it offers to make the certificate, the profile and the App Store Connect key, and
-no to push notifications (we only use the phone's own reminders). It registers the app at Apple
+The first one was made on 2026-12-30. If it asks again: yes to a certificate, a profile and an
+App Store Connect key (role App Manager), and plain "No" to push notifications (we only use the
+phone's own reminders; "don't ask again" changes `eas.json`). It registers the app at Apple
 with Sign in with Apple switched on (`usesAppleSignIn` in `app.json`), builds, and uploads to
 TestFlight. `testflight` listens to the same channel as `preview`, so testers on both phones get
 the same fixes; `production` is for the App Store itself.
