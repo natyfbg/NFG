@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { View, ViewStyle } from 'react-native';
 
 import { ExerciseRow, Rows } from '@/components/ExerciseRow';
+import { Heart } from '@/components/Heart';
+import { MakeOwn } from '@/components/MakeOwn';
 import { Drawn, Pill } from '@/components/Poster';
 import { ShareButton } from '@/components/ShareButton';
 import { StartWorkout } from '@/components/StartWorkout';
@@ -32,10 +34,22 @@ export default function CoachWorkoutPage() {
         color={data.color}
         footer={
           <StartWorkout
-            save
-
             from={{ from: 'coach', slug }}
             trainKey={data.train_key}
+            beside={
+              <>
+                <Heart
+                  round
+                  workout={{
+                    ...{ kind: 'coach', slug, title: data.title, color: data.color, drawing: '' },
+                    text: `Coach ${data.by} · ${data.minutes} min`,
+                    picture: data.picture,
+                    ...{ train_key: data.train_key, start: { from: 'coach', slug } },
+                  }}
+                />
+                <ShareButton round path={`/coach/${slug}`} />
+              </>
+            }
           />
         }
         top={
@@ -68,7 +82,6 @@ export default function CoachWorkoutPage() {
               </T>
             ) : null}
           </View>
-          <ShareButton path={`/coach/${slug}`} />
         </View>
         <Rows>
           {data.items.map((item, i) => (
@@ -78,6 +91,7 @@ export default function CoachWorkoutPage() {
         <T kind="small" muted>
           No machine for one of these? Tap Swap on it once you’ve started.
         </T>
+        <MakeOwn from={{ from: 'coach', slug }} />
         {data.admin ? (
           <View style={s.admin}>
             <T kind="strong">Only you see this</T>

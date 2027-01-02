@@ -4,11 +4,12 @@ import { useRouter } from 'expo-router';
 import { Pressable, useWindowDimensions, View, ViewStyle } from 'react-native';
 
 import { SITE } from '@/lib/api';
-import { Colors, shade, useStyles, useTheme, wash } from '@/lib/theme';
+import { Colors, useStyles, useTheme, wash } from '@/lib/theme';
 import type { CoachCard as Coached, ProgramCard } from '@/lib/types';
 
 import { Icon } from './Icon';
 import { T } from './ui';
+import { WeekStrip } from './WeekStrip';
 
 /** Someone doing the exercise, on the card's own color. */
 export function Drawn(props: { path: string; width: number; height: number; style?: ViewStyle }) {
@@ -40,7 +41,8 @@ export function Pill({ label, gold }: { label: string; gold?: boolean }) {
   );
 }
 
-/** A program: how long, what for, its week and the facts; how far along for someone in it.
+/** A program: how long, what for, the days it trains, what kind it is and the facts; how far
+    along for someone in it.
     `row`: on a line that slides. */
 export function ProgramPoster({ p, row }: { p: ProgramCard; row?: boolean }) {
   const s = useStyles(make);
@@ -48,11 +50,8 @@ export function ProgramPoster({ p, row }: { p: ProgramCard; row?: boolean }) {
   const router = useRouter();
   const wide = Math.min(useWindowDimensions().width * 0.84, 320);
   const { progress } = p;
-  const facts = (p.facts ?? [p.session_minutes ? `About ${p.session_minutes} min` : '']).slice(
-    0,
-    3,
-  );
-  const week = p.week ?? [];
+  const facts = p.facts ?? [p.session_minutes ? `About ${p.session_minutes} min` : ''];
+  const { tags = [], week = [] } = p;
   return (
     <Pressable
       accessibilityRole="button"
@@ -60,6 +59,7 @@ export function ProgramPoster({ p, row }: { p: ProgramCard; row?: boolean }) {
         p.title,
         p.weeks ? `${p.weeks} weeks` : '',
         progress ? progress.status : p.goal,
+        ...tags,
         ...facts,
       ]
         .filter(Boolean)
@@ -86,18 +86,17 @@ export function ProgramPoster({ p, row }: { p: ProgramCard; row?: boolean }) {
         </T>
       </View>
       <View style={{ gap: 10 }}>
-        {week.length ? (
-          <View style={{ flexDirection: 'row', gap: 5 }}>
-            {week.map((day, i) => (
-              <View key={i} style={[s.day, { backgroundColor: shade(day.color) }]}>
+        {week.length && !progress ? <WeekStrip days={week} /> : null}
+        {tags.length && !progress ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {tags.map((tag, i) => (
+              <View key={tag} style={[s.kind, !i && { backgroundColor: theme.c.ink }]}>
                 <T
                   kind="label"
-                  color="#fff"
-                  numberOfLines={2}
-                  maxFontSizeMultiplier={1.1}
-                  style={{ fontSize: 12, lineHeight: 13, textAlign: 'center' }}
+                  color={i ? theme.c.text : theme.c.onInk}
+                  style={{ fontSize: 12.5, lineHeight: 16 }}
                 >
-                  {day.name}
+                  {tag}
                 </T>
               </View>
             ))}
@@ -182,12 +181,11 @@ const make = (c: Colors) => ({
     borderRadius: 99,
     backgroundColor: c.surface,
   } as ViewStyle,
-  day: {
-    flex: 1,
-    justifyContent: 'center',
-    minHeight: 36,
-    paddingHorizontal: 2,
-    borderRadius: 10,
+  kind: {
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: 99,
+    backgroundColor: `${c.surface}c8`,
   } as ViewStyle,
   bar: {
     height: 6,

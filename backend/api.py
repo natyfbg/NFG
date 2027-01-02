@@ -111,11 +111,15 @@ Saved (what "My workouts" on the website keeps for the caller)
     GET  /saved               all of it at once, so the phone can show it with no signal:
                               `workouts` (their own, the last one changed first: items with
                               sets, reps and rest, minutes, last_done, train_key),
-                              `exercises`, `programs` and `recipes` (slugs) with a heart,
-                              `recent` (slugs
-                              they logged lately), `rest_options`
-    POST /saved/exercises/<slug>, /saved/programs/<slug>, /saved/recipes/<slug>
-                              {on: true|false} the heart
+                              their favorites: `hearts` (workouts: a session, one of the
+                              coach's or a program's day, with what a row shows and the
+                              Start fields), `exercises`, `programs` and `recipes` (slugs),
+                              `order` ("session:push", the newest heart first); ?level&env
+                              are for the sessions, which are kept without; `recent`
+                              (slugs they logged lately), `rest_options`
+    POST /saved/<exercises|programs|recipes|sessions|coach|days>/<slug>
+                              {on: true|false} the heart. A day is called
+                              <program>~<level>~<setting>~<day>
     GET  /saved/name          {name}, two words for a workout without one
     POST /saved/workouts/<id>/publish   {note, level, place}, admins only: for everyone
                               (each workout's `publish` has what the sheet starts with)
@@ -233,6 +237,7 @@ import feedback as feedback_rules
 import foods
 import howto
 import macros as mx
+import next_up
 import nutrition
 import onboarding
 import one_search
@@ -404,13 +409,14 @@ def register(
     exercise_usage: Callable[[], Dict[str, int]] = lambda: {},
     coach_picks: Callable[[], dict] = lambda: {},
     reset_program: Callable[[str, dict], None] = lambda owner, track: None,
-    saved_items: Callable[..., dict] = lambda owner, limit=0: {"exercises": [], "programs": []},
+    favorites: Callable[[str, str], dict] = lambda level, env: {},
     set_heart: Callable[..., bool] = lambda kind, slug, on: False,
     food_lists: Optional[foods.Foods] = None,
     save_profile: Callable[[object, dict], None] = lambda user_id, fields: None,
     program_view: Callable[..., Optional[dict]] = lambda slug, level, env, prefer: None,
     program_day_done: Callable[..., None] = lambda view, week, day, done, date: None,
     program_day_key: Callable[..., str] = lambda view, week, day: "",
+    week_for_day: Callable[[List[dict], str], int] = lambda plan, day: 0,
     send_feedback: Callable[[dict, dict], List[str]] = lambda form, extra: [],
     report_crash: Callable[[Dict[str, str]], Optional[bool]] = lambda data: None,
     own_builder: Optional[own_routes.OwnPrograms] = None,
@@ -1162,10 +1168,12 @@ def register(
                     # which heading on Train it's under, and what its card says
                     "goal_key": card.get("goal_key") or "",
                     "where": card.get("where") or "",
+                    "tags": card["tags"],
                     "facts": card["facts"],
-                    "find": one_search.program_find(card, card["facts"]),
+                    "find": one_search.program_find(card, card["facts"] + card["tags"]),
                     "for_you": bool(card.get("for_you")),
                     "own": bool(card.get("own")),
+                    "changed": iso(card.get("updated_at")),
                     # its poster: the days of a week, someone doing one of its exercises
                     "week": card.get("week") or [],
                     "picture": card.get("picture") or "",
@@ -1331,8 +1339,10 @@ def register(
     @bp.route("/programs/<slug>/weeks/<int:number>/days/<day_key>", methods=["GET", "POST"])
     @need_token
     def program_day(slug, number, day_key):
-        """One training day. POST {done: true|false} ticks it by hand."""
+        """One training day. POST {done: true|false} ticks it by hand. Week 0 is the one that's
+        theirs now (a favorite, or a shared link, has no week)."""
         view = program_choice(slug)
+        number = number or week_for_day((view or {}).get("plan") or [], day_key)
         week = next((w for w in (view or {}).get("plan") or [] if w["number"] == number), None)
         day = next((d for d in (week or {}).get("days") or [] if d["key"] == day_key), None)
         if not day:
@@ -1370,6 +1380,7 @@ def register(
                 "week_notes": visitor_text(week["notes"]),
                 "open": week["unlocked"],
                 "day": day_card(day),
+                "drawing": next_up.drawing_of(day),
                 "days": [day_card(d) for d in week["days"]],
                 "items": items,
                 "train_key": program_day_key(view, number, day_key),
@@ -1904,6 +1915,7 @@ def register(
                 "title": d.get("title") or "My workout",
                 "minutes": tr.estimate_minutes(d.get("items") or []),
                 "last_done": iso(d.get("last_done_at")),
+                "changed": iso(d.get("updated_at")),
                 "train_key": f"saved:{d['_id']}",
                 "items": [item_json(it) for it in d.get("items") or []],
                 # for the admin: what's in the Publish sheet, `slug` when it's up (coach.py)
@@ -1912,29 +1924,46 @@ def register(
             for d in docs
         ]
 
+    def heart_json(row: dict) -> dict:
+        """A workout with a heart: what its row shows, and the Start fields."""
+        shown = ("kind", "slug", "title", "text", "color", "drawing", "train_key")
+        return {
+            **{k: row.get(k) or "" for k in shown},
+            "picture": row.get("picture") or "",
+            "start": dict(row["fields"]),
+        }
+
     @bp.get("/saved")
     @need_token
     def saved():
         owner = owner_key()
-        hearts = saved_items(owner, limit=500)
+        hearts = favorites(*training_choice())
         return jsonify(
             {
                 "workouts": saved_json(trr.saved_docs(db, owner)),
+                "hearts": [heart_json(r) for r in hearts["workouts"]],
                 "exercises": [exercise_summary(d) for d in hearts["exercises"]],
-                "programs": [p.get("slug") for p in hearts["programs"]],
-                "recipes": hearts["recipes"],
+                **{k: hearts[k] for k in ("programs", "recipes", "order")},
                 "recent": trr.recent_slugs(db, owner),
                 "rest_options": list(tr.REST_OPTIONS),
             }
         )
 
-    @bp.post("/saved/<any(exercises, programs, recipes):kind>/<slug>")
+    hearted = {
+        "exercises": ("exercise", GONE),
+        "programs": ("program", "No program by that name."),
+        "recipes": ("recipe", "No recipe by that name."),
+        "sessions": ("session", "No session by that name."),
+        "coach": ("coach", "This workout isn't there any more."),
+        "days": ("day", "This day isn't in the program any more."),
+    }
+
+    @bp.post("/saved/<any(exercises, programs, recipes, sessions, coach, days):kind>/<slug>")
     @need_token
     def saved_heart(kind, slug):
         on = bool(form_data().get("on"))
-        if not set_heart(kind[:-1], slug, on):
-            gone = {"exercises": GONE, "recipes": "No recipe by that name."}
-            return err(404, "not_found", gone.get(kind, "No program by that name."))
+        if not set_heart(hearted[kind][0], slug, on):
+            return err(404, "not_found", hearted[kind][1])
         return jsonify({"on": on})
 
     def new_items(slugs: List[str]) -> List[dict]:
@@ -1993,7 +2022,7 @@ def register(
     def saved_publish(workout_id):
         doc = trr.find_saved(db, workout_id, owner_key())
         if not doc or not coach_workouts.is_admin():
-            return err(404, "not_found", "That workout isn't in My workouts any more.")
+            return err(404, "not_found", "That workout isn't in My Workouts any more.")
         try:
             up = coach_workouts.publish(doc, form_data(), now())
         except coach.CoachError as e:
@@ -2005,7 +2034,7 @@ def register(
     def saved_one(workout_id):
         doc = trr.find_saved(db, workout_id, owner_key())
         if not doc:
-            return err(404, "not_found", "That workout isn't in My workouts any more.")
+            return err(404, "not_found", "That workout isn't in My Workouts any more.")
         if request.method == "DELETE":
             db.saved_workouts.delete_one({"_id": doc["_id"]})
             return jsonify({"deleted": True})

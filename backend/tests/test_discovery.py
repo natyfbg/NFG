@@ -191,8 +191,9 @@ def test_guest_can_save_and_unsave_exercise(client, library):
     resp = client.post("/favorites/exercise/bw-press/toggle", data={"next": "/"})
     assert resp.status_code == 302
     assert library.favorites.count_documents({"viewer_id": "guest-1"}) == 1
-    assert "BW Press" in client.get("/").get_data(as_text=True).split("Saved")[-1]
-    assert "nfg-save-btn is-saved" in client.get("/workouts/bw-press").get_data(as_text=True)
+    assert "BW Press" in client.get("/").get_data(as_text=True).split(">Favorites<")[-1]
+    page = client.get("/workouts/bw-press").get_data(as_text=True)
+    assert 'class="nfg-heart" type="submit" aria-pressed="true"' in page
 
     client.post("/favorites/exercise/bw-press/toggle")
     assert library.favorites.count_documents({"viewer_id": "guest-1"}) == 0

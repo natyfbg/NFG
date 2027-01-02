@@ -77,7 +77,7 @@ function Inside({ onClose, title, here, env: asked, single, onPick }: Props) {
     const hearts = take(saved.exercises.map((x) => x.slug));
     return [
       { title: 'Logged lately', data: recent },
-      { title: 'Saved', data: hearts },
+      { title: 'Favorites', data: hearts },
       { title: recent.length || hearts.length ? 'All exercises' : '', data: [...by.values()] },
     ].filter((x) => x.data.length);
   }, [items, saved, typed, filter]);

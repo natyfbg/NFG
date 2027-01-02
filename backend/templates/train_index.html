@@ -1,13 +1,14 @@
 {% extends "base.html" %}
 {% import "_components.html" as ui %}
 
-{% block title %}My workouts – {{ app_name }}{% endblock %}
+{% block title %}My Workouts – {{ app_name }}{% endblock %}
 {% block back_url %}{{ url_for('train_index', tab='progress') if tab == 'history' else url_for('home') }}{% endblock %}
 
 {% block page %}
 <div class="nfg-discover nfg-train-index">
   <header class="nfg-page-head nfg-top">
-    <h1 class="nfg-page-title">My workouts</h1>
+    <h1 class="nfg-page-title nfg-notebook">{{ ui.icon('notebook') }} My Workouts</h1>
+    {{ ui.seg_links(tabs, "progress" if tab == "history" else tab, "My Workouts", "nfg-train-tabs") }}
   </header>
 
   {% if active %}
@@ -22,45 +23,39 @@
     </a>
   {% endif %}
 
-  {{ ui.seg_links(tabs, "progress" if tab == "history" else tab, "My workouts", "nfg-train-tabs") }}
-
   {% if tab == 'progress' %}
     {% include "_progress.html" %}
 
-  {% elif tab == 'workouts' %}
-    <section class="nfg-section">
-      {% if saved %}
-        <div class="nfg-list nfg-saved-list">
-          {% for w in saved %}
-            <a class="nfg-list-row nfg-saved-row" href="{{ url_for('train_workout', workout_id=w.id) }}">
-              <span class="nfg-train-hist-dots" aria-hidden="true">{% for c in w.colors %}<i style="--dot: {{ c }};"></i>{% endfor %}</span>
-              <span class="nfg-list-main">
-                <span class="nfg-list-title">{{ w.title }}</span>
-                <span class="nfg-list-meta">{{ w.count }} exercise{{ 's' if w.count != 1 }}{% if w.minutes %} · ~{{ w.minutes }} min{% endif %}{% if w.last %} · last done {{ w.last }}{% endif %}</span>
-              </span>
-              {{ ui.icon('chevron-right') }}
-            </a>
-          {% endfor %}
-        </div>
-      {% else %}
-        <p class="nfg-train-hint">Save a workout you like and it lives here, ready to start again. Tap <b>Save</b> on a session or Mixer workout, or <b>Save as workout</b> after you finish one.</p>
+  {% elif tab == 'own' %}
+    {% for key, label in (('workouts', 'Workouts'), ('programs', 'Programs')) %}
+      {% set tiles = own_tiles|selectattr('group', 'equalto', key)|list %}
+      {% if tiles %}
+        <section class="nfg-section nfg-fav">
+          {{ ui.section_head(None, label) }}
+          <ul class="nfg-fav-list">
+            {% for t in tiles %}
+              <li>
+                <a class="nfg-fav-main" href="{{ t.href }}">{{ ui.favorite_pic(t) }}<span><b>{{ t.title }}</b><small>{{ t.text }}{% if t.last %} · {{ t.last }}{% endif %}</small></span></a>
+                {% if t.fields %}{{ ui.start_round(t.train_key, t.fields, t.title) }}{% else %}{{ ui.icon('chevron-right') }}{% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        </section>
       {% endif %}
-      <div class="nfg-train-new">
-        {% if can_add %}
-          <form method="post" action="{{ url_for('train_workout_new') }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="nfg-act is-ghost" type="submit">{{ ui.icon('plus-lg') }} New workout</button>
-          </form>
-        {% endif %}
-        {% if not active %}
-          <form method="post" action="{{ url_for('train_start') }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <input type="hidden" name="from" value="empty">
-            <button class="nfg-act is-ghost" type="submit">{{ ui.icon('play-fill') }} Start an empty workout</button>
-          </form>
-        {% endif %}
-      </div>
-    </section>
+    {% endfor %}
+    {% if not own_tiles %}
+      <p class="nfg-train-hint">Workouts and programs you build live here, ready to start. Tap <b>Build</b>, or <b>Save a copy</b> under a workout you like.</p>
+    {% endif %}
+    <div class="nfg-train-new">
+      <a class="nfg-act is-ghost" href="{{ url_for('programs_index', build=1) }}" data-no-prefetch>{{ ui.icon('plus-lg') }} Build</a>
+      {% if not active %}
+        <form method="post" action="{{ url_for('train_start') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="from" value="empty">
+          <button class="nfg-act is-ghost" type="submit">{{ ui.icon('play-fill') }} Empty workout</button>
+        </form>
+      {% endif %}
+    </div>
 
   {% elif tab == 'history' %}
     <section class="nfg-section">
@@ -86,34 +81,68 @@
     </section>
 
   {% else %}
-    {% if programs %}
-      <section class="nfg-section">
-        {{ ui.section_head(None, "Programs") }}
-        <div class="nfg-list">
-          {% for p in programs %}
-            <a class="nfg-list-row" href="{{ url_for('program_detail', slug=p.slug) }}">
-              <span class="nfg-list-main"><span class="nfg-list-title">{{ p.title }}</span><span class="nfg-list-meta">{{ p.duration_label or 'Program' }}</span></span>
-              {{ ui.icon('chevron-right') }}
-            </a>
-          {% endfor %}
+    {% if shelves %}
+      {% if shelves|length > 1 %}
+        <nav class="nfg-rfilters" aria-label="Show">
+          {% call ui.rail() %}
+            <a class="nfg-rchip{% if not show %} is-on{% endif %}" href="{{ url_for('train_index', tab='favorites') }}" data-show=""{% if not show %} aria-current="true"{% endif %}>All <small>{{ shelves|sum(attribute='count') }}</small></a>
+            {% for s in shelves %}
+              <a class="nfg-rchip{% if show == s.key %} is-on{% endif %}" href="{{ url_for('train_index', tab='favorites', show=s.key) }}" data-show="{{ s.key }}"{% if show == s.key %} aria-current="true"{% endif %}>{{ s.label }} <small>{{ s.count }}</small></a>
+            {% endfor %}
+          {% endcall %}
+        </nav>
+      {% endif %}
+      {% for s in shelves %}
+        <section class="nfg-section nfg-fav" data-shelf="{{ s.key }}"{% if show and show != s.key %} hidden{% endif %}>
+          {{ ui.section_head(None, s.label) }}
+          <ul class="nfg-fav-list">
+            {% for f in s.rows %}
+              <li>
+                <a class="nfg-fav-main" href="{{ f.href }}">{{ ui.favorite_pic(f) }}<span><b>{{ f.title }}</b><small>{{ f.text }}</small></span></a>
+                {% if f.fields %}{{ ui.start_round(f.train_key, f.fields, f.title) }}{% endif %}
+                {{ ui.heart(f.kind, f.slug, f.title) }}
+              </li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endfor %}
+    {% else %}
+      <div class="nfg-train-empty">
+        <p>Tap the heart on a workout, a program, an exercise or a recipe and it waits for you here.</p>
+        <div class="nfg-train-empty-go">
+          <a class="nfg-act is-primary" href="{{ url_for('home') }}">Find a workout</a>
+          <a class="nfg-act is-ghost" href="{{ url_for('workouts') }}">Exercises</a>
         </div>
-      </section>
-    {% endif %}
-    {% if exercises %}
-      <section class="nfg-section">
-        {{ ui.section_head(None, "Exercises") }}
-        <div class="nfg-card-grid">
-          {% for w in exercises %}{{ ui.exercise_card(w, eager=loop.index <= 4, priority=loop.index <= 2) }}{% endfor %}
-        </div>
-      </section>
-    {% endif %}
-    {% if not programs and not exercises %}
-      <p class="nfg-train-hint">Tap <b>Save</b> on an exercise or a program and it shows up here.</p>
+      </div>
     {% endif %}
   {% endif %}
 
-  {% if not current_user.is_authenticated and ((progress and progress.total) or months or saved) %}
+  {% if not current_user.is_authenticated and ((progress and progress.total) or months or own_tiles) %}
     <p class="nfg-prog-note nfg-train-guest">Your workouts are saved on this device. <a href="{{ url_for('account_register') }}">Create an account</a> to keep them on every device.</p>
   {% endif %}
 </div>
+{% endblock %}
+
+{% block overlays %}
+{% if tab == 'favorites' %}
+<script>
+  /* All, Workouts, Programs: every row is here already, so a tap only shows and hides. */
+  (function () {
+    var chips = document.querySelectorAll('[data-show]');
+    document.addEventListener('click', function (e) {
+      var chip = e.target.closest('[data-show]');
+      if (!chip || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      chips.forEach(function (c) {
+        c.classList.toggle('is-on', c === chip);
+        if (c === chip) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current');
+      });
+      document.querySelectorAll('[data-shelf]').forEach(function (s) {
+        s.hidden = !!chip.dataset.show && s.dataset.shelf !== chip.dataset.show;
+      });
+      history.replaceState(history.state, '', chip.href);
+    });
+  })();
+</script>
+{% endif %}
 {% endblock %}

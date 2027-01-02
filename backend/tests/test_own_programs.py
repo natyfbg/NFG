@@ -229,7 +229,7 @@ def test_build_save_and_train_it(client, synced):  # noqa: F811
         assert text in page, text
     assert "/favorite" not in page
     index = client.get("/programs").get_data(as_text=True)
-    assert "Your own" in index and "Winter plan" in index
+    assert "Your Own" in index and "Winter plan" in index
     assert 'aria-label="A week: Push' in index  # its poster
 
     # Start it from its day, finish it, and the next day is up.
@@ -247,7 +247,9 @@ def test_build_save_and_train_it(client, synced):  # noqa: F811
     home = client.get("/").get_data(as_text=True)
     assert "Winter plan" in home and "Pull" in home
     index = client.get("/programs").get_data(as_text=True)
-    assert "Keep going" in index and "Week 1 · Pull" in index
+    row = index[index.index(">Your Own<") :]
+    assert "Winter plan" in row and "Week 1 · Pull" in row
+    assert row.index("Winter plan") < row.index(">Programs<")
 
 
 def test_a_week_opens_the_next_and_the_plan_gets_heavier(client, synced):  # noqa: F811

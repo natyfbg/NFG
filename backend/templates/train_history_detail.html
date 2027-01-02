@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% import "_components.html" as ui %}
 
-{% block title %}{{ workout.title }} – My workouts – {{ app_name }}{% endblock %}
+{% block title %}{{ workout.title }} – My Workouts – {{ app_name }}{% endblock %}
 {% block back_url %}{{ url_for('train_index') }}{% endblock %}
 
 {% block wash %}{{ color }}{% endblock %}
 
 {% block page %}
 <div class="nfg-discover nfg-train-done">
-  <a class="nfg-back" href="{{ url_for('train_index') }}">{{ ui.icon('chevron-left') }} My workouts</a>
+  <a class="nfg-back" href="{{ url_for('train_index') }}">{{ ui.icon('chevron-left') }} My Workouts</a>
 
   <header class="nfg-page-head nfg-top">
     <div class="app-page-kicker">{% if just_done %}Workout complete{% else %}{{ info.date }}{% endif %}</div>
@@ -59,7 +59,7 @@
   <form method="post" action="{{ url_for('train_save') }}" class="nfg-train-saveas">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="what" value="{{ info.id }}">
-    <button class="nfg-act is-ghost" type="submit">{{ ui.icon('journal-check') }} Save as workout</button>
+    <button class="nfg-act is-ghost" type="submit">{{ ui.icon('notebook') }} Save as workout</button>
   </form>
 
   <form method="post" action="{{ url_for('train_history_delete', session_id=info.id) }}" class="nfg-train-delete"

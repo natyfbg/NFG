@@ -8,6 +8,8 @@
 {% import "_components.html" as ui %}
 
 {% block title %}{{ session_title }} – {{ app_name }}{% endblock %}
+{% block meta_description %}{{ preset.label }}: {{ preset.covers }}. {{ plan.main|length }} {{ 'stretches' if preset.split == 'stretch' else 'exercises' }}, about {{ plan.minutes }} minutes.{% endblock %}
+{% block share_image %}{{ share_image('session', preset.key ~ '~' ~ level ~ '~' ~ env) }}{% endblock %}
 {% block back_url %}{{ url_for('home') }}{% endblock %}
 
 {% set env_options = [] %}
@@ -35,7 +37,7 @@
       <span class="nfg-srow-n" data-n>{{ n }}</span>
       {{ ui.thumb(w, 'nfg-ex-thumb', eager=(n <= 4)) }}
       <span class="nfg-ex-body">
-        <span class="nfg-ex-name">{{ w.name }}{% if w.slug in saved_slugs %} <span class="nfg-saved-dot" title="Saved">♥</span>{% endif %}</span>
+        <span class="nfg-ex-name">{{ w.name }}{% if w.slug in saved_slugs %} <span class="nfg-saved-dot" title="In your favorites">♥</span>{% endif %}</span>
         <span class="nfg-sx-do"><b>{{ w.scheme }}</b>{% if w.rest %}<span>rest {{ w.rest }}</span>{% endif %}</span>
         {% if w.note %}<span class="nfg-sx-note">{{ w.note }}</span>{% endif %}
         {% if w.swapped_from %}<span class="nfg-sx-was">{{ ui.icon('arrow-left-right') }} Instead of {{ w.swapped_from }}</span>{% endif %}
@@ -88,7 +90,7 @@
   </header>
 
   {% if plan.main %}
-    <div class="nfg-session-start">{{ ui.start_workout(train_key, train_fields, "Start workout") }}{{ ui.save_workout(train_fields) }}</div>
+    <div class="nfg-session-start">{{ ui.start_workout(train_key, train_fields, "Start workout") }}{{ ui.heart('session', preset.key, preset.label) }}{{ ui.share_button(site_url ~ url_for('session_page', key=preset.key, level=level, env=env)) }}</div>
 
     {% if plan.warmup %}
       <details class="nfg-warmup">
@@ -140,6 +142,7 @@
         <button class="nfg-tex-link" type="submit" name="reset" value="1">{{ ui.icon('arrow-counterclockwise') }} Reset</button>
       {% endif %}
     </form>
+    {{ ui.make_own(train_fields) }}
   {% else %}
     <div class="nfg-empty">
       Nothing here {% if env != 'gym' %}at {{ environments[env].label | lower }} {% endif %}yet — the library is still growing.

@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useWindowDimensions, View, ViewStyle } from 'react-native';
 
-import { ExerciseCard, useRailWidth } from '@/components/ExerciseCard';
+import { useFavorites } from '@/components/Favorites';
 import { MixLine } from '@/components/MixLine';
 import { Picks } from '@/components/Picks';
 import { ProgramPoster } from '@/components/Poster';
@@ -11,6 +11,7 @@ import { Heading, Rail } from '@/components/Rail';
 import { SessionTile } from '@/components/SessionTile';
 import { SetupButton, SetupCard } from '@/components/Setup';
 import { useTabBarSpace } from '@/components/TabBar';
+import { ThingCard } from '@/components/Thing';
 import { Page, T, Waiting } from '@/components/ui';
 import { UpNext } from '@/components/UpNext';
 import { api } from '@/lib/api';
@@ -18,7 +19,6 @@ import { useAuth } from '@/lib/auth';
 import { ago, Sessions, upNext } from '@/lib/next';
 import { usePrefs } from '@/lib/prefs';
 import { homeShelf } from '@/lib/programs';
-import { useSaved } from '@/lib/saved';
 import { useToday } from '@/lib/today';
 import { useWorkout } from '@/lib/workout';
 
@@ -27,8 +27,7 @@ export default function Home() {
   const { width } = useWindowDimensions();
   const { level, env } = usePrefs();
   const { me } = useAuth();
-  const hearts = useSaved().data?.exercises ?? [];
-  const card = useRailWidth();
+  const hearts = useFavorites().things;
   const today = useToday();
   const { data, error, refetch } = useQuery({
     queryKey: ['sessions', level, env],
@@ -96,10 +95,14 @@ export default function Home() {
       <Picks />
       {hearts.length ? (
         <View style={{ gap: 10 }}>
-          <Heading title="Saved" />
+          <Heading
+            title="Favorites"
+            more="See all"
+            onMore={() => router.push({ pathname: '/mine', params: { tab: 'favorites' } })}
+          />
           <Rail>
-            {hearts.slice(0, 10).map((x) => (
-              <ExerciseCard key={x.slug} x={x} width={card} />
+            {hearts.slice(0, 12).map((t) => (
+              <ThingCard key={t.key} of={t} />
             ))}
           </Rail>
         </View>

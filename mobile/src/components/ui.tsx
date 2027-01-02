@@ -164,6 +164,30 @@ export function IconButton(props: {
   );
 }
 
+/** As tall as the main button it stands beside. */
+export function RoundButton(props: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  size?: number;
+  color?: string;
+}) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={props.label}
+      onPress={props.onPress}
+      style={({ pressed }) => [
+        styles.round,
+        { backgroundColor: c.surface, borderColor: c.borderStrong, opacity: pressed ? 0.6 : 1 },
+      ]}
+    >
+      <Icon name={props.icon} size={props.size ?? 20} color={props.color ?? c.text} />
+    </Pressable>
+  );
+}
+
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const s = useStyles(themed);
   return <View style={[s.card, style]}>{children}</View>;
@@ -361,7 +385,7 @@ export function Page(props: {
   color?: string;
   /** The first card lies half on it. */
   over?: boolean;
-  /** Under a head of its own that stays put (My workouts). */
+  /** Under a head of its own that stays put (My Workouts). */
   inside?: boolean;
   bottom?: number;
   footer?: ReactNode;
@@ -586,6 +610,14 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   buttonSmall: { minHeight: 40, paddingHorizontal: 14 },
+  round: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   iconButton: {
     width: 40,
     height: 40,

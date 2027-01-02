@@ -25,15 +25,21 @@ type Props = {
   note?: string;
   /** False while the choice is still changing: don't fetch the workout ahead yet. */
   ahead?: boolean;
-  /** With Save beside it: a copy goes to My workouts. */
+  /** With Save beside it: a copy goes to My Workouts. */
   save?: boolean;
+  /** What's beside it instead: the heart and Share. */
+  beside?: ReactNode;
   children?: ReactNode;
 };
 
 /** What pressing Start does, for any button: go back to the workout if it's this one that's in
     progress, ask when it's another, else start. The workout is fetched ahead, so Start works in
     a gym basement: what has been on the screen with signal can start without. */
-export function useStart(what: Pick<Props, 'from' | 'trainKey' | 'disabled' | 'ahead'>) {
+export function useStart(
+  what: Pick<Props, 'from' | 'trainKey' | 'disabled' | 'ahead'> & {
+    onError?: (error: Error) => void;
+  },
+) {
   const { from, trainKey, disabled, ahead = true } = what;
   const router = useRouter();
   const { units } = usePrefs();
@@ -62,6 +68,7 @@ export function useStart(what: Pick<Props, 'from' | 'trainKey' | 'disabled' | 'a
       setConflict(how === 'conflict');
       if (how === 'started') router.push('/train');
     },
+    onError: what.onError,
   });
   const here = !!workout && workout.source.key === trainKey;
   return {
@@ -123,6 +130,7 @@ export function StartWorkout(props: Props) {
             onPress={press}
             style={{ flex: 1 }}
           />
+          {props.beside}
           {props.save ? <SaveWorkout key={JSON.stringify(from)} from={from} /> : null}
         </View>
         {children}

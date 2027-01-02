@@ -43,7 +43,7 @@
   "pages": [
     {"key": "macros", "name": "Macros", "about": "Your calories, food log and weight", "find": "macros calories calculator tdee weight food log diary tracker scale"},
     {"key": "mixer", "name": "Muscle Mixer", "about": "Pick muscles, get a workout", "find": "muscle mixer body map custom generator"},
-    {"key": "mine", "name": "My workouts", "about": "What you did, your progress and what you saved", "find": "my workouts history progress records saved stats"},
+    {"key": "mine", "name": "My Workouts", "about": "What you did, your progress and what you saved", "find": "my workouts history progress records saved stats"},
     {"key": "account", "name": "Your account", "about": "Password, units and your data", "find": "account settings password email units profile delete"}
   ],
   "cases": [
@@ -82,7 +82,7 @@
     {"q": "abs", "found": [["sessions", ["Abs Focus", "Core"]]]},
     {"q": "ab", "found": [["sessions", ["Abs Focus", "Core"]], ["programs", ["The Long Plan"]]]},
     {"q": "programs", "found": [["programs", ["8 Week Challenge", "Home Muscle", "Glutes and Legs", "The Long Plan"]]]},
-    {"q": "workouts", "found": [["sessions", ["Push", "Pull", "Lower", "Arms", "Core", "Stretching", "Full Body"]], ["pages", ["My workouts"]]]},
+    {"q": "workouts", "found": [["sessions", ["Push", "Pull", "Lower", "Arms", "Core", "Stretching", "Full Body"]], ["pages", ["My Workouts"]]]},
     {"q": "recipes", "found": [["recipes", ["Berry Protein Smoothie", "Chicken Burrito Bowls", "Turkey Chili"]]]},
     {"q": "exercises", "found": [["exercises", ["Barbell Bench Press", "Close-Grip Pull-Up", "Dumbbell Curl", "Goblet Squat", "Push-Up", "Brisk Walk"]]]},
     {"q": "dumbell", "found": [["exercises", ["Dumbbell Curl", "Goblet Squat"]]], "instead": "dumbbell"},
@@ -101,8 +101,8 @@
     {"q": "5", "found": [["programs", ["8 Week Challenge", "The Long Plan"]]]},
     {"q": "macros", "found": [["pages", ["Macros"]]]},
     {"q": "calories", "found": [["pages", ["Macros"]]]},
-    {"q": "my workouts", "found": [["pages", ["My workouts"]], ["sessions", ["Push", "Pull", "Lower", "Arms", "Core", "Stretching", "Full Body"]]]},
-    {"q": "workout history", "found": [["pages", ["My workouts"]]]},
+    {"q": "my workouts", "found": [["pages", ["My Workouts"]], ["sessions", ["Push", "Pull", "Lower", "Arms", "Core", "Stretching", "Full Body"]]]},
+    {"q": "workout history", "found": [["pages", ["My Workouts"]]]},
     {"q": "weight log", "found": [["pages", ["Macros"]]]},
     {"q": "settings", "found": [["pages", ["Your account"]]]},
     {"q": "muscle", "found": [["pages", ["Muscle Mixer"]], ["programs", ["Home Muscle", "8 Week Challenge"]]]},

@@ -52,7 +52,7 @@
   <a class="nfg-ex-row" href="{{ url_for('workout_detail', slug=w.slug) }}">
     {{ thumb(w, 'nfg-ex-thumb') }}
     <span class="nfg-ex-body">
-      <span class="nfg-ex-name">{{ w.name }}{% if saved %} <span class="nfg-saved-dot" title="Saved">♥</span>{% endif %}</span>
+      <span class="nfg-ex-name">{{ w.name }}{% if saved %} <span class="nfg-saved-dot" title="In your favorites">♥</span>{% endif %}</span>
       <span class="nfg-ex-meta">{{ w.equipment_label or w.equipment or '' }}{% if w.level %} · {{ w.level }}{% endif %}</span>
       {% if w.mix_primary or w.mix_secondary %}
         <span class="nfg-ex-hits">
@@ -75,7 +75,7 @@
     <span class="nfg-srow-n">{{ n }}</span>
     {{ thumb(w, 'nfg-ex-thumb', eager=(n is number and n <= 3)) }}
     <span class="nfg-ex-body">
-      <span class="nfg-ex-name">{{ w.name }}{% if saved %} <span class="nfg-saved-dot" title="Saved">♥</span>{% endif %}</span>
+      <span class="nfg-ex-name">{{ w.name }}{% if saved %} <span class="nfg-saved-dot" title="In your favorites">♥</span>{% endif %}</span>
       <span class="nfg-ex-meta">{% if note %}<span class="nfg-srow-note">{{ note }}</span> · {% endif %}{{ w.equipment_label or w.equipment or '' }}{% if w.level %} · {{ w.level }}{% endif %}</span>
       {% if groups_meta and (w.mix_primary or w.mix_secondary) %}
         <span class="nfg-ex-hits">
@@ -119,37 +119,47 @@
   {% endcall %}
 {% endmacro %}
 
-{#- The week on a program's card: a block per day in its color. -#}
-{% macro week_blocks(days) %}
-  <span class="nfg-poster-week" role="img" aria-label="A week: {{ days | map(attribute='name') | join(', ') }}">{% for d in days %}<i style="--day: {{ d.color }};">{{ d.name }}</i>{% endfor %}</span>
+{#- A week as seven little blocks, the training days in their color. -#}
+{% macro week_strip(days, label=True) %}
+  <span class="nfg-weekstrip"{% if label %} role="img" aria-label="A week: {{ days | map(attribute='name') | join(', ') }}"{% else %} aria-hidden="true"{% endif %}>
+    {%- for n in range(7) %}{% set d = days | selectattr('day', 'equalto', n) | first %}<i{% if d %} style="--day: {{ d.color }};"{% endif %}></i>{% endfor -%}
+  </span>
 {%- endmacro %}
 
-{# A program: how long, what for, someone doing one of its exercises, its week and the facts.
-   For someone training in it: where they are, and how far. `row`: in a row that slides. #}
-{% macro program_poster(p, saved=False, row=False) %}
+{# A program: how long, what for, someone doing one of its exercises, the days it trains, what
+   kind it is and the facts. For someone training in it: where they are, and how far. `row`: in
+   a row that slides. #}
+{% macro program_poster(p, saved=False, row=False, hidden=False) %}
   {% set started = p.started is defined and p.started %}
-  <a class="nfg-poster{% if row %} is-row{% endif %}{% if p.picture %} has-pic{% endif %}" href="{{ p.href if p.href is defined and p.href else url_for('program_detail', slug=p.slug) }}"{% if p.accent %} style="--accent: {{ p.accent }};"{% endif %}>
+  <a class="nfg-poster{% if row %} is-row{% endif %}{% if p.picture %} has-pic{% endif %}" href="{{ p.href if p.href is defined and p.href else url_for('program_detail', slug=p.slug) }}"{% if p.accent %} style="--accent: {{ p.accent }};"{% endif %}{% if p.filters is defined %} data-for="{{ p.filters | join(' ') }}"{% endif %}{% if hidden %} hidden{% endif %}>
     {% if p.picture %}<img class="nfg-poster-pic" src="{{ p.picture }}" alt="" loading="lazy" decoding="async">{% endif %}
     <span class="nfg-poster-main">
       <span class="nfg-poster-tags">
         {% if p.duration_label %}<span class="nfg-tag">{{ p.duration_label }}</span>{% endif %}
-        {% if saved %}<span class="nfg-tag">{{ icon('heart-fill') }}<span class="visually-hidden">Saved</span></span>{% endif %}
+        {% if saved %}<span class="nfg-tag">{{ icon('heart-fill') }}<span class="visually-hidden">In your favorites</span></span>{% endif %}
         {% if p.for_you is defined and p.for_you %}<span class="nfg-tag is-gold">For your goal</span>{% endif %}
       </span>
       <span class="nfg-poster-title">{{ p.title or 'Program' }}</span>
       <span class="nfg-poster-goal">{{ p.status if started else (p.goal or 'Program') }}</span>
     </span>
     <span class="nfg-poster-foot">
-      {% if p.week %}{{ week_blocks(p.week) }}{% endif %}
       {% if started %}
         <span class="nfg-poster-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ p.percent }}" aria-label="Progress"><span style="width: {{ p.percent }}%;"></span></span>
         <span class="nfg-poster-facts">{{ 'Review plan' if p.finished else 'Continue' }} {{ icon('arrow-right') }}</span>
-      {% elif p.facts %}
-        <span class="nfg-poster-facts">{{ p.facts[:3] | join(' · ') }}</span>
+      {% else %}
+        {% if p.week %}{{ week_strip(p.week) }}{% endif %}
+        {% if p.tags %}<span class="nfg-poster-kinds">{% for t in p.tags %}<span>{{ t }}</span>{% endfor %}</span>{% endif %}
+        {% if p.facts %}<span class="nfg-poster-facts">{{ p.facts | join(' · ') }}</span>{% endif %}
       {% endif %}
     </span>
   </a>
 {% endmacro %}
+
+{# What's on a tile of their own: three weeks of a program, or an exercise of a workout. #}
+{% macro own_pic(t) -%}
+  {%- if t.week is defined %}<span class="nfg-own-weeks">{% for _ in range(3) %}{{ week_strip(t.week, label=False) }}{% endfor %}</span>
+  {%- elif t.picture %}<img src="{{ t.picture }}" alt="" loading="lazy" decoding="async">{% endif -%}
+{%- endmacro %}
 
 {# One of the coach's workouts (coach.py). #}
 {% macro coach_card(w, short=False) %}
@@ -168,9 +178,29 @@
   <span class="nfg-icon {{ cls }}">{% include "icons/" ~ name ~ ".svg" %}</span>
 {%- endmacro %}
 
-{# Shares a page's link (static/js/share.js): the phone's own sheet, or it copies the link. #}
+{# Shares a page's link (static/js/site.js): the phone's own sheet, or it copies the link. #}
 {% macro share_button(path) -%}
   <button class="nfg-share-btn" type="button" data-share="{{ path }}" aria-label="Share" title="Share">{{ icon('box-arrow-up') }}</button>
+{%- endmacro %}
+
+{# The heart: a form of its own, so it works without JavaScript; site.js keeps the page where it
+   is. `kind` and `slug` as in favorites.py. #}
+{% macro heart(kind, slug, name) -%}
+  {% set on = is_favorite(kind, slug) %}
+  <form class="nfg-heart-form" method="post" action="{{ url_for('favorite_toggle', item_type=kind, slug=slug) }}" data-heart>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+    <button class="nfg-heart" type="submit" aria-pressed="{{ 'true' if on else 'false' }}" aria-label="Favorite: {{ name }}" title="Favorite">{{ icon('heart') }}{{ icon('heart-fill') }}</button>
+  </form>
+{%- endmacro %}
+
+{# The picture of a row: someone doing it, its muscles, a program's week, a recipe's protein. #}
+{% macro favorite_pic(f, cls="nfg-fav-pic") -%}
+  <span class="{{ cls }}"{% if f.color %} style="--accent: {{ f.color }};"{% endif %} aria-hidden="true">
+    {%- if f.number is defined %}<b>{{ f.number }}<small>g protein</small></b>
+    {%- elif f.week is defined or f.picture %}{{ own_pic(f) }}
+    {%- else %}<i style="--fig: url({{ drawing_url(f.drawing ~ '.svg') }});"></i>{% endif -%}
+  </span>
 {%- endmacro %}
 
 {# The mark on "Continue with Apple" / "Continue with Google". #}
@@ -261,14 +291,40 @@
   {% endif %}
 {% endmacro %}
 
-{# "Save" next to Start on a session / Mixer page: keeps this build as a saved workout. #}
+{# Start, as the round button of a row. #}
+{% macro start_round(key, fields, name) %}
+  {% if key and train_active_key() == key %}
+    <a class="nfg-go" href="{{ url_for('train_session') }}" aria-label="Resume {{ name }}">{{ icon('play-fill') }}</a>
+  {% else %}
+    <form class="nfg-start-form" method="post" action="{{ url_for('train_start') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% for n, value in fields %}<input type="hidden" name="{{ n }}" value="{{ value }}">{% endfor %}
+      <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+      <button class="nfg-go" type="submit" aria-label="Start {{ name }}">{{ icon('play-fill') }}</button>
+    </form>
+  {% endif %}
+{% endmacro %}
+
+{# Under a session or a coach's workout: a copy of it that's theirs to change. #}
+{% macro make_own(fields) %}
+  <form class="nfg-own-copy" method="post" action="{{ url_for('train_save') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="what" value="source">
+    {% for name, value in fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+    <span><b>Make it your own</b><small>Save a copy you can change</small></span>
+    <button class="nfg-act is-ghost" type="submit">{{ icon('notebook') }} Save a copy</button>
+  </form>
+{% endmacro %}
+
+{# "Save" next to Start on a Mixer page: keeps this build as a saved workout. #}
 {% macro save_workout(fields) %}
   <form class="nfg-start-form" method="post" action="{{ url_for('train_save') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="what" value="source">
     {% for name, value in fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
     <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
-    <button class="nfg-act is-ghost nfg-save-workout" type="submit" aria-label="Save as a workout">{{ icon('journal-check') }} Save</button>
+    <button class="nfg-act is-ghost nfg-save-workout" type="submit" aria-label="Save as a workout">{{ icon('notebook') }} Save</button>
   </form>
 {% endmacro %}
 

@@ -20,14 +20,7 @@
       <h1 class="nfg-recipe-title">{{ recipe.name }}</h1>
       <div class="nfg-title-acts">
         {{ ui.share_button(site_url ~ url_for('recipe_detail', slug=recipe.slug)) }}
-        <form class="nfg-save-form" method="post" action="{{ url_for('favorite_toggle', item_type='recipe', slug=recipe.slug) }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
-          <button class="nfg-save-btn{% if is_saved %} is-saved{% endif %}" type="submit"
-                  aria-pressed="{{ 'true' if is_saved else 'false' }}">
-            {{ ui.icon('heart-fill' if is_saved else 'heart') }}<span>{{ 'Saved' if is_saved else 'Save' }}</span>
-          </button>
-        </form>
+        {{ ui.heart('recipe', recipe.slug, recipe.name) }}
       </div>
     </div>
     {% if recipe.summary %}<p class="nfg-recipe-summary">{{ recipe.summary }}</p>{% endif %}

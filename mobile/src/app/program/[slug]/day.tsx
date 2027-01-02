@@ -4,7 +4,9 @@ import { Pressable, View } from 'react-native';
 
 import { DayMark } from '@/components/DayMark';
 import { ExerciseRow, Rows } from '@/components/ExerciseRow';
-import { SaveWorkout } from '@/components/SaveWorkout';
+import { Heart } from '@/components/Heart';
+import { MakeOwn } from '@/components/MakeOwn';
+import { ShareButton } from '@/components/ShareButton';
 import { StartWorkout } from '@/components/StartWorkout';
 import { TogetherHead } from '@/components/Together';
 import { Button, Page, T, Tag, Waiting } from '@/components/ui';
@@ -20,6 +22,7 @@ export default function ProgramDayScreen() {
   const { c } = useTheme();
   const router = useRouter();
   const queries = useQueryClient();
+  // Week 0, from Favorites: the one that's theirs now.
   const { slug, week, day, level, env } = useLocalSearchParams<Params>();
   const path = `/programs/${slug}/weeks/${week}/days/${day}`;
   const key = ['program', slug, 'day', week, day, level, env];
@@ -50,7 +53,8 @@ export default function ProgramDayScreen() {
   const days = data.days ?? [];
   const at = days.findIndex((d) => d.key === data.day.key);
   const after = at >= 0 ? days[at + 1] : undefined;
-  const from: StartFrom = { from: 'program', hub: slug, week: Number(week), day, level, env };
+  const from: StartFrom = { from: 'program', hub: slug, week: data.week, day, level, env };
+  const own = slug.startsWith('mine-'); // theirs alone: no heart, no link to send
   return (
     <>
       <Page
@@ -59,7 +63,27 @@ export default function ProgramDayScreen() {
             <StartWorkout
               from={from}
               trainKey={data.train_key}
-              save={!!data.items.length}
+              beside={
+                own || !data.items.length ? null : (
+                  <>
+                    <Heart
+                      round
+                      workout={{
+                        kind: 'day',
+                        slug: [slug, data.level, data.env, data.day.key].join('~'),
+                        title: data.day.name,
+                        text: `${data.program.title} · ${data.day.minutes} min`,
+                        ...{ color: data.day.color, drawing: data.drawing ?? '', picture: '' },
+                        ...{ train_key: '', start: { ...from, week: undefined } },
+                      }}
+                    />
+                    <ShareButton
+                      round
+                      path={`/programs/${slug}/${data.level}/${data.env}/${data.day.key}`}
+                    />
+                  </>
+                )
+              }
               disabled={!data.items.length}
             >
               <Button
@@ -184,6 +208,7 @@ export default function ProgramDayScreen() {
             onPress={() => router.setParams({ day: after.key })}
           />
         ) : null}
+        {data.open && data.items.length ? <MakeOwn from={from} /> : null}
       </Page>
     </>
   );

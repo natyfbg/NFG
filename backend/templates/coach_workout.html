@@ -24,12 +24,12 @@
   <div class="nfg-coach-note">
     <span aria-hidden="true">{{ coach_name[0] }}</span>
     <div><b>Coach {{ coach_name }}</b>{% if w.note %}<p>{{ w.note }}</p>{% endif %}</div>
-    {{ ui.share_button(site_url ~ url_for('coach_workout', slug=w.slug)) }}
   </div>
 
   <div class="nfg-session-start">
     {{ ui.start_workout(w.train_key, w.fields) }}
-    {{ ui.save_workout(w.fields) }}
+    {{ ui.heart('coach', w.slug, w.title) }}
+    {{ ui.share_button(site_url ~ url_for('coach_workout', slug=w.slug)) }}
   </div>
 
   <ol class="nfg-saved-items">
@@ -46,6 +46,7 @@
     {% endfor %}
   </ol>
   <p class="nfg-train-hint">No machine for one of these? Tap Swap on it once you've started.</p>
+  {{ ui.make_own(w.fields) }}
 
   {% if can_take_back %}
     <section class="nfg-coach-admin">

@@ -100,7 +100,7 @@ def test_start_a_saved_workout_and_finish_it(synced, client):
     _log(client, weighted, 0, weight=60, reps=8)
     client.post("/train/finish")
     assert _saved(synced.db).get("last_done_at")
-    listing = client.get("/train?tab=workouts").get_data(as_text=True)
+    listing = client.get("/train?tab=own").get_data(as_text=True)
     assert "last done" in listing and "Push" in listing
 
 
@@ -174,7 +174,7 @@ def test_add_to_workout_from_an_exercise_page(synced, client):
 
 def test_empty_workout_then_add_exercises(synced, client):
     page = client.get("/train").get_data(as_text=True)
-    assert "Start an empty workout" in page and "New workout" in page
+    assert "Empty workout" in page and "?build=1" in page
     client.post("/train/start", data={"from": "empty"})
     doc = _active(synced.db)
     assert doc["items"] == [] and doc["title"] == "Workout"
@@ -226,10 +226,10 @@ def test_remove_an_exercise(synced, client):
     assert len(_active(synced.db)["items"]) == len(after)
 
 
-def test_saved_tab(synced, client):
-    assert "Tap <b>Save</b> on an exercise" in client.get("/train?tab=saved").get_data(as_text=True)
+def test_favorites_tab(synced, client):
+    assert "Tap the heart on a workout" in client.get("/train?tab=favorites").get_data(as_text=True)
     client.post("/favorites/exercise/barbell-bench-press/toggle")
-    html = client.get("/train?tab=saved").get_data(as_text=True)
+    html = client.get("/train?tab=saved").get_data(as_text=True)  # its old address
     assert "Barbell Bench Press" in html
     history = client.get("/train?tab=history").get_data(as_text=True)
     assert "Workouts you log show up here" in history

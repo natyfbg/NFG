@@ -698,7 +698,6 @@ def register(
         return render_template(
             "recipe_detail.html",
             recipe=recipe,
-            is_saved=recipe["slug"] in saved_recipes(),
             view=view,
             share=share,
             profile=profile,

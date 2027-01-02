@@ -228,7 +228,7 @@ export function swapFor(item: WorkoutItem, pick: SwapChoice): SwapChoice {
 export const emptyWorkout = (units: string): Workout => ({
   id: '',
   title: 'Workout',
-  source: { kind: 'empty', key: '', label: 'My workouts' },
+  source: { kind: 'empty', key: '', label: 'My Workouts' },
   started_at: '',
   units,
   unit: units === 'metric' ? 'kg' : 'lb',

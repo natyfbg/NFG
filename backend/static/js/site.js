@@ -510,6 +510,33 @@ window.addEventListener('pageshow', function (e) {
   });
 })();
 
+/* The heart (favorites.py): it turns at once and the page stays where it is. When that doesn't
+   work out the form goes the plain way, which says what's wrong. */
+(function () {
+  if (!window.fetch) return;
+  var turns = new WeakMap();  /* two quick taps: only the last one's answer counts */
+  document.addEventListener('submit', function (e) {
+    var form = e.target.closest('[data-heart]');
+    if (!form) return;
+    e.preventDefault();
+    var button = form.querySelector('button'), on = button.getAttribute('aria-pressed') !== 'true';
+    var turn = (turns.get(form) || 0) + 1;
+    turns.set(form, turn);
+    function show(state) {
+      button.setAttribute('aria-pressed', String(state));
+      button.classList.toggle('is-new', state);
+    }
+    show(on);
+    var body = new FormData(form);
+    body.set('on', on ? '1' : '0');
+    fetch(form.action, { method: 'POST', body: body, credentials: 'same-origin', keepalive: true }).then(function (r) {
+      if (turns.get(form) === turn && r.status !== 204) { show(!on); form.submit(); }
+    }, function () {
+      if (turns.get(form) === turn) { show(!on); if (navigator.onLine) form.submit(); }
+    });
+  });
+})();
+
 /* Install to home screen + offline (pwa.py, templates/sw.js). */
 (function () {
   var worker = document.body.dataset.sw;

@@ -64,7 +64,7 @@ PAGES = [
     },
     {
         "key": "mine",
-        "name": "My workouts",
+        "name": "My Workouts",
         "about": "What you did, your progress and what you saved",
         "find": "my workouts history progress records saved stats",
     },

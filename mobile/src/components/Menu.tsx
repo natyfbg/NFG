@@ -82,7 +82,7 @@ export function Menu({ top }: { top: number }) {
             bounces={false}
             contentContainerStyle={{ padding: 6 }}
           >
-            {page('journal-check', 'My workouts', '/mine')}
+            {page('notebook', 'My Workouts', '/mine')}
             {page('shuffle', 'Muscle Mixer', '/mix')}
             {row('pie-chart', 'Macros', () => {
               setOpen(false);

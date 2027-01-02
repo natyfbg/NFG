@@ -35,7 +35,7 @@ export default function MyWorkout() {
       <Page>
         {data && !isFetching ? (
           <Empty title="It isn’t here any more" text="This workout was deleted.">
-            <Button title="My workouts" small onPress={() => router.dismissTo('/mine')} />
+            <Button title="My Workouts" small onPress={() => router.dismissTo('/mine')} />
           </Empty>
         ) : (
           <Waiting error={error} retry={refetch} />

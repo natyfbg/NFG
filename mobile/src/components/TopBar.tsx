@@ -54,12 +54,7 @@ export function TopBar() {
       {signedIn ? (
         <>
           <IconButton icon="search" label="Search" size={19} onPress={() => open('/search')} />
-          <IconButton
-            icon="journal-check"
-            label="My workouts"
-            size={21}
-            onPress={() => open('/mine')}
-          />
+          <IconButton icon="notebook" label="My Workouts" size={24} onPress={() => open('/mine')} />
           <Avatar onPress={() => open('/account')} />
           <Menu top={tall} />
         </>

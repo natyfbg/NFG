@@ -18,6 +18,7 @@
       "bundleIdentifier": "com.qiltsim.app",
       "supportsTablet": false,
       "usesAppleSignIn": true,
+      "associatedDomains": ["applinks:qiltsim.com", "webcredentials:qiltsim.com"],
       "config": {
         "usesNonExemptEncryption": false
       }

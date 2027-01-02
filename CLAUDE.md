@@ -135,8 +135,12 @@ as committer, so GitHub shows them as Verified.
 - **`workouts` collection = the exercise library** (single exercises). Do not rename it
   or its `/workouts/<slug>` URLs; program items reference it by `workout_id`/`workout_slug`.
 - **`is_favorite` on a workout is a global admin flag**, not a per-user favorite.
-  People's own hearts are in `favorites` (exercises) and `program_favorites`; `_set_heart`
-  in app.py sets both, for the website and the app.
+  People's own hearts: `favorites.py` (collections `favorites` and, for programs,
+  `program_favorites`), for the website and the app. A workout with one is a `session` (kept
+  without level and setting), a `coach` slug or a program's `day`
+  (`<program>~<level>~<setting>~<day>`, no week: the one that's theirs now,
+  `_week_for_day`). What a list shows of each kind is a maker in app.py (`_favorite_...`);
+  a new kind is a maker there, a line in `KINDS` and `lib/things.ts` in the app.
 - **Viewer identity:** guests get an `nfg_vid` cookie; progress/favorites are keyed by
   `_progress_owner_key()` (`user:<id>` for members, the cookie for guests) and migrated
   on login/register by `_migrate_guest_state_to_member()`. Any new per-user data must
@@ -365,8 +369,8 @@ as committer, so GitHub shows them as Verified.
   **Part 4**: `/programs/<slug>` and its days, `/recipes`, `/macros/profile` and
   `/macros/targets`, start `preview`, finish `finished_at`, `/workouts/import` (idempotent
   by `client_id`; a `wid` as client_id merges late sets into a workout the server closed).
-  **Saving in the app:** `GET /saved` gives all of My workouts in one small reply (own
-  workouts, hearts, logged lately), so the phone shows it with no signal; hearts are set
+  **Saving in the app:** `GET /saved` gives all of My Workouts in one small reply (own
+  workouts, favorites, logged lately), so the phone shows it with no signal; hearts are set
   on or off, never toggled, so a request sent twice is harmless. The app's editor sends a
   workout's whole list (`edited_items`: known `key`s keep what wasn't sent). `GET /catalog`
   is every exercise with its sets, reps and rest (17 KB compressed): the phone searches and
@@ -394,7 +398,7 @@ as committer, so GitHub shows them as Verified.
   than that, so change all of them together. Privacy and terms have their own
   "last updated" dates (`PRIVACY_UPDATED`, `TERMS_UPDATED`): bump the one you change.
 - **The coach's workouts:** `coach.py`, collection `coach_workouts`. One is a copy of a workout from
-  his My workouts, made by Publish on its page or in the app (`POST /train/workouts/<id>/publish`),
+  his My Workouts, made by Publish on its page or in the app (`POST /train/workouts/<id>/publish`),
   only for a member whose email is in `ADMIN_EMAILS`. Publishing again changes the same one and
   keeps its address; taking it back keeps it too (`status: off`). Draft exercises are refused.
   Changing the saved workout changes nothing until it's published again. Shown on Train
@@ -404,9 +408,15 @@ as committer, so GitHub shows them as Verified.
   Cloudflare once Edge Caching is on in Render); `_share_card` in `app.py` says what's on it. A page with its own names it in
   `{% block share_image %}`; every other page has Home's. The address carries a fingerprint of the
   card; raise `LOOK` when the drawing itself changes. Public things only: no drafts, nobody's own
-  program. `ui.share_button` and "Share Qiltsim" in the menu open the phone's sheet or copy the link.
+  program. A session and a program's day are shared by an address without "?" (robots get
+  nothing there, robots.py): `/session/<key>/<level>/<setting>` and
+  `/programs/<program>/<level>/<setting>/<day>`; opening one changes nothing for who opens it.
+  `app_links.py` tells iPhones which addresses open in the app, `mobile/src/lib/links.ts` which
+  screen that is; a new kind of page to share goes in both. `ui.share_button` and "Share Qiltsim" in the menu open the phone's sheet or copy the link.
 - **Program posters:** `program_content.posters()` reads the week and `picture:` (an exercise slug)
-  from the YAML files, so a new program needs a `picture:` and no content sync for its card.
+  from the YAML files, so a new program needs a `picture:` and no content sync for its card. The
+  tags (`card_tags`: what kind of week, what for, where) use the words of Train's filters, and
+  the strip shows the days of a usual week (`usual_days`).
 - **Programs people build themselves:** the rules (what a day can be, sets and reps per goal,
   level and stage, the easy weeks, "Sets a week" and its tip) are in `own_programs.py`, saving and
   the builder's pages in `own_routes.py`, the app's part is `POST /own/check` and `/own`. Collection
@@ -995,6 +1005,18 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   own, on the site (`static/js/sort.js`, `[data-sort]` + `[data-hold]`) and in the app
   (`components/Sortable.tsx`). Who can't drag has up and down in the swap panel. A lift stays in
   its own list (main or secondary).
+- 2027-01-01 — **Train starts with what you built, My Workouts holds everything, favorites for
+  workouts too** (Nate saw pictures and picked: hearts "A", Favorites page "B", cards "B", the
+  notebook with the dumbbell; "the train page should be Your own at the top ... Then workouts
+  below that ... and the Programs under it"). Train: Your Own (workouts and programs, sideways,
+  See all), Workouts (the coach's), Programs (one list: the ones they're in, then their goal;
+  the filters show and hide without a page load). Cards: tags in the filters' words instead of
+  a block per day, which said "Full Body" three times, and a thin strip with the days of a week.
+  My Workouts: Progress, Your Own, Favorites (one list, filter pills, Start from the row), with
+  the new notebook everywhere. The heart and Share stand beside Start on sessions, the coach's
+  workouts and program days; "Save" moved under the exercises as "Make it your own". "Saved" is
+  called Favorites everywhere, and Home's row of them holds any kind. A shared link opens in
+  the iPhone app from the next build on (`associatedDomains`).
 - 2027-01-01 — **Names of workouts get capitals** (Nate: "capitalize both words for things like
   'Full Push'"): sessions, focuses, what they cover, program days. Lists from the programs go
   through `tx.titled`; sentences stay sentences.

@@ -5,14 +5,17 @@ import { Alert, Pressable, View, ViewStyle } from 'react-native';
 
 import { ExerciseRow, Rows } from '@/components/ExerciseRow';
 import { Icon } from '@/components/Icon';
-import { SaveWorkout } from '@/components/SaveWorkout';
+import { Heart } from '@/components/Heart';
+import { MakeOwn } from '@/components/MakeOwn';
 import { SetupButton } from '@/components/Setup';
+import { ShareButton } from '@/components/ShareButton';
 import { Hold, Sortable } from '@/components/Sortable';
 import { StartWorkout } from '@/components/StartWorkout';
 import { Button, Card, Chip, Count, IconButton, Page, Sheet, T, Waiting } from '@/components/ui';
 import { api, queryString } from '@/lib/api';
 import { usePrefs } from '@/lib/prefs';
 import { Colors, radius, useStyles, useTheme } from '@/lib/theme';
+import { exercises } from '@/lib/things';
 import type { Session, SessionItem, StartFrom, SwapOption } from '@/lib/types';
 
 const TIERS: [SwapOption['tier'], string][] = [
@@ -28,8 +31,13 @@ export default function SessionScreen() {
   const { c } = useTheme();
   const router = useRouter();
   const queries = useQueryClient();
-  const params = useLocalSearchParams<{ key: string }>();
-  const { level, env } = usePrefs();
+  const params = useLocalSearchParams<{ key: string; level?: string; env?: string }>();
+  const prefs = usePrefs();
+  // A link somebody sent shows their workout, until the level or the place is changed here.
+  const [sent, setSent] = useState(
+    params.level && params.env ? { level: params.level, env: params.env } : undefined,
+  );
+  const { level, env } = sent ?? prefs;
   const [focus, setFocus] = useState(params.key);
   const [adds, setAdds] = useState<string[]>([]);
   const [swapping, setSwapping] = useState<SessionItem | null>(null);
@@ -148,7 +156,20 @@ export default function SessionScreen() {
           <StartWorkout
             from={from}
             trainKey={data.train_key}
-            save={!!count}
+            beside={
+              <>
+                <Heart
+                  round
+                  workout={{
+                    ...{ kind: 'session', slug: focus, title: data.label, picture: '' },
+                    text: `${exercises(count)} · ${data.minutes} min`,
+                    ...{ color: data.split.color, drawing: data.split.key },
+                    ...{ train_key: data.train_key, start: from },
+                  }}
+                />
+                <ShareButton round path={`/session/${focus}/${data.level}/${data.env}`} />
+              </>
+            }
             disabled={!count || isPlaceholderData}
           />
         }
@@ -174,7 +195,11 @@ export default function SessionScreen() {
                 {data.covers}
               </T>
             </Pressable>
-            <SetupButton levelOnly={data.any_setting} />
+            <SetupButton
+              levelOnly={data.any_setting}
+              sent={sent}
+              onDone={() => setSent(undefined)}
+            />
           </View>
         }
       >
@@ -284,6 +309,7 @@ export default function SessionScreen() {
             onPress={() => swap.mutate({ reset: true })}
           />
         ) : null}
+        {count ? <MakeOwn from={from} id={which} /> : null}
       </Page>
       <Sheet open={picking} onClose={() => setPicking(false)} title={data.split.label}>
         <View style={{ gap: 4 }}>

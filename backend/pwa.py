@@ -67,7 +67,7 @@ def manifest(app_name: str, icon: Callable[[str], str]) -> dict:
             },
         ],
         "shortcuts": [
-            {"name": "My workouts", "url": "/train"},
+            {"name": "My Workouts", "url": "/train"},
             {"name": "Exercises", "url": "/workouts"},
             {"name": "Macros", "url": "/macros"},
         ],
