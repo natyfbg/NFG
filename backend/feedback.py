@@ -29,6 +29,7 @@ import threading
 from typing import Callable, Dict, List, Optional
 
 import mailer
+import startup
 from bson.objectid import ObjectId
 from flask import abort, flash, redirect, render_template, request, url_for
 
@@ -181,11 +182,12 @@ def register(
     public_url: Callable[..., str],
 ) -> Callable[[dict, dict], List[str]]:
     """Adds the pages; returns send(form, extra) -> errors, for the app's own form."""
-    try:
+
+    def indexes() -> None:
         db.feedback.create_index([("created_at", -1)])
         db.feedback.create_index([("ip_key", 1), ("created_at", -1)])
-    except Exception as e:  # an index is never worth a failed start
-        app.logger.warning("feedback indexes not created: %s", type(e).__name__)
+
+    startup.run("feedback indexes", indexes)
 
     def ip_key() -> str:
         return hashlib.sha256(f"{secret}|feedback|{client_ip()}".encode("utf-8")).hexdigest()[:24]

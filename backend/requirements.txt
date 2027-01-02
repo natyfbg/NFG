@@ -14,7 +14,7 @@ Flask-WTF==1.2.1
 cryptography==51.0.1  # signs our requests to Apple (apple_login.py)
 
 # Production server (Render or Docker)
-gunicorn==22.0.0
+gunicorn==26.2.0
 Flask-Compress==1.17  # gzip/brotli for HTML, CSS, JS, SVG (Render doesn't compress for us)
 Brotli==1.2.1
 

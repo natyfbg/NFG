@@ -90,11 +90,11 @@
     <ol class="nfg-own-week">
       {% for d in v.days %}
         <li>
-          <span class="nfg-own-day" aria-hidden="true">{{ d.name[:3] }}</span>
+          <span class="nfg-own-day">{{ d.name[:3] }}</span>
           {% if d.day %}
-            <a class="nfg-own-slot" href="{{ url_for('own_build', **dict(fields, day=d.weekday)) }}#day" data-day="{{ d.weekday }}" style="--split-color: {{ d.day.color }};" aria-label="{{ d.name }}: {{ d.day.name }}, {{ d.day.label }}. Change it"><b>{{ d.day.name }}</b><span>{{ d.day.label }}</span></a>
+            <a class="nfg-own-slot" href="{{ url_for('own_build', **dict(fields, day=d.weekday)) }}#day" data-day="{{ d.weekday }}" style="--split-color: {{ d.day.color }};"><b>{{ d.day.name }}</b><span>{{ d.day.label }}</span></a>
           {% else %}
-            <a class="nfg-own-slot is-rest" href="{{ url_for('own_build', **dict(fields, day=d.weekday)) }}#day" data-day="{{ d.weekday }}" aria-label="{{ d.name }}: rest. Add a workout"><b>+ Add</b><span>Rest</span></a>
+            <a class="nfg-own-slot is-rest" href="{{ url_for('own_build', **dict(fields, day=d.weekday)) }}#day" data-day="{{ d.weekday }}"><b>+ Add</b><span>Rest</span></a>
           {% endif %}
         </li>
       {% endfor %}

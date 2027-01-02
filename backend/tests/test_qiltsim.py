@@ -403,11 +403,10 @@ def test_a_members_theme_follows_the_account(client, make_user, nfg_app):
     assert "nfg_theme=;" in " ".join(resp.headers.getlist("Set-Cookie"))
 
 
-def test_back_never_leaves_the_page_faded(client, nfg_app):
+def test_back_never_leaves_the_page_faded(client):
     """The back slide fades the page; on a slow load it is put back (the loading bar
     shows progress), and a "back" that stays on the page leaves properly."""
-    nfg_app.db.workouts.insert_one({"slug": "fade-x", "name": "X", "publish_status": "published"})
-    html = client.get("/workouts/fade-x").get_data(as_text=True)
+    html = client.get("/static/js/site.js").get_data(as_text=True)
     assert "setTimeout(settle, 450)" in html
     assert "addEventListener('popstate', stayed)" in html
     assert "bootstrap.Modal.getInstance(m)" in html  # popups closed when coming back
@@ -434,7 +433,7 @@ def test_sub_pages_declare_a_back_target(client, nfg_app):
         as_text=True
     )
     assert 'data-back-url=""' in client.get("/").get_data(as_text=True)
-    assert "a.nfg-back" in client.get("/about").get_data(as_text=True)  # swipe-back script present
+    assert "a.nfg-back" in client.get("/static/js/site.js").get_data(as_text=True)
 
 
 def test_text_responses_are_compressed_and_images_cached(client, nfg_app, monkeypatch):

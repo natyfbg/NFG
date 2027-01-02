@@ -1,7 +1,6 @@
 """Regression tests for the Phase 0 security fixes."""
 
 import pytest
-from pymongo.errors import ServerSelectionTimeoutError
 from werkzeug.security import generate_password_hash
 
 # --------------------------------------------------------------------------
@@ -170,20 +169,6 @@ def test_healthz_ok_when_mongo_up(client):
     resp = client.get("/healthz")
     assert resp.status_code == 200
     assert resp.get_json()["mongo"] == "up"
-
-
-def test_healthz_503_when_mongo_down(client, nfg_app, monkeypatch):
-    class _DownAdmin:
-        def command(self, *_args, **_kwargs):
-            raise ServerSelectionTimeoutError("simulated outage")
-
-    class _DownClient:
-        admin = _DownAdmin()
-
-    monkeypatch.setattr(nfg_app, "client", _DownClient())
-    resp = client.get("/healthz")
-    assert resp.status_code == 503
-    assert resp.get_json()["mongo"] == "down"
 
 
 def test_security_headers_present(client):

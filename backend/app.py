@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import datetime
 import difflib
+import gzip
 import hashlib
 import hmac
 import logging
@@ -45,12 +46,14 @@ import popularity
 import program_content
 import progression
 import pwa
+import robots
 import room
 import session_builder as sb
 import session_content
 import share_cards
 import social_login
 import sources
+import startup
 import taxonomy as tx
 import training as tr
 import training_routes
@@ -86,7 +89,7 @@ from flask_login import (
 from flask_wtf.csrf import CSRFProtect, generate_csrf
 from jinja2 import TemplateNotFound
 from pymongo import ASCENDING, MongoClient, ReturnDocument
-from pymongo.errors import DuplicateKeyError, PyMongoError
+from pymongo.errors import ConnectionFailure, DuplicateKeyError, PyMongoError
 from werkzeug.security import check_password_hash, generate_password_hash
 
 # -----------------------------------------------------------------------------
@@ -140,7 +143,7 @@ class _SessionInterface(SecureCookieSessionInterface):
     signed-in member went all the way to the server instead of a nearby Cloudflare city."""
 
     def save_session(self, app, session, response):
-        if _is_public_file():
+        if _is_public_file() or g.get("no_cookies"):
             return None
         return super().save_session(app, session, response)
 
@@ -175,6 +178,7 @@ def _resolve_client_and_db() -> Tuple[MongoClient, object, str, Optional[Excepti
     if "://mongo" in MONGO_URI and MONGO_URI_LOCAL not in candidates:
         candidates.append(MONGO_URI_LOCAL)
 
+    first = None
     last_error: Optional[Exception] = None
     for uri in candidates:
         # Compressed: the database plan counts every byte that travels (library_cache.py).
@@ -186,32 +190,23 @@ def _resolve_client_and_db() -> Tuple[MongoClient, object, str, Optional[Excepti
             compressors="zlib",
             heartbeatFrequencyMS=30_000,
         )
+        first = first or c
         try:
             c.admin.command("ping")
             return c, _resolve_db_for_client(c, uri), uri, None
         except Exception as e:
             last_error = e
 
-    # Keep the primary URI as final client even if ping failed; routes can still
-    # return useful errors and health checks will surface DB status.
-    fallback_client = MongoClient(
-        MONGO_URI,
-        serverSelectionTimeoutMS=1500,
-        connectTimeoutMS=1500,
-        socketTimeoutMS=1500,
-    )
-    return (
-        fallback_client,
-        _resolve_db_for_client(fallback_client, MONGO_URI),
-        MONGO_URI,
-        last_error,
-    )
+    # Nobody answers: keep the real address anyway. Pages say so (error_pages.py), and the
+    # same client finds the database again when it is back.
+    return first, _resolve_db_for_client(first, MONGO_URI), MONGO_URI, last_error
 
 
 # Time every database call per request (Server-Timing header, log line, Admin → Speed).
 # Must run before the client below is created.
 perf.install()
 client, db, ACTIVE_MONGO_URI, MONGO_CONNECT_ERROR = _resolve_client_and_db()
+startup.database_up = MONGO_CONNECT_ERROR is None
 perf.register(app)
 
 # -----------------------------------------------------------------------------
@@ -373,6 +368,10 @@ def _guard_admin_pages():
 
     if not getattr(current_user, "is_admin", False):
         abort(403)
+    # A mistyped address is a page that isn't there, not an error.
+    for name, value in (request.view_args or {}).items():
+        if (name == "id" or name.endswith("_id")) and not ObjectId.is_valid(str(value)):
+            abort(404)
     return None
 
 
@@ -886,6 +885,20 @@ def _migrate_guest_state_to_member(guest_viewer_id: str, member_key: str) -> Non
 # every restart share the same counters.
 LOGIN_FAIL_LIMIT = 5
 LOGIN_FAIL_WINDOW_SEC = 15 * 60
+
+
+def _visitor() -> Tuple[str, bool]:
+    """Who's reading, for the pace robots are held to (robots.py), and if we know them."""
+    cookie = request.cookies.get("nfg_vid") or request.cookies.get("session")
+    if cookie:
+        return cookie, True
+    # Cloudflare stands in front of Render and writes this one itself. A home has many IPv6
+    # addresses, so those count as one.
+    ip = request.headers.get("CF-Connecting-IP") or _client_ip()
+    return ":".join(ip.split(":")[:4]) if ":" in ip else ip, False
+
+
+reading_pace = robots.register(app, visitor=_visitor, on=IS_HOSTED)
 
 
 def _client_ip() -> str:
@@ -2996,99 +3009,92 @@ def _latest_progress_row(owner_key: str) -> Optional[dict]:
 # Indexes (safe to call repeatedly)
 # -----------------------------------------------------------------------------
 def _ensure_indexes() -> None:
-    try:
-        db.error_alerts.create_index([("at", 1)], expireAfterSeconds=2 * 24 * 3600)
-        db.workouts.create_index([("slug", 1)], unique=True, sparse=True)
-        db.workouts.create_index([("name", 1)])
-        db.workouts.create_index([("level", 1)])
-        db.workouts.create_index([("body_part", 1)])
-        db.workouts.create_index([("style", 1)])
-        db.workouts.create_index([("primary_muscle", 1)])
-        db.workouts.create_index([("movement_pattern", 1)])
-        db.workouts.create_index([("equipment", 1)])
-        db.workouts.create_index([("difficulty_tier", 1)])
-        db.workouts.create_index([("created_at", -1)])
-        db.workouts.create_index([("rating", -1)])
-        db.workouts.create_index([("publish_status", 1)])
-        db.workouts.create_index([("muscle_groups", 1)])
-        db.workouts.create_index([("primary_groups", 1)])
-        db.workouts.create_index([("environments", 1)])
-        db.workouts.create_index([("equipment_required", 1)])
+    db.error_alerts.create_index([("at", 1)], expireAfterSeconds=2 * 24 * 3600)
+    db.workouts.create_index([("slug", 1)], unique=True, sparse=True)
+    db.workouts.create_index([("name", 1)])
+    db.workouts.create_index([("level", 1)])
+    db.workouts.create_index([("body_part", 1)])
+    db.workouts.create_index([("style", 1)])
+    db.workouts.create_index([("primary_muscle", 1)])
+    db.workouts.create_index([("movement_pattern", 1)])
+    db.workouts.create_index([("equipment", 1)])
+    db.workouts.create_index([("difficulty_tier", 1)])
+    db.workouts.create_index([("created_at", -1)])
+    db.workouts.create_index([("rating", -1)])
+    db.workouts.create_index([("publish_status", 1)])
+    db.workouts.create_index([("muscle_groups", 1)])
+    db.workouts.create_index([("primary_groups", 1)])
+    db.workouts.create_index([("environments", 1)])
+    db.workouts.create_index([("equipment_required", 1)])
 
-        db.styles.create_index([("slug", 1)], unique=True, sparse=True)
+    db.styles.create_index([("slug", 1)], unique=True, sparse=True)
 
-        db.home_plans.create_index([("slug", 1)], unique=True, sparse=True)
-        db.home_plans.create_index([("order", 1)])
-        db.home_plans.create_index([("created_at", -1)])
-        db.home_plans.create_index([("active", 1)])
+    db.home_plans.create_index([("slug", 1)], unique=True, sparse=True)
+    db.home_plans.create_index([("order", 1)])
+    db.home_plans.create_index([("created_at", -1)])
+    db.home_plans.create_index([("active", 1)])
 
-        db.programs.create_index([("slug", 1)], unique=True, sparse=True)
-        db.programs.create_index([("active", 1)])
-        db.programs.create_index([("order", 1)])
-        db.programs.create_index([("created_at", -1)])
-        db.programs.create_index([("show_on_home", 1)])
-        db.programs.create_index([("kind", 1)])
-        db.programs.create_index([("publish_status", 1)])
-        db.programs.create_index([("hub_slug", 1)])
-        db.programs.create_index([("track_level", 1)])
-        db.programs.create_index([("track_env", 1)])
+    db.programs.create_index([("slug", 1)], unique=True, sparse=True)
+    db.programs.create_index([("active", 1)])
+    db.programs.create_index([("order", 1)])
+    db.programs.create_index([("created_at", -1)])
+    db.programs.create_index([("show_on_home", 1)])
+    db.programs.create_index([("kind", 1)])
+    db.programs.create_index([("publish_status", 1)])
+    db.programs.create_index([("hub_slug", 1)])
+    db.programs.create_index([("track_level", 1)])
+    db.programs.create_index([("track_env", 1)])
 
-        db.program_weeks.create_index([("program_id", 1)])
-        db.program_weeks.create_index([("week_number", 1)])
-        db.program_weeks.create_index([("order", 1)])
+    db.program_weeks.create_index([("program_id", 1)])
+    db.program_weeks.create_index([("week_number", 1)])
+    db.program_weeks.create_index([("order", 1)])
 
-        db.program_items.create_index([("week_id", 1)])
-        db.program_items.create_index([("order", 1)])
-        db.program_items.create_index([("created_at", 1)])
-        db.program_items.create_index([("workout_id", 1)])
-        db.program_items.create_index([("workout_slug", 1)])
-        db.program_items.create_index([("week_id", 1), ("day", 1), ("order", 1)])
+    db.program_items.create_index([("week_id", 1)])
+    db.program_items.create_index([("order", 1)])
+    db.program_items.create_index([("created_at", 1)])
+    db.program_items.create_index([("workout_id", 1)])
+    db.program_items.create_index([("workout_slug", 1)])
+    db.program_items.create_index([("week_id", 1), ("day", 1), ("order", 1)])
 
-        db.program_favorites.create_index([("viewer_id", 1), ("program_slug", 1)], unique=True)
-        db.program_favorites.create_index([("viewer_id", 1), ("created_at", -1)])
+    db.program_favorites.create_index([("viewer_id", 1), ("program_slug", 1)], unique=True)
+    db.program_favorites.create_index([("viewer_id", 1), ("created_at", -1)])
 
-        db.session_swaps.create_index([("viewer_id", 1), ("list", 1)], unique=True)
+    db.session_swaps.create_index([("viewer_id", 1), ("list", 1)], unique=True)
 
-        db.program_day_progress.create_index(
-            [("viewer_id", 1), ("track_slug", 1), ("week_number", 1), ("day_key", 1)],
-            unique=True,
-        )
-        db.program_day_progress.create_index(
-            [("viewer_id", 1), ("track_slug", 1), ("week_number", 1)]
-        )
+    db.program_day_progress.create_index(
+        [("viewer_id", 1), ("track_slug", 1), ("week_number", 1), ("day_key", 1)],
+        unique=True,
+    )
+    db.program_day_progress.create_index([("viewer_id", 1), ("track_slug", 1), ("week_number", 1)])
 
-        db.program_week_progress.create_index(
-            [("viewer_id", 1), ("track_slug", 1), ("week_number", 1)],
-            unique=True,
-        )
-        db.program_week_progress.create_index(
-            [("viewer_id", 1), ("track_slug", 1), ("completed_at", -1)]
-        )
+    db.program_week_progress.create_index(
+        [("viewer_id", 1), ("track_slug", 1), ("week_number", 1)],
+        unique=True,
+    )
+    db.program_week_progress.create_index(
+        [("viewer_id", 1), ("track_slug", 1), ("completed_at", -1)]
+    )
 
-        db.users.create_index([("username_lower", 1)], unique=True, sparse=True)
-        db.users.create_index([("email_lower", 1)], unique=True, sparse=True)
-        db.users.create_index([("created_at", -1)])
+    db.users.create_index([("username_lower", 1)], unique=True, sparse=True)
+    db.users.create_index([("email_lower", 1)], unique=True, sparse=True)
+    db.users.create_index([("created_at", -1)])
 
-        db.login_failures.create_index(
-            [("at", 1)], expireAfterSeconds=LOGIN_FAIL_WINDOW_SEC, name="login_failures_ttl"
-        )
-        db.login_failures.create_index([("key", 1), ("at", -1)])
+    db.login_failures.create_index(
+        [("at", 1)], expireAfterSeconds=LOGIN_FAIL_WINDOW_SEC, name="login_failures_ttl"
+    )
+    db.login_failures.create_index([("key", 1), ("at", -1)])
 
-        db.password_resets.create_index([("token_hash", 1)], unique=True)
-        db.password_resets.create_index([("user_id", 1), ("created_at", -1)])
-        db.password_resets.create_index(
-            [("expires_at", 1)], expireAfterSeconds=0, name="password_resets_ttl"
-        )
+    db.password_resets.create_index([("token_hash", 1)], unique=True)
+    db.password_resets.create_index([("user_id", 1), ("created_at", -1)])
+    db.password_resets.create_index(
+        [("expires_at", 1)], expireAfterSeconds=0, name="password_resets_ttl"
+    )
 
-        db.favorites.create_index(
-            [("viewer_id", 1), ("item_type", 1), ("item_slug", 1)], unique=True
-        )
-        db.favorites.create_index([("viewer_id", 1), ("item_type", 1), ("created_at", -1)])
-    except Exception as e:
-        app.logger.warning("Index initialization skipped: %s", e)
+    db.favorites.create_index([("viewer_id", 1), ("item_type", 1), ("item_slug", 1)], unique=True)
+    db.favorites.create_index([("viewer_id", 1), ("item_type", 1), ("created_at", -1)])
 
 
-_ensure_indexes()
+startup.run("indexes", _ensure_indexes)
 
 
 def get_styles() -> List[str]:
@@ -3113,7 +3119,7 @@ def _ensure_style_seed_once() -> None:
         app.logger.warning("Styles seed skipped: %s", e)
 
 
-_ensure_style_seed_once()
+startup.run("styles", _ensure_style_seed_once)
 
 # -----------------------------------------------------------------------------
 # Seed the 8-week hub + track programs (only if missing)
@@ -3229,7 +3235,7 @@ def _ensure_8_week_programs_seed_once() -> None:
         app.logger.warning("8-week seed skipped/failed: %s", e)
 
 
-_ensure_8_week_programs_seed_once()
+startup.run("8-week programs", _ensure_8_week_programs_seed_once)
 
 # -----------------------------------------------------------------------------
 # Quick menu (sidebar)
@@ -3280,18 +3286,21 @@ APP_CSS = os.path.join(BACKEND_DIR, "static", "css", "app.css")
 
 
 def _asset_version() -> str:
-    """Cache-busting token for the stylesheet link: the deployed commit on Render, else
-    the file's modified time, so a phone never pairs new pages with an old stylesheet."""
-    commit = (os.getenv("RENDER_GIT_COMMIT") or "").strip()
-    if commit and not DEV_RELOAD:
-        return commit[:8]
-    try:
-        return str(int(os.path.getmtime(APP_CSS)))
-    except OSError:
-        return "0"
+    """The ?v= of our stylesheet and scripts, made from what's in them (and in the service
+    worker and its offline page): a phone never pairs new pages with an old stylesheet, and
+    an update that leaves them alone doesn't make everyone fetch them again."""
+    found = hashlib.sha256()
+    scripts = os.path.join(app.static_folder, "js")
+    files = [APP_CSS] + [os.path.join(scripts, name) for name in sorted(os.listdir(scripts))]
+    files += [os.path.join(app.root_path, "templates", n) for n in ("sw.js", "offline.html")]
+    for path in files:
+        with open(path, "rb") as f:
+            found.update(f.read())
+    return found.hexdigest()[:10]
 
 
 ASSET_VERSION = _asset_version()
+RELEASE = (os.getenv("RENDER_GIT_COMMIT") or "").strip()[:8]  # what's live, for feedback
 
 
 @app.context_processor
@@ -5689,7 +5698,7 @@ send_feedback = feedback.register(
     client_ip=_client_ip,
     secret=SECRET_KEY,
     app_name=APP_NAME,
-    asset_version=lambda: _asset_version() if DEV_RELOAD else ASSET_VERSION,
+    asset_version=lambda: RELEASE or ASSET_VERSION,
     public_url=_public_url,
 )
 
@@ -9505,7 +9514,13 @@ def not_found(e):
         return _api_error(404, "not_found", "Not found.")
     if request.path.startswith("/static/uploads/"):  # where uploads were on the disk
         return redirect(uploads.URL + request.path[len("/static/uploads/") :])
-    return render_template("404.html"), 404
+    # Flask-Compress leaves error pages alone, and this is the one robots get the most.
+    resp = make_response(render_template("404.html"), 404)
+    if "gzip" in request.headers.get("Accept-Encoding", ""):
+        resp.set_data(gzip.compress(resp.get_data(), 6))
+        resp.headers["Content-Encoding"] = "gzip"
+    resp.vary.add("Accept-Encoding")
+    return resp
 
 
 # Error alerts: an email to ALERT_EMAIL (Render env) when a page fails with a 500.
@@ -9544,7 +9559,7 @@ def _alert_allowed(signature: str, now: datetime.datetime) -> bool:
         return True
 
 
-def _send_error_alert(exc: BaseException) -> None:
+def _send_error_alert(exc: BaseException, signature: str = "") -> None:
     if not ALERT_EMAIL or not mailer.configured():
         return
     rule = request.url_rule.rule if request.url_rule else "(no route)"
@@ -9556,7 +9571,7 @@ def _send_error_alert(exc: BaseException) -> None:
         code = tb.tb_frame.f_code
         where = f"{os.path.basename(code.co_filename)}:{tb.tb_lineno} in {code.co_name}"
     now = datetime.datetime.utcnow()
-    signature = f"{type(exc).__name__} {request.method} {rule}"
+    signature = signature or f"{type(exc).__name__} {request.method} {rule}"
     if not _alert_allowed(signature, now):
         return
     commit = (os.getenv("RENDER_GIT_COMMIT") or "local")[:7]
@@ -9606,16 +9621,38 @@ def server_error(e):
     return render_template("500.html"), 500
 
 
+@app.errorhandler(ConnectionFailure)
+def database_away(e):
+    """The database doesn't answer. 503 and "try again soon": search engines keep the page,
+    and the phone app keeps what was typed and sends it later. One email, not one per page."""
+    app.logger.warning("No database on %s %s: %s", request.method, request.path, type(e).__name__)
+    try:
+        _send_error_alert(e, signature="database away")
+    except Exception:  # never let alerting break the error page
+        app.logger.warning("Error alert failed")
+    if request.path.startswith("/api/"):
+        reply = make_response(
+            _api_error(503, "away", "We can't reach our data right now. Try again in a minute.")
+        )
+    else:
+        reply = make_response(render_template("500.html", away=True), 503)
+    reply.headers["Retry-After"] = "30"
+    return reply
+
+
 @app.route("/healthz")
 def healthz():
-    # 503 when Mongo is unreachable so Render's health check (and zero-downtime
-    # deploys) see the real state instead of a misleading 200.
+    """Render asks every few seconds. 503 = "don't send visitors here": an update that can't
+    reach the database never goes live. Once it has been up, an outage of the database is said
+    with a 200: after 15 seconds of 503s Render would take the site away and after 60 restart
+    it, which cures nothing and shows visitors Render's error page instead of ours."""
     try:
         client.admin.command("ping")
+        startup.catch_up()
         return {"status": "ok", "mongo": "up"}, 200
     except PyMongoError as e:
         app.logger.warning("Healthz DB ping failed: %s", e)
-        return {"status": "degraded", "mongo": "down"}, 503
+        return {"status": "degraded", "mongo": "down"}, 200 if startup.database_up else 503
 
 
 # -----------------------------------------------------------------------------
@@ -9679,22 +9716,9 @@ def _share_find(kind: str, slug: str, hub: Optional[dict] = None) -> Optional[di
 share_cards.register(app, _share_find)
 
 
-ROBOTS_DISALLOW = (
-    "/admin",
-    "/account",
-    "/login",
-    "/favorites",
-    "/search",
-    "/train",
-    "/programs/build",
-)
-
-
 @app.route("/robots.txt")
 def robots_txt():
-    lines = ["User-agent: *"] + [f"Disallow: {path}" for path in ROBOTS_DISALLOW]
-    lines += ["", f"Sitemap: {_public_url('sitemap_xml')}", ""]
-    resp = make_response("\n".join(lines))
+    resp = make_response(robots.text(_public_url("sitemap_xml")))
     resp.mimetype = "text/plain"
     resp.headers["Cache-Control"] = "public, max-age=3600"
     return resp
