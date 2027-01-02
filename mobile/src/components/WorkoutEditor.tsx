@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, View, ViewStyle } from 'react-native';
 
 import { useNewName } from '@/lib/coach';
+import { spaced } from '@/lib/format';
 import { MAX_EXERCISES } from '@/lib/outbox';
 import { useDeleteWorkout, useSaved, useSaveWorkout } from '@/lib/saved';
 import { Colors, radius, useStyles, useTheme } from '@/lib/theme';
@@ -132,7 +133,7 @@ export function WorkoutEditor(props: { workout?: SavedWorkout; onDone: (id: stri
                     <T kind="small" muted>
                       {[
                         x.reps ? `${x.sets} × ${x.reps}` : `${x.sets} sets`,
-                        x.rest ? `rest ${x.rest}` : '',
+                        x.rest ? `rest ${spaced(x.rest)}` : '',
                       ]
                         .filter(Boolean)
                         .join(' · ')}

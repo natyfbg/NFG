@@ -389,11 +389,16 @@ def current_index(items: Sequence[dict]) -> int:
     return max(0, len(items) - 1)
 
 
+def spaced(rest: Optional[str]) -> str:
+    """'90s', the way some plans were typed, reads '90 s' everywhere."""
+    return re.sub(r"(\d)s\b", r"\1 s", rest or "")
+
+
 def together_text(items: Sequence[dict]) -> Tuple[str, str]:
-    """The heading over a superset or circuit: ("Circuit", "3 rounds, rest 90s after each").
+    """The heading over a superset or circuit: ("Circuit", "3 rounds, rest 90 s after each").
     `items` are its exercises (a workout's, or a program day's)."""
     rounds = max([int(i.get("sets_target") or i.get("sets") or 0) for i in items] or [0])
-    rest = (items[-1].get("rest") or "") if items else ""
+    rest = spaced(items[-1].get("rest")) if items else ""
     if len(items) == 2:
         return "Superset", f"One set of each, then rest {rest}" if rest else "One set of each"
     many = f"{rounds} rounds" if rounds != 1 else "1 round"

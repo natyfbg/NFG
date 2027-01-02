@@ -67,7 +67,7 @@
               <span class="nfg-pday-name">{{ it.name }}</span>
               <span class="nfg-pday-meta">
                 {% if group and group in muscle_groups %}<span class="nfg-pday-group">{{ muscle_groups[group].label }}</span>{% endif %}
-                {% if it.rest and it.rest != '0s' and not mates %}<span>Rest {{ it.rest }}</span>{% endif %}
+                {% if it.rest and it.rest != '0s' and not mates %}<span>Rest {{ it.rest|spaced }}</span>{% endif %}
               </span>
               {% if it.swap_for %}<span class="nfg-pday-swap">Home swap for {{ it.swap_for }}</span>{% endif %}
               {% if it.notes %}<span class="nfg-pday-note">{{ it.notes }}</span>{% endif %}

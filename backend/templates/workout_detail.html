@@ -74,7 +74,7 @@
              aria-label="{{ w.name }} images{% if slides|length > 1 %}, {{ slides|length }} in all{% endif %}">
           {% for s in slides %}
             {% if s.kind == 'map' %}
-              <figure class="nfg-map" role="img" aria-label="{{ w.name }}: muscles worked">
+              <figure class="nfg-map" aria-label="{{ w.name }}: muscles worked">
                 <figcaption>Muscles worked</figcaption>
                 <div class="nfg-map-figs">
                   {% for v in s.views %}

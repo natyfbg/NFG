@@ -29,6 +29,7 @@ from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from typing import Callable, Deque, Dict, List, Optional, Tuple
 
+import startup
 from food_basics import BASICS
 
 log = logging.getLogger("nfg.foods")
@@ -351,10 +352,10 @@ class Foods:
         self.person = _Limit(*PER_PERSON)
         self.off_minute = _Limit(OFF_PER_MINUTE, 60)
         self.rest_until = 0.0
-        try:
-            db.food_lookups.create_index("expires", expireAfterSeconds=0)
-        except Exception as e:  # pragma: no cover - index creation is best effort
-            log.warning("food_lookups index: %s", e)
+        startup.run(
+            "food lookup index",
+            lambda: db.food_lookups.create_index("expires", expireAfterSeconds=0),
+        )
 
     # ---- the month's memory ----------------------------------------------------
     def _known(self, key: str) -> Optional[dict]:

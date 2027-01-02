@@ -21,6 +21,7 @@ from time import monotonic
 from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
 import next_up
+import startup
 import training as tr
 import training_routes
 from flask import abort, flash, g, redirect, render_template, request, url_for
@@ -285,7 +286,7 @@ def register(
     owner_key: Callable[[], str],
     exercise_lookup: Callable[[List[str]], Dict[str, dict]],
 ) -> None:
-    ensure_indexes(db)
+    startup.run("coach indexes", lambda: ensure_indexes(db))
     app.jinja_env.globals["coach_name"] = COACH
 
     def found_or_404(slug: str) -> dict:

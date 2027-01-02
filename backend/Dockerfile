@@ -6,14 +6,17 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential curl && rm -rf /var/lib/apt/lists/*
+# curl: the health check of docker-compose. Every package comes ready-made, no compiler.
+RUN apt-get update && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt /app/
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --only-binary :all: -r requirements.txt
 
 # Copy backend source
 COPY . /app
+# Translated once here instead of by each worker at every start.
+RUN python -m compileall -q /app
 
 # Default envs (Render will override as needed)
 ENV FLASK_ENV=production

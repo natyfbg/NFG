@@ -20,6 +20,7 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 import own_programs as own
 import popularity
 import progress
+import startup
 import taxonomy as tx
 import training as tr
 import training_routes as trr
@@ -38,11 +39,8 @@ class OwnError(Exception):
 
 
 def ensure_indexes(db) -> None:
-    try:
-        db.own_programs.create_index("slug", unique=True)
-        db.own_programs.create_index([("viewer_id", 1), ("updated_at", -1)])
-    except Exception as e:  # pragma: no cover - index creation is best effort
-        log.warning("own program indexes: %s", e)
+    db.own_programs.create_index("slug", unique=True)
+    db.own_programs.create_index([("viewer_id", 1), ("updated_at", -1)])
 
 
 def migrate_guest(db, guest: str, member: str) -> None:
@@ -297,7 +295,7 @@ def register(
     exercise_usage: Callable[[], Dict[str, int]] = lambda: {},
     level_choices: Sequence[Tuple[str, str]] = (),
 ) -> None:
-    ensure_indexes(db)
+    startup.run("own program indexes", lambda: ensure_indexes(db))
 
     def opened(values) -> Tuple[dict, Optional[dict]]:
         """(the draft, the saved program it changes)."""

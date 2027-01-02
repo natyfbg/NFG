@@ -53,7 +53,7 @@
             {{ ui.thumb(it.doc, 'nfg-tex-thumb nfg-saved-pic', move=true) }}
             <span class="nfg-tex-body">
               <span class="nfg-tex-name">{{ it.name }}</span>
-              <span class="nfg-tex-meta"><span>{{ it.sets }} × {{ it.reps or 'reps' }}</span>{% if it.rest %}<span>Rest {{ it.rest }}</span>{% endif %}</span>
+              <span class="nfg-tex-meta"><span>{{ it.sets }} × {{ it.reps or 'reps' }}</span>{% if it.rest %}<span>Rest {{ it.rest|spaced }}</span>{% endif %}</span>
             </span>
             <span class="nfg-saved-open" aria-hidden="true">{{ ui.icon('sliders') }}</span>
           </summary>

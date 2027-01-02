@@ -128,9 +128,23 @@ def test_stylesheet_link_is_versioned_and_long_cached(client, nfg_app, monkeypat
     assert "immutable" not in client.get("/static/css/app.css").headers.get("Cache-Control", "")
 
 
-def test_asset_version_prefers_the_deployed_commit(nfg_app, monkeypatch):
+def test_asset_version_changes_with_the_files_only(nfg_app, monkeypatch, tmp_path):
+    """An update that leaves the stylesheet and the scripts alone keeps their address."""
     monkeypatch.setenv("RENDER_GIT_COMMIT", "abcdef1234567890")
-    assert nfg_app._asset_version() == "abcdef12"
+    assert nfg_app._asset_version() == nfg_app.ASSET_VERSION
+    other = tmp_path / "app.css"
+    other.write_text("body{}")
+    monkeypatch.setattr(nfg_app, "APP_CSS", str(other))
+    assert nfg_app._asset_version() != nfg_app.ASSET_VERSION
+
+
+def test_what_every_page_does_is_one_file(client):
+    html = client.get("/about").get_data(as_text=True)
+    assert html.count("/static/js/site.js?v=") == 1
+    assert len(html) < 30_000  # 31 KB of scripts were in every page
+    assert 'data-tab="-1"' in html and 'data-tab="2"' in client.get("/programs").get_data(
+        as_text=True
+    )
 
 
 # --------------------------------------------------------------------------

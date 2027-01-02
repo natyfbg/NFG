@@ -240,6 +240,7 @@ import recipes_content as rc
 import session_builder as sb
 import session_content
 import social_login
+import startup
 import taxonomy as tx
 import training as tr
 import training_routes as trr
@@ -411,13 +412,13 @@ def register(
     own_builder: Optional[own_routes.OwnPrograms] = None,
     coach_workouts: Optional[coach.CoachWorkouts] = None,
 ) -> None:
-    try:
+    def indexes() -> None:
         db.api_tokens.create_index("token_hash", unique=True)
         db.api_tokens.create_index("user_id")
         db.api_tokens.create_index("expires_at", expireAfterSeconds=0)
         db.api_tokens.create_index([("ip_key", 1), ("created_at", -1)])
-    except Exception as e:  # an index is never worth a failed start
-        app.logger.warning("api_tokens indexes not created: %s", type(e).__name__)
+
+    startup.run("api indexes", indexes)
 
     bp = Blueprint("api", __name__, url_prefix="/api/v1")
     csrf.exempt(bp)

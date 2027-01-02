@@ -220,22 +220,22 @@ def test_the_workout_goes_round_a_circuit():
 def test_what_it_says_above_them():
     assert tr.together_text([_item(0, 3, 1)] * 2) == (
         "Superset",
-        "One set of each, then rest 60s",
+        "One set of each, then rest 60 s",
     )
-    assert tr.together_text([_item(0, 4, 1)] * 5) == ("Circuit", "4 rounds, rest 60s after each")
+    assert tr.together_text([_item(0, 4, 1)] * 5) == ("Circuit", "4 rounds, rest 60 s after each")
 
 
 def test_circuit_day_from_page_to_workout(synced, client):  # noqa: F811
     url = f"/programs/{CIRCUIT}/week/1?level=beginner&env=home&day=full-body-a"
     page = client.get(url).get_data(as_text=True)
-    assert "Circuit" in page and "3 rounds, rest 90s after each" in page
+    assert "Circuit" in page and "3 rounds, rest 90 s after each" in page
     start = {"from": "program", "hub": CIRCUIT, "week": "1", "day": "full-body-a"}
     resp = client.post("/train/start", data=dict(start, level="beginner", env="home"))
     assert resp.status_code == 302
     doc = synced.db.training_sessions.find_one({"source.hub": CIRCUIT})
     assert [i["together"] for i in doc["items"]] == [1] * 6
     html = client.get("/train/session").get_data(as_text=True)
-    assert "3 rounds, rest 90s after each" in html and "Optional: keep going" not in html
+    assert "3 rounds, rest 90 s after each" in html and "Optional: keep going" not in html
 
 
 def test_the_app_gets_the_same(synced, client):  # noqa: F811

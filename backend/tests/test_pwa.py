@@ -62,7 +62,7 @@ def test_head_tags_and_install_entry(client):
     html = client.get("/").get_data(as_text=True)
     assert '<link rel="manifest" href="/manifest.webmanifest">' in html
     assert 'name="apple-mobile-web-app-capable" content="yes"' in html
-    assert "navigator.serviceWorker.register('/sw.js'" in html
+    assert 'data-sw="/sw.js"' in html and "/static/js/site.js?v=" in html
     assert "data-install hidden" in html and "Add to home screen" in html
     assert "data-install-tip hidden" in html
 
@@ -163,19 +163,20 @@ def test_pages_are_fetched_ahead_on_touch(client, workout):
     and anything sent (a set, a setting) drops what was fetched ahead."""
     import re
 
-    html = client.get("/").get_data(as_text=True)
-    assert "c.postMessage({ type: 'prefetch', url: url })" in html
-    safe = re.search(r"var SAFE = \[(.*?)\];", html).group(1)
+    assert " data-ahead" in client.get("/").get_data(as_text=True)
+    site = client.get("/static/js/site.js").get_data(as_text=True)
+    assert "c.postMessage({ type: 'prefetch', url: url })" in site
+    safe = re.search(r"var SAFE = \[(.*?)\];", site).group(1)
     for key in ("level", "env", "goal", "next", "v"):
         assert f"'{key}'" not in safe
     assert "'group'" in safe and "'q'" in safe and "'page'" in safe
-    assert "touchstart" in html and "mousedown" in html
+    assert "touchstart" in site and "mousedown" in site
     js = client.get("/sw.js").get_data(as_text=True)
     assert 'data.type !== "prefetch"' in js and "aheadTake(url.href)" in js
     assert 'if (req.method !== "GET") ahead.clear();' in js
     assert "startsWithAny(url.pathname, NO_KEEP)) return;" in js  # account/admin never ahead
     assert "!r.redirected" in js  # a redirect is never handed to a tap
-    assert "type: 'prefetch'" not in client.get("/train/session").get_data(as_text=True)
+    assert " data-ahead" not in client.get("/train/session").get_data(as_text=True)
 
 
 def test_rest_timer_chimes_where_phones_cant_vibrate(client, workout):

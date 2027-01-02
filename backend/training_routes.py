@@ -40,6 +40,7 @@ import next_up
 import nutrition
 import popularity
 import progress
+import startup
 import training as tr
 from bson import ObjectId
 from bson.errors import InvalidId
@@ -66,15 +67,10 @@ def utcnow() -> dt.datetime:
 
 
 def ensure_indexes(db) -> None:
-    try:
-        db.training_sessions.create_index([("viewer_id", 1), ("status", 1)])
-        db.training_sessions.create_index([("viewer_id", 1), ("finished_at", -1)])
-        db.training_sessions.create_index(
-            [("viewer_id", 1), ("items.slug", 1), ("finished_at", -1)]
-        )
-        db.saved_workouts.create_index([("viewer_id", 1), ("updated_at", -1)])
-    except Exception as e:  # pragma: no cover - index creation is best effort
-        log.warning("training indexes: %s", e)
+    db.training_sessions.create_index([("viewer_id", 1), ("status", 1)])
+    db.training_sessions.create_index([("viewer_id", 1), ("finished_at", -1)])
+    db.training_sessions.create_index([("viewer_id", 1), ("items.slug", 1), ("finished_at", -1)])
+    db.saved_workouts.create_index([("viewer_id", 1), ("updated_at", -1)])
 
 
 # -----------------------------------------------------------------------------
@@ -702,7 +698,7 @@ def register(
     day_color: Callable[[str], str] = lambda title: "",
     coach_workouts=None,  # coach.CoachWorkouts: names, and Publish for the admin
 ) -> None:
-    ensure_indexes(db)
+    startup.run("training indexes", lambda: ensure_indexes(db))
     app.add_template_filter(short_date)
     exercise_usage = exercise_usage or (lambda: {})
     environments = environments or {}

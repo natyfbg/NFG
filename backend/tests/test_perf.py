@@ -107,9 +107,10 @@ def test_workout_logger_page_fetches_nothing_ahead(client):
 
 
 def test_loading_bar_script_is_on_every_page(client):
-    html = client.get("/").get_data(as_text=True)
-    assert "window.nfgProgress" in html and "nfg-loadbar" in html
-    assert "touchstart" in html  # press states on iPhone
+    assert "/static/js/site.js?v=" in client.get("/").get_data(as_text=True)
+    script = client.get("/static/js/site.js").get_data(as_text=True)
+    assert "window.nfgProgress" in script and "nfg-loadbar" in script
+    assert "touchstart" in script  # press states on iPhone
     # Its own class: .nfg-progress is the programs / workout progress bar.
     with open("static/css/app.css", encoding="utf-8") as f:
         css = f.read()

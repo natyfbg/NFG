@@ -320,11 +320,6 @@ def _first_published(entry: dict, docs: Dict[str, dict], avoid: set) -> Optional
     return None
 
 
-def _spaced(rest: str) -> str:
-    """'90s' -> '90 s', the way the files write it."""
-    return re.sub(r"(\d)s\b", r"\1 s", rest or "")
-
-
 def _entries_from_builder(built: dict) -> dict:
     """An automatic session (session_builder.build_session) in the files' shape."""
     out: dict = {"warmup": [], "main": [], "secondary": []}
@@ -335,7 +330,7 @@ def _entries_from_builder(built: dict) -> dict:
                 "exercise": doc["slug"],
                 "sets": sets,
                 "reps": reps,
-                "rest": _spaced(tr.default_rest(doc, role)),
+                "rest": tr.spaced(tr.default_rest(doc, role)),
             }
             if doc.get("added_by"):
                 entry["added_by"] = doc["added_by"]
@@ -430,7 +425,7 @@ def build(
             continue
         picker.take(doc)
         sets, reps = tr.parse_scheme(sb.scheme_for(doc, level, "secondary"))
-        rest = _spaced(tr.default_rest(doc, "secondary"))
+        rest = tr.spaced(tr.default_rest(doc, "secondary"))
         e = {"exercise": doc["slug"], "sets": sets, "reps": reps, "rest": rest, "added_by": key}
         pick = swaps.get(doc["slug"])
         use = docs[pick] if pick in docs and pick not in taken and pick != doc["slug"] else doc

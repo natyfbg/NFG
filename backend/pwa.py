@@ -96,6 +96,7 @@ def register(app, *, app_name: str, asset_version: Callable[[], str]) -> None:
                 url_for("static", filename="css/app.css", v=version),
                 assets.bootstrap_css(),
                 assets.bootstrap_js(),
+                url_for("static", filename="js/site.js", v=version),
                 url_for("static", filename="fonts/figtree-latin.woff2"),
                 url_for("static", filename="fonts/gabarito-latin.woff2"),
                 brand("icon-192.png"),

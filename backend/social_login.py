@@ -30,11 +30,12 @@ import urllib.parse
 import urllib.request
 from typing import Callable, List, Optional, Sequence, Tuple
 
+import startup
 from bson import ObjectId
 from flask import abort, flash, g, redirect, render_template, request, session, url_for
 from flask_login import current_user
 from pymongo import ReturnDocument
-from pymongo.errors import DuplicateKeyError, PyMongoError
+from pymongo.errors import DuplicateKeyError
 
 SECONDS = 8  # how long to wait for an answer
 MINUTES = 15  # from tapping the button to being back
@@ -333,14 +334,15 @@ def register(
             (p, bool(user.get(p.sub))) for p in providers if p.enabled() or user.get(p.sub)
         ],
     )
-    try:
+
+    def indexes() -> None:
         for p in providers:
             db.users.create_index(p.sub, unique=True, sparse=True)
             # An hour, for the count per network address; a visit itself is good for MINUTES.
             p.visits(db).create_index("created_at", expireAfterSeconds=60 * 60)
             p.visits(db).create_index("visit", unique=True)
-    except PyMongoError as e:
-        app.logger.warning("Sign-in indexes not created: %s", type(e).__name__)
+
+    startup.run("sign-in indexes", indexes)
 
     def member_id() -> Optional[ObjectId]:
         """The signed-in account's id, or None (load_user has looked it up already)."""

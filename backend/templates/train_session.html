@@ -73,7 +73,7 @@
               {% if look %}<a class="nfg-tex-name" href="{{ look }}" tabindex="-1" data-look>{{ it.name }} {{ ui.icon('chevron-right') }}</a>{% else %}<span class="nfg-tex-name">{{ it.name }}</span>{% endif %}
               <span class="nfg-tex-meta">
                 {% if it.reps %}<span>{{ it.total }} × {{ it.reps }}</span>{% endif %}
-                {% if it.rest and it.rest != '0s' and not mates %}<span>Rest {{ it.rest }}</span>{% endif %}
+                {% if it.rest and it.rest != '0s' and not mates %}<span>Rest {{ it.rest|spaced }}</span>{% endif %}
               </span>
             </span>
             <span class="nfg-tex-count"><b data-ex-done>{{ it.done }}</b>/<span data-ex-total>{{ it.total }}</span></span>

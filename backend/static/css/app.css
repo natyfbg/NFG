@@ -2543,7 +2543,7 @@ span.is-fig{ background: color-mix(in srgb, var(--group-color) var(--tint-group)
 .nfg-fchip-count{ font-size: .8rem; font-weight: 800; }
 .nfg-fchips-sep{ flex: none; align-self: center; width: 1px; height: 22px; margin: 0 .15rem; background: var(--app-border-strong); }
 .nfg-fchips.is-active{ align-items: center; margin-top: .45rem; }
-.nfg-clear-link{ flex: 0 0 auto; padding: 0 .4rem; font-size: .82rem; font-weight: 650; color: var(--app-text-muted); }
+.nfg-clear-link{ flex: 0 0 auto; padding: .25rem .4rem; font-size: .82rem; font-weight: 650; color: var(--app-text-muted); }
 @media (min-width: 992px){
   .nfg-filterbar{ margin-inline: 0; padding-inline: 0; }
   .nfg-filterbar .nfg-searchbar{ max-width: 560px; }
@@ -3072,12 +3072,12 @@ legend.nfg-fsec-name{ margin: 0 0 .55rem; padding: 0; font-size: .98rem; line-he
   gap: 4px;
 }
 
-/* Each bar is a 22px-tall tap target around a 3px line. */
+/* Each bar is a 24px-tall tap target around a 3px line. */
 .nfg-gallery-step{
   flex: 1 1 0;
   display: grid;
   align-items: center;
-  height: 22px;
+  height: 24px;
   padding: 0;
   border: 0;
   background: none;
@@ -5456,6 +5456,7 @@ a.nfg-ring .nfg-ring-label .nfg-icon{ width: .7rem; height: .7rem; color: var(--
 .nfg-picks-btn.is-remove:hover{ color: var(--danger-text, #b3261e); border-color: currentColor; }
 .nfg-errpage{ max-width: 560px; }
 .nfg-errpage-search input{ height: 48px; }
+.nfg-errpage > .nfg-act{ justify-content: center; margin-bottom: 1.4rem; }
 
 /* Admin: Content sync */
 .nfg-sync{ max-width: 760px; }

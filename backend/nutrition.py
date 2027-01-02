@@ -28,6 +28,7 @@ import foods
 import macros as mx
 import onboarding
 import recipes_content as rc
+import startup
 from bson import ObjectId
 from bson.errors import InvalidId
 from flask import abort, flash, jsonify, redirect, render_template, request, url_for
@@ -564,12 +565,12 @@ def register(
     food_lists: foods.Foods,
     saved_recipes: Callable[[], List[str]] = lambda: [],
 ) -> None:
-    try:
+    def indexes() -> None:
         db.macro_profiles.create_index([("viewer_id", 1)], unique=True)
         db.food_log.create_index([("viewer_id", 1), ("date", 1)])
         db.weight_log.create_index([("viewer_id", 1), ("date", 1)], unique=True)
-    except Exception as e:  # pragma: no cover - index creation is best effort
-        log.warning("nutrition indexes: %s", e)
+
+    startup.run("nutrition indexes", indexes)
 
     # ---- helpers -------------------------------------------------------------
     today = local_today

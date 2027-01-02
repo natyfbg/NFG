@@ -1,5 +1,7 @@
 /* Supersets and circuits: exercises done one set at a time, in turn. The same words and the
    same turns as the website (backend/training.py: together_text, current_index). */
+import { spaced } from './format.ts';
+
 type Mate = { together?: number };
 type Turn = Mate & { done: number; rows: unknown[] };
 
@@ -26,8 +28,9 @@ export function blocks<M extends Mate>(items: M[]): { from: number; items: M[] }
 export const joined = (items: Mate[], i: number) =>
   !!items[i]?.together && items[i].together === items[i - 1]?.together;
 
-/** The line over them: ["Circuit", "3 rounds, rest 90s after each"]. */
-export function togetherText(count: number, rounds: number, rest: string): [string, string] {
+/** The line over them: ["Circuit", "3 rounds, rest 90 s after each"]. */
+export function togetherText(count: number, rounds: number, typed: string): [string, string] {
+  const rest = spaced(typed);
   if (count === 2)
     return ['Superset', rest ? `One set of each, then rest ${rest}` : 'One set of each'];
   const many = `${rounds} round${rounds === 1 ? '' : 's'}`;
