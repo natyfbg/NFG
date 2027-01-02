@@ -21,7 +21,7 @@
       <small class="nfg-field-help">Only for resetting your password. No newsletters.</small>
     </label>
     {{ password('password', 'Password', 'new-password', 'reg-password', minlength=8) }}
-    <small class="nfg-field-help is-under">At least 8 characters</small>
+    {{ password_rate('reg-password') }}
     {{ password('confirm_password', 'Password again', 'new-password', 'reg-confirm', minlength=8) }}
     <button type="submit" class="nfg-act is-primary nfg-auth-submit">Create account</button>
     <p class="nfg-auth-legal">By creating an account you agree to the <a href="{{ url_for('terms_page') }}">Terms</a> and <a href="{{ url_for('privacy_page') }}">Privacy</a> policy.</p>

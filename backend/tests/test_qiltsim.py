@@ -285,7 +285,7 @@ def test_reset_validates_the_new_password(client, make_user, outbox):
     client.post("/account/forgot", data={"email": "lifter@example.com"})
     path = _reset_path(outbox[0])
     short = client.post(path, data={"password": "short", "confirm_password": "short"})
-    assert "Use at least 8 characters." in short.get_data(as_text=True)
+    assert "Use at least 8 characters" in short.get_data(as_text=True)
     mismatch = client.post(path, data={"password": "long-enough", "confirm_password": "different"})
     assert "The two passwords don&#39;t match." in mismatch.get_data(as_text=True)
 

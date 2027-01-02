@@ -7,8 +7,8 @@ import pytest
 REG = {
     "username": "lifter",
     "email": "lifter@example.com",
-    "password": "password123",
-    "confirm_password": "password123",
+    "password": "maple-wagon-9",
+    "confirm_password": "maple-wagon-9",
 }
 
 

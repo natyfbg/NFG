@@ -5891,7 +5891,13 @@ html[data-saved-copy] .alert-dismissible{ display: none; }
 .nfg-auth-form{ display: grid; gap: .8rem; }
 .nfg-auth-form .nfg-field input{ height: 48px; }
 .nfg-field-help{ font-size: .74rem; color: var(--app-text-soft); font-weight: 600; }
-.nfg-field-help.is-under{ margin-top: -.55rem; }
+/* Under a new password: a bar that fills as it gets better, and what to do next. */
+.nfg-pass-rate{ --on: var(--app-border-strong); display: grid; gap: .35rem; margin: -.35rem 0 0; font-size: .78rem; font-weight: 600; color: var(--app-text-muted); }
+.nfg-pass-rate i{ height: 4px; border-radius: 99px; background: linear-gradient(var(--on) 0 0) 0 0 / var(--full, 0%) 100% no-repeat var(--app-surface-inset); transition: background-size .2s ease; }
+.nfg-pass-rate[data-level="0"]{ --full: 12%; --on: var(--app-text-soft); }
+.nfg-pass-rate[data-level="1"]{ --full: 33%; --on: #d63a2f; }
+.nfg-pass-rate[data-level="2"]{ --full: 66%; --on: var(--gold-a); }
+.nfg-pass-rate[data-level="3"]{ --full: 100%; --on: #2e8a5f; }
 .nfg-pass{ position: relative; display: block; }
 .nfg-pass input{ padding-right: 3rem; }
 .nfg-pass-toggle{ position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--app-text-soft); display: inline-flex; align-items: center; justify-content: center; }

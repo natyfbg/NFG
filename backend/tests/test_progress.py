@@ -53,8 +53,8 @@ def test_register_migrates_guest_state(client, nfg_app):
         data={
             "username": "newmember",
             "email": "new@example.com",
-            "password": "password123",
-            "confirm_password": "password123",
+            "password": "maple-wagon-9",
+            "confirm_password": "maple-wagon-9",
         },
     )
     assert resp.status_code == 302

@@ -211,8 +211,8 @@ def test_saved_exercises_move_to_member_on_register(client, library):
         data={
             "username": "saver",
             "email": "saver@example.com",
-            "password": "password123",
-            "confirm_password": "password123",
+            "password": "maple-wagon-9",
+            "confirm_password": "maple-wagon-9",
         },
     )
     user = library.users.find_one({"username_lower": "saver"})

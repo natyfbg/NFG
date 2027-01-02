@@ -391,8 +391,8 @@ def test_nobody_else_sees_it_and_it_moves_to_the_account(client, synced):  # noq
     assert other.post("/programs/build/save", data={"of": slug, **WEEK}).status_code == 404
     assert _mine(synced)
 
-    form = {"username": "builder", "email": "builder@example.com", "password": "password123"}
-    client.post("/account/register", data=dict(form, confirm_password="password123"))
+    form = {"username": "builder", "email": "builder@example.com", "password": "maple-wagon-9"}
+    client.post("/account/register", data=dict(form, confirm_password="maple-wagon-9"))
     owner = _mine(synced)[0]["viewer_id"]
     assert owner.startswith("user:")
     assert "Secret plan" in client.get("/account").get_data(as_text=True)

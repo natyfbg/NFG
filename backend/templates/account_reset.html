@@ -8,10 +8,11 @@
     <a class="nfg-act is-primary nfg-auth-submit" href="{{ url_for('account_forgot') }}">Send a new link</a>
   {% else %}
     <h1 class="nfg-auth-title">Choose a new password</h1>
-    <p class="nfg-auth-sub">At least 8 characters. This signs you out everywhere else.</p>
+    <p class="nfg-auth-sub">This signs you out everywhere else.</p>
     <form class="nfg-auth-form" method="post" novalidate>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {{ password('password', 'New password', 'new-password', 'reset-password', minlength=8, autofocus=True) }}
+      {{ password_rate('reset-password') }}
       {{ password('confirm_password', 'Type it again', 'new-password', 'reset-confirm', minlength=8) }}
       <button type="submit" class="nfg-act is-primary nfg-auth-submit">Save and sign in</button>
     </form>

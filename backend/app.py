@@ -37,6 +37,7 @@ import onboarding
 import one_search
 import own_programs
 import own_routes
+import passwords
 import perf
 import pictures
 import popularity
@@ -6009,8 +6010,9 @@ def _create_member(username: str, email: str, password: str) -> Tuple[Optional[d
     password = (password or "").strip()
     if not username or not email or not password:
         return None, "Username, email, and password are required."
-    if len(password) < 8:
-        return None, "Password must be at least 8 characters."
+    weak = passwords.problem(password, username, email)
+    if weak:
+        return None, weak
     if not USERNAME_RE.match(username):
         return None, "Username must be 3-30 characters and only letters, numbers, underscore."
     if len(email) > 254 or not EMAIL_RE.match(email):
@@ -6327,7 +6329,6 @@ def account_logout():
 # a used one cancels the account's other open links.
 RESET_TOKEN_TTL_SEC = 60 * 60
 RESET_PER_ACCOUNT_PER_HOUR = 3
-MIN_PASSWORD_LENGTH = 8
 
 
 def _reset_token_hash(token: str) -> str:
@@ -6446,8 +6447,10 @@ def account_reset(token):
         password = request.form.get("password") or ""
         confirm = request.form.get("confirm_password") or ""
         error = None
-        if len(password.strip()) < MIN_PASSWORD_LENGTH:
-            error = f"Use at least {MIN_PASSWORD_LENGTH} characters."
+        user = db.users.find_one({"_id": rec["user_id"]}, {"username": 1, "email": 1}) or {}
+        weak = passwords.problem(password, user.get("username") or "", user.get("email") or "")
+        if weak:
+            error = weak
         elif password != confirm:
             error = "The two passwords don't match."
         if error:
@@ -6699,8 +6702,8 @@ def account_password():
     if not doc or not check_password_hash(doc.get("password_hash") or "", current):
         _record_failed_login(throttle_key)
         error = "Your current password isn't right."
-    elif len(password.strip()) < MIN_PASSWORD_LENGTH:
-        error = f"Use at least {MIN_PASSWORD_LENGTH} characters."
+    elif weak := passwords.problem(password, doc.get("username") or "", doc.get("email") or ""):
+        error = weak
     elif password != confirm:
         error = "The two new passwords don't match."
     if error:

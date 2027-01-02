@@ -190,7 +190,9 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="text" name="username" value="{{ name }}" autocomplete="username" hidden>
         <label class="nfg-field"><span>Current password</span><input type="password" name="current_password" autocomplete="current-password" required></label>
-        <label class="nfg-field"><span>New password</span><input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+        <label class="nfg-field"><span>New password</span><input id="new-password" type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+        <p class="nfg-pass-rate" data-pass-rate="new-password" aria-live="polite"><i aria-hidden="true"></i><span>At least 8 characters. Three random words work well.</span></p>
+        <script src="{{ url_for('static', filename='js/password.js', v=asset_v) }}" defer></script>
         <label class="nfg-field"><span>New password again</span><input type="password" name="confirm_password" autocomplete="new-password" minlength="8" required></label>
         <button class="nfg-act is-primary" type="submit">Change password</button>
         <p class="nfg-prog-note">Other devices are signed out when you change it.</p>

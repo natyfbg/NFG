@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { OneTap } from '@/components/OneTap';
+import { PasswordRating } from '@/components/PasswordRating';
 import { Button, Field, Page, T, Title } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 
@@ -43,11 +44,15 @@ export default function Register() {
         label="Password"
         secret
         value={password}
-        onChangeText={setPassword}
+        onChangeText={(typed) => {
+          setPassword(typed);
+          if (go.error) go.reset();
+        }}
         autoComplete="new-password"
         textContentType="newPassword"
         error={go.error?.message}
       />
+      {go.error ? null : <PasswordRating password={password} username={username} email={email} />}
       <Button
         title="Create account"
         busy={go.isPending}

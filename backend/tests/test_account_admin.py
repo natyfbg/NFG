@@ -110,8 +110,8 @@ def test_change_password(member, nfg_app):
         "/account/password",
         data={
             "current_password": "nope",
-            "password": "newpassword1",
-            "confirm_password": "newpassword1",
+            "password": "maple-wagon-9",
+            "confirm_password": "maple-wagon-9",
         },
     )
     assert wrong.status_code == 302
@@ -121,13 +121,13 @@ def test_change_password(member, nfg_app):
         "/account/password",
         data={
             "current_password": "password123",
-            "password": "newpassword1",
-            "confirm_password": "newpassword1",
+            "password": "maple-wagon-9",
+            "confirm_password": "maple-wagon-9",
         },
     )
     assert ok.status_code == 302
     doc = nfg_app.db.users.find_one({"_id": user_id})
-    assert check_password_hash(doc["password_hash"], "newpassword1")
+    assert check_password_hash(doc["password_hash"], "maple-wagon-9")
     assert int(doc.get("auth_gen") or 0) == 1  # other sessions end
     assert client.get("/account").status_code == 200  # this one stays signed in
 

@@ -55,7 +55,7 @@ def google(monkeypatch):
     return fake
 
 
-def _join(client, username="ana", email="ana.lee+gym@example.com", password="password123"):
+def _join(client, username="ana", email="ana.lee+gym@example.com", password="maple-wagon-9"):
     data = {"username": username, "email": email, "password": password}
     data["confirm_password"] = password
     client.post("/account/register", data=data)
@@ -114,7 +114,7 @@ def test_a_password_account_is_not_opened_by_its_address(client, google, nfg_app
     form = {"identity": "ana", "password": "wrong-one", "next": "/macros"}
     client.post("/account/login", data=form)
     assert "google_sub" not in nfg_app.db.users.find_one({})
-    done = client.post("/account/login", data=dict(form, password="password123"))
+    done = client.post("/account/login", data=dict(form, password="maple-wagon-9"))
     assert done.location == "/macros" and nfg_app.db.users.find_one({})["google_sub"] == "1001"
     client.post("/account/logout")
     google.go(client)
@@ -125,12 +125,12 @@ def test_the_waiting_link_is_only_for_that_address_and_not_for_long(client, goog
     _join(client)
     _join(client, "ben", "ben@example.com")
     google.go(client)
-    client.post("/account/login", data={"identity": "ben", "password": "password123"})
+    client.post("/account/login", data={"identity": "ben", "password": "maple-wagon-9"})
     client.post("/account/logout")
     google.go(client)
     with client.session_transaction() as s:
         s["google_link"] = dict(s["google_link"], at=time.time() - 3600)
-    client.post("/account/login", data={"identity": "ana", "password": "password123"})
+    client.post("/account/login", data={"identity": "ana", "password": "maple-wagon-9"})
     assert nfg_app.db.users.count_documents({"google_sub": {"$exists": True}}) == 0
 
 
@@ -140,7 +140,7 @@ def test_a_reset_by_email_connects_too_and_shuts_out_the_old_password(
     """Someone signed up with your address before you did: they don't keep a way in."""
     _join(client)
     other = nfg_app.app.test_client()
-    other.post("/account/login", data={"identity": "ana", "password": "password123"})
+    other.post("/account/login", data={"identity": "ana", "password": "maple-wagon-9"})
     google.go(client)
     user = nfg_app.db.users.find_one({})
     token = "t" * 40
@@ -200,13 +200,13 @@ def test_never_sends_anyone_to_another_site(client, google):
 def test_connect_and_disconnect_on_the_account_page(client, google, nfg_app):
     _join(client)
     _join(client, "ben", "ben@example.com")
-    client.post("/account/login", data={"identity": "ben", "password": "password123"})
+    client.post("/account/login", data={"identity": "ben", "password": "maple-wagon-9"})
     assert "Connect</a>" in client.get("/account").get_data(as_text=True)
     assert google.go(client).location == "/account"  # another address is fine: they're signed in
     page = client.get("/account").get_data(as_text=True)
     assert "Google is connected" in page and "Ana.Lee+gym@example.com" in page
     client.post("/account/logout")
-    client.post("/account/login", data={"identity": "ana", "password": "password123"})
+    client.post("/account/login", data={"identity": "ana", "password": "maple-wagon-9"})
     google.go(client)
     assert "google_sub" not in nfg_app.db.users.find_one({"username": "ana"})  # ben has it
     client.post("/account/logout")
@@ -316,13 +316,13 @@ def test_the_app_asks_for_the_password_once(client, google, nfg_app):
     body = {"identity": ANA["email"], "google_secret": began["secret"], "google_code": code}
     wrong = client.post("/api/v1/auth/login", json=dict(body, password="nope"))
     assert wrong.status_code == 401 and "google_sub" not in nfg_app.db.users.find_one({})
-    right = client.post("/api/v1/auth/login", json=dict(body, password="password123"))
+    right = client.post("/api/v1/auth/login", json=dict(body, password="maple-wagon-9"))
     assert right.status_code == 201 and right.get_json()["me"]["google"] == ANA["email"]
 
 
 def test_the_app_connects_and_disconnects(client, google, nfg_app):
     _join(client, "ben", "ben@example.com")
-    login = {"identity": "ben", "password": "password123"}
+    login = {"identity": "ben", "password": "maple-wagon-9"}
     token = client.post("/api/v1/auth/login", json=login).get_json()["token"]
     h = {"Authorization": f"Bearer {token}"}
     began = _start(client, h)

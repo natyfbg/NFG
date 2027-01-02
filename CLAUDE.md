@@ -952,6 +952,15 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2027-01-01 — **New passwords can't be the ones people try first** (Nate: "I don't know if we have
+  password requirements for users ... so they are able to create an good password"). Until now only
+  a length of 8 was asked. Still 8 (the US standard asks 15 when there's no second step, which
+  would cost sign-ups here; 15 is what we call strong), and now also: not on a list of the 20,000
+  most used ones, not such a word with a number on the end, not their own name or email, not keys
+  in a row. No "one capital, one symbol" rule on purpose, the standard forbids it. Under the box a
+  bar and a line say how good it is while it's typed. Rules: `passwords.py`, `static/js/password.js`,
+  `mobile/src/lib/password.ts`, one file of cases for all three (`tests/password_cases.json`).
+  Old passwords keep working; the rules apply on joining, resetting and changing.
 - 2027-01-01 — **Honey instead of lemon yellow** (Nate: "i feel like that might be improvable",
   then of the pictures: "I like the more honey a little more"). Light: tops `#ffcf76`, buttons
   `#ffb427`, the bottom bar `#ffd17a` to `#ffbc42`. Dark: tops `#4a2c0b`, buttons `#ffb53a`, its

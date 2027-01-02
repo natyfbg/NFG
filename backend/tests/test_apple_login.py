@@ -84,7 +84,7 @@ def apple(monkeypatch):
     return fake
 
 
-def _join(client, username="ana", email="ana.lee@example.com", password="password123"):
+def _join(client, username="ana", email="ana.lee@example.com", password="maple-wagon-9"):
     data = {"username": username, "email": email, "password": password}
     data["confirm_password"] = password
     client.post("/account/register", data=data)
@@ -185,7 +185,7 @@ def test_without_an_address(client, apple, nfg_app):
     assert "share an email address" in page and nfg_app.db.users.count_documents({}) == 0
     # Signed in, it can still be connected, and from then on it signs in.
     _join(client)
-    client.post("/account/login", data={"identity": "ana", "password": "password123"})
+    client.post("/account/login", data={"identity": "ana", "password": "maple-wagon-9"})
     apple.go(client)
     assert "Apple is connected" in client.get("/account").get_data(as_text=True)
     client.post("/account/logout")
@@ -199,7 +199,7 @@ def test_the_password_once_and_the_token_never_in_the_cookie(client, apple, nfg_
         assert "for-com" not in str(dict(s)) and "0010.ana" not in str(dict(s))
     page = client.get("/account/login").get_data(as_text=True)
     assert "Apple signs you in" in page and 'value="ana.lee@example.com"' in page
-    client.post("/account/login", data={"identity": "ana", "password": "password123"})
+    client.post("/account/login", data={"identity": "ana", "password": "maple-wagon-9"})
     user = nfg_app.db.users.find_one({})
     assert user["apple_sub"] == "0010.ana" and user["apple_token_web"] == "for-com.qiltsim.web"
 
@@ -305,7 +305,7 @@ def test_the_app_asks_for_the_password_once(client, apple, nfg_app):
     code = _native(client, began["secret"]).get_json()["code"]
     asked = _finish(client, secret=began["secret"], code=code)
     assert asked.status_code == 409 and asked.get_json()["error"]["email"] == ANA["email"]
-    body = {"identity": "ana", "password": "password123"}
+    body = {"identity": "ana", "password": "maple-wagon-9"}
     body.update(apple_secret=began["secret"], apple_code=code)
     right = client.post("/api/v1/auth/login", json=body)
     assert right.status_code == 201 and right.get_json()["me"]["apple"] == ANA["email"]
