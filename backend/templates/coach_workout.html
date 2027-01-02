@@ -38,7 +38,7 @@
         {% set row %}
           {{ ui.thumb(it.doc, 'nfg-tex-thumb nfg-saved-pic', move=true) }}
           <span class="nfg-tex-body"><span class="nfg-tex-name">{{ it.name }}</span>
-          <span class="nfg-tex-meta"><span>{{ it.sets }} × {{ it.reps or 'reps' }}</span>{% if it.rest %}<span>Rest {{ it.rest }}</span>{% endif %}</span></span>
+          <span class="nfg-tex-meta"><span>{{ it.sets }} × {{ it.reps or 'reps' }}</span>{% if it.rest %}<span>Rest {{ it.rest|spaced }}</span>{% endif %}</span></span>
         {% endset %}
         {% if it.doc %}<a class="nfg-saved-item-main" href="{{ url_for('workout_detail', slug=it.slug) }}">{{ row }}{{ ui.icon('chevron-right') }}</a>
         {% else %}<div class="nfg-saved-item-main">{{ row }}</div>{% endif %}

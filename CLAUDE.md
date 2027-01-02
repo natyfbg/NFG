@@ -150,15 +150,28 @@ as committer, so GitHub shows them as Verified.
   `tests/test_library_cache.py` fails if a page downloads it again. A write that changes
   an exercise without setting `created_at`, `updated_at` or `content_synced_at` must call
   `_library.clear()`. Tests run with it off (`LIBRARY_CACHE_SECONDS=0`) except those.
-- Stylesheet link carries `?v=<commit>` (`RENDER_GIT_COMMIT`, else file mtime) and is
-  cached for a year; add `v=asset_v` to any new static link that changes on deploy. The
+- The stylesheet and the scripts carry `?v=<what's in them>` (`_asset_version()`: a hash of
+  app.css, static/js, sw.js and the offline page) and are cached for a year, so an update that
+  doesn't touch them costs nobody a download; add `v=asset_v` to any new static link. The
   exercise pictures (`static/img/body/`) carry a `?v=` of their own contents instead
   (`drawing_url(name)` in templates, `_drawing_version` in Python): the service worker keeps
   static files for good, so a redrawn picture under its old address never reached phones
   that had seen it. Always link them through `drawing_url`.
 - Admin-only sentences stored in public fields are hidden with the `visitor_text`
   filter (`ADMIN_ONLY_SENTENCES`), so production data needs no migration.
-- `/healthz` returns 503 when Mongo is unreachable (Render health check uses it).
+- **A start, and an outage, without the database:** what the app gets ready in Mongo when it
+  starts (indexes, first-time data) goes through `startup.run(name, prepare)`, never straight
+  into `create_index`: on 2027-01-01 one bare index would have ended the whole server if it
+  started while Atlas couldn't be reached. `/healthz` (Render asks every 5 seconds) says 503
+  until this worker has seen the database once, so a bad update never goes live, and 200 with
+  `"mongo": "down"` after that, so an outage doesn't make Render take the site away. Pages
+  then answer with `database_away` (503, "Back in a minute", one email; the API: `away`).
+- **Robots pay by the gigabyte** (`robots.py`): every choice in the Mixer, a filter or a serving
+  is an address, so a robot never reaches the end. Robots get nothing with a `?`, scanners one
+  line, and whoever keeps no cookie 60 pages in ten minutes. Link previews of messengers pass.
+  A new kind of page that only people need goes in `DISALLOW`.
+- `starter.sh` keeps connections longer than Render's proxy does (`--keep-alive 120`). With
+  gunicorn's own 2 seconds one request in six from a proxy that reuses them was cut off.
 - Templates must tolerate missing fields (`x is defined and x is not none`).
 - Never pass a template variable named `session`, `request`, `g`, `config` or
   `current_user`: Flask/Flask-Login already define them in every template, so a missing
@@ -295,7 +308,10 @@ as committer, so GitHub shows them as Verified.
   Timing), the request log line ends `db=…ms/Nq`, requests over 800 ms log `SLOW …`, and
   **Admin → Speed** (`/admin/speed`) shows typical / slowest / database time and queries per
   route from the last 600 requests that worker answered (memory only, per Gunicorn worker).
-  Tap speed is in `base.html`: a speculation rule fetches a plain link (no `?`, not admin /
+  What every page does (top bar, swipes, pop-ups, search, share, install) is one file,
+  `static/js/site.js`; it reads what differs per page from `<body data-tab data-back-url
+  data-ahead data-sw>`. Only what must run before the page is drawn stays inline in `base.html`.
+  Tap speed: `base.html` has a speculation rule that fetches a plain link (no `?`, not admin /
   account / sign-in, not on the logger) on hover or press in Chrome/Android; a gold
   `.nfg-loadbar` shows if the next page takes over 120 ms (`window.nfgProgress.start()` for
   script navigations; it skips anything that called `preventDefault`); touch screens dim
@@ -303,7 +319,7 @@ as committer, so GitHub shows them as Verified.
   side-effect free *or* keep its `?` (prefetch skips those); add `data-no-prefetch` to any
   plain link whose GET changes something.
   **Fetched ahead (Safari / every iPhone):** no Safari supports speculation rules, so a
-  script in `base.html` asks the service worker (`postMessage({type: 'prefetch'})`) to
+  script in `site.js` asks the service worker (`postMessage({type: 'prefetch'})`) to
   fetch a link on touchstart / mousedown / an 80 ms hover; `sw.js` keeps that response for
   10 s and hands it to the tap (never a redirect; any non-GET request drops them all). It
   also covers links whose every query key is a pure filter (`SAFE`: q, group, g, p, eq,
@@ -385,7 +401,7 @@ as committer, so GitHub shows them as Verified.
   (`/programs`), on Home as Coach's Picks (the picked exercises only while there are none), at
   `/coach` and in the search. Nobody but Nate writes one: no script or content file makes them.
 - **The picture under a shared link:** `share_cards.py` draws it (Pillow, 20 to 90 ms, then kept by
-  Cloudflare); `_share_card` in `app.py` says what's on it. A page with its own names it in
+  Cloudflare once Edge Caching is on in Render); `_share_card` in `app.py` says what's on it. A page with its own names it in
   `{% block share_image %}`; every other page has Home's. The address carries a fingerprint of the
   card; raise `LOOK` when the drawing itself changes. Public things only: no drafts, nobody's own
   program. `ui.share_button` and "Share Qiltsim" in the menu open the phone's sheet or copy the link.
@@ -966,6 +982,17 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2027-01-01 — **One robot was most of the Render bill, and the server got steadier** (Nate: "how
+  much i paid for render went up … fundamental changes we need to make to improve speed,
+  reliability while making sure we are not being wasteful"). Render's own numbers: 54,924
+  requests in twelve hours and 3.5 GB on January 1 alone; the log: a crawler of an AI company
+  reading `/workouts/mix?...` twice a second, all day. Done: `robots.py`; base.html's 31 KB of
+  scripts in one cached file; the 404 page compressed (scanners: 50 KB each); the stylesheet
+  only downloaded again when it changed. Also found on the way: the server couldn't start
+  without the database (`startup.py`), gunicorn hung up before Render did, a database outage
+  would have shown Render's error page, and a broken admin address was a 500. gunicorn 22 →
+  26.2, no compiler in the image, and CI now starts the image it builds. A bigger Render plan
+  isn't needed: pages take 5 to 25 ms, memory 60 to 75 %, processor 10 %.
 - 2027-01-01 — **Shared links have a picture, and there's a Share button** (Nate, of three pictures:
   "A looks best for when someone shares qiltsim the pages color"; then "will put a share app link
   somewhere? maybe in the hamburger menu?"). A workout of his, a program, an exercise and a recipe

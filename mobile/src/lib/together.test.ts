@@ -50,7 +50,7 @@ test('who goes together, and what it says above them', () => {
       [4, 2],
     ],
   );
-  assert.deepEqual(togetherText(2, 3, '60s'), ['Superset', 'One set of each, then rest 60s']);
-  assert.deepEqual(togetherText(6, 3, '90s'), ['Circuit', '3 rounds, rest 90s after each']);
+  assert.deepEqual(togetherText(2, 3, '60s'), ['Superset', 'One set of each, then rest 60 s']);
+  assert.deepEqual(togetherText(6, 3, '90s'), ['Circuit', '3 rounds, rest 90 s after each']);
   assert.deepEqual(togetherText(3, 1, ''), ['Circuit', '1 round']);
 });

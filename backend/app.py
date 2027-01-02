@@ -1274,6 +1274,9 @@ def _public_program_query(extra: Optional[dict] = None) -> dict:
 ADMIN_ONLY_SENTENCES = ("Add weeks/workouts next in Admin.",)
 
 
+app.add_template_filter(tr.spaced, "spaced")  # "90s" → "90 s"
+
+
 @app.template_filter("visitor_text")
 def visitor_text(value):
     """Strip Admin-only sentences from stored copy shown to visitors."""

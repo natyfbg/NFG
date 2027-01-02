@@ -3,6 +3,7 @@ import { ReactNode } from 'react';
 import { Pressable, View, ViewStyle } from 'react-native';
 
 import { GROUPS } from '@/art/mixer';
+import { spaced } from '@/lib/format';
 import { Colors, legible, on, radius, tint, useStyles, useTheme } from '@/lib/theme';
 import type { PlanItem } from '@/lib/types';
 
@@ -68,8 +69,8 @@ export function ExerciseRow({ item, n, first, color, extra, hits, children }: Pr
           </T>
           <T kind="small" muted>
             <T kind="label">{amount}</T>
-            {(extra ?? (item.rest ? `rest ${item.rest}` : '')) && '   '}
-            {extra ?? (item.rest ? `rest ${item.rest}` : '')}
+            {(extra ?? (item.rest ? `rest ${spaced(item.rest)}` : '')) && '   '}
+            {extra ?? (item.rest ? `rest ${spaced(item.rest)}` : '')}
           </T>
           {item.note ? (
             <T kind="note" muted numberOfLines={3}>

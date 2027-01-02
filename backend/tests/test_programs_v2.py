@@ -211,7 +211,7 @@ def test_hub_slug_page_is_the_program_page(synced, client):
 
 def test_day_page_lists_sets_reps_and_rest(synced, client):
     html = client.get(_week_url(day="full-body-a")).get_data(as_text=True)
-    assert "Goblet Squat" in html and "3 × 10–12" in html and "Rest 75s" in html
+    assert "Goblet Squat" in html and "3 × 10–12" in html and "Rest 75 s" in html
     assert "Plank" in html and "20–40 s" in html
     assert 'href="/workouts/plank"' in html  # core lines are real exercise pages now
     assert "Mark complete" in html and "Next: Day 2 · Full body" in html

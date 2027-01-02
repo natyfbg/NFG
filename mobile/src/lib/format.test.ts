@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { maintenance, restText, thousands } from './format.ts';
+import { maintenance, restText, spaced, thousands } from './format.ts';
 
 test('rest reads like on the website', () => {
   assert.equal(restText(45), '45 s');
@@ -10,6 +10,9 @@ test('rest reads like on the website', () => {
   assert.equal(restText(150), '2½ min');
   assert.equal(restText(180), '3 min');
   assert.equal(restText(135), '135 s');
+  assert.equal(spaced('90s'), '90 s');
+  assert.equal(spaced('2 min 30s'), '2 min 30 s');
+  assert.equal(spaced('2 min'), '2 min');
 });
 
 test('thousands get a comma', () => {

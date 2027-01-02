@@ -123,6 +123,9 @@ const MEMBERS = [
   'workout/[id]',
   'program/[slug]/index',
   'program/[slug]/day',
+  'program/build',
+  'coach/index',
+  'coach/[slug]',
   'recipe/[slug]',
   'targets',
   'add-food',
@@ -212,6 +215,7 @@ function Screens() {
         <Stack.Screen name="register" />
         <Stack.Screen name="apple" />
         <Stack.Screen name="google" />
+        <Stack.Screen name="+not-found" />
       </Stack>
     </>
   );

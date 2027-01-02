@@ -137,13 +137,13 @@ export default function RecipeScreen() {
               {part(data.kcal, targets.kcal)}% of your calories for the day.
             </T>
           ) : null}
-          <View style={{ flexDirection: 'row', gap: 8, paddingTop: 4 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 4 }}>
             <Button
               title={AMOUNTS.find(([n]) => n === amount)?.[1] ?? ''}
               label="How much did you eat?"
               kind="line"
               opens
-              style={{ flex: 2 }}
+              style={{ flexGrow: 2, flexBasis: 132 }}
               onPress={() => setEating(true)}
             />
             <Button

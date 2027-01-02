@@ -35,6 +35,16 @@ def test_a_robot_gets_pages_but_not_every_choice(nfg_app):
         assert "Set-Cookie" not in got.headers
 
 
+def test_the_one_that_read_the_mixer_all_day(nfg_app):
+    """54,924 requests in twelve hours on 2027-01-01, every one a page of 30 KB."""
+    agent = "Mozilla/5.0 (compatible; ElevenlabsCrawler/1.0; +https://elevenlabs.io/docs/bots)"
+    client = nfg_app.app.test_client()
+    resp = client.get("/workouts/mix?g=chest&g=back", headers={"User-Agent": agent})
+    assert resp.status_code == 403 and len(resp.data) < 50
+    assert "Set-Cookie" not in resp.headers
+    assert client.get("/workouts/mix", headers={"User-Agent": agent}).status_code == 200
+
+
 def test_people_and_messengers_get_every_page(nfg_app):
     url = "/workouts/mix?g=chest&g=back"
     agents = (CHROME, "WhatsApp/2.24", "facebookexternalhit/1.1 Facebot Twitterbot/1.0")
