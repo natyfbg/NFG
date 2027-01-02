@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% import "_components.html" as ui %}
+{% block title %}Admin – People{% endblock %}
+{% block back_url %}{{ url_for('admin_index') }}{% endblock %}
+
+{% macro people(n) %}{{ n }} {{ 'person' if n == 1 else 'people' }}{% endmacro %}
+
+{% block page %}
+<div class="nfg-discover nfg-admin-speed">
+
+  <a class="nfg-back" href="{{ url_for('admin_index') }}">{{ ui.icon('chevron-left') }} Admin</a>
+
+  <header class="nfg-page-head nfg-top">
+    <div class="app-page-kicker">Admin · Health</div>
+    <h1 class="nfg-page-title">People</h1>
+    <p class="nfg-prog-summary"><b>{{ people(active) }}</b> trained in the last 7 days.</p>
+    <p class="nfg-prog-note">{{ members }} account{{ 's' if members != 1 }}. {{ people(trained) }} finished at least one workout{% if guests %}, {{ guests }} of them as {{ 'a guest' if guests == 1 else 'guests' }}{% endif %}. You aren't counted.</p>
+  </header>
+
+  <section>
+    <h2 class="nfg-section-title">Do they come back?</h2>
+    <div class="nfg-speed-wrap">
+      <table class="nfg-speed nfg-people">
+        <thead><tr><th>After the first workout</th><th>Still train</th><th>Share</th></tr></thead>
+        <tbody>
+          {% for s in stayed %}
+            <tr>
+              <td>{{ s.weeks }} week{{ 's' if s.weeks != 1 }} later</td>
+              <td data-label="Still train">{% if s.of %}{{ s.still }} of {{ s.of }}{% else %}Too early to say{% endif %}</td>
+              <td data-label="Share">{% if s.of %}<b>{{ (100 * s.still / s.of) | round | int }}%</b>{% else %}–{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="nfg-section-title">Week by week</h2>
+    <div class="nfg-speed-wrap">
+      <table class="nfg-speed nfg-people">
+        <thead><tr><th>Week from</th><th>New accounts</th><th>People who trained</th><th>Workouts</th></tr></thead>
+        <tbody>
+          {% for w in weeks %}
+            <tr>
+              <td>{{ w.from.strftime('%b') }} {{ w.from.day }}{{ ' (this week)' if loop.first }}</td>
+              <td data-label="New accounts">{{ w.joined }}</td>
+              <td data-label="Trained">{{ w.people }}</td>
+              <td data-label="Workouts">{{ w.workouts }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="nfg-section-title">What they train with</h2>
+    {% if used.top %}
+      <div class="nfg-speed-wrap">
+        <table class="nfg-speed nfg-people">
+          <thead><tr><th>Last {{ used_days }} days</th><th>Kind</th><th>People</th><th>Workouts</th></tr></thead>
+          <tbody>
+            {% for r in used.top %}
+              <tr>
+                <td>{{ r.name }}</td>
+                <td data-label="Kind">{{ kinds.get(r.kind, 'Their own') if r.name != used.own else 'Their own' }}</td>
+                <td data-label="People">{{ r.people }}</td>
+                <td data-label="Workouts">{{ r.workouts }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="nfg-prog-note">Nobody but you finished a workout in the last {{ used_days }} days.</p>
+    {% endif %}
+    {% if used.never %}
+      <p class="nfg-prog-note mt-3"><b>Programs nobody started in that time:</b> {{ used.never | join(', ') }}.</p>
+    {% endif %}
+  </section>
+
+  <p class="nfg-prog-note">Only totals, from what's already saved: nobody is named, and nothing is tracked for this page.</p>
+</div>
+{% endblock %}

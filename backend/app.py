@@ -14,7 +14,7 @@ import threading
 import uuid
 from logging.handlers import RotatingFileHandler
 from time import monotonic, perf_counter
-from typing import Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, urlparse, urlsplit
 from xml.sax.saxutils import escape as xml_escape
 
@@ -25,6 +25,7 @@ import bodyglyphs
 import bodymap
 import coach
 import content_admin
+import crashes
 import curation
 import feedback
 import foods
@@ -40,6 +41,7 @@ import one_search
 import own_programs
 import own_routes
 import passwords
+import people
 import perf
 import pictures
 import popularity
@@ -875,7 +877,7 @@ def _migrate_guest_state_to_member(guest_viewer_id: str, member_key: str) -> Non
     for row in list(db.session_swaps.find({"viewer_id": guest})):
         db.session_swaps.update_one(
             {"viewer_id": member_key, "list": row.get("list")},
-            {"$setOnInsert": {"swaps": row.get("swaps"), "updated_at": row.get("updated_at")}},
+            {"$setOnInsert": {k: row.get(k) for k in ("swaps", "order", "updated_at")}},
             upsert=True,
         )
     db.session_swaps.delete_many({"viewer_id": guest})
@@ -3814,20 +3816,44 @@ def _session_title(preset: dict, split: dict) -> str:
     return f"{split['label']} · {preset['label']}"
 
 
-def _saved_swaps(owner: str, list_key: str) -> Dict[str, str]:
-    """The viewer's own exercises in a session: {the list's exercise: their pick}."""
-    if not owner:
-        return {}
-    doc = db.session_swaps.find_one({"viewer_id": owner, "list": list_key}, {"swaps": 1})
-    swaps = (doc or {}).get("swaps")
-    return swaps if isinstance(swaps, dict) else {}
+def _session_own(owner: str, list_key: str) -> dict:
+    """What the viewer changed in a session: {"swaps": {the list's exercise: their pick},
+    "order": [the list's exercises, the way they dragged them]}."""
+    found = {}
+    if owner:
+        key = {"viewer_id": owner, "list": list_key}
+        found = db.session_swaps.find_one(key, {"swaps": 1, "order": 1}) or {}
+    swaps, order = found.get("swaps"), found.get("order")
+    return {
+        "swaps": swaps if isinstance(swaps, dict) else {},
+        "order": order if isinstance(order, list) else [],
+    }
+
+
+def _keep_session_own(key: dict, own: dict) -> None:
+    """Save that, or forget it when nothing is left."""
+    if own["swaps"] or own["order"]:
+        db.session_swaps.update_one(
+            key, {"$set": dict(own, updated_at=datetime.datetime.utcnow())}, upsert=True
+        )
+    else:
+        db.session_swaps.delete_one(key)
 
 
 def _build_session(
-    preset: dict, env: str, level: str, adds: List[str], *, with_options: bool = False
+    preset: dict,
+    env: str,
+    level: str,
+    adds: List[str],
+    *,
+    with_options: bool = False,
+    own: Optional[dict] = None,
 ) -> dict:
-    """A session as this viewer has it: Nate's list, their saved swaps, their add-ons. The
-    page, Start, Save and the app all come through here."""
+    """A session as this viewer has it: Nate's list, their saved swaps and order, their
+    add-ons. The page, Start, Save and the app all come through here."""
+    if own is None:
+        list_key = session_content.list_key(preset["key"], level, env)
+        own = _session_own(_progress_owner_key(), list_key)
     return session_content.build(
         preset,
         level,
@@ -3835,9 +3861,8 @@ def _build_session(
         _public_library(),
         _library_for_env(env),
         adds=adds,
-        swaps=_saved_swaps(
-            _progress_owner_key(), session_content.list_key(preset["key"], level, env)
-        ),
+        swaps=own["swaps"],
+        order=own["order"],
         with_options=with_options,
     )
 
@@ -3917,25 +3942,43 @@ def _swap_in_session(
     if pick is None:
         return False
     key = _swap_key(preset, env, level)
-    swaps = _saved_swaps(key["viewer_id"], key["list"])
-    swaps.pop(slot, None)
+    own = _session_own(key["viewer_id"], key["list"])
+    own["swaps"].pop(slot, None)
     if pick:
-        swaps[slot] = pick
-    if swaps:
-        db.session_swaps.update_one(
-            key,
-            {"$set": {"swaps": swaps, "updated_at": datetime.datetime.utcnow()}},
-            upsert=True,
-        )
-    else:
-        db.session_swaps.delete_one(key)
+        own["swaps"][slot] = pick
+    _keep_session_own(key, own)
     return True
+
+
+def _order_session(preset: dict, env: str, level: str, adds: List[str], wanted: List[str]) -> None:
+    """Save the way somebody dragged a session (the list's exercises, in their new order)."""
+    key = _swap_key(preset, env, level)
+    own = _session_own(key["viewer_id"], key["list"])
+    plan = _build_session(preset, env, level, adds, own=dict(own, order=[]))
+    own["order"] = session_content.clean_order(plan, wanted, own["order"])
+    _keep_session_own(key, own)
+
+
+def _step_in_session(
+    preset: dict, env: str, level: str, adds: List[str], slot: str, step: int
+) -> None:
+    """One place up (-1) or down (1), for who can't drag."""
+    built = _build_session(preset, env, level, adds)
+    for role in ("main", "secondary"):
+        slots = [i["slot"] for i in built[role]]
+        if slot in slots:
+            n = slots.index(slot)
+            to = max(0, min(len(slots) - 1, n + step))
+            slots.insert(to, slots.pop(n))
+            other = [i["slot"] for i in built["secondary" if role == "main" else "main"]]
+            _order_session(preset, env, level, adds, slots + other)
 
 
 @app.route("/workouts/session/swap", methods=["POST"])
 def session_swap():
     """Swap an exercise in a session for good (`pick` = "<the list's exercise>|<new one>"),
-    or put the original ones back (`reset`). Saved per person, session, level and setting."""
+    move one (`move` = "<exercise>|up" or "|down", or `order`, all of them, after a drag), or
+    put the session back as it was (`reset`). Saved per person, session, level and setting."""
     preset = tx.SESSION_PRESETS.get(_norm_choice(request.form.get("p")))
     if not preset or not _progress_owner_key():
         abort(404)
@@ -3946,6 +3989,12 @@ def session_swap():
     anchor = None
     if request.form.get("reset"):
         db.session_swaps.delete_one(_swap_key(preset, env, level))
+    elif request.form.get("order"):
+        _order_session(preset, env, level, adds, request.form["order"].split(","))
+    elif request.form.get("move"):
+        slot, _, way = request.form["move"].partition("|")
+        _step_in_session(preset, env, level, adds, slot, -1 if way == "up" else 1)
+        anchor = f"x-{slugify(slot)}"
     else:
         slot, _, wanted = (request.form.get("pick") or "").partition("|")
         if _swap_in_session(preset, env, level, adds, slot, wanted):
@@ -4243,7 +4292,7 @@ DAY_TYPES = (
     ("legs", "Legs", "#2E8A5F"),
     ("lower", "Lower", "#2E8A5F"),
     ("upper", "Upper", "#6A44A8"),
-    ("full body", "Full body", ""),
+    ("full body", "Full Body", ""),
     ("core", "Core", "#C79A1E"),
     ("cardio", "Cardio", "#C0392B"),
 )
@@ -4252,7 +4301,7 @@ DAY_DEFAULT_COLOR = "#c47c0a"
 
 
 def _day_style(label: str, full_body_index: int = 0) -> Tuple[str, str]:
-    """("Full body", colour) for "Full Body A"; ("Push", red) for "Push"."""
+    """("Full Body", colour) for "Full Body A"; ("Push", red) for "Push"."""
     base = re.sub(r"\s+(?:[a-d]|[1-9])$", "", (label or "").strip(), flags=re.I).strip()
     low = base.lower()
     for key, name, color in DAY_TYPES:
@@ -4267,7 +4316,7 @@ _DAY_WORD = re.compile(r"\b(push|pull|legs?|lower|upper|core)\b", re.I)
 
 
 def _day_color(title: str) -> str:
-    """The day's color from a workout's name: red for "Full push" ("" if it names no day)."""
+    """The day's color from a workout's name: red for "Full Push" ("" if it names no day)."""
     found = _DAY_WORD.search(title or "")
     return _day_style("legs" if found[0].lower() == "leg" else found[0])[1] if found else ""
 
@@ -4536,7 +4585,7 @@ def _track_plan(track: dict, duration_weeks: int) -> List[dict]:
             {
                 "key": key,
                 "label": _normalize_week_day_label(raw_label) or key.replace("-", " ").title(),
-                "focus": it.get("day_focus") or "",
+                "focus": tx.titled(it.get("day_focus") or ""),
                 "items": [],
             },
         )
@@ -6178,6 +6227,7 @@ api.register(
     coach_picks=lambda: _api_coach_picks(),
     reset_program=lambda owner, track: _reset_program(owner, track),
     swap_exercise=_swap_in_session,
+    order_session=_order_session,
     reset_swaps=lambda preset, env, level: db.session_swaps.delete_one(
         _swap_key(preset, env, level)
     ),
@@ -6186,6 +6236,7 @@ api.register(
     group_cards=_group_cards,
     picture_url=lambda doc, big: _picture_url(doc, big),
     send_feedback=send_feedback,
+    report_crash=crashes.register(app, db, lambda subject, text: _email_crash(subject, text)),
     days_trained=lambda owner: _days_trained(owner),
     related_exercises=lambda doc, but: _related_exercises(doc, but),
     exercise_usage=_popular_usage,
@@ -6597,7 +6648,7 @@ VIEWER_COLLECTIONS = (
     "feedback",
 )
 CONTACT_EMAIL = (os.getenv("CONTACT_EMAIL") or "").strip()
-PRIVACY_UPDATED = "December 30, 2026"
+PRIVACY_UPDATED = "January 2, 2027"
 TERMS_UPDATED = "18 November 2026"
 # Daily database backups (kept off Render, by the person running Qiltsim) are deleted after
 # this many days, so deleted accounts and data are fully gone by then. privacy.html and
@@ -9595,6 +9646,11 @@ def _send_error_alert(exc: BaseException, signature: str = "") -> None:
         except Exception as send_error:  # an alert must never cause another failure
             app.logger.warning("Error alert not sent: %s", type(send_error).__name__)
 
+    _soon(deliver)
+
+
+def _soon(deliver: Callable[[], None]) -> None:
+    """Send it in the background: nobody waits for an email to us."""
     if app.config.get("ALERTS_INLINE"):
         deliver()
     else:
@@ -9610,6 +9666,31 @@ def _email_admin(subject: str, text: str) -> bool:
 
 
 room.register(app, db, _email_admin)
+
+
+def _program_titles() -> Dict[str, str]:
+    hubs = db.programs.find(
+        _public_program_query({"kind": {"$ne": "track"}}), {"slug": 1, "title": 1}
+    )
+    return {h["slug"]: h.get("title") or h["slug"] for h in hubs if h.get("slug")}
+
+
+people.register(app, db, lambda: ADMIN_EMAILS, _program_titles)
+
+
+def _email_crash(subject: str, text: str) -> bool:
+    """For crashes.py, in the background. False when there's nowhere to send it."""
+    if not ALERT_EMAIL or not mailer.configured():
+        return False
+
+    def deliver():
+        try:
+            _email_admin(subject, text)
+        except Exception as send_error:
+            app.logger.warning("Crash email not sent: %s", type(send_error).__name__)
+
+    _soon(deliver)
+    return True
 
 
 @app.errorhandler(500)

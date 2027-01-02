@@ -171,7 +171,7 @@ def test_home_in_a_program(home):
         },
     )
     card = _card(home())
-    assert "Full body" in card and "Done for today" not in card
+    assert "Full Body" in card and "Done for today" not in card
     # Gone quiet while they trained on their own: their own training comes first.
     home.db.program_day_progress.update_one(
         {"_id": row["_id"]}, {"$set": {"local_date": "2020-01-01"}}

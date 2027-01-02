@@ -49,3 +49,35 @@ jobs:
           for i in $(seq 1 30); do curl -fsS http://localhost:8000/health && exit 0; sleep 1; done
           docker logs nfg
           exit 1
+
+  app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Types
+        run: npm run typecheck
+
+      - name: Style check (prettier)
+        run: npx prettier --check src README.md
+
+      - name: Tests
+        run: npm test
+
+      - name: The iPhone app can be put together
+        run: npx expo export --platform ios --output-dir /tmp/app
+        env:
+          EXPO_OFFLINE: "1"
+          EXPO_NO_TELEMETRY: "1"

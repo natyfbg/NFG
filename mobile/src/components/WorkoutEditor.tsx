@@ -11,6 +11,7 @@ import type { SavedItem, SavedWorkout } from '@/lib/types';
 
 import { ExercisePicker } from './ExercisePicker';
 import { ItemPicture } from './ExerciseRow';
+import { Hold, Sortable } from './Sortable';
 import { Button, Chip, Field, Footer, IconButton, Page, Sheet, T, Title } from './ui';
 
 const MOST_SETS = 12;
@@ -117,53 +118,67 @@ export function WorkoutEditor(props: { workout?: SavedWorkout; onDone: (id: stri
         </View>
         {items.length ? (
           <View style={{ gap: 8 }}>
-            {items.map((x, i) => (
-              <View key={x.key} style={s.row}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`${x.name}: sets, reps and rest`}
-                  onPress={() => setOpen(x.key)}
-                  style={({ pressed }) => [s.main, pressed && { opacity: 0.7 }]}
-                >
-                  <ItemPicture item={x} color={c.muted} size={52} />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <T kind="strong" numberOfLines={2}>
-                      {x.name}
-                    </T>
-                    <T kind="small" muted>
-                      {[
-                        x.reps ? `${x.sets} × ${x.reps}` : `${x.sets} sets`,
-                        x.rest ? `rest ${spaced(x.rest)}` : '',
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </T>
+            <Sortable
+              ids={items.map((x) => x.key)}
+              gap={8}
+              onSort={(keys) =>
+                setItems((old) => keys.map((key) => old.find((x) => x.key === key)!))
+              }
+            >
+              {(key, i) => {
+                const x = items[i];
+                return (
+                  <View key={key} style={s.row}>
+                    <Hold style={{ flex: 1 }}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`${x.name}: sets, reps and rest`}
+                        onPress={() => setOpen(x.key)}
+                        style={({ pressed }) => [s.main, pressed && { opacity: 0.7 }]}
+                      >
+                        <ItemPicture item={x} color={c.muted} size={52} />
+                        <View style={{ flex: 1, gap: 2 }}>
+                          <T kind="strong" numberOfLines={2}>
+                            {x.name}
+                          </T>
+                          <T kind="small" muted>
+                            {[
+                              x.reps ? `${x.sets} × ${x.reps}` : `${x.sets} sets`,
+                              x.rest ? `rest ${spaced(x.rest)}` : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </T>
+                        </View>
+                      </Pressable>
+                    </Hold>
+                    <View>
+                      <View style={{ transform: [{ rotate: '180deg' }], opacity: i ? 1 : 0.25 }}>
+                        <IconButton
+                          icon="chevron-down"
+                          label={`Move ${x.name} up`}
+                          size={16}
+                          color={c.muted}
+                          onPress={() => i && move(i, -1)}
+                        />
+                      </View>
+                      <View style={{ opacity: i < items.length - 1 ? 1 : 0.25 }}>
+                        <IconButton
+                          icon="chevron-down"
+                          label={`Move ${x.name} down`}
+                          size={16}
+                          color={c.muted}
+                          onPress={() => i < items.length - 1 && move(i, 1)}
+                        />
+                      </View>
+                    </View>
                   </View>
-                </Pressable>
-                <View>
-                  <View style={{ transform: [{ rotate: '180deg' }], opacity: i ? 1 : 0.25 }}>
-                    <IconButton
-                      icon="chevron-down"
-                      label={`Move ${x.name} up`}
-                      size={16}
-                      color={c.muted}
-                      onPress={() => i && move(i, -1)}
-                    />
-                  </View>
-                  <View style={{ opacity: i < items.length - 1 ? 1 : 0.25 }}>
-                    <IconButton
-                      icon="chevron-down"
-                      label={`Move ${x.name} down`}
-                      size={16}
-                      color={c.muted}
-                      onPress={() => i < items.length - 1 && move(i, 1)}
-                    />
-                  </View>
-                </View>
-              </View>
-            ))}
+                );
+              }}
+            </Sortable>
             <T kind="small" muted>
-              Tap an exercise to change its sets, reps and rest, or take it out.
+              Tap an exercise to change its sets, reps and rest, or take it out. Hold it to move it
+              up or down.
             </T>
           </View>
         ) : null}
@@ -338,7 +353,6 @@ const make = (c: Colors) => ({
     backgroundColor: c.surface,
   } as ViewStyle,
   main: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,

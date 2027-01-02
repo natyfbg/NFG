@@ -4,7 +4,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import Constants from 'expo-constants';
 import { useFonts } from 'expo-font';
-import { type ErrorBoundaryProps, Stack, usePathname, useRouter } from 'expo-router';
+import { type ErrorBoundaryProps, Stack, usePathname, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
@@ -23,11 +23,13 @@ import { FONTS } from '@/lib/fonts';
 import { useVersion } from '@/lib/signin';
 import { isOlder } from '@/lib/outbox';
 import { PrefsProvider, usePrefs } from '@/lib/prefs';
+import { onScreen, tellBroken, watchForCrashes } from '@/lib/report';
 import { useTheme } from '@/lib/theme';
 import { useFreshApp } from '@/lib/updates';
 import { WorkoutProvider } from '@/lib/workout';
 
 void SplashScreen.preventAutoHideAsync();
+watchForCrashes();
 
 const WEEK = 7 * 24 * 3600 * 1000;
 
@@ -95,9 +97,14 @@ export default function RootLayout() {
   );
 }
 
-/** A screen that breaks says so and can be opened again, instead of going blank. */
-export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+/** A screen that breaks says so and can be opened again, instead of going blank. We get to know
+    what broke (report.ts). */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   const { c } = useTheme();
+  useEffect(() => {
+    // A moment later: then it's known which screen this is.
+    setTimeout(() => tellBroken(error), 300);
+  }, [error]);
   return (
     <View
       style={{ flex: 1, justifyContent: 'center', gap: 16, padding: 24, backgroundColor: c.bg }}
@@ -108,6 +115,10 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
     </View>
   );
 }
+
+/** Every screen on its own: when one breaks, the top bar, the other tabs and the workout that's
+    running stay. */
+export const unstable_settings = { screenErrorBoundary: ErrorBoundary };
 
 const MEMBERS = [
   '(tabs)',
@@ -176,6 +187,8 @@ function Screens() {
   const { weighInDay, set } = prefs;
   const router = useRouter();
   const path = usePathname();
+  const segments = useSegments();
+  useEffect(() => onScreen(segments.join('/') || 'index'), [segments]);
   useEffect(() => {
     if (!ready || !weighInDay) return;
     if (auth.signedIn) return whenReminderTapped(() => router.push('/progress'));

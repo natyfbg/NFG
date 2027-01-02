@@ -45,11 +45,11 @@
     </div>
   {% endif %}
 
-  <ol class="nfg-saved-items">
+  <ol class="nfg-saved-items" data-sort data-action="{{ url_for('train_workout_edit', workout_id=wid) }}" data-token="{{ csrf_token() }}">
     {% for it in items %}
-      <li class="nfg-saved-item" id="it-{{ it.key }}">
+      <li class="nfg-saved-item" id="it-{{ it.key }}" data-id="{{ it.key }}" data-name="{{ it.name }}">
         <details class="nfg-saved-edit">
-          <summary class="nfg-saved-item-main">
+          <summary class="nfg-saved-item-main" data-hold>
             {{ ui.thumb(it.doc, 'nfg-tex-thumb nfg-saved-pic', move=true) }}
             <span class="nfg-tex-body">
               <span class="nfg-tex-name">{{ it.name }}</span>
@@ -70,8 +70,8 @@
             <button class="nfg-act is-ghost" type="submit">Save</button>
           {% endcall %}
           <div class="nfg-saved-tools">
-            {% call edit_form('up', it.key) %}<button class="nfg-saved-btn" type="submit" aria-label="Move {{ it.name }} up"{% if loop.first %} disabled{% endif %}>{{ ui.icon('chevron-down', 'is-up') }}</button>{% endcall %}
-            {% call edit_form('down', it.key) %}<button class="nfg-saved-btn" type="submit" aria-label="Move {{ it.name }} down"{% if loop.last %} disabled{% endif %}>{{ ui.icon('chevron-down') }}</button>{% endcall %}
+            {% call edit_form('up', it.key) %}<button class="nfg-saved-btn" type="submit" data-way="up" aria-label="Move {{ it.name }} up"{% if loop.first %} disabled{% endif %}>{{ ui.icon('chevron-down', 'is-up') }}</button>{% endcall %}
+            {% call edit_form('down', it.key) %}<button class="nfg-saved-btn" type="submit" data-way="down" aria-label="Move {{ it.name }} down"{% if loop.last %} disabled{% endif %}>{{ ui.icon('chevron-down') }}</button>{% endcall %}
             {% call edit_form('remove', it.key) %}<button class="nfg-tex-link is-danger" type="submit" aria-label="Remove {{ it.name }}">{{ ui.icon('trash3') }} Remove</button>{% endcall %}
             {% if it.doc %}<a class="nfg-tex-link" href="{{ url_for('workout_detail', slug=it.slug) }}">How to do it</a>{% endif %}
           </div>
@@ -79,6 +79,7 @@
       </li>
     {% endfor %}
   </ol>
+  {% if items|length > 1 %}<p class="nfg-train-hint">Tap an exercise to change it. Hold it to move it up or down.</p>{% endif %}
 
   {% if items|length < max_items %}
     <a class="nfg-act is-ghost nfg-saved-add" href="{{ url_for('train_pick', to=wid) }}">{{ ui.icon('plus-lg') }} Add exercises</a>
@@ -94,6 +95,24 @@
 {% endblock %}
 
 {% block overlays %}
+{% if items|length > 1 %}
+<script src="{{ url_for('static', filename='js/sort.js') }}"></script>
+<script>
+  /* Dragged (sort.js): keep the order; the first can't go up, the last can't go down. */
+  document.addEventListener('sorted', function (e) {
+    var list = e.target, rows = [].slice.call(list.children);
+    rows.forEach(function (row, i) {
+      row.querySelector('[data-way=up]').disabled = !i;
+      row.querySelector('[data-way=down]').disabled = i === rows.length - 1;
+    });
+    var body = new FormData();
+    body.set('csrf_token', list.dataset.token); body.set('action', 'order');
+    body.set('order', rows.map(function (row) { return row.dataset.id; }).join(','));
+    fetch(list.dataset.action, { method: 'POST', body: body, credentials: 'same-origin', redirect: 'manual' })
+      .catch(function () { alert("No signal: this order isn't saved yet. Move one again once you're back online."); });
+  });
+</script>
+{% endif %}
 {# Only the admin gets this far (coach.py). #}
 {% if publishing and items %}
 {% macro choice(name, options, current) %}

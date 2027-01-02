@@ -360,16 +360,18 @@ def build(
     *,
     adds: Sequence[str] = (),
     swaps: Optional[Dict[str, str]] = None,
+    order: Sequence[str] = (),
     with_options: bool = True,
 ) -> dict:
     """The session for one viewer:
 
         {"warmup": [...], "main": [...], "secondary": [...], "count", "minutes",
-         "secondary_minutes", "swapped": n}
+         "secondary_minutes", "swapped": n, "moved": bool}
 
     `library` is every exercise they may see and `pool` the ones for their setting. `swaps`
-    is what they saved for this list ({file's exercise: their pick}). Items are copies of
-    the exercise docs (see _as_item); `options` lists what each can be swapped for.
+    is what they saved for this list ({file's exercise: their pick}), `order` the way they
+    dragged it (the file's exercises). Items are copies of the exercise docs (see _as_item);
+    `options` lists what each can be swapped for.
     """
     level = sb.norm_level(level)
     swaps = swaps or {}
@@ -448,12 +450,40 @@ def build(
         if doc:
             out["warmup"].append(dict(doc, reps=e["reps"], note=e.get("note") or ""))
 
+    out["moved"] = False
+    for role in ("main", "secondary"):
+        mine_first = in_order(out[role], order)
+        out["moved"] = out["moved"] or mine_first != out[role]
+        out[role] = mine_first
+
     out["count"] = len(out["main"]) + len(out["secondary"])
     out["warmup_minutes"] = warmup_minutes(out["warmup"])
     out["minutes"] = minutes(out["main"]) + out["warmup_minutes"] if out["main"] else 0
     out["secondary_minutes"] = minutes(out["secondary"])
     out["swapped"] = swapped
     return out
+
+
+def in_order(items: List[dict], order: Sequence[str]) -> List[dict]:
+    """The exercises the way somebody dragged them. One the order doesn't know (added to the
+    list later, or an add-on) keeps its place."""
+    place = {slot: n for n, slot in enumerate(order)}
+    known = [n for n, item in enumerate(items) if item["slot"] in place]
+    out = list(items)
+    for n, item in zip(known, sorted((items[n] for n in known), key=lambda i: place[i["slot"]])):
+        out[n] = item
+    return out
+
+
+def clean_order(plan: dict, wanted: Sequence[str], before: Sequence[str] = ()) -> List[str]:
+    """What to save for a session dragged into `wanted`. `plan`: the session in its own order.
+    Empty when that's what it is again. `before`: the order saved until now, which may know
+    add-ons that aren't in the session at the moment."""
+    own = [i["slot"] for i in plan["main"]] + [i["slot"] for i in plan["secondary"]]
+    asked = [s for s in dict.fromkeys(wanted) if s in own]
+    mine = [i["slot"] for role in ("main", "secondary") for i in in_order(plan[role], asked or own)]
+    away = [s for s in before if s not in own]
+    return mine + away if mine != own or away else []
 
 
 def swap_options(

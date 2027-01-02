@@ -3822,6 +3822,19 @@ a.nfg-mchip.is-primary:hover{ color: var(--on-color); }
 .nfg-swap[open] > summary .is-open{ display: inline-flex; }
 .nfg-sx.is-swapped .nfg-swap:not([open]) > summary{ color: var(--split-color); }
 .nfg-swap-panel{ display: grid; gap: .3rem; margin: 0 .6rem; padding: .1rem 0 .7rem; }
+.nfg-swap-move{ display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.nfg-swap-move > span{ display: flex; gap: .3rem; }
+.nfg-swap-move button{ display: grid; place-items: center; width: 44px; height: 38px; border: 1px solid var(--app-border); border-radius: var(--radius-sm); background: transparent; color: var(--app-text); }
+.nfg-swap-move button:disabled{ opacity: .35; }
+.nfg-swap-move button:focus-visible{ outline: 3px solid var(--app-accent); outline-offset: 1px; }
+/* Hold and drag (sort.js): the held row lies on top, the others make room. */
+[data-hold]{ -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.is-sorting{ -webkit-user-select: none; user-select: none; }
+.is-sorting > *{ position: relative; transition: transform .18s ease; }
+.is-sorting > .is-held{ z-index: 5; border-radius: var(--radius-md); background: var(--app-surface-strong); box-shadow: 0 0 0 1.5px var(--app-accent), 0 14px 34px rgba(0, 0, 0, .28); cursor: grabbing; transition: box-shadow .15s ease; }
+.is-sorting > .is-held::before{ display: none; }
+.is-sorting > .is-held.is-landing{ transition: transform .17s ease; }
+@media (prefers-reduced-motion: reduce){ .is-sorting > *, .is-sorting > .is-held.is-landing{ transition: none; } }
 .nfg-swap-head{ margin: 0 .1rem .1rem; font-size: .78rem; font-weight: 700; color: var(--app-text-muted); }
 .nfg-swap-head.is-more{ margin-top: .4rem; }
 .nfg-swap-opt{ display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 44px; padding: .45rem .5rem .45rem .8rem; border: 1px solid var(--app-border); border-radius: var(--radius-sm); background: var(--app-surface-inset); color: var(--app-text); text-align: left; cursor: pointer; }
@@ -6117,6 +6130,7 @@ body.nfg-offline button{ font-family: inherit; cursor: pointer; }
   .nfg-speed thead{ display: none; }
   .nfg-speed tr{ display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .15rem .4rem; padding: .6rem .75rem; border-bottom: 1px solid var(--app-border); }
   .nfg-speed tr:last-child{ border-bottom: 0; }
+  .nfg-people tr{ grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .nfg-speed td{ padding: 0; border: 0; text-align: left; white-space: normal; }
   .nfg-speed td:first-child{ grid-column: 1 / -1; margin-bottom: .2rem; overflow-wrap: anywhere; }
   .nfg-speed td[data-label]::before{ content: attr(data-label); display: block; font-size: .76rem; font-weight: 700; color: var(--app-text-muted); }

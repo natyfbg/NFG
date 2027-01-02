@@ -1,6 +1,7 @@
 {# A session (Push / Pull / Lower / Arms / Core / Stretching / Full body): the warm-up, the
-   main lifts, then the optional secondary ones. Every exercise has a swap button; a pick is
-   saved for that person, session, level and setting (POST session_swap). The buttons are
+   main lifts, then the optional secondary ones. Every exercise has a swap button: tap it to
+   swap, hold it to drag the exercise up or down ([data-sort], site.js; the panel has up and
+   down too). Both are saved for that person, session, level and setting (POST session_swap). The buttons are
    plain form buttons, so swapping works without JavaScript; the script below only saves
    the page load. #}
 {% extends "base.html" %}
@@ -27,10 +28,11 @@
   </button>
 {% endmacro %}
 
-{% macro exercise(w, n) %}
-  <li class="nfg-sx{% if w.swapped_from %} is-swapped{% endif %}" id="x-{{ w.slot }}">
+{# `n` counts through both lists, `i` of `total` is its place in its own. #}
+{% macro exercise(w, n, i, total) %}
+  <li class="nfg-sx{% if w.swapped_from %} is-swapped{% endif %}" id="x-{{ w.slot }}" data-id="{{ w.slot }}" data-name="{{ w.name }}">
     <a class="nfg-sx-row" href="{{ url_for('workout_detail', slug=w.slug) }}">
-      <span class="nfg-srow-n">{{ n }}</span>
+      <span class="nfg-srow-n" data-n>{{ n }}</span>
       {{ ui.thumb(w, 'nfg-ex-thumb', eager=(n <= 4)) }}
       <span class="nfg-ex-body">
         <span class="nfg-ex-name">{{ w.name }}{% if w.slug in saved_slugs %} <span class="nfg-saved-dot" title="Saved">♥</span>{% endif %}</span>
@@ -39,13 +41,19 @@
         {% if w.swapped_from %}<span class="nfg-sx-was">{{ ui.icon('arrow-left-right') }} Instead of {{ w.swapped_from }}</span>{% endif %}
       </span>
     </a>
-    {% if w.options %}
+    {% if w.options or total > 1 %}
       {% set picks = w.options|rejectattr('tier', 'equalto', 'more')|list %}
       {% set more = w.options|selectattr('tier', 'equalto', 'more')|list %}
       <details class="nfg-swap" name="swap">
-        <summary aria-label="Swap {{ w.name }}" title="Swap">{{ ui.icon('arrow-left-right', 'is-closed') }}{{ ui.icon('x-lg', 'is-open') }}</summary>
+        <summary aria-label="Swap or move {{ w.name }}" title="Tap to swap, hold to move" data-hold>{{ ui.icon('arrow-left-right', 'is-closed') }}{{ ui.icon('x-lg', 'is-open') }}</summary>
         <div class="nfg-swap-panel">
-          <p class="nfg-swap-head">Swap {{ w.name }} for</p>
+          <div class="nfg-swap-move">
+            <p class="nfg-swap-head">{{ 'Swap ' ~ w.name ~ ' for' if picks else 'Move ' ~ w.name }}</p>
+            <span>
+              <button type="submit" form="swap-form" name="move" value="{{ w.slot }}|up" aria-label="Move {{ w.name }} up"{% if i == 1 %} disabled{% endif %}>{{ ui.icon('chevron-up') }}</button>
+              <button type="submit" form="swap-form" name="move" value="{{ w.slot }}|down" aria-label="Move {{ w.name }} down"{% if i == total %} disabled{% endif %}>{{ ui.icon('chevron-down') }}</button>
+            </span>
+          </div>
           {% for o in picks %}{{ swap_button(w, o) }}{% endfor %}
           {% if picks and more %}<p class="nfg-swap-head is-more">More like it</p>{% endif %}
           {% for o in more %}{{ swap_button(w, o) }}{% endfor %}
@@ -98,10 +106,10 @@
     <section class="nfg-session-block">
       <h2 class="nfg-results-head">{{ 'Stretches' if stretch else 'Main ' ~ noun }} <span class="nfg-results-n">{{ plan.main|length }}</span>
         <span class="nfg-session-time">about {{ plan.minutes }} min{% if plan.warmup %} with warm-up{% endif %}</span></h2>
-      <ol class="nfg-sx-list">
-        {% for w in plan.main %}{{ exercise(w, loop.index) }}{% endfor %}
+      <ol class="nfg-sx-list" data-sort>
+        {% for w in plan.main %}{{ exercise(w, loop.index, loop.index, loop.length) }}{% endfor %}
       </ol>
-      <p class="nfg-session-tip">{% if stretch %}Stretching one side at a time? Do one hold on each side.{% else %}Top reps on every set? Add a little weight next time, or take a harder swap.{% endif %}</p>
+      <p class="nfg-session-tip">{{ ui.icon('arrow-left-right') }} Tap to swap, hold to move it up or down. {% if stretch %}Stretching one side at a time? Do one hold on each side.{% else %}Top reps on every set? Add a little weight next time.{% endif %}</p>
     </section>
 
     {% if plan.secondary or add_options %}
@@ -109,8 +117,8 @@
         <h2 class="nfg-results-head">Secondary {{ noun }} {% if plan.secondary %}<span class="nfg-results-n">{{ plan.secondary|length }}</span>{% endif %}
           <span class="nfg-session-time">optional{% if plan.secondary %} · {{ plan.secondary_minutes }} min more{% endif %}</span></h2>
         {% if plan.secondary %}
-          <ol class="nfg-sx-list">
-            {% for w in plan.secondary %}{{ exercise(w, plan.main|length + loop.index) }}{% endfor %}
+          <ol class="nfg-sx-list" data-sort>
+            {% for w in plan.secondary %}{{ exercise(w, plan.main|length + loop.index, loop.index, loop.length) }}{% endfor %}
           </ol>
         {% endif %}
         {% if add_options %}
@@ -127,8 +135,8 @@
     <form class="nfg-session-swaps" id="swap-form" method="post" action="{{ url_for('session_swap') }}" data-swap-form>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {% for name, value in swap_fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
-      {% if plan.swapped %}
-        <span>{{ plan.swapped }} swap{{ 's' if plan.swapped != 1 }} saved for this session</span>
+      {% if plan.swapped or plan.moved %}
+        <span>{% if plan.swapped %}{{ plan.swapped }} swap{{ 's' if plan.swapped != 1 }}{{ ' and your order' if plan.moved }}{% else %}Your own order is{% endif %} saved for this session</span>
         <button class="nfg-tex-link" type="submit" name="reset" value="1">{{ ui.icon('arrow-counterclockwise') }} Reset</button>
       {% endif %}
     </form>
@@ -142,6 +150,7 @@
 {% endblock %}
 
 {% block overlays %}
+<script src="{{ url_for('static', filename='js/sort.js') }}"></script>
 <script>
   /* Swaps without a page load: post the pick, put the fresh session in place. Anything
      unexpected falls back to the plain form. */
@@ -158,7 +167,7 @@
       root.classList.add('is-swapping');
       var body = new FormData(form);
       body.set(btn.name, btn.value);
-      var slot = btn.name === 'pick' ? btn.value.split('|')[0] : '';
+      var slot = btn.name === 'pick' || btn.name === 'move' ? btn.value.split('|')[0] : '';
       function plain() {
         var i = document.createElement('input');
         i.type = 'hidden'; i.name = btn.name; i.value = btn.value;
@@ -179,6 +188,26 @@
           }
         })
         .catch(plain);
+    });
+
+    /* Dragged (site.js): keep the order, and say so under the lists. */
+    root.addEventListener('sorted', function () {
+      var form = root.querySelector('[data-swap-form]');
+      var rows = [].slice.call(root.querySelectorAll('.nfg-sx'));
+      var body = new FormData(form);
+      body.set('order', rows.map(function (row) { return row.dataset.id; }).join(','));
+      fetch(form.getAttribute('action'), { method: 'POST', body: body, credentials: 'same-origin', headers: { 'Accept': 'text/html' } })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function (html) {
+          var fresh = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-swap-form]');
+          if (fresh) form.replaceWith(fresh);
+        })
+        .catch(function () {
+          var note = document.createElement('p');
+          note.className = 'nfg-session-tip'; note.setAttribute('role', 'status');
+          note.textContent = "No signal: this order isn't saved yet. Move one again once you're back online.";
+          form.before(note);
+        });
     });
 
     /* Another focus, level or place: put that session here. The level pop-up stays open, so

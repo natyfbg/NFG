@@ -68,7 +68,7 @@ def test_home_split_card_shows_its_muscles(client, library):
     push = push[: push.index("</a>")]
     assert "Push" in push and "img/body/push.svg" in push
     # The focus options are on the session's own page (the chest one has an exercise).
-    assert "Chest focus" in client.get("/workouts/mix?p=push").get_data(as_text=True)
+    assert "Chest Focus" in client.get("/workouts/mix?p=push").get_data(as_text=True)
 
 
 def _push_count(html):

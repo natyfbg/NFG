@@ -286,3 +286,18 @@ def test_home_has_the_mixer_on_one_line(synced, client):
     html = client.get("/").get_data(as_text=True)
     line = html[html.index("Or mix muscles") :]
     assert "Tap the body" in line and ">Build</button>" in line and 'value="chest"' in line
+
+
+def test_drag_a_saved_workout_into_another_order(synced, client):
+    client.post("/train/save", data=dict(PUSH, what="source"))
+    saved = _saved(synced.db)
+    url, keys = f"/train/workouts/{saved['_id']}", [it["key"] for it in saved["items"]]
+    html = client.get(url).get_data(as_text=True)
+    assert "data-sort" in html and f'data-id="{keys[0]}"' in html and "Hold it to move it" in html
+    wanted = keys[2:] + keys[:2]
+    client.post(url + "/edit", data={"action": "order", "order": ",".join(wanted)})
+    assert [it["key"] for it in _saved(synced.db)["items"]] == wanted
+    # Something that isn't in it changes nothing, and what isn't named goes last.
+    client.post(url + "/edit", data={"action": "order", "order": f"junk,{wanted[1]}"})
+    now = [it["key"] for it in _saved(synced.db)["items"]]
+    assert now == [wanted[1], wanted[0]] + wanted[2:]

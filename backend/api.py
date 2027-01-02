@@ -44,6 +44,8 @@ Routes (all under /api/v1):
     GET  /me/export           everything kept for the caller, as JSON (the website's download)
     POST /feedback            {message, rating, topic, email, may_share, screen, version, system}:
                               the website's feedback form (feedback.py), 400 bad_feedback
+    POST /crash               {error, where, screen, version, system, closed}: a screen broke
+                              (crashes.py). No token, nothing about who; 202, 400 empty
     POST /me/delete           a member: {password} -> the account and everything with it
                               (403 wrong_password, 429 too_many: the website's throttle);
                               a guest: everything kept for the guest, and its token
@@ -391,6 +393,7 @@ def register(
     session_plan: Callable[..., dict] = lambda preset, env, level, adds: {},
     session_key: Callable[..., str] = lambda preset, env, level, adds: "",
     swap_exercise: Callable[..., bool] = lambda *args: False,
+    order_session: Callable[..., None] = lambda *args: None,
     reset_swaps: Callable[..., object] = lambda preset, env, level: None,
     mix_plan: Callable[..., dict] = lambda groups, env, level: {},
     library_for_env: Callable[[str], List[dict]] = lambda env: [],
@@ -409,6 +412,7 @@ def register(
     program_day_done: Callable[..., None] = lambda view, week, day, done, date: None,
     program_day_key: Callable[..., str] = lambda view, week, day: "",
     send_feedback: Callable[[dict, dict], List[str]] = lambda form, extra: [],
+    report_crash: Callable[[Dict[str, str]], Optional[bool]] = lambda data: None,
     own_builder: Optional[own_routes.OwnPrograms] = None,
     coach_workouts: Optional[coach.CoachWorkouts] = None,
 ) -> None:
@@ -558,6 +562,13 @@ def register(
             many = errors[0] == feedback_rules.TOO_MANY
             return err(429 if many else 400, "too_many" if many else "bad_feedback", errors[0])
         return jsonify({"ok": True}), 201
+
+    @bp.post("/crash")
+    def crash():
+        """A screen broke (crashes.py). No token: it can happen before there is one."""
+        if report_crash(payload()) is None:
+            return err(400, "empty", "Say what broke.")
+        return jsonify({"ok": True}), 202
 
     @bp.post("/auth/guest")
     def auth_guest():
@@ -990,6 +1001,7 @@ def register(
             "minutes": plan["minutes"],
             "secondary_minutes": plan["secondary_minutes"],
             "swapped": plan["swapped"],
+            "moved": plan["moved"],
             "adds": [
                 {"key": a, "label": sb.ADD_OPTIONS[a]["label"], "on": a in adds}
                 for a in sb.add_options_for(split["key"])
@@ -1087,6 +1099,8 @@ def register(
         form = form_data()
         if form.get("reset"):
             reset_swaps(preset, env, level)
+        elif form.getlist("order"):
+            order_session(preset, env, level, session_adds(preset), form.getlist("order"))
         elif not swap_exercise(
             preset,
             env,

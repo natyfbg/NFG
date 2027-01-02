@@ -119,6 +119,8 @@ export type Session = {
   minutes: number;
   secondary_minutes: number;
   swapped: number;
+  /** Dragged into an order of their own. */
+  moved?: boolean;
   adds: { key: string; label: string; on: boolean }[];
   train_key: string;
 };

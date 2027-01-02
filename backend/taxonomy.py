@@ -167,16 +167,16 @@ SESSION_SPLITS = [
         "presets": [
             {
                 "key": "push",
-                "label": "Full push",
-                "covers": "Chest · shoulders · triceps",
+                "label": "Full Push",
+                "covers": "Chest · Shoulders · Triceps",
                 "movements": ["horizontal_push", "vertical_push"],
                 "muscles": ["chest", "upper_chest", "front_delts", "side_delts", "triceps"],
             },
             {
                 "key": "push-chest",
                 "short": "Chest",
-                "label": "Chest focus",
-                "covers": "Flat & incline pressing · triceps",
+                "label": "Chest Focus",
+                "covers": "Flat & Incline Pressing · Triceps",
                 "movements": ["horizontal_push"],
                 "muscles": ["chest", "upper_chest", "triceps"],
                 "exclude_movements": ["vertical_push"],
@@ -184,8 +184,8 @@ SESSION_SPLITS = [
             {
                 "key": "push-shoulders",
                 "short": "Shoulders",
-                "label": "Shoulder focus",
-                "covers": "Overhead pressing · delts · upper chest",
+                "label": "Shoulder Focus",
+                "covers": "Overhead Pressing · Delts · Upper Chest",
                 "movements": ["vertical_push"],
                 "muscles": ["front_delts", "side_delts", "rear_delts", "upper_chest", "triceps"],
             },
@@ -198,16 +198,16 @@ SESSION_SPLITS = [
         "presets": [
             {
                 "key": "pull",
-                "label": "Full pull",
-                "covers": "Back · biceps · rear delts",
+                "label": "Full Pull",
+                "covers": "Back · Biceps · Rear Delts",
                 "movements": ["vertical_pull", "horizontal_pull"],
                 "muscles": ["lats", "upper_back", "traps", "rear_delts", "biceps", "forearms"],
             },
             {
                 "key": "pull-vertical",
                 "short": "Vertical",
-                "label": "Vertical pull",
-                "covers": "Pull-ups & pulldowns · lats · biceps",
+                "label": "Vertical Pull",
+                "covers": "Pull-Ups & Pulldowns · Lats · Biceps",
                 "movements": ["vertical_pull"],
                 "muscles": ["lats", "biceps"],
                 "exclude_movements": ["horizontal_pull"],
@@ -215,8 +215,8 @@ SESSION_SPLITS = [
             {
                 "key": "pull-horizontal",
                 "short": "Horizontal",
-                "label": "Horizontal pull",
-                "covers": "Rows · upper back · rear delts",
+                "label": "Horizontal Pull",
+                "covers": "Rows · Upper Back · Rear Delts",
                 "movements": ["horizontal_pull"],
                 "muscles": ["upper_back", "traps", "rear_delts", "biceps"],
                 "exclude_movements": ["vertical_pull"],
@@ -230,25 +230,25 @@ SESSION_SPLITS = [
         "presets": [
             {
                 "key": "lower",
-                "label": "Full lower",
-                "covers": "Quads · glutes · hamstrings · calves",
+                "label": "Full Lower",
+                "covers": "Quads · Glutes · Hamstrings · Calves",
                 "movements": ["squat", "hinge", "lunge"],
                 "muscles": ["quads", "glutes", "hamstrings", "adductors", "abductors", "calves"],
             },
             {
                 "key": "lower-quad",
                 "short": "Quads",
-                "label": "Quad dominant",
-                "covers": "Squats & lunges · quads",
+                "label": "Quad Dominant",
+                "covers": "Squats & Lunges · Quads",
                 "movements": ["squat", "lunge"],
                 "muscles": ["quads", "adductors", "calves"],
                 "exclude_movements": ["hinge"],
             },
             {
                 "key": "lower-hip",
-                "short": "Glutes & hams",
-                "label": "Glute & ham dominant",
-                "covers": "Hinges & bridges · glutes · hamstrings",
+                "short": "Glutes & Hams",
+                "label": "Glute & Ham Dominant",
+                "covers": "Hinges & Bridges · Glutes · Hamstrings",
                 "movements": ["hinge"],
                 "muscles": ["glutes", "hamstrings", "abductors", "calves"],
                 "exclude_movements": ["squat", "lunge"],
@@ -262,16 +262,16 @@ SESSION_SPLITS = [
         "presets": [
             {
                 "key": "arms",
-                "label": "Full arms",
-                "covers": "Biceps · triceps · forearms",
+                "label": "Full Arms",
+                "covers": "Biceps · Triceps · Forearms",
                 "movements": [],
                 "muscles": ["biceps", "triceps", "forearms"],
             },
             {
                 "key": "arms-biceps",
                 "short": "Biceps",
-                "label": "Biceps & forearms",
-                "covers": "Curls · hammer curls · grip",
+                "label": "Biceps & Forearms",
+                "covers": "Curls · Hammer Curls · Grip",
                 "movements": [],
                 "muscles": ["biceps", "forearms"],
                 "exclude_movements": ["vertical_pull", "horizontal_pull"],
@@ -280,7 +280,7 @@ SESSION_SPLITS = [
                 "key": "arms-triceps",
                 "short": "Triceps",
                 "label": "Triceps",
-                "covers": "Dips · close-grip presses · extensions",
+                "covers": "Dips · Close-Grip Presses · Extensions",
                 "movements": [],
                 "muscles": ["triceps"],
             },
@@ -293,24 +293,24 @@ SESSION_SPLITS = [
         "presets": [
             {
                 "key": "core",
-                "label": "Full core",
-                "covers": "Abs · obliques · bracing",
+                "label": "Full Core",
+                "covers": "Abs · Obliques · Bracing",
                 "movements": ["core"],
                 "muscles": ["abs", "obliques"],
             },
             {
                 "key": "core-abs",
                 "short": "Abs",
-                "label": "Abs focus",
-                "covers": "Crunches · leg raises · rollouts",
+                "label": "Abs Focus",
+                "covers": "Crunches · Leg Raises · Rollouts",
                 "movements": [],
                 "muscles": ["abs"],
             },
             {
                 "key": "core-stability",
                 "short": "Obliques",
-                "label": "Obliques & stability",
-                "covers": "Side planks · anti-rotation · carries",
+                "label": "Obliques & Stability",
+                "covers": "Side Planks · Anti-Rotation · Carries",
                 "movements": [],
                 "muscles": ["obliques"],
             },
@@ -323,8 +323,8 @@ SESSION_SPLITS = [
         "presets": [
             {
                 "key": "stretch",
-                "label": "Full body stretch",
-                "covers": "Head to toe · no gear needed",
+                "label": "Full Body Stretch",
+                "covers": "Head to Toe · No Gear Needed",
                 "movements": [],
                 "muscles": [],
                 "categories": ["mobility"],
@@ -332,17 +332,17 @@ SESSION_SPLITS = [
             {
                 "key": "stretch-upper",
                 "short": "Upper",
-                "label": "Upper body stretch",
-                "covers": "Neck · shoulders · chest · wrists",
+                "label": "Upper Body Stretch",
+                "covers": "Neck · Shoulders · Chest · Wrists",
                 "movements": [],
                 "muscles": [],
                 "categories": ["mobility"],
             },
             {
                 "key": "stretch-lower",
-                "short": "Lower & hips",
-                "label": "Lower body & hips",
-                "covers": "Hips · hamstrings · quads · ankles",
+                "short": "Lower & Hips",
+                "label": "Lower Body & Hips",
+                "covers": "Hips · Hamstrings · Quads · Ankles",
                 "movements": [],
                 "muscles": [],
                 "categories": ["mobility"],
@@ -351,13 +351,13 @@ SESSION_SPLITS = [
     },
     {
         "key": "full-body",
-        "label": "Full body",
+        "label": "Full Body",
         "color": "#6A44A8",
         "home": False,  # reachable from the Mixer and programs, not a Home card
         "presets": [
             {
                 "key": "full-body",
-                "label": "Full body",
+                "label": "Full Body",
                 "covers": "Big movements that train everything",
                 "movements": ["full_body"],
                 "muscles": [],
@@ -372,6 +372,21 @@ SESSION_PRESETS: Dict[str, dict] = {
     for split in SESSION_SPLITS
     for p in split["presets"]
 }
+
+
+_SMALL_WORDS = {"a", "an", "and", "at", "for", "in", "of", "on", "or", "the", "then", "to", "with"}
+
+
+def titled(text: str) -> str:
+    """Names of workouts and lists of muscles or lifts get capitals: "Squat · push-ups, then a
+    walk" -> "Squat · Push-Ups, then a Walk". A sentence (no " · ") stays as it is."""
+    if " · " not in text:
+        return text
+    words = text.split(" ")
+    return " ".join(
+        w if w.lower() in _SMALL_WORDS else "-".join(p[:1].upper() + p[1:] for p in w.split("-"))
+        for w in words
+    )
 
 
 def group_blurb(group_key: str) -> str:

@@ -155,7 +155,7 @@ _SPLITS = {s["key"]: s for s in tx.SESSION_SPLITS}
 KINDS: Dict[str, Tuple[str, str]] = {
     **{k: (s["label"], s["color"]) for k, s in _SPLITS.items() if k != "full-body"},
     "upper": ("Upper body", "#6A44A8"),
-    "full": ("Full body", "#6A44A8"),
+    "full": ("Full Body", "#6A44A8"),
     "cardio": ("Cardio", "#C0392B"),
     "day": ("Workout", "#6B6A64"),
 }

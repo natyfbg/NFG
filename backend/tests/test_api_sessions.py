@@ -143,3 +143,19 @@ def test_the_mixer_builds_what_the_start_button_starts(client, guest):
     assert [i["slug"] for i in workout["items"]] == [i["slug"] for i in items]
     assert [i["target"]["sets"] for i in workout["items"]] == [i["sets"] for i in items]
     assert [i["target"]["reps"] for i in workout["items"]] == [i["reps"] for i in items]
+
+
+def test_a_dragged_order_is_kept(client, guest, site):
+    ask = {"level": "beginner", "env": "gym"}
+    path = "/api/v1/sessions/push"
+    own = client.get(path, query_string=ask, headers=guest).get_json()
+    slots = [i["slot"] for i in own["main"]]
+    assert not own["moved"]
+    wanted = [slots[1], slots[0]] + slots[2:]
+    got = client.post(path + "/swap", json=dict(ask, order=wanted), headers=guest).get_json()
+    assert [i["slot"] for i in got["main"]] == wanted and got["moved"]
+    assert len(got["secondary"]) == len(own["secondary"])
+    again = client.get(path, query_string=ask, headers=guest).get_json()
+    assert [i["slot"] for i in again["main"]] == wanted
+    back = client.post(path + "/swap", json=dict(ask, reset=True), headers=guest).get_json()
+    assert [i["slot"] for i in back["main"]] == slots and not back["moved"]

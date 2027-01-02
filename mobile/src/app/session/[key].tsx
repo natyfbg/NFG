@@ -1,12 +1,13 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View, ViewStyle } from 'react-native';
+import { Alert, Pressable, View, ViewStyle } from 'react-native';
 
 import { ExerciseRow, Rows } from '@/components/ExerciseRow';
 import { Icon } from '@/components/Icon';
 import { SaveWorkout } from '@/components/SaveWorkout';
 import { SetupButton } from '@/components/Setup';
+import { Hold, Sortable } from '@/components/Sortable';
 import { StartWorkout } from '@/components/StartWorkout';
 import { Button, Card, Chip, Count, IconButton, Page, Sheet, T, Waiting } from '@/components/ui';
 import { api, queryString } from '@/lib/api';
@@ -55,6 +56,29 @@ export default function SessionScreen() {
       setSwapping(null);
     },
   });
+  /** Dragged, or moved one place: shown at once, and kept for next time like a swap. */
+  const order = useMutation({
+    mutationFn: (next: Session) =>
+      api<Session>(path + '/swap' + queryString({ add: adds }), {
+        body: {
+          ...{ level, env, add: adds },
+          order: [...next.main, ...next.secondary].map((i) => i.slot),
+        },
+      }),
+    onMutate: (next) => {
+      const before = queries.getQueryData<Session>(key);
+      queries.setQueryData(key, next);
+      return before;
+    },
+    onSuccess: (next) => {
+      queries.setQueryData(key, next);
+      void queries.invalidateQueries({ queryKey: ['preview'] });
+    },
+    onError: (failed, _, before) => {
+      queries.setQueryData(key, before);
+      Alert.alert('That didn’t save', failed.message);
+    },
+  });
   if (!data) {
     return (
       <Page>
@@ -71,26 +95,51 @@ export default function SessionScreen() {
   const from: StartFrom = { from: 'session', p: focus, level, env, add: adds };
   /** The same for as long as the workout is: "Saved" is about this one. */
   const which = [focus, level, env, ...[...data.main, ...data.secondary].map((i) => i.slug)].join();
-  const row = (before: number) => (item: SessionItem, i: number) => (
-    <ExerciseRow
-      key={item.slot + item.slug}
-      item={item}
-      n={before + i + 1}
-      first={!i}
-      color={data.split.color}
-      extra={item.swapped_from ? `rest ${item.rest} · your pick` : undefined}
-    >
-      {item.options.length ? (
-        <IconButton
-          icon="arrow-left-right"
-          label={`Swap ${item.name}`}
-          color={item.swapped_from ? c.goldText : c.muted}
-          bg={item.swapped_from ? c.goldSoft : undefined}
-          onPress={() => setSwapping(item)}
-        />
-      ) : null}
-    </ExerciseRow>
+  const sorted = (part: 'main' | 'secondary', slots: string[]) =>
+    order.mutate({
+      ...data,
+      [part]: slots.map((slot) => data[part].find((i) => i.slot === slot)!),
+    });
+  const list = (part: 'main' | 'secondary', before: number) => (
+    <Rows>
+      <Sortable ids={data[part].map((i) => i.slot)} onSort={(slots) => sorted(part, slots)}>
+        {(slot, i, place) => {
+          const item = data[part].find((x) => x.slot === slot)!;
+          return (
+            <ExerciseRow
+              item={item}
+              n={before + place + 1}
+              first={!i}
+              color={data.split.color}
+              extra={item.swapped_from ? `rest ${item.rest} · your pick` : undefined}
+            >
+              <Hold>
+                <IconButton
+                  icon="arrow-left-right"
+                  label={`Swap or move ${item.name}`}
+                  color={item.swapped_from ? c.goldText : c.muted}
+                  bg={item.swapped_from ? c.goldSoft : undefined}
+                  onPress={() => setSwapping(item)}
+                />
+              </Hold>
+            </ExerciseRow>
+          );
+        }}
+      </Sortable>
+    </Rows>
   );
+  /** One place up or down, for who can't drag. */
+  const step = (by: 1 | -1) => {
+    const part = swapping && data.main.some((i) => i.slot === swapping.slot) ? 'main' : 'secondary';
+    const slots = data[part].map((i) => i.slot);
+    const at = slots.indexOf(swapping?.slot ?? '');
+    if (at < 0 || !slots[at + by]) return undefined;
+    return () => {
+      [slots[at], slots[at + by]] = [slots[at + by], slots[at]];
+      setSwapping(null);
+      sorted(part, slots);
+    };
+  };
 
   return (
     <>
@@ -129,17 +178,6 @@ export default function SessionScreen() {
           </View>
         }
       >
-        {data.swapped ? (
-          <Button
-            title={`Undo ${data.swapped} ${data.swapped === 1 ? 'swap' : 'swaps'}`}
-            icon="arrow-counterclockwise"
-            kind="quiet"
-            small
-            style={{ alignSelf: 'flex-start' }}
-            onPress={() => swap.mutate({ reset: true })}
-          />
-        ) : null}
-
         {data.warmup.items.length ? (
           <Card style={{ paddingVertical: 4 }}>
             <Pressable
@@ -187,11 +225,12 @@ export default function SessionScreen() {
           </View>
           {count ? (
             <>
-              <Rows>{data.main.map(row(0))}</Rows>
+              {list('main', 0)}
               <T kind="note" muted>
+                Tap the arrows to swap, hold them to move it up or down.{' '}
                 {stretch
                   ? 'Stretching one side at a time? Do one hold on each side.'
-                  : 'Top reps on every set? Add a little weight next time, or take a harder swap.'}
+                  : 'Top reps on every set? Add a little weight next time.'}
               </T>
             </>
           ) : (
@@ -208,7 +247,7 @@ export default function SessionScreen() {
                 optional · {data.secondary_minutes} min more
               </T>
             </View>
-            <Rows>{data.secondary.map(row(count))}</Rows>
+            {list('secondary', count)}
           </View>
         ) : null}
 
@@ -229,6 +268,21 @@ export default function SessionScreen() {
               />
             ))}
           </View>
+        ) : null}
+
+        {data.swapped || data.moved ? (
+          <Button
+            title={
+              data.swapped
+                ? `Undo ${data.swapped} ${data.swapped === 1 ? 'swap' : 'swaps'}${data.moved ? ' and your order' : ''}`
+                : 'Undo your order'
+            }
+            icon="arrow-counterclockwise"
+            kind="quiet"
+            small
+            style={{ alignSelf: 'flex-start' }}
+            onPress={() => swap.mutate({ reset: true })}
+          />
         ) : null}
       </Page>
       <Sheet open={picking} onClose={() => setPicking(false)} title={data.split.label}>
@@ -267,9 +321,25 @@ export default function SessionScreen() {
             {swap.error.message}
           </T>
         ) : null}
-        <T kind="small" muted>
-          Your pick is saved for next time.
-        </T>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <T kind="small" muted style={{ flex: 1 }}>
+            Your pick is saved for next time.
+          </T>
+          {([-1, 1] as const).map((by) => {
+            const press = step(by);
+            return (
+              <View key={by} style={{ opacity: press ? 1 : 0.3 }}>
+                <IconButton
+                  icon={by < 0 ? 'chevron-up' : 'chevron-down'}
+                  label={`Move ${swapping?.name ?? ''} ${by < 0 ? 'up' : 'down'}`}
+                  disabled={!press}
+                  bg={c.inset}
+                  onPress={() => press?.()}
+                />
+              </View>
+            );
+          })}
+        </View>
         {TIERS.map(([tier, title]) => {
           const list = swapping?.options.filter((o) => o.tier === tier) ?? [];
           return list.length ? (

@@ -1147,6 +1147,8 @@ def register(
             title = coach_workouts.new_name(mine) if coach_workouts else title
         elif action in ("up", "down"):
             items = tr.move(items, key, -1 if action == "up" else 1)
+        elif action == "order":
+            items = tr.ordered(items, (request.form.get("order") or "").split(","))
         elif action == "remove":
             items = [it for it in items if it.get("key") != key]
         elif action == "item":

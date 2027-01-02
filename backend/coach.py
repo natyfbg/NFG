@@ -40,7 +40,7 @@ DAY_NAMES = {
     "pull": "Pull",
     "lower": "Legs",
     "upper": "Upper body",
-    "full-body": "Full body",
+    "full-body": "Full Body",
     "arms": "Arms",
     "core": "Core",
     "stretch": "Stretching",

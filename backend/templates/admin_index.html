@@ -56,6 +56,11 @@
       Content sync
     </a>
 
+    <a class="list-group-item list-group-item-action {% if ep == 'admin_people' %}active{% endif %}"
+       href="{{ url_for('admin_people') }}">
+      People
+    </a>
+
     <a class="list-group-item list-group-item-action {% if ep == 'admin_feedback' %}active{% endif %}"
        href="{{ url_for('admin_feedback') }}">
       Feedback

@@ -501,6 +501,13 @@ as committer, so GitHub shows them as Verified.
   type + route every 15 minutes, 20 a day (`error_alerts`, TTL 2 days). The email has the
   route pattern, exception type and file:line, never the message or the URL.
   `CONTACT_EMAIL` (optional env) shows on Privacy and Terms.
+- **The phone app says when it breaks** (`crashes.py`, `POST /api/v1/crash`, no sign-in): one
+  email a day for each thing that breaks, ten a day at most, beside the site's own twenty. What
+  broke, where, the screen's name in the code, app and iOS/Android version; never who, and
+  nothing is kept but a fingerprint and a count (`error_alerts`). In the app: `lib/crash.ts`
+  (what it says), `lib/report.ts` (when), and every screen has its own error screen
+  (`screenErrorBoundary` in `_layout.tsx`), so a broken one leaves the bar, the tabs and the
+  running workout alone. It counts as "crash data, not linked to you" in both stores.
 - **Programs start as drafts:** a new program file has `status: draft`, so a sync puts it
   on the live site where only an admin sees it; flipping the file to `published` and
   syncing again opens it to everyone. How to write one, and the research behind the numbers:
@@ -982,6 +989,32 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2027-01-01 — **Hold the swap button and drag** (Nate: "people can hold the swap button and
+  reorder ... by draging it up or down"). On a session (saved with its swaps in `session_swaps`
+  as `order`, so Start, Save and the app have it too) and in the editor of a workout of their
+  own, on the site (`static/js/sort.js`, `[data-sort]` + `[data-hold]`) and in the app
+  (`components/Sortable.tsx`). Who can't drag has up and down in the swap panel. A lift stays in
+  its own list (main or secondary).
+- 2027-01-01 — **Names of workouts get capitals** (Nate: "capitalize both words for things like
+  'Full Push'"): sessions, focuses, what they cover, program days. Lists from the programs go
+  through `tx.titled`; sentences stay sentences.
+- 2027-01-01 — **Admin → People** (`people.py`): who trained, who came back after 1, 2 and 4
+  weeks, what they use. Totals from what's saved anyway, without the admins, no names, nothing
+  collected for it.
+- 2027-01-01 — **The app reports its own crashes, to us and not to a crash service** (found in
+  the full check Nate asked for: a screen that broke on a friend's phone told nobody). Our own
+  endpoint and email instead of Sentry or the like: no extra company in the privacy page, no
+  SDK in the app, nothing about who. The app's tests also run on GitHub now (`app` in ci.yml).
+- 2027-01-01 — **All 377 exercise pictures looked at one by one and drawn again** (Nate: "look at
+  them one at a time and clean up and make improvements on the detail of those images and things
+  like size"). Detail: his hair fades out instead of being a cap, soft lines between his muscles
+  (chest, abs, shoulders, arms), lips and brows, an EZ bar with its bends, a rope that hangs in
+  a V, an air bike with arms. Size: the camera is around the person and no longer around the mat
+  (a mat thins out at the edge), and comes closer to who lies down; page pictures 800 x 1000,
+  because a phone shows them at three dots a point. Wrong before: bent knees in pike push-ups and
+  downward dog, a bar through a mouth, a bar behind the shins, abs painted on shorts, skin
+  through the shorts, hands beside the wall, shoes cut off. All in `tools/figures/sketch/`
+  (`second_look.py`, `pencil.py`, `world.py`).
 - 2027-01-01 — **One robot was most of the Render bill, and the server got steadier** (Nate: "how
   much i paid for render went up … fundamental changes we need to make to improve speed,
   reliability while making sure we are not being wasteful"). Render's own numbers: 54,924

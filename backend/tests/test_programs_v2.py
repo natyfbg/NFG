@@ -167,7 +167,7 @@ def test_sync_skips_weeks_built_in_admin(nfg_app, content):
 def test_program_page_starts_at_week_one(synced, client):
     html = client.get(f"/programs/{HUB}?level=beginner&env=home").get_data(as_text=True)
     assert "Start here" in html and "Start week 1" in html
-    assert "Full body" in html and "Full Body A" not in html  # day names say the type
+    assert "Full Body" in html and "Full Body A" not in html  # day names say the type
     assert "3 days a week" in html and "~45 min" in html
     assert "How this plan works" in html and "Foundation" in html
     assert 'aria-label="Set up your plan"' in html  # first visit: the two pickers
@@ -214,7 +214,7 @@ def test_day_page_lists_sets_reps_and_rest(synced, client):
     assert "Goblet Squat" in html and "3 × 10–12" in html and "Rest 75 s" in html
     assert "Plank" in html and "20–40 s" in html
     assert 'href="/workouts/plank"' in html  # core lines are real exercise pages now
-    assert "Mark complete" in html and "Next: Day 2 · Full body" in html
+    assert "Mark complete" in html and "Next: Day 2 · Full Body" in html
 
 
 def test_home_day_uses_home_swaps(synced, client):
@@ -341,7 +341,7 @@ def test_day_style_names_the_workout_type():
     assert nfg._day_style("Upper B")[0] == "Upper"
     assert nfg._day_style("Lower A")[0] == "Lower"
     names = [nfg._day_style("Full Body A", i) for i in range(3)]
-    assert {n for n, _ in names} == {"Full body"}
+    assert {n for n, _ in names} == {"Full Body"}
     assert len({c for _, c in names}) == 3  # each full-body day has its own colour
 
 
@@ -349,7 +349,7 @@ def test_day_page_has_day_pills_and_week_pills(synced, client):
     html = client.get(_week_url(day="full-body-b")).get_data(as_text=True)
     assert 'aria-label="Days this week"' in html
     assert len(re.findall(r'class="nfg-day-pill[ "]', html)) == 3
-    assert 'aria-label="Day 2: Full body"' in html and 'aria-current="page">2<' in html
+    assert 'aria-label="Day 2: Full Body"' in html and 'aria-current="page">2<' in html
     assert len(re.findall(r'class="nfg-week-pill[ "]', html)) == 8
     assert "Week 1 · Foundation · Day 2" in html
 
@@ -384,7 +384,7 @@ def test_program_cards_go_to_todays_day_once_started(synced, client):
     )
     after = client.get("/programs").get_data(as_text=True)
     assert f"/programs/{HUB}/week/1?" in after and "day=full-body-b" in after
-    assert "Week 1 · Full body" in after and "Continue" in after
+    assert "Week 1 · Full Body" in after and "Continue" in after
     home = client.get("/").get_data(as_text=True)
     assert "day=full-body-b" in home
 

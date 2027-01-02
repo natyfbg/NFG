@@ -757,6 +757,12 @@ def move(items: List[dict], key: str, step: int) -> List[dict]:
     return out
 
 
+def ordered(items: List[dict], keys: Sequence[str]) -> List[dict]:
+    """The items in the order of their keys, after a drag; one that isn't named goes last."""
+    place = {key: n for n, key in enumerate(keys)}
+    return sorted(items, key=lambda it: place.get(it.get("key"), len(place)))
+
+
 # -----------------------------------------------------------------------------
 # Swapping an exercise
 # -----------------------------------------------------------------------------
