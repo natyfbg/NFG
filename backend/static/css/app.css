@@ -21,8 +21,8 @@
   /* The colored top: the bar, the page's title and what belongs to it share one color, the
      page under it is plain. Gold, or the color of what the page is about: base.html puts
      --wash-light and --wash-dark on <html> (block wash). */
-  --wash-light: #ffcf4a;
-  --wash-dark: #3a2d0c;
+  --wash-light: #ffcf76;
+  --wash-dark: #4a2c0b;
   --wash: var(--wash-light);
   --on-wash: rgba(255,255,255,.55);    /* a field or a pill that lies on it */
   --media9x16-h: clamp(360px, 52vw, 520px);
@@ -37,9 +37,9 @@
   --app-text-soft: rgba(20,20,19,.62);
   --app-border: rgba(20,20,19,.09);
   --app-border-strong: rgba(20,20,19,.2);
-  --app-accent: #f5b301;
-  --app-accent-soft: #fff2cc;
-  --app-accent-strong: #7d5700;
+  --app-accent: #f0a01c;
+  --app-accent-soft: #fff0d6;
+  --app-accent-strong: #825303;
   --app-success: #4f8b48;
   --app-success-soft: rgba(79,139,72,.14);
   --app-danger-soft: rgba(176,66,66,.1);
@@ -59,17 +59,17 @@
   /* bottom nav (floating pill) */
   --bottom-nav-h: 64px;
   --bottom-nav-gap: 12px;
-  /* Mustard like the Join pill (--gold-a → --gold-b), slightly see-through; dark ink on it.
-     The active tab is a warm gray pill, lighter at the top (Nate, 2026-11-18: black was too
-     heavy, near-white too light). Same in both themes. */
-  --bottom-nav-bg-top: rgba(255,212,102,.95);
-  --bottom-nav-bg: rgba(255,194,45,.95);
-  --bottom-nav-border: rgba(255,240,196,.6);
+  /* Honey like the buttons (--gold-a), slightly see-through; dark ink on it. The active tab is
+     a warm gray pill, lighter at the top (Nate, 2026-11-18: black was too heavy, near-white
+     too light). A little softer in light, where more of the page is honey already. */
+  --bottom-nav-bg-top: rgba(255,209,122,.95);
+  --bottom-nav-bg: rgba(255,188,66,.95);
+  --bottom-nav-border: rgba(255,238,207,.6);
   --bottom-nav-muted: rgba(23,23,20,.8);
   --bottom-nav-active-top: #34332f;
   --bottom-nav-active: #1d1c1a;
   --bottom-nav-active-fg: #ffffff;
-  --bottom-nav-indicator: #ffc21f;
+  --bottom-nav-indicator: var(--gold-a);
   --bottom-nav-ink: #121512;
   --bottom-nav-accent: #9de84d;   /* green highlight on dark cards (workout in progress) */
   /* Floating dark bars over the page (rest timer) */
@@ -85,9 +85,9 @@
   /* Text on muscle-colour / success / gold surfaces: constant across themes */
   --on-color: #fff;
   --on-gold: #171714;
-  --gold-a: #ffc21f;
-  --gold-b: #ffc21f;
-  --gold-active: #ffd057;
+  --gold-a: #ffb427;
+  --gold-b: #ffb427;
+  --gold-active: #ffc659;
   /* The workout in progress, and media backgrounds: dark in both themes */
   --card-dark: #1b1c1e;
   --card-dark-fg: #fff;
@@ -116,22 +116,22 @@
   --next-line: rgba(20,20,19,.16);
   --map-primary: #e23327;       /* the exercise page's muscles: worked, and helping */
   --map-secondary: #f0a91c;
-  --sets-1: #f3dc9d;            /* My workouts → Progress: how much a muscle was trained */
-  --sets-2: #f0b429;
-  --sets-3: #b77800;
+  --sets-1: #fadfae;            /* My workouts → Progress: how much a muscle was trained */
+  --sets-2: #f6a92f;
+  --sets-3: #b66a08;
   /* Macros: identity colours for protein / carbs / fat (validated for CVD + contrast
      on the light surface); calories use the ink colour. Bars and lines use --chart. */
   --macro-protein: #C8402F;
   --macro-carbs: #2F7FC1;
   --macro-fat: #B07812;
-  --chart: #c98a00;
-  --chart-wash: rgba(255,194,31,.2);
+  --chart: #c47c0a;
+  --chart-wash: rgba(255,180,39,.2);
   /* Top bar */
   --topbar-h: 58px;   /* the top bar's height: sticky things sit right under it */
   --page-gutter: calc(var(--bs-gutter-x, 1.5rem) * .5); /* the page's side padding */
   --bar-bg: rgba(255,255,255,.92);
   --bar-edge: rgba(20,20,19,.1);   /* the hairline under the top bar */
-  --bar-gold: #ffc21f;                /* the mark's letter */
+  --bar-gold: var(--gold-a);                /* the mark's letter */
   --bar-solid: #141413;               /* the mark's tile, Join and your initial */
   --bar-solid-fg: #ffffff;
   --bar-fg: #141413;
@@ -164,9 +164,11 @@
   --app-text-soft: rgba(244,243,238,.62);
   --app-border: rgba(255,255,255,.12);
   --app-border-strong: rgba(255,255,255,.26);
-  --app-accent: #ffc233;
-  --app-accent-soft: rgba(255,194,51,.14);
-  --app-accent-strong: #ffcf5c;
+  --app-accent: #ffb53a;
+  --app-accent-soft: rgba(255,181,58,.15);
+  --app-accent-strong: #ffc566;
+  --bottom-nav-bg-top: rgba(255,204,112,.95);
+  --bottom-nav-bg: rgba(255,181,50,.95);
   --app-success: #6fb366;
   --app-success-soft: rgba(111,179,102,.18);
   --app-danger-soft: rgba(216,90,90,.16);
@@ -187,13 +189,13 @@
   --macro-protein: #D85A48;
   --macro-carbs: #3F86C8;
   --macro-fat: #C08A1E;
-  --chart: #ffc233;
-  --chart-wash: rgba(255,194,51,.12);
+  --chart: #ffb53a;
+  --chart-wash: rgba(255,181,58,.12);
   --wash: var(--wash-dark);
   --on-wash: rgba(255,255,255,.1);
   --bar-bg: rgba(16,17,18,.92);
   --bar-edge: rgba(255,255,255,.1);
-  --bar-gold: #ffc233;
+  --bar-gold: var(--gold-a);
   --bar-solid: #ffffff;
   --bar-solid-fg: #141413;
   --bar-fg: #ffffff;
@@ -222,16 +224,16 @@
   --next-line: rgba(255,255,255,.2);
   --map-primary: #f0453a;
   --map-secondary: #f5b731;
-  --sets-1: #7c6126;
-  --sets-2: #c98f1b;
-  --sets-3: #ffc93d;
+  --sets-1: #7d5629;
+  --sets-2: #cf8524;
+  --sets-3: #ffc15a;
   --danger-text: #e07a7a;
   --success-text: #7cc072;
   --warn-text: #d9b24a;
   color-scheme: dark;
-  --gold-a: #ffc233;
-  --gold-b: #ffc233;
-  --gold-active: #ffd166;
+  --gold-a: #ffb53a;
+  --gold-b: #ffb53a;
+  --gold-active: #ffc870;
 }
 /* Auto (nobody picked Light or Dark): say the page can do both, or a browser that forces
    dark pages (Samsung Internet) repaints the light look and the gold comes out brown. */
@@ -262,6 +264,8 @@ h1, h2, h3, .font-head{ font-family: var(--font-head); }
    half on it. */
 .nfg-top{ position: relative; margin-bottom: .55rem; }
 .nfg-top, .nfg-back{ --app-text-soft: var(--app-text-muted); }
+/* Honey on honey: where the keyboard is shows in ink on a colored top. */
+.nfg-top, .nfg-back, .nfg-filterbar, .nfg-topbar{ --app-accent: var(--app-text); }
 .nfg-top .nfg-act.is-primary:not(.nfg-start){ background: var(--bar-solid); color: var(--bar-solid-fg); }
 .nfg-top::before{
   content: "";
@@ -277,7 +281,9 @@ h1, h2, h3, .font-head{ font-family: var(--font-head); }
   pointer-events: none;
 }
 .nfg-top.is-under{ --top-under: 4.6rem; margin-bottom: 0; }
-.nfg-discover > .nfg-back:has(+ .nfg-top){ margin-bottom: -1.5rem; } /* the way back sits right above the name */
+/* The way back sits right above the name, whatever the page's own gap is. */
+.nfg-discover{ --gap: 1.75rem; }
+.nfg-discover > .nfg-back:has(+ .nfg-top){ margin-bottom: calc(.25rem - var(--gap)); }
 /* The Exercises pages: the search and its filters finish the color. They stick, so they
    draw their own piece of it (.nfg-filterbar). */
 .nfg-top.is-open{ --top-under: 1rem; margin-bottom: 0; }
@@ -1870,7 +1876,7 @@ html[data-nav-dir="prev"]::view-transition-new(root){ animation: nfgInLeft 190ms
 .nfg-discover{
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.75rem;
+  gap: var(--gap);
   max-width: 1080px;
   margin: 0 auto;
 }
@@ -3753,7 +3759,7 @@ a.nfg-mchip.is-primary:hover{ color: var(--on-color); }
 .nfg-seg.is-env .nfg-seg-opt{ height: 32px; padding: 0 .6rem; font-size: .76rem; }
 
 /* A session (session.html): one card per part, a row per exercise with its swap button. */
-.nfg-session{ gap: .95rem; }
+.nfg-session{ --gap: .95rem; }
 .nfg-session .nfg-session-top{ position: relative; }
 .nfg-session .nfg-rail{ padding-bottom: .15rem; }
 .nfg-session-top:has(.nfg-drop){ align-items: center; gap: .5rem .6rem; flex-wrap: wrap; }
@@ -4600,7 +4606,7 @@ body:has(.offcanvas.showing) .bottom-nav{ z-index: 1030; }
 .nfg-prog-reset{ text-align: center; }
 
 /* Day page: title left, day pills top-right, so the exercises start high */
-.nfg-prog-day{ gap: .9rem; }
+.nfg-prog-day{ --gap: .9rem; }
 .nfg-pday-head{ display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
 .nfg-pday-id{ min-width: 0; }
 .nfg-pday-id .nfg-page-title{ margin: 0; }
@@ -6128,7 +6134,7 @@ body.nfg-offline button{ font-family: inherit; cursor: pointer; }
 .nfg-own-more{ justify-content: center; width: 100%; border-style: dashed; margin-top: .8rem; }
 .nfg-prog-cards:empty + .nfg-own-more{ margin-top: 0; }
 
-.nfg-own{ gap: 1.15rem; max-width: 640px; }
+.nfg-own{ --gap: 1.15rem; max-width: 640px; }
 a.nfg-save-btn{ text-decoration: none; }
 .nfg-own.is-loading{ opacity: .6; transition: opacity .15s ease .12s; }
 .nfg-own-head{ position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .5rem .8rem; }

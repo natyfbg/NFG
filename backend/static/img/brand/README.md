@@ -1,6 +1,6 @@
 # Brand assets
 
-The mark in ink on the brand gold (#ffc233), written by `mobile/scripts/make_icons.py` from
+The mark in ink on the brand gold (#ffb42e), written by `mobile/scripts/make_icons.py` from
 `mobile/assets/mark.svg`. Don't edit the files below by hand: change the script or the mark
 and run it, and the app's icons follow.
 

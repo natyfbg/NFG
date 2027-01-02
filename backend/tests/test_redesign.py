@@ -560,4 +560,4 @@ def test_dark_is_only_a_block_of_colours(client):
     assert set(dark) <= set(light)  # nothing exists in dark only
     client.set_cookie("nfg_theme", "dark")
     page = client.get("/").get_data(as_text=True)
-    assert '<meta name="theme-color" content="#3a2d0c">' in page
+    assert '<meta name="theme-color" content="#4a2c0b">' in page

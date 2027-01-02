@@ -25,7 +25,7 @@
     "android": {
       "package": "com.qiltsim.app",
       "adaptiveIcon": {
-        "backgroundColor": "#ffc233",
+        "backgroundColor": "#ffb42e",
         "foregroundImage": "./assets/adaptive-foreground.png",
         "monochromeImage": "./assets/adaptive-monochrome.png"
       },
@@ -53,7 +53,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#ffc233",
+          "backgroundColor": "#ffb42e",
           "image": "./assets/splash.png",
           "imageWidth": 120
         }
@@ -62,7 +62,7 @@
         "expo-notifications",
         {
           "icon": "./assets/notification.png",
-          "color": "#ffc233",
+          "color": "#ffb42e",
           "enableRemoteNotifications": false
         }
       ],

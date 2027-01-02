@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BAR } from '@/lib/theme';
 import { buzz } from '@/lib/workout';
 
 import { Modal } from './Modal';
@@ -57,7 +58,7 @@ export function Scanner({ onClose, onCode }: Props) {
               icon="lightbulb"
               label={light ? 'Light off' : 'Light on'}
               color={light ? '#171714' : '#fff'}
-              bg={light ? '#ffc233' : SHADE}
+              bg={light ? BAR.mark : SHADE}
               onPress={() => setLight(!light)}
             />
           ) : null}
@@ -97,5 +98,5 @@ const frame = {
   height: 170,
   borderRadius: 20,
   borderWidth: 3,
-  borderColor: '#ffc233',
+  borderColor: BAR.mark,
 } as const;
