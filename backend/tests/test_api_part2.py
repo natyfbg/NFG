@@ -287,7 +287,7 @@ def test_create_an_account_from_the_app(synced, client):
     w = _start(client, h).get_json()["workout"]
     resp = client.post(
         "/api/v1/auth/register",
-        json={"username": "newbie", "email": "newbie@example.com", "password": "password123"},
+        json={"username": "newbie", "email": "newbie@example.com", "password": "maple-wagon-9"},
         headers=h,
     )
     assert resp.status_code == 201
@@ -300,18 +300,18 @@ def test_create_an_account_from_the_app(synced, client):
     assert [e["name"] for e in today["entries"]] == ["Toast"]
     assert client.get("/api/v1/me", headers=h).status_code == 401
     # Signing in on the website works with the same password.
-    page = client.post("/account/login", data={"identity": "newbie", "password": "password123"})
+    page = client.post("/account/login", data={"identity": "newbie", "password": "maple-wagon-9"})
     assert page.status_code == 302
 
     taken = client.post(
         "/api/v1/auth/register",
-        json={"username": "NEWBIE", "email": "x@example.com", "password": "password123"},
+        json={"username": "NEWBIE", "email": "x@example.com", "password": "maple-wagon-9"},
     )
     assert taken.status_code == 409 and taken.get_json()["error"]["code"] == "taken"
     for body in (
-        {"username": "ok_name", "email": "not-an-email", "password": "password123"},
+        {"username": "ok_name", "email": "not-an-email", "password": "maple-wagon-9"},
         {"username": "ok_name", "email": "ok@example.com", "password": "short"},
-        {"username": "no spaces", "email": "ok@example.com", "password": "password123"},
+        {"username": "no spaces", "email": "ok@example.com", "password": "maple-wagon-9"},
     ):
         bad = client.post("/api/v1/auth/register", json=body)
         assert bad.status_code == 400 and bad.get_json()["error"]["code"] == "invalid"
@@ -321,7 +321,11 @@ def test_new_accounts_are_limited_per_network(synced, client):
     codes = [
         client.post(
             "/api/v1/auth/register",
-            json={"username": f"user{i}", "email": f"u{i}@example.com", "password": "password123"},
+            json={
+                "username": f"user{i}",
+                "email": f"u{i}@example.com",
+                "password": "maple-wagon-9",
+            },
         ).status_code
         for i in range(7)
     ]
@@ -334,7 +338,7 @@ def test_website_sign_up_still_checks_everything(client, nfg_app):
         data={
             "username": "webby",
             "email": "webby@example.com",
-            "password": "password123",
+            "password": "maple-wagon-9",
             "confirm_password": "different1",
         },
     )
@@ -344,8 +348,8 @@ def test_website_sign_up_still_checks_everything(client, nfg_app):
         data={
             "username": "webby",
             "email": "nope",
-            "password": "password123",
-            "confirm_password": "password123",
+            "password": "maple-wagon-9",
+            "confirm_password": "maple-wagon-9",
         },
     )
     assert "Enter a valid email address." in resp.get_data(as_text=True)
@@ -354,8 +358,8 @@ def test_website_sign_up_still_checks_everything(client, nfg_app):
         data={
             "username": "webby",
             "email": "webby@example.com",
-            "password": "password123",
-            "confirm_password": "password123",
+            "password": "maple-wagon-9",
+            "confirm_password": "maple-wagon-9",
         },
     )
     assert ok.status_code == 302 and nfg_app.db.users.count_documents({"username": "webby"}) == 1

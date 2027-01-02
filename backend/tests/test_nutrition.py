@@ -332,8 +332,8 @@ def test_guest_macros_move_to_the_account(guest, nfg_app):
         data={
             "username": "macrofan",
             "email": "macro@example.com",
-            "password": "password123",
-            "confirm_password": "password123",
+            "password": "maple-wagon-9",
+            "confirm_password": "maple-wagon-9",
         },
     )
     assert resp.status_code == 302

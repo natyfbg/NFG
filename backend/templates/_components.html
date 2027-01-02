@@ -119,27 +119,47 @@
   {% endcall %}
 {% endmacro %}
 
-{# Compact program card for rails. #}
-{% macro program_rail_card(p, saved=False) %}
+{#- The week on a program's card: a block per day in its color. -#}
+{% macro week_blocks(days) %}
+  <span class="nfg-poster-week" role="img" aria-label="A week: {{ days | map(attribute='name') | join(', ') }}">{% for d in days %}<i style="--day: {{ d.color }};">{{ d.name }}</i>{% endfor %}</span>
+{%- endmacro %}
+
+{# A program: how long, what for, someone doing one of its exercises, its week and the facts.
+   For someone training in it: where they are, and how far. `row`: in a row that slides. #}
+{% macro program_poster(p, saved=False, row=False) %}
   {% set started = p.started is defined and p.started %}
-  <a class="nfg-program-card{% if started %} is-started{% endif %}" href="{{ p.href if p.href is defined and p.href else url_for('program_detail', slug=p.slug) }}"{% if p.accent %} style="--accent: {{ p.accent }};"{% endif %}>
-    <span class="nfg-program-badges">
-      {% if p.category %}<span class="nfg-badge">{{ p.category }}</span>{% endif %}
-      {% if p.duration_label %}<span class="nfg-badge is-light">{{ p.duration_label }}</span>{% endif %}
-      {% if saved %}<span class="nfg-badge is-saved">Saved</span>{% endif %}
-      {% if p.for_you is defined and p.for_you %}<span class="nfg-badge is-foryou">For your goal</span>{% endif %}
-    </span>
-    <span class="nfg-program-title">{{ p.title or 'Program' }}</span>
-    {% if started %}
-      <span class="nfg-program-status">
-        {% if p.day_color is defined and p.day_color %}<span class="nfg-dot" style="--dot: {{ p.day_color }};"></span>{% endif %}{{ p.status }}
+  <a class="nfg-poster{% if row %} is-row{% endif %}{% if p.picture %} has-pic{% endif %}" href="{{ p.href if p.href is defined and p.href else url_for('program_detail', slug=p.slug) }}"{% if p.accent %} style="--accent: {{ p.accent }};"{% endif %}>
+    {% if p.picture %}<img class="nfg-poster-pic" src="{{ p.picture }}" alt="" loading="lazy" decoding="async">{% endif %}
+    <span class="nfg-poster-main">
+      <span class="nfg-poster-tags">
+        {% if p.duration_label %}<span class="nfg-tag">{{ p.duration_label }}</span>{% endif %}
+        {% if saved %}<span class="nfg-tag">{{ icon('heart-fill') }}<span class="visually-hidden">Saved</span></span>{% endif %}
+        {% if p.for_you is defined and p.for_you %}<span class="nfg-tag is-gold">For your goal</span>{% endif %}
       </span>
-      <span class="nfg-program-bar" aria-hidden="true"><span style="width: {{ p.percent }}%;"></span></span>
-      <span class="nfg-program-cta">{{ 'Review plan' if p.finished else 'Continue' }} →</span>
-    {% else %}
-      {% if p.summary %}<span class="nfg-program-copy">{{ p.summary }}</span>{% endif %}
-      <span class="nfg-program-cta">Open program →</span>
-    {% endif %}
+      <span class="nfg-poster-title">{{ p.title or 'Program' }}</span>
+      <span class="nfg-poster-goal">{{ p.status if started else (p.goal or 'Program') }}</span>
+    </span>
+    <span class="nfg-poster-foot">
+      {% if p.week %}{{ week_blocks(p.week) }}{% endif %}
+      {% if started %}
+        <span class="nfg-poster-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ p.percent }}" aria-label="Progress"><span style="width: {{ p.percent }}%;"></span></span>
+        <span class="nfg-poster-facts">{{ 'Review plan' if p.finished else 'Continue' }} {{ icon('arrow-right') }}</span>
+      {% elif p.facts %}
+        <span class="nfg-poster-facts">{{ p.facts[:3] | join(' · ') }}</span>
+      {% endif %}
+    </span>
+  </a>
+{% endmacro %}
+
+{# One of the coach's workouts (coach.py). #}
+{% macro coach_card(w, short=False) %}
+  <a class="nfg-wo" href="{{ url_for('coach_workout', slug=w.slug) }}" style="--accent: {{ w.color }};">
+    <span class="nfg-tag{% if w.new %} is-gold{% endif %}">{{ 'New' if w.new else w.day }}</span>
+    {% if w.picture %}<img src="{{ w.picture }}" alt="" loading="lazy" decoding="async">{% endif %}
+    <span class="nfg-wo-body">
+      <b>{{ w.title }}</b>
+      <small>{% if w.new or short %}{{ w.day }} · {% endif %}{% if not short %}{{ w.count }} exercise{{ 's' if w.count != 1 }}{% if w.minutes %} · {% endif %}{% endif %}{% if w.minutes %}{{ w.minutes }} min{% endif %}</small>
+    </span>
   </a>
 {% endmacro %}
 

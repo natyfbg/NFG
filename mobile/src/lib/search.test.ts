@@ -2,8 +2,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { look, off } from './search.ts';
-import type { Catalog, CatalogEntry, FoundSession, ProgramCard, Recipe } from './types.ts';
+import { look, off, withCoach } from './search.ts';
+import type {
+  Catalog,
+  CatalogEntry,
+  CoachCard,
+  FoundSession,
+  ProgramCard,
+  Recipe,
+} from './types.ts';
 
 type Cases = {
   exercises: CatalogEntry[];
@@ -38,6 +45,17 @@ test('the same answers as the website', () => {
     assert.deepEqual(shown, found, c.q);
     assert.equal(got.instead, c.instead ?? '', c.q);
   }
+});
+
+test('the coach’s workouts are found by their name and their day', () => {
+  const card = { slug: 'iron-garden', title: 'Iron Garden', day: 'Push', day_key: 'push' };
+  const coach = [{ ...card, minutes: 44, color: '#1', find: 'iron garden push coach' }];
+  const more = { ...all, catalog: withCoach(all.catalog, coach as CoachCard[]) };
+  const first = (q: string) => look(q, more).groups[0];
+  assert.deepEqual(names(first('iron garden')), ['Iron Garden']);
+  assert.deepEqual(names(first('iron gardn')), ['Iron Garden']);
+  assert.deepEqual(names(first('push')).slice(0, 1), ['Push']);
+  assert.ok(look('push', more).groups.some((g) => names(g).includes('Iron Garden')));
 });
 
 test('the words for the page of one kind, without what it was called', () => {

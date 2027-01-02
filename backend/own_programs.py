@@ -532,6 +532,8 @@ def hub(doc: dict) -> dict:
         "levels": [doc["level"]],
         "where": doc["env"] if doc["env"] != "hybrid" else "",
         "accent": ACCENT,
+        "week": [d["name"] for d in days],
+        "picture": next((it["slug"] for d in days for it in d["items"] if it.get("slug")), ""),
         "phases": phases(doc["goal"], doc["level"], doc["weeks"]),
         "rules": rules(doc["goal"], doc["level"]),
     }

@@ -4,6 +4,7 @@
 slug: home-muscle
 title: Home Muscle
 accent: "#2F8FB8"
+picture: dumbbell-curl
 order: 23
 status: published
 for: build_muscle

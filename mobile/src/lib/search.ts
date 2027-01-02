@@ -4,6 +4,7 @@ import { find, forms, muscles, nameTier, wordsOf } from './catalog.ts';
 import type {
   Catalog,
   CatalogEntry,
+  CoachCard,
   FoundPage,
   FoundSession,
   ProgramCard,
@@ -34,6 +35,21 @@ const MANY: Record<Kind, number> = {
 };
 
 export type Everything = { catalog?: Catalog; programs: ProgramCard[]; recipes: Recipe[] };
+
+/** The coach's workouts are found with the sessions (coach_session in one_search.py). */
+export const withCoach = (catalog: Catalog, coach: CoachCard[]): Catalog => ({
+  ...catalog,
+  sessions: [
+    ...(catalog.sessions ?? []),
+    ...coach.map((w) => ({
+      ...{ key: w.slug, coach: true, name: w.title, short: w.title, color: w.color },
+      about: ['Coach’s workout', w.day, w.minutes ? `${w.minutes} min` : '']
+        .filter(Boolean)
+        .join(' · '),
+      ...{ split: w.day_key, full: true, groups: [], find: w.find },
+    })),
+  ],
+});
 /** Everything of a kind that was found, best first; the page starts with `first` of them. */
 export type Group = { first: number } & (
   | { kind: 'pages'; items: FoundPage[] }

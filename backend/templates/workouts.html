@@ -30,6 +30,14 @@
     {{ more_toggle(group_cards | length, "muscle groups") }}
   </section>
 
+  {# Home has the coach's workouts now; these were his picks there. #}
+  {% if staples %}
+    <section class="nfg-section">
+      {{ ui.section_head(None, "Coach's staples", copy=staples_meta.subtitle) }}
+      {% call ui.rail() %}{% for w in staples %}{{ ui.exercise_rail_card(w) }}{% endfor %}{% endcall %}
+    </section>
+  {% endif %}
+
   {% if newest %}
     <section class="nfg-section">
       {{ ui.section_head(None, "New in the library", url_for("workouts_browse", sort="recent"), "See all") }}

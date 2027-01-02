@@ -21,6 +21,7 @@ import datetime
 import hashlib
 import json
 import re
+from functools import lru_cache
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -175,6 +176,8 @@ def validate_program(raw, filename: str, exercises: Dict[str, dict]) -> List[str
         isinstance(accent, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", accent)
     ):
         errors.append(f"{filename}: accent must be a colour like '#E07A2E'")
+    if raw.get("picture") is not None and raw["picture"] not in exercises:
+        errors.append(f"{filename}: picture must be the slug of an exercise")
     order = raw.get("order")
     if order is not None and (not isinstance(order, int) or isinstance(order, bool)):
         errors.append(f"{filename}: order must be a whole number")
@@ -315,6 +318,21 @@ def load_programs(
     if errors:
         raise ProgramError("\n".join(errors))
     return programs, []
+
+
+@lru_cache(maxsize=1)
+def posters() -> Dict[str, dict]:
+    """What a program's card shows that the database doesn't have: the exercise on its picture
+    and the days of a week, per level. From the files, so a new picture needs no content sync.
+    {slug: {"picture": slug, "week": {level: ["Push", "Pull", …]}}}"""
+    out = {}
+    for path in sorted(PROGRAMS_DIR.glob("*.yaml")):
+        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+        out[raw["slug"]] = {
+            "picture": raw.get("picture") or "",
+            "week": {lv: [d["label"] for d in b["days"]] for lv, b in raw["levels"].items()},
+        }
+    return out
 
 
 # -----------------------------------------------------------------------------

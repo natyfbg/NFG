@@ -14,6 +14,12 @@
   </label>
 {% endmacro %}
 
+{#- Under a new password's box: how good it is, while it's typed (static/js/password.js). -#}
+{% macro password_rate(id) %}
+  <p class="nfg-pass-rate" data-pass-rate="{{ id }}" aria-live="polite"><i aria-hidden="true"></i><span>At least 8 characters. Three random words work well.</span></p>
+  <script src="{{ url_for('static', filename='js/password.js', v=asset_v) }}" defer></script>
+{% endmacro %}
+
 {#- One tap instead of the form below it. The terms are said here too: it can make an account. -#}
 {% macro one_tap() %}
   {% for p in sign_in_with() %}

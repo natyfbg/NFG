@@ -1,7 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { ExerciseRow, Rows } from '@/components/ExerciseRow';
+import { PublishSheet } from '@/components/PublishSheet';
 import { StartWorkout } from '@/components/StartWorkout';
 import { Button, Empty, Page, T, Title, Waiting } from '@/components/ui';
 import { WorkoutEditor } from '@/components/WorkoutEditor';
@@ -19,6 +21,7 @@ export default function MyWorkout() {
   const { data, error, refetch, isFetching } = useSaved();
   const setEditing = (on: boolean) => router.setParams({ edit: on ? '1' : undefined });
   const workout = data?.workouts.find((w) => w.id === id);
+  const [publishing, setPublishing] = useState(false);
 
   if (id === 'new') {
     return (
@@ -80,6 +83,14 @@ export default function MyWorkout() {
           </View>
         }
       >
+        {count && workout.publish ? (
+          <Button
+            title={workout.publish.slug ? 'Published. Update it' : 'Publish for everyone'}
+            icon="people"
+            kind="line"
+            onPress={() => setPublishing(true)}
+          />
+        ) : null}
         {count ? (
           <Rows>
             {workout.items.map((item, i) => (
@@ -92,6 +103,16 @@ export default function MyWorkout() {
           </Empty>
         )}
       </Page>
+      {workout.publish ? (
+        <PublishSheet
+          key={workout.publish.slug}
+          open={publishing}
+          onClose={() => setPublishing(false)}
+          id={id}
+          title={workout.title}
+          start={workout.publish}
+        />
+      ) : null}
     </>
   );
 }

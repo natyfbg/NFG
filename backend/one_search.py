@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from typing import Dict, Iterable, List, Optional, Tuple
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 import popularity
 import taxonomy as tx
@@ -141,6 +141,23 @@ def _session(split: dict, preset: dict) -> dict:
 SESSIONS = [_session(s, p) for s in tx.SESSION_SPLITS for p in s["presets"]]
 
 
+def coach_session(card: dict) -> dict:
+    """One of the coach's workouts (coach.py), found with the sessions: by its name, its day."""
+    about = f"Coach's workout · {card['day']}"
+    return {
+        "key": card["slug"],
+        "coach": True,
+        "name": card["title"],
+        "about": f"{about} · {card['minutes']} min" if card["minutes"] else about,
+        "short": card["title"],
+        "split": card["day_key"],
+        "color": card["color"],
+        "full": True,
+        "groups": [],
+        "find": card["find"],
+    }
+
+
 def program_find(p: dict, facts: Iterable[str]) -> str:
     """Everything a program is found by, beside its title and summary."""
     goal = GOAL_WORDS.get(p.get("goal_key") or "", "")
@@ -157,17 +174,18 @@ def _named_first(items: List[dict], words: List[str], name: str) -> Tuple[List[d
     return [x for x, h in zip(items, hit) if h] + [x for x, h in zip(items, hit) if not h], any(hit)
 
 
-def _sessions(words: List[str], muscles: List[str]) -> Tuple[List[dict], bool]:
+def _sessions(words: List[str], muscles: List[str], coached: List[dict]) -> Tuple[List[dict], bool]:
+    sessions = SESSIONS + coached
     if not words:
-        return [s for s in SESSIONS if s["full"]], True
+        return [s for s in sessions if s["full"]], True
     if muscles:  # "back": the whole session for it, and the ones that say so themselves
         found = [
             s
-            for s in SESSIONS
+            for s in sessions
             if set(muscles) & set(s["groups"]) and (s["full"] or fits(s["find"], words))
         ]
     else:
-        found = [s for s in SESSIONS if fits(s["find"], words)]
+        found = [s for s in sessions if fits(s["find"], words)]
     found.sort(key=lambda s: (not fits(s["short"], words), not s["full"]))
     return found, bool(muscles) or any(fits(s["name"], words) for s in found)
 
@@ -181,7 +199,7 @@ def _programs(programs: List[dict], words: List[str], muscles: bool, exercise: b
     return _named_first([p for p in programs if fits(text(p), words)], words, "title")
 
 
-def _find(q: str, exercises, programs, recipes, usage) -> List[dict]:
+def _find(q: str, exercises, programs, recipes, usage, coached) -> List[dict]:
     words, kind = said(q)
     typed, found = " ".join(words), {}
     raw = q.lower().split()  # "my workouts" is a page, "workouts" a kind of thing
@@ -192,13 +210,13 @@ def _find(q: str, exercises, programs, recipes, usage) -> List[dict]:
         hits = popularity.search_sort(hits, typed, usage)
         named = bool(hits) and popularity.name_tier(hits[0].get("name") or "", typed) < 2
         found["exercises"] = hits, named or bool(muscles)
-        found["sessions"] = _sessions(words, muscles)
+        found["sessions"] = _sessions(words, muscles, coached)
         found["programs"] = _programs(programs, words, bool(muscles), named)
         if not muscles:
             hits = [r for r in recipes if fits(r["search_text"], words)]
             found["recipes"] = _named_first(hits, words, "name")
     elif kind == "sessions":
-        found[kind] = _sessions([], [])
+        found[kind] = _sessions([], [], coached)
     elif kind == "exercises":
         found[kind] = popularity.sort_docs(exercises, usage), True
     elif kind:
@@ -223,21 +241,23 @@ def look(
     programs: List[dict],
     recipes: List[dict],
     usage: Optional[Dict[str, int]] = None,
+    coached: Sequence[dict] = (),
 ) -> dict:
     """{"groups": [{"kind", "items", "total"}], "q": the words looked for, for the page of one
     kind, "instead": what it was read as when nothing had the words as typed}.
-    `programs` carry `find` (program_find)."""
+    `programs` carry `find` (program_find), `coached` are coach_session()s."""
+    coached = list(coached)
     if not (q or "").split():
         return {"groups": [], "q": "", "instead": ""}
-    groups, instead = _find(q, exercises, programs, recipes, usage), ""
+    groups, instead = _find(q, exercises, programs, recipes, usage, coached), ""
     if not groups:
         texts = [f"{d.get('name') or ''} {popularity.search_text(d)}" for d in exercises]
-        texts += [f"{x['name']} {x['find']}" for x in [*PAGES, *SESSIONS]]
+        texts += [f"{x['name']} {x['find']}" for x in [*PAGES, *SESSIONS, *coached]]
         texts += [f"{p.get('title') or ''} {p['find']} {p.get('summary') or ''}" for p in programs]
         texts += [r["search_text"] for r in recipes]
         instead = mend(q, vocabulary(texts))
         if instead:
-            groups = _find(instead, exercises, programs, recipes, usage)
+            groups = _find(instead, exercises, programs, recipes, usage, coached)
     return {
         "groups": groups,
         "q": " ".join(said(instead or q)[0]),

@@ -45,7 +45,7 @@
       {% elif group.kind == "sessions" %}
         {{ ui.section_head(None, "Sessions") }}
         <div class="nfg-list">
-          {% for s in group["items"] %}{{ row(url_for('workouts_mix', p=s.key), s.name, s.about, s.color) }}{% endfor %}
+          {% for s in group["items"] %}{{ row(url_for('coach_workout', slug=s.key) if s.coach is defined else url_for('workouts_mix', p=s.key), s.name, s.about, s.color) }}{% endfor %}
         </div>
       {% elif group.kind == "exercises" %}
         {{ ui.section_head(None, "Exercises", url_for('workouts_browse', q=found.q or None) if more else None, all) }}

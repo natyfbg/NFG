@@ -7,6 +7,7 @@ import { Colors, legible, on, radius, tint, useStyles, useTheme } from '@/lib/th
 import type { PlanItem } from '@/lib/types';
 
 import { Thumb } from './BodyFigure';
+import { ExercisePicture } from './ExerciseCard';
 import { T } from './ui';
 
 type Props = {
@@ -14,6 +15,7 @@ type Props = {
   item: Pick<PlanItem, 'slug' | 'name' | 'group' | 'works' | 'reps'> & {
     sets: number | string;
     rest?: string;
+    art?: string;
     note?: string;
   };
   /** Its place in the workout (none: it isn't in it), and whether it's the first of its list. */
@@ -59,7 +61,7 @@ export function ExerciseRow({ item, n, first, color, extra, hits, children }: Pr
         >
           {n ?? '·'}
         </T>
-        <Thumb works={item.works} color={item.group?.color ?? color} size={52} />
+        <ItemPicture item={item} color={color} size={52} />
         <View style={{ flex: 1, gap: 2 }}>
           <T kind="strong" numberOfLines={2}>
             {item.name}
@@ -86,6 +88,18 @@ export function ExerciseRow({ item, n, first, color, extra, hits, children }: Pr
       {children}
     </View>
   );
+}
+
+/** Someone doing it where the server sends that (a saved workout, the coach's), else its
+    muscles. */
+export function ItemPicture(props: {
+  item: Pick<PlanItem, 'slug' | 'name' | 'group' | 'works'> & { art?: string };
+  color: string;
+  size: number;
+}) {
+  const { item, color, size } = props;
+  if (item.art) return <ExercisePicture square x={{ ...item, equipment: '' }} width={size} />;
+  return <Thumb works={item.works} color={item.group?.color ?? color} size={size} />;
 }
 
 /** A picked muscle this one trains: filled when it's what it's for. */

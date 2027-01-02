@@ -226,6 +226,8 @@ export type FoundSession = {
   full: boolean;
   groups: string[];
   find: string;
+  /** One of the coach's workouts, with its slug for a key. */
+  coach?: boolean;
 };
 
 /* ---- My workouts ---- */
@@ -239,6 +241,46 @@ export type SavedItem = {
   sets: number;
   reps: string;
   rest: string;
+  /** Someone doing it; missing from an older server. */
+  art?: string;
+};
+/** What the Publish sheet starts with, for the admin: `slug` when it's up. */
+export type Publishing = {
+  slug: string;
+  note: string;
+  level: string;
+  place: string;
+  levels: [string, string][];
+  places: [string, string][];
+  note_max: number;
+};
+/** One of the coach's workouts (backend/coach.py). */
+export type CoachCard = {
+  slug: string;
+  title: string;
+  note: string;
+  /** "Push", and its color. */
+  day: string;
+  day_key: string;
+  color: string;
+  level: string;
+  place: string;
+  count: number;
+  minutes: number;
+  picture: string;
+  picture_big: string;
+  new: boolean;
+  train_key: string;
+  /** What the search over everything finds it by. */
+  find: string;
+};
+export type CoachWorkout = CoachCard & {
+  /** The coach's first name. */
+  by: string;
+  items: SavedItem[];
+  /** For the admin: may take it back, and his own copy of it to change ("" without one). */
+  admin: boolean;
+  saved_id: string;
 };
 export type SavedWorkout = {
   id: string;
@@ -247,6 +289,8 @@ export type SavedWorkout = {
   last_done: string | null;
   train_key: string;
   items: SavedItem[];
+  /** Only the admin has it. */
+  publish?: Publishing | null;
 };
 export type Saved = {
   workouts: SavedWorkout[];
@@ -287,6 +331,7 @@ export type StartFrom =
   | { from: 'session'; p: string; level: string; env: string; add: string[] }
   | { from: 'exercise'; slug: string }
   | { from: 'saved'; id: string }
+  | { from: 'coach'; slug: string }
   | { from: 'empty' }
   | { from: 'mix'; g: string[]; level: string; env: string }
   | { from: 'program'; hub: string; week: number; day: string; level: string; env: string };
@@ -380,7 +425,7 @@ export type ProgramCard = {
   days_per_week: number[];
   session_minutes: number | string | null;
   category?: string;
-  /** Its heading on the Programs page, where it's for ("" both), and what its card says;
+  /** Its heading on Train, where it's for ("" both), and what its card says;
       missing from an older server. */
   goal_key?: string;
   where?: string;
@@ -391,6 +436,9 @@ export type ProgramCard = {
   for_you?: boolean;
   /** One they built themselves; missing from an older server. */
   own?: boolean;
+  /** Its poster: the days of a week, and someone doing one of its exercises. */
+  week?: { name: string; color: string }[];
+  picture?: string;
   progress: {
     status: string;
     percent: number;

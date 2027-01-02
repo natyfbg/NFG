@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% import "_components.html" as ui %}
+
+{% block title %}{{ w.title }} – {{ w.day }} workout – {{ app_name }}{% endblock %}
+{% block meta_description %}{{ w.title }}: {{ w.note or (w.day ~ ", " ~ w.count ~ " exercises, about " ~ w.minutes ~ " minutes.") }}{% endblock %}
+{% block back_url %}{{ url_for('coach_list') }}{% endblock %}
+{% block wash %}{{ w.color }}{% endblock %}
+
+{% block page %}
+<div class="nfg-discover nfg-saved nfg-coach">
+  <a class="nfg-back" href="{{ url_for('coach_list') }}">{{ ui.icon('chevron-left') }} Coach's workouts</a>
+
+  <header class="nfg-page-head nfg-top nfg-coach-top">
+    <div>
+      <h1 class="nfg-page-title">{{ w.title }}</h1>
+      <div class="nfg-prog-facts">
+        <span>{{ w.day }}</span>{% if w.minutes %}<span>~{{ w.minutes }} min</span>{% endif %}<span>{{ w.level }} · {{ w.place }}</span>
+      </div>
+    </div>
+    {% if w.picture_big %}<img src="{{ w.picture_big }}" alt="" decoding="async" fetchpriority="high">{% endif %}
+  </header>
+
+  {% if w.note %}
+    <div class="nfg-coach-note">
+      <span aria-hidden="true">{{ coach_name[0] }}</span>
+      <div><b>Coach {{ coach_name }}</b><p>{{ w.note }}</p></div>
+    </div>
+  {% endif %}
+
+  <div class="nfg-session-start">
+    {{ ui.start_workout(w.train_key, w.fields) }}
+    {{ ui.save_workout(w.fields) }}
+  </div>
+
+  <ol class="nfg-saved-items">
+    {% for it in items %}
+      <li class="nfg-saved-item">
+        {% set row %}
+          {{ ui.thumb(it.doc, 'nfg-tex-thumb nfg-saved-pic', move=true) }}
+          <span class="nfg-tex-body"><span class="nfg-tex-name">{{ it.name }}</span>
+          <span class="nfg-tex-meta"><span>{{ it.sets }} × {{ it.reps or 'reps' }}</span>{% if it.rest %}<span>Rest {{ it.rest }}</span>{% endif %}</span></span>
+        {% endset %}
+        {% if it.doc %}<a class="nfg-saved-item-main" href="{{ url_for('workout_detail', slug=it.slug) }}">{{ row }}{{ ui.icon('chevron-right') }}</a>
+        {% else %}<div class="nfg-saved-item-main">{{ row }}</div>{% endif %}
+      </li>
+    {% endfor %}
+  </ol>
+  <p class="nfg-train-hint">No machine for one of these? Tap Swap on it once you've started.</p>
+
+  {% if can_take_back %}
+    <section class="nfg-coach-admin">
+      <b>Only you see this</b>
+      <div>
+        {% if edit_url %}<a class="nfg-act is-ghost" href="{{ edit_url }}">{{ ui.icon('pencil') }} Change it</a>{% endif %}
+        <form method="post" action="{{ url_for('coach_take_back', slug=w.slug) }}" onsubmit="return confirm('Take it back? It leaves the site and the app for everyone.');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="nfg-act is-ghost" type="submit">{{ ui.icon('eye-slash') }} Take it back</button>
+        </form>
+      </div>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

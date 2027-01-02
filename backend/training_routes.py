@@ -225,8 +225,21 @@ def saved_docs(db, owner: str) -> List[dict]:
     return list(db.saved_workouts.find({"viewer_id": owner}).sort("updated_at", -1))
 
 
+def saved_count(db, owner: str) -> int:
+    return db.saved_workouts.count_documents({"viewer_id": owner}) if owner else 0
+
+
 def saved_is_full(db, owner: str) -> bool:
-    return db.saved_workouts.count_documents({"viewer_id": owner}) >= tr.MAX_SAVED
+    return saved_count(db, owner) >= tr.MAX_SAVED
+
+
+def new_workout(db, owner: str, now: dt.datetime) -> ObjectId:
+    """An empty one to build, or the empty one from last time."""
+    title = tr.NEW_TITLE
+    empty = db.saved_workouts.find_one({"viewer_id": owner, "title": title, "items": []})
+    if empty:
+        return empty["_id"]
+    return db.saved_workouts.insert_one(tr.new_saved(owner, title, [], now)).inserted_id
 
 
 def own_source(db, form, owner: str, lookup: Callable) -> Optional[tuple]:
@@ -687,6 +700,7 @@ def register(
     saved_items: Optional[Callable[[str], dict]] = None,
     exercise_usage: Optional[Callable[[], Dict[str, int]]] = None,
     day_color: Callable[[str], str] = lambda title: "",
+    coach_workouts=None,  # coach.CoachWorkouts: names, and Publish for the admin
 ) -> None:
     ensure_indexes(db)
     app.add_template_filter(short_date)
@@ -1094,8 +1108,7 @@ def register(
         if not owner or saved_is_full(db, owner):
             flash(FULL, "warning")
             return redirect(url_for("train_index", tab="workouts"))
-        res = db.saved_workouts.insert_one(tr.new_saved(owner, "New workout", [], utcnow()))
-        return redirect(url_for("train_workout", workout_id=str(res.inserted_id)))
+        return redirect(url_for("train_workout", workout_id=str(new_workout(db, owner, utcnow()))))
 
     def train_workout(workout_id: str):
         saved = saved_by_id(workout_id, owner_key())
@@ -1119,6 +1132,8 @@ def register(
             max_items=tr.MAX_ITEMS,
             train_key=f"saved:{wid}",
             train_fields=[("from", "saved"), ("id", wid)],
+            is_new=saved.get("title") == tr.NEW_TITLE,
+            publishing=coach_workouts.form_for(wid) if coach_workouts else None,
         )
 
     def train_workout_edit(workout_id: str):
@@ -1131,6 +1146,9 @@ def register(
         title = saved.get("title") or "My workout"
         if action == "rename":
             title = tr.clean_title(request.form.get("title")) or title
+        elif action == "surprise":
+            mine = [d.get("title") or "" for d in saved_docs(db, owner_key())]
+            title = coach_workouts.new_name(mine) if coach_workouts else title
         elif action in ("up", "down"):
             items = tr.move(items, key, -1 if action == "up" else 1)
         elif action == "remove":
@@ -1280,7 +1298,7 @@ def register(
             if saved_is_full(db, owner):
                 flash(FULL, "warning")
                 return redirect(back_to(url_for("train_index")))
-            res = db.saved_workouts.insert_one(tr.new_saved(owner, "New workout", [item], now))
+            res = db.saved_workouts.insert_one(tr.new_saved(owner, tr.NEW_TITLE, [item], now))
             flash(f"Added {doc.get('name')} to a new workout.", "success")
             return redirect(url_for("train_workout", workout_id=str(res.inserted_id)))
         saved = saved_by_id(to, owner)

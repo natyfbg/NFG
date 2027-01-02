@@ -6,7 +6,7 @@ the same rules (change both; both are tested with the same cases)."""
 from __future__ import annotations
 
 import datetime as dt
-from typing import Callable, Dict, Iterable, List, Optional, Sequence
+from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
 import training as tr
 
@@ -53,10 +53,15 @@ def _date(value) -> Optional[dt.date]:
 
 def splits_of(session: dict, docs: Dict[str, dict]) -> List[str]:
     """Which kinds of day a finished workout was, by the sets done."""
+    items = session.get("items") or []
+    return kinds_of(((it, len(tr.done_rows(it))) for it in items), docs)
+
+
+def kinds_of(items: Iterable[Tuple[dict, int]], docs: Dict[str, dict]) -> List[str]:
+    """Which kinds of day these are: (exercise, its sets) each."""
     sets = dict.fromkeys(WORKS, 0)
     stretched = False
-    for item in session.get("items") or []:
-        done = len(tr.done_rows(item))
+    for item, done in items:
         if not done:
             continue
         doc = docs.get(item.get("slug")) or {}

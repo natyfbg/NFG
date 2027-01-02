@@ -2,13 +2,14 @@ import { usePreventRemove, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View, ViewStyle } from 'react-native';
 
+import { useNewName } from '@/lib/coach';
 import { MAX_EXERCISES } from '@/lib/outbox';
 import { useDeleteWorkout, useSaved, useSaveWorkout } from '@/lib/saved';
 import { Colors, radius, useStyles, useTheme } from '@/lib/theme';
 import type { SavedItem, SavedWorkout } from '@/lib/types';
 
-import { Thumb } from './BodyFigure';
 import { ExercisePicker } from './ExercisePicker';
+import { ItemPicture } from './ExerciseRow';
 import { Button, Chip, Field, Footer, IconButton, Page, Sheet, T, Title } from './ui';
 
 const MOST_SETS = 12;
@@ -24,6 +25,7 @@ export function WorkoutEditor(props: { workout?: SavedWorkout; onDone: (id: stri
   const rests = useSaved().data?.rest_options ?? [];
   const save = useSaveWorkout();
   const remove = useDeleteWorkout();
+  const surprise = useNewName();
   // Null until it's changed here: what isn't touched follows the server's copy.
   const [name, setName] = useState<string | null>(null);
   const [list, setList] = useState<SavedItem[] | null>(null);
@@ -87,15 +89,31 @@ export function WorkoutEditor(props: { workout?: SavedWorkout; onDone: (id: stri
         }
         top={<Title>{workout ? 'Edit workout' : 'New workout'}</Title>}
       >
-        <Field
-          label="Name"
-          value={title}
-          onChangeText={setName}
-          maxLength={60}
-          placeholder="Leg day"
-          selectTextOnFocus={title === 'New workout'}
-          autoCapitalize="sentences"
-        />
+        <View style={{ gap: 8 }}>
+          <Field
+            label="Name"
+            value={title}
+            onChangeText={setName}
+            maxLength={60}
+            placeholder="Leg day"
+            selectTextOnFocus={title === 'New workout'}
+            autoCapitalize="sentences"
+            error={surprise.error?.message}
+          />
+          <View style={{ alignSelf: 'flex-start' }}>
+            <Button
+              title="Surprise me"
+              label="Surprise me with a name"
+              icon="shuffle"
+              kind="line"
+              small
+              busy={surprise.isPending}
+              onPress={() =>
+                surprise.mutate(undefined, { onSuccess: (made) => setName(made.name) })
+              }
+            />
+          </View>
+        </View>
         {items.length ? (
           <View style={{ gap: 8 }}>
             {items.map((x, i) => (
@@ -106,7 +124,7 @@ export function WorkoutEditor(props: { workout?: SavedWorkout; onDone: (id: stri
                   onPress={() => setOpen(x.key)}
                   style={({ pressed }) => [s.main, pressed && { opacity: 0.7 }]}
                 >
-                  <Thumb works={x.works} color={x.group?.color ?? c.muted} size={48} />
+                  <ItemPicture item={x} color={c.muted} size={52} />
                   <View style={{ flex: 1, gap: 2 }}>
                     <T kind="strong" numberOfLines={2}>
                       {x.name}

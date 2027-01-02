@@ -20,8 +20,9 @@ import { SearchBox } from '@/components/SearchBox';
 import { Head } from '@/components/Top';
 import { KeyboardRoom, T, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
+import { useCoach } from '@/lib/coach';
 import { useCatalog, useRecipes } from '@/lib/saved';
-import { type Group, type Kind, look } from '@/lib/search';
+import { type Group, type Kind, look, withCoach } from '@/lib/search';
 import { Colors, gutter, radius, tint, useStyles, useTheme } from '@/lib/theme';
 import type { Library } from '@/lib/types';
 
@@ -47,12 +48,18 @@ export default function Search() {
   const catalog = useCatalog();
   const programs = usePrograms().data?.items;
   const recipes = useRecipes().data?.items;
+  const coach = useCoach().data?.items;
   const library = useQuery({ queryKey: ['library'], queryFn: () => api<Library>('/library') });
 
   const q = useDeferredValue(typed.trim());
   const found = useMemo(
-    () => look(q, { catalog: catalog.data, programs: programs ?? [], recipes: recipes ?? [] }),
-    [q, catalog.data, programs, recipes],
+    () =>
+      look(q, {
+        catalog: catalog.data && withCoach(catalog.data, coach ?? []),
+        programs: programs ?? [],
+        recipes: recipes ?? [],
+      }),
+    [q, catalog.data, coach, programs, recipes],
   );
   const type = (text: string) => {
     setTyped(text);
@@ -169,7 +176,9 @@ function lines(group: Exclude<Group, { kind: 'exercises' }>): ({ id: string } & 
   if (group.kind === 'sessions') {
     return group.items.map((s) => ({
       ...{ id: s.key, title: s.name, about: s.about, color: s.color },
-      to: { pathname: '/session/[key]', params: { key: s.key } },
+      to: s.coach
+        ? { pathname: '/coach/[slug]', params: { slug: s.key } }
+        : { pathname: '/session/[key]', params: { key: s.key } },
     }));
   }
   if (group.kind === 'programs') {

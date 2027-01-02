@@ -11,6 +11,8 @@
   <header class="nfg-page-head nfg-top">
     <div class="app-page-kicker">Admin · Home</div>
     <h1 class="nfg-page-title">Coach's Picks</h1>
+    {% if coach_up %}<p class="nfg-prog-summary">Home shows your published workouts now. These exercises are on the Exercises page, as Coach's staples.</p>
+    {% else %}<p class="nfg-prog-summary">These exercises are on Home until you publish a workout: on Train, tap Build, then A workout, then Publish.</p>{% endif %}
     <p class="nfg-prog-summary">The hand-picked rail on Home, in this order. Changes show on Home within a minute.
       {% if picks.source == 'admin' %}Edited here{% if picks.updated_at %} on {{ picks.updated_at.strftime('%b %d, %H:%M') }} UTC{% endif %}.{% else %}Currently from <code>content/collections/coach-picks.yaml</code>.{% endif %}</p>
   </header>
