@@ -86,6 +86,11 @@ Sessions (Push, Pull, Lower, Arms, Core, Stretching; level and env in the query 
 body, else the account's, else beginner / gym)
     GET  /sessions            one card per split: exercises and minutes, and its focuses
     GET  /picks               the Coach's Picks: {title, subtitle, items}
+    GET  /coach               the coach's workouts, the newest first: one day each, with `day`,
+                              `color`, `picture`, `minutes`; Home shows them as Coach's Picks
+                              (and /picks, the exercises, while there are none)
+    GET  /coach/<slug>        one of them with its exercises; start it with {from: "coach",
+                              slug}. Admins: POST /coach/<slug>/off takes it back
     GET  /sessions/<key>      one session as this caller has it (their swaps, ?add=calves):
                               warm-up, main and secondary exercises with sets, reps, rest,
                               note and what each can be swapped for (`options`), minutes
@@ -109,6 +114,9 @@ Saved (what "My workouts" on the website keeps for the caller)
                               they logged lately), `rest_options`
     POST /saved/exercises/<slug>, /saved/programs/<slug>, /saved/recipes/<slug>
                               {on: true|false} the heart
+    GET  /saved/name          {name}, two words for a workout without one
+    POST /saved/workouts/<id>/publish   {note, level, place}, admins only: for everyone
+                              (each workout's `publish` has what the sheet starts with)
     POST /saved/workouts      a new one -> 201 {"workout"}: {title, items: [{slug, sets, reps,
                               rest}]}, or a copy of a session, a mix, a program day (the
                               Start fields) or a finished workout (from=history, id);
@@ -218,6 +226,7 @@ from typing import Callable, Dict, List, Optional, Sequence
 
 import bodyglyphs
 import calorie_check
+import coach
 import feedback as feedback_rules
 import foods
 import howto
@@ -400,6 +409,7 @@ def register(
     program_day_key: Callable[..., str] = lambda view, week, day: "",
     send_feedback: Callable[[dict, dict], List[str]] = lambda form, extra: [],
     own_builder: Optional[own_routes.OwnPrograms] = None,
+    coach_workouts: Optional[coach.CoachWorkouts] = None,
 ) -> None:
     try:
         db.api_tokens.create_index("token_hash", unique=True)
@@ -1027,6 +1037,37 @@ def register(
             }
         )
 
+    def coach_json(doc: dict) -> dict:
+        card = coach_workouts.card(doc)
+        keys = ("slug", "title", "note", "day", "day_key", "color", "level", "place", "count")
+        more = ("minutes", "picture", "picture_big", "new", "train_key", "find")
+        return dict({k: card[k] for k in keys + more}, published=iso(card["published"]))
+
+    @bp.get("/coach")
+    @need_token
+    def coach_list():
+        return jsonify({"items": [coach_json(d) for d in coach_workouts.docs()]})
+
+    @bp.get("/coach/<slug>")
+    @need_token
+    def coach_one(slug):
+        doc = coach_workouts.find(slug)
+        if not doc:
+            return err(404, "not_found", coach.GONE)
+        out = dict(coach_json(doc), by=coach.COACH, items=saved_json([doc])[0]["items"])
+        mine = coach_workouts.is_admin() and trr.find_saved(db, doc.get("saved_id"), owner_key())
+        # for the admin: taking it back, and his own copy to change
+        return jsonify(
+            dict(out, admin=coach_workouts.is_admin(), saved_id=doc["saved_id"] if mine else "")
+        )
+
+    @bp.post("/coach/<slug>/off")
+    @need_token
+    def coach_off(slug):
+        if not coach_workouts.is_admin() or not coach_workouts.take_back(slug, now()):
+            return err(404, "not_found", coach.GONE)
+        return jsonify({"off": True})
+
     @bp.get("/sessions/<key>")
     @need_token
     def session(key):
@@ -1103,13 +1144,17 @@ def register(
                     "days_per_week": days_list(card.get("days_per_week")),
                     "session_minutes": card.get("session_minutes"),
                     "category": card.get("category") or "",
-                    # which heading of the Programs page it's under, and what its card says
+                    # which heading on Train it's under, and what its card says
                     "goal_key": card.get("goal_key") or "",
                     "where": card.get("where") or "",
                     "facts": card["facts"],
                     "find": one_search.program_find(card, card["facts"]),
                     "for_you": bool(card.get("for_you")),
                     "own": bool(card.get("own")),
+                    # its poster: the days of a week, someone doing one of its exercises
+                    "week": card.get("week") or [],
+                    "picture": card.get("picture") or "",
+                    "picture_big": card.get("picture_big") or "",
                     "progress": (
                         {
                             "status": card.get("status") or "",
@@ -1833,6 +1878,7 @@ def register(
                 "group": group_json(it.get("group")),
                 "kind": it.get("kind") or "weight_reps",
                 "works": works_json(doc),
+                "art": picture_url(doc, False) if doc else "",
                 **{k: it.get(k) or "" for k in ("reps", "rest")},
                 "sets": it.get("sets") or tr.DEFAULT_SETS,
             }
@@ -1845,6 +1891,8 @@ def register(
                 "last_done": iso(d.get("last_done_at")),
                 "train_key": f"saved:{d['_id']}",
                 "items": [item_json(it) for it in d.get("items") or []],
+                # for the admin: what's in the Publish sheet, `slug` when it's up (coach.py)
+                "publish": coach_workouts.form_for(str(d["_id"])) if coach_workouts else None,
             }
             for d in docs
         ]
@@ -1903,7 +1951,7 @@ def register(
         owner, form = owner_key(), form_data()
         if trr.saved_is_full(db, owner):
             return err(409, "full", trr.FULL)
-        title, items = "New workout", edited_items([])
+        title, items = tr.NEW_TITLE, edited_items([])
         if form.get("from") == "history":
             done = trr.find_done(db, owner, form.get("id") or "")
             title = (done or {}).get("title") or ""
@@ -1917,6 +1965,25 @@ def register(
         doc = tr.new_saved(owner, form.get("title") or title, items, now())
         db.saved_workouts.insert_one(doc)
         return jsonify({"workout": saved_json([doc])[0]}), 201
+
+    @bp.get("/saved/name")
+    @need_token
+    def saved_name():
+        """ "Surprise me": a name for a workout."""
+        mine = [d.get("title") or "" for d in trr.saved_docs(db, owner_key())]
+        return jsonify({"name": coach_workouts.new_name(mine)})
+
+    @bp.post("/saved/workouts/<workout_id>/publish")
+    @need_token
+    def saved_publish(workout_id):
+        doc = trr.find_saved(db, workout_id, owner_key())
+        if not doc or not coach_workouts.is_admin():
+            return err(404, "not_found", "That workout isn't in My workouts any more.")
+        try:
+            up = coach_workouts.publish(doc, form_data(), now())
+        except coach.CoachError as e:
+            return err(400, "cant_publish", str(e))
+        return jsonify({"workout": coach_json(up)})
 
     @bp.route("/saved/workouts/<workout_id>", methods=["POST", "DELETE"])
     @need_token

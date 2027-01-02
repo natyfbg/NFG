@@ -5,7 +5,8 @@ import { useWindowDimensions, View, ViewStyle } from 'react-native';
 import { ExerciseCard, useRailWidth } from '@/components/ExerciseCard';
 import { MixLine } from '@/components/MixLine';
 import { Picks } from '@/components/Picks';
-import { ProgramCard, usePrograms } from '@/components/ProgramCard';
+import { ProgramPoster } from '@/components/Poster';
+import { usePrograms } from '@/components/ProgramCard';
 import { Heading, Rail } from '@/components/Rail';
 import { SessionTile } from '@/components/SessionTile';
 import { SetupButton, SetupCard } from '@/components/Setup';
@@ -112,7 +113,7 @@ export default function Home() {
           />
           <Rail>
             {homeShelf(programs).map((p) => (
-              <ProgramCard key={p.slug} p={p} />
+              <ProgramPoster row key={p.slug} p={p} />
             ))}
           </Rail>
         </View>

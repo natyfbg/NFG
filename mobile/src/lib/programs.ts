@@ -1,6 +1,6 @@
 import type { ProgramCard } from './types';
 
-/* The Programs page, as on the website (backend/onboarding.py: PROGRAM_GOALS,
+/* Train, as on the website (backend/onboarding.py: PROGRAM_GOALS,
    PROGRAM_FILTERS, program_sections). */
 const GOALS: [key: string, title: string, text: string][] = [
   ['lose_fat', 'Lose fat', 'Keep your muscle while the fat comes off.'],
@@ -22,9 +22,8 @@ export function homeShelf(all: ProgramCard[]): ProgramCard[] {
   return [...all].sort((a, b) => going(b) - going(a)).slice(0, 6);
 }
 
-/** `own`: the programs they built, with "Build another" under them (also when it's empty, as
-    the ones they're in are under Keep going). */
-export type Section = { title: string; text: string; items: ProgramCard[]; own?: boolean };
+/** `going`: the ones they're in, first on the page. */
+export type Section = { title: string; text: string; items: ProgramCard[]; going?: boolean };
 
 /** The ones they're in, then a heading per goal, theirs first. With a chip picked, only what
     it asks for. A server from before programs had a goal gives one list without headings. */
@@ -43,13 +42,13 @@ export function programSections(all: ProgramCard[], goal: string, picked = ''): 
       text,
       items: rest.filter((p) => p.goal_key === key),
     }));
-  const found = filled([{ title: 'Keep going', text: '', items: going }, ...groups]);
-  if (mine.length) {
-    const items = mine.filter((p) => !going.includes(p));
-    found.splice(going.length ? 1 : 0, 0, { title: 'Your own', text: '', items, own: true });
-  }
+  const own = mine.filter((p) => !going.includes(p));
+  const found = filled([
+    { title: 'Keep going', text: '', items: going, going: true },
+    { title: 'Your own', text: '', items: own },
+    ...groups,
+  ]);
   if (picked) return found;
   const other = rest.filter((p) => !GOALS.some(([key]) => key === p.goal_key));
-  const shown = (list: Section[]) => list.filter((s) => s.own || s.items.length);
-  return shown([...found, { title: found.length ? 'More programs' : '', text: '', items: other }]);
+  return filled([...found, { title: found.length ? 'More programs' : '', text: '', items: other }]);
 }

@@ -211,7 +211,7 @@ def _tick(client, slug, week, key):
 
 def test_build_save_and_train_it(client, synced):  # noqa: F811
     page = client.get("/programs").get_data(as_text=True)
-    assert "Build your own" in page and "/programs/build" in page
+    assert "What do you want to build?" in page and "/programs/build" in page
     empty = client.get("/programs/build").get_data(as_text=True)
     assert empty.count("+ Add") == 7 and "Tap a day" in empty and " disabled>" in empty
     page = client.get("/programs/build", query_string=WEEK).get_data(as_text=True)
@@ -229,9 +229,8 @@ def test_build_save_and_train_it(client, synced):  # noqa: F811
         assert text in page, text
     assert "/favorite" not in page
     index = client.get("/programs").get_data(as_text=True)
-    assert (
-        "Your own" in index and "Build another program" in index and "Build your own" not in index
-    )
+    assert "Your own" in index and "Winter plan" in index
+    assert 'aria-label="A week: Push' in index  # its poster
 
     # Start it from its day, finish it, and the next day is up.
     form = {"from": "program", "hub": doc["slug"], "week": "1", "day": "push"}

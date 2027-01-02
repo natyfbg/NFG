@@ -4,7 +4,7 @@ import { TabBar } from '@/components/TabBar';
 const TABS = [
   ['index', 'Home'],
   ['exercises', 'Exercises'],
-  ['programs', 'Programs'],
+  ['programs', 'Train'],
   ['food', 'Recipes'],
 ];
 

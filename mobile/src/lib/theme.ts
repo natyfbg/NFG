@@ -190,6 +190,15 @@ export function topColor(hex: string | undefined, { dark }: Theme): string {
   return `rgb(${mixed.join(',')})`;
 }
 
+/** A day's colour under white words: a little darker, like the website's. The gold of a core
+    day takes more. */
+export function shade(hex: string): string {
+  const share = luminance(rgb(hex)) > 0.3 ? 0.66 : 0.84;
+  return `rgb(${rgb(hex)
+    .map((v) => Math.round(v * share))
+    .join(',')})`;
+}
+
 /** A muscle colour that stays readable on the dark theme (mixed a third toward white). */
 export function tint(hex: string, isDark: boolean): string {
   if (!isDark) return hex;

@@ -649,6 +649,7 @@ def show_duration(minutes: int) -> str:
 #      created_at, updated_at, last_done_at}
 # -----------------------------------------------------------------------------
 MAX_SAVED = 50
+NEW_TITLE = "New workout"
 TITLE_MAX = 60
 REPS_MAX = 24
 REST_OPTIONS = ("", "30s", "45s", "60s", "75s", "90s", "2 min", "2 min 30s", "3 min")

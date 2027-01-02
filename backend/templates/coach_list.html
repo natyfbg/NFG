@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% import "_components.html" as ui %}
+
+{% block title %}Coach's workouts – {{ app_name }}{% endblock %}
+{% block meta_description %}One-day workouts from {{ app_name }}'s coach, ready to start: every exercise with its sets, reps and a demo.{% endblock %}
+{% block back_url %}{{ url_for('programs_index') }}{% endblock %}
+
+{% block page %}
+<div class="nfg-discover nfg-prog">
+  <a class="nfg-back" href="{{ url_for('programs_index') }}">{{ ui.icon('chevron-left') }} Train</a>
+  <header class="nfg-page-head nfg-top">
+    <h1 class="nfg-page-title">Coach's workouts</h1>
+    <p class="nfg-prog-summary">One day, ready to start.</p>
+  </header>
+  {% if days|length > 1 %}
+    <nav class="nfg-rfilters" aria-label="What to train">
+      {% call ui.rail() %}
+        <a class="nfg-rchip{% if not picked %} is-on{% endif %}" href="{{ url_for('coach_list') }}"{% if not picked %} aria-current="true"{% endif %}>All</a>
+        {% for key, label in days %}<a class="nfg-rchip{% if key == picked %} is-on{% endif %}" href="{{ url_for('coach_list', day=key) }}"{% if key == picked %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+      {% endcall %}
+    </nav>
+  {% endif %}
+  {% if cards %}
+    <div class="nfg-wo-grid">{% for w in cards %}{{ ui.coach_card(w, short=True) }}{% endfor %}</div>
+  {% else %}
+    <p class="nfg-empty">The first one is on its way. Until then, <a href="{{ url_for('home') }}">pick a session</a>.</p>
+  {% endif %}
+</div>
+{% endblock %}

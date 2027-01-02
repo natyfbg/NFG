@@ -126,7 +126,12 @@
     {% endif %}
   </section>
 
-  {% if coach_picks %}
+  {% if coach_cards %}
+    <section class="nfg-section">
+      {{ ui.section_head(None, "Coach's Picks", url_for('coach_list'), "See all", copy="New workouts to try, one day each.") }}
+      {% call ui.rail() %}{% for w in coach_cards %}{{ ui.coach_card(w) }}{% endfor %}{% endcall %}
+    </section>
+  {% elif coach_picks %}
     <section class="nfg-section">
       {{ ui.section_head(None, coach_picks_meta.title or "Coach's Picks", copy=coach_picks_meta.subtitle) }}
       {% call ui.rail() %}
@@ -149,7 +154,7 @@
     {% set saved_slugs = favorite_programs | map(attribute='slug') | list %}
     {% if home_programs %}
       {% call ui.rail() %}
-        {% for p in home_programs %}{{ ui.program_rail_card(p, saved=(p.slug in saved_slugs)) }}{% endfor %}
+        {% for p in home_programs %}{{ ui.program_poster(p, saved=(p.slug in saved_slugs), row=True) }}{% endfor %}
       {% endcall %}
     {% else %}
       <p class="nfg-empty">No programs are featured yet.</p>

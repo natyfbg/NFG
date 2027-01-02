@@ -377,6 +377,15 @@ as committer, so GitHub shows them as Verified.
   that page and in privacy.html: Nate's daily backup script must delete archives older
   than that, so change all of them together. Privacy and terms have their own
   "last updated" dates (`PRIVACY_UPDATED`, `TERMS_UPDATED`): bump the one you change.
+- **The coach's workouts:** `coach.py`, collection `coach_workouts`. One is a copy of a workout from
+  his My workouts, made by Publish on its page or in the app (`POST /train/workouts/<id>/publish`),
+  only for a member whose email is in `ADMIN_EMAILS`. Publishing again changes the same one and
+  keeps its address; taking it back keeps it too (`status: off`). Draft exercises are refused.
+  Changing the saved workout changes nothing until it's published again. Shown on Train
+  (`/programs`), on Home as Coach's Picks (the picked exercises only while there are none), at
+  `/coach` and in the search. Nobody but Nate writes one: no script or content file makes them.
+- **Program posters:** `program_content.posters()` reads the week and `picture:` (an exercise slug)
+  from the YAML files, so a new program needs a `picture:` and no content sync for its card.
 - **Programs people build themselves:** the rules (what a day can be, sets and reps per goal,
   level and stage, the easy weeks, "Sets a week" and its tip) are in `own_programs.py`, saving and
   the builder's pages in `own_routes.py`, the app's part is `POST /own/check` and `/own`. Collection
@@ -952,6 +961,17 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2027-01-01 — **Programs is now Train: his own workouts, Build, and programs as posters** (Nate: "I
+  want to basically publish new workouts that i tried or something and give them a random name and
+  I can put them in coaches picks"; "maybe it can say something like Build and the would be prompted
+  with Workout or Program"; of the pictures: "I like A it looks good"). One page for one day and for
+  weeks, not a fifth tab: the coach's workouts slide on top, then the programs as colored posters
+  with their week in the days' own colors and someone doing an exercise. Build asks: a workout, a
+  program, or "No idea? Tap muscles and we build it" (the Mixer). A workout's name box has "Surprise
+  me" (two-word names, `random_name`). Coach's Picks on Home are his workouts; the exercises that
+  were there are "Coach's staples" on the Exercises page. Free for everyone for now; an "Only for
+  Plus" switch comes with the paid version: the newest workout free, older ones in it, and nothing
+  that's free today moves behind it.
 - 2027-01-01 — **New passwords can't be the ones people try first** (Nate: "I don't know if we have
   password requirements for users ... so they are able to create an good password"). Until now only
   a length of 8 was asked. Still 8 (the US standard asks 15 when there's no second step, which

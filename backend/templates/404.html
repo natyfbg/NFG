@@ -13,7 +13,7 @@
       <input type="search" name="q" placeholder="Exercises, programs, recipes" aria-label="Search {{ app_name }}"></label>
   </form>
   <div class="nfg-list">
-    {% for label, href in [('Home', url_for('home')), ('Exercises', url_for('workouts')), ('Programs', url_for('programs_index')), ('Recipes', url_for('recipes'))] %}
+    {% for label, href in [('Home', url_for('home')), ('Exercises', url_for('workouts')), ('Train', url_for('programs_index')), ('Recipes', url_for('recipes'))] %}
       <a class="nfg-list-row" href="{{ href }}"><span class="nfg-list-main"><span class="nfg-list-title">{{ label }}</span></span>{{ ui.icon('chevron-right') }}</a>
     {% endfor %}
   </div>

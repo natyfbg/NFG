@@ -1,10 +1,10 @@
 import { useMutation } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ReactNode, useState } from 'react';
-import { Pressable, View, ViewStyle } from 'react-native';
+import { useState } from 'react';
+import { View } from 'react-native';
 
 import { Thumb } from '@/components/BodyFigure';
-import { Icon } from '@/components/Icon';
+import { LinkRow } from '@/components/LinkRow';
 import { usePrograms } from '@/components/ProgramCard';
 import { isOlder, TrainedTab, useTrained } from '@/components/Trained';
 import { Head } from '@/components/Top';
@@ -14,7 +14,7 @@ import { shortDate } from '@/lib/dates';
 import { emptyWorkout, localDay } from '@/lib/outbox';
 import { usePrefs } from '@/lib/prefs';
 import { useSaved } from '@/lib/saved';
-import { Colors, radius, useStyles, useTheme } from '@/lib/theme';
+import { useTheme } from '@/lib/theme';
 import type { SavedWorkout, Works } from '@/lib/types';
 import { useWorkout } from '@/lib/workout';
 
@@ -80,7 +80,7 @@ function Workouts() {
       {data.workouts.length ? (
         <View style={{ gap: 8 }}>
           {data.workouts.map((w) => (
-            <Row
+            <LinkRow
               key={w.id}
               title={w.title}
               text={[
@@ -155,7 +155,7 @@ function Hearts() {
         <View style={{ gap: 8 }}>
           <T kind="heading">Programs</T>
           {programs.map((p) => (
-            <Row
+            <LinkRow
               key={p.slug}
               title={p.title}
               text={[p.goal, p.weeks ? `${p.weeks} weeks` : '']}
@@ -168,7 +168,7 @@ function Hearts() {
         <View style={{ gap: 8 }}>
           <T kind="heading">Exercises</T>
           {data.exercises.map((x) => (
-            <Row
+            <LinkRow
               key={x.slug}
               title={x.name}
               text={[x.group?.label ?? '', x.equipment]}
@@ -183,41 +183,3 @@ function Hearts() {
     </Page>
   );
 }
-
-function Row(props: { title: string; text: string[]; picture?: ReactNode; onPress: () => void }) {
-  const s = useStyles(make);
-  const { c } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={props.onPress}
-      style={({ pressed }) => [s.row, pressed && { opacity: 0.7 }]}
-    >
-      {props.picture}
-      <View style={{ flex: 1, gap: 2 }}>
-        <T kind="strong" numberOfLines={2}>
-          {props.title}
-        </T>
-        <T kind="small" muted>
-          {props.text.filter(Boolean).join(' · ')}
-        </T>
-      </View>
-      <Icon name="chevron-right" size={14} color={c.muted} />
-    </Pressable>
-  );
-}
-
-const make = (c: Colors) => ({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    minHeight: 72,
-    padding: 10,
-    paddingRight: 14,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: c.border,
-    backgroundColor: c.surface,
-  } as ViewStyle,
-});

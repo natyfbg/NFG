@@ -22,6 +22,7 @@ import apple_login
 import assets
 import bodyglyphs
 import bodymap
+import coach
 import content_admin
 import curation
 import feedback
@@ -3612,9 +3613,13 @@ def _exercises_by_slugs(slugs: List[str], limit: int = 12) -> List[dict]:
     return [_with_metadata_fallbacks(dict(by_slug[s])) for s in slugs if s in by_slug][:limit]
 
 
+def _picked_exercises(picks: dict) -> List[dict]:
+    return _exercises_by_slugs(picks.get("items", []), limit=12)
+
+
 def _api_coach_picks() -> dict:
     picks = _coach_picks()
-    return dict(picks, items=_exercises_by_slugs(picks.get("items", []), limit=12))
+    return dict(picks, items=_picked_exercises(picks))
 
 
 def _saved_exercises(owner_key: str, limit: int = 12) -> List[dict]:
@@ -4088,7 +4093,9 @@ def home():
         week=next_up.week(lately["days"], nutrition.local_today()) if up_next else [],
         mix_chips=mix_chips,
         mix_max=MIX_MAX_GROUPS,
-        coach_picks=_exercises_by_slugs(picks.get("items", []), limit=12),
+        # His workouts once there are any; the exercises move to the Exercises page then.
+        coach_cards=coach_workouts.cards(limit=8),
+        coach_picks=[] if coach_workouts.docs() else _picked_exercises(picks),
         coach_picks_meta=picks,
         saved_exercises=_saved_exercises(owner_key),
         featured_programs=featured_programs,
@@ -4126,14 +4133,20 @@ def programs_index():
     cards = _program_cards(mine + programs)
     picked = (request.args.get("for") or "").strip()
     picked = picked if picked in onboarding.PROGRAM_FILTERS else ""
+    sections = onboarding.program_sections(onboarding.goal_of(), cards, picked)
+    going = [s for s in sections if s.get("going")]
+    owner = _progress_owner_key()
     return render_template(
         "programs.html",
         programs=cards,
+        going=going,
+        coach_cards=[] if picked else coach_workouts.cards(limit=8),
+        saved_count=0 if picked else training_routes.saved_count(db, owner),
         filters=onboarding.PROGRAM_FILTERS,
         picked=picked,
-        sections=onboarding.program_sections(onboarding.goal_of(), cards, picked),
-        has_own=bool(mine),
+        sections=[s for s in sections if not s.get("going")],
         own_example=own_programs.example_week(),
+        build_picture=_picture_url({"slug": "dumbbell-shoulder-press"}),
     )
 
 
@@ -4320,6 +4333,25 @@ def _nearest_level(wanted: str, levels: List[str]) -> str:
     return min(known, key=lambda lv: (abs(order.index(lv) - at), order.index(lv)))
 
 
+def _program_poster(hub: dict, by_slug: Dict[str, dict]) -> dict:
+    """Who's on a program's card (someone doing one of its exercises) and its week: a name and
+    a color per day. Nothing for one that was made in Admin."""
+    if hub.get("own"):
+        poster = {"picture": hub.get("picture") or "", "week": {"": hub.get("week") or []}}
+    else:
+        poster = program_content.posters().get(hub.get("slug")) or {}
+    weeks = poster.get("week") or {}
+    days = weeks.get(_current_level()) or next(iter(weeks.values()), [])
+    styled = [{"label": label} for label in days]
+    _style_days(styled)
+    doc = by_slug.get(poster.get("picture"))
+    return {
+        "week": [{"name": d["name"], "color": d["color"]} for d in styled],
+        "picture": _picture_url(doc) if doc else "",
+        "picture_big": _picture_url(doc, big=True) if doc else "",
+    }
+
+
 def _program_cards(hubs: List[dict]) -> List[dict]:
     """Program cards with where they go: today's day for someone already training in
     the program (with "Week 3 · Pull" and a progress bar), the program page otherwise.
@@ -4334,9 +4366,11 @@ def _program_cards(hubs: List[dict]) -> List[dict]:
         ).sort([("completed_at", -1)]):
             last_by_hub.setdefault(row.get("hub_slug"), row)
     cards = []
+    by_slug = {d["slug"]: d for d in _public_library() if d.get("slug")}
     for hub in hubs:
         card = dict(hub, href=url_for("program_detail", slug=hub.get("slug")), started=False)
         card["facts"] = program_content.card_facts(hub)
+        card.update(_program_poster(hub, by_slug))
         last = last_by_hub.get(hub.get("slug"))
         if last:
             _program_card_progress(card, last)
@@ -4996,8 +5030,11 @@ def workouts():
     )
     newest = [_with_metadata_fallbacks(dict(w)) for w in by_date[:10]]
     total = len(library)
+    picks = _coach_picks() if coach_workouts.docs() else {}
     return render_template(
         "workouts.html",
+        staples=_picked_exercises(picks),
+        staples_meta=picks,
         **_filter_panel_context({}),
         group_cards=_ordered_group_cards(env),
         equipment_tiles=equipment_tiles,
@@ -5809,6 +5846,10 @@ def _training_source(form) -> Optional[Tuple[str, dict, List[dict]]]:
         if built["warmup"]:
             source["warmup"] = tr.warmup_rows(built)
         return title, source, tr.items_from_session(built)
+    if kind == "coach":
+        slug = slugify(form.get("slug") or "") or "-"
+        url = url_for("coach_workout", slug=slug)
+        return coach_workouts.source(slug, _training_exercise_lookup, url)
     if kind == "mix":
         groups = _clean_groups(form.getlist("g"))
         if not groups:
@@ -5978,8 +6019,26 @@ own_routes.register(
 )
 
 
+coach_workouts = coach.CoachWorkouts(
+    db,
+    library=_public_library,
+    is_admin=lambda: bool(getattr(current_user, "is_admin", False)),
+    picture=_picture_url,
+    color=lambda day: bodyglyphs.color_of(day) if day else DAY_DEFAULT_COLOR,
+    cache=lambda: LIBRARY_CACHE_SECONDS > 0,
+)
+coach.register(
+    app,
+    workouts=coach_workouts,
+    db=db,
+    owner_key=_progress_owner_key,
+    exercise_lookup=_training_exercise_lookup,
+)
+
+
 training_routes.register(
     app,
+    coach_workouts=coach_workouts,
     db=db,
     owner_key=_progress_owner_key,
     build_source=_training_source,
@@ -6122,6 +6181,7 @@ api.register(
     save_profile=_api_save_profile,
     program_view=_api_program,
     own_builder=own_builder,
+    coach_workouts=coach_workouts,
     program_day_done=_api_program_day_done,
     program_day_key=lambda view, week, day: _train_key(
         "program", view["track"].get("slug"), week, day
@@ -6142,7 +6202,10 @@ def search():
         for hub in own_builder.hubs() + list(hubs):
             facts = program_content.card_facts(hub)
             programs.append(dict(hub, facts=facts, find=one_search.program_find(hub, facts)))
-        found = one_search.look(q, _public_library(), programs, nutrition.RECIPES, _popular_usage())
+        coached = [one_search.coach_session(c) for c in coach_workouts.cards()]
+        found = one_search.look(
+            q, _public_library(), programs, nutrition.RECIPES, _popular_usage(), coached
+        )
         for group in found["groups"]:
             if group["kind"] == "exercises":
                 group["items"] = [_with_metadata_fallbacks(dict(w)) for w in group["items"]]
@@ -6968,7 +7031,13 @@ def admin_coach_picks():
             {"publish_status": {"$ne": "draft"}, "slug": {"$nin": items}}, {"slug": 1, "name": 1}
         ).sort([("name", 1)])
     )
-    return render_template("admin_coach_picks.html", picks=picks, rows=rows, choices=choices)
+    return render_template(
+        "admin_coach_picks.html",
+        picks=picks,
+        rows=rows,
+        choices=choices,
+        coach_up=bool(coach_workouts.docs()),
+    )
 
 
 @app.route("/admin/workouts/backfill-metadata", methods=["POST"])
@@ -9577,6 +9646,9 @@ def _sitemap_urls() -> List[str]:
         _public_url(endpoint)
         for endpoint in ("home", "workouts", "workouts_all", "programs_index", "recipes")
     ]
+    if coach_workouts.docs():
+        urls.append(_public_url("coach_list"))
+        urls += [_public_url("coach_workout", slug=d["slug"]) for d in coach_workouts.docs()]
     urls += [
         _public_url(e)
         for e in (

@@ -20,43 +20,43 @@
   <a class="nfg-back" href="{{ url_for('train_index', tab='workouts') }}">{{ ui.icon('chevron-left') }} My workouts</a>
 
   <header class="nfg-page-head nfg-top">
-    <div class="app-page-kicker">Saved workout</div>
     <h1 class="nfg-page-title">{{ saved.title }}</h1>
     <div class="nfg-prog-facts">
       <span>{{ items|length }} exercise{{ 's' if items|length != 1 }}</span>
       {% if minutes %}<span>~{{ minutes }} min</span>{% endif %}
+      {% if publishing and publishing.slug %}<span>Published</span>{% endif %}
     </div>
   </header>
 
-  <details class="nfg-saved-rename">
-    <summary>Rename</summary>
-    {% call edit_form('rename') %}
-      <label class="nfg-field"><span>Name</span><input name="title" value="{{ saved.title }}" maxlength="60" required></label>
-      <button class="nfg-act is-ghost" type="submit">Save name</button>
-    {% endcall %}
-  </details>
+  <form class="nfg-saved-name" method="post" action="{{ url_for('train_workout_edit', workout_id=wid) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="savedName">Name</label>
+    <span>
+      <input id="savedName" name="title" value="{{ '' if is_new else saved.title }}" placeholder="{{ saved.title if is_new else 'My workout' }}" maxlength="60" autocomplete="off" enterkeyhint="done" onchange="this.form.requestSubmit ? this.form.requestSubmit(this.form.querySelector('[value=rename]')) : this.form.submit()">
+      <button class="visually-hidden" type="submit" name="action" value="rename" tabindex="-1">Save name</button>
+      <button class="nfg-saved-surprise" type="submit" name="action" value="surprise">{{ ui.icon('shuffle') }} Surprise me</button>
+    </span>
+  </form>
 
   {% if items %}
-    <div class="nfg-pday-start">{{ ui.start_workout(train_key, train_fields, "Start workout") }}</div>
+    <div class="nfg-session-start">
+      {{ ui.start_workout(train_key, train_fields, "Start workout") }}
+      {% if publishing %}<a class="nfg-act is-ghost" href="{{ url_for('train_workout', workout_id=wid, publish=1) }}" data-publish-open data-no-prefetch>{{ ui.icon('people') }} {{ 'Update' if publishing.slug else 'Publish' }}</a>{% endif %}
+    </div>
   {% endif %}
 
   <ol class="nfg-saved-items">
     {% for it in items %}
-      <li class="nfg-saved-item" id="it-{{ it.key }}" style="--row: {{ it.color }};">
-        <div class="nfg-saved-item-main">
-          {% call ui.thumb(it.doc, 'nfg-tex-thumb') %}<span class="nfg-tex-n">{{ loop.index }}</span>{% endcall %}
-          <span class="nfg-tex-body">
-            <span class="nfg-tex-name">{% if it.doc %}<a href="{{ url_for('workout_detail', slug=it.slug) }}">{{ it.name }}</a>{% else %}{{ it.name }}{% endif %}</span>
-            <span class="nfg-tex-meta"><span>{{ it.sets }} × {{ it.reps or 'reps' }}</span>{% if it.rest %}<span>Rest {{ it.rest }}</span>{% endif %}</span>
-          </span>
-          <span class="nfg-saved-tools">
-            {% call edit_form('up', it.key) %}<button class="nfg-saved-btn" type="submit" aria-label="Move {{ it.name }} up"{% if loop.first %} disabled{% endif %}>{{ ui.icon('chevron-down', 'is-up') }}</button>{% endcall %}
-            {% call edit_form('down', it.key) %}<button class="nfg-saved-btn" type="submit" aria-label="Move {{ it.name }} down"{% if loop.last %} disabled{% endif %}>{{ ui.icon('chevron-down') }}</button>{% endcall %}
-            {% call edit_form('remove', it.key) %}<button class="nfg-saved-btn is-remove" type="submit" aria-label="Remove {{ it.name }}">{{ ui.icon('x-lg') }}</button>{% endcall %}
-          </span>
-        </div>
+      <li class="nfg-saved-item" id="it-{{ it.key }}">
         <details class="nfg-saved-edit">
-          <summary>Sets, reps and rest</summary>
+          <summary class="nfg-saved-item-main">
+            {{ ui.thumb(it.doc, 'nfg-tex-thumb nfg-saved-pic', move=true) }}
+            <span class="nfg-tex-body">
+              <span class="nfg-tex-name">{{ it.name }}</span>
+              <span class="nfg-tex-meta"><span>{{ it.sets }} × {{ it.reps or 'reps' }}</span>{% if it.rest %}<span>Rest {{ it.rest }}</span>{% endif %}</span>
+            </span>
+            <span class="nfg-saved-open" aria-hidden="true">{{ ui.icon('sliders') }}</span>
+          </summary>
           {% call edit_form('item', it.key) %}
             <div class="nfg-saved-edit-fields">
               <label class="nfg-field"><span>Sets</span><input name="sets" type="number" min="1" max="12" inputmode="numeric" value="{{ it.sets }}"></label>
@@ -69,13 +69,19 @@
             </div>
             <button class="nfg-act is-ghost" type="submit">Save</button>
           {% endcall %}
+          <div class="nfg-saved-tools">
+            {% call edit_form('up', it.key) %}<button class="nfg-saved-btn" type="submit" aria-label="Move {{ it.name }} up"{% if loop.first %} disabled{% endif %}>{{ ui.icon('chevron-down', 'is-up') }}</button>{% endcall %}
+            {% call edit_form('down', it.key) %}<button class="nfg-saved-btn" type="submit" aria-label="Move {{ it.name }} down"{% if loop.last %} disabled{% endif %}>{{ ui.icon('chevron-down') }}</button>{% endcall %}
+            {% call edit_form('remove', it.key) %}<button class="nfg-tex-link is-danger" type="submit" aria-label="Remove {{ it.name }}">{{ ui.icon('trash3') }} Remove</button>{% endcall %}
+            {% if it.doc %}<a class="nfg-tex-link" href="{{ url_for('workout_detail', slug=it.slug) }}">How to do it</a>{% endif %}
+          </div>
         </details>
       </li>
     {% endfor %}
   </ol>
 
   {% if items|length < max_items %}
-    <a class="nfg-act is-ghost nfg-saved-add" href="{{ url_for('train_pick', to=wid) }}">{{ ui.icon('plus-lg') }} Add exercise</a>
+    <a class="nfg-act is-ghost nfg-saved-add" href="{{ url_for('train_pick', to=wid) }}">{{ ui.icon('plus-lg') }} Add exercises</a>
   {% endif %}
   {% if not items %}<p class="nfg-train-hint">Add the exercises you want, then set the sets, reps and rest for each.</p>{% endif %}
 
@@ -85,4 +91,36 @@
     <button class="nfg-tex-link is-danger" type="submit">{{ ui.icon('trash3') }} Delete this workout</button>
   </form>
 </div>
+{% endblock %}
+
+{% block overlays %}
+{# Only the admin gets this far (coach.py). #}
+{% if publishing and items %}
+{% macro choice(name, options, current) %}
+  <span class="nfg-publish-seg">
+    {% for key, label in options %}<label><input type="radio" name="{{ name }}" value="{{ key }}"{% if key == current %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+  </span>
+{% endmacro %}
+<dialog class="nfg-own-sheet nfg-publish" id="publishSheet" aria-labelledby="publishTitle" data-no-page-swipe{% if request.args.get('publish') %} open{% endif %}>
+  <div class="nfg-own-sheet-head"><h2 id="publishTitle">{{ 'Update it for everyone' if publishing.slug else 'Publish for everyone' }}</h2><button type="button" data-close aria-label="Close">{{ ui.icon('x-lg') }}</button></div>
+  <form method="post" action="{{ url_for('coach_publish', workout_id=wid) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <p>Only you see this. {{ saved.title }} shows up on Train and on Home right away, on the site and in the app. You can take it back any time.</p>
+    <label class="nfg-field"><span>Your note</span><textarea name="note" rows="3" maxlength="{{ publishing.note_max }}" placeholder="What it’s for and how it should feel, in a line or two">{{ publishing.note }}</textarea></label>
+    <div class="nfg-field"><span>For</span>{{ choice('level', publishing.levels, publishing.level) }}</div>
+    <div class="nfg-field"><span>Where</span>{{ choice('place', publishing.places, publishing.place) }}</div>
+    <button class="nfg-act is-primary" type="submit">{{ 'Update' if publishing.slug else 'Publish' }} {{ saved.title }}</button>
+    {% if publishing.slug %}<a class="nfg-tex-link" href="{{ url_for('coach_workout', slug=publishing.slug) }}">See what everyone sees</a>{% endif %}
+  </form>
+</dialog>
+<script>
+  (function () {
+    var sheet = document.getElementById('publishSheet'), button = document.querySelector('[data-publish-open]');
+    if (!sheet.showModal || !button) return;
+    if (sheet.open) { sheet.close(); sheet.showModal(); }
+    button.addEventListener('click', function (e) { e.preventDefault(); sheet.showModal(); });
+    sheet.addEventListener('click', function (e) { if (e.target === sheet || e.target.closest('[data-close]')) sheet.close(); });
+  })();
+</script>
+{% endif %}
 {% endblock %}

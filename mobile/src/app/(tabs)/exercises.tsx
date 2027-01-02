@@ -9,6 +9,7 @@ import { ExerciseCard, useRailWidth } from '@/components/ExerciseCard';
 import { FilterChips, useFinder } from '@/components/Finder';
 import { GroupGrid } from '@/components/GroupGrid';
 import { Icon } from '@/components/Icon';
+import { CoachStaples } from '@/components/Picks';
 import { Heading, Rail } from '@/components/Rail';
 import { SearchButton } from '@/components/SearchBox';
 import { useTabBarSpace } from '@/components/TabBar';
@@ -76,6 +77,7 @@ export default function Exercises() {
           ) : null}
           {data ? (
             <>
+              <CoachStaples />
               <View style={{ gap: 10 }}>
                 <Heading
                   title="New in the library"

@@ -417,7 +417,7 @@ def test_home_greeting_and_sessions(client, make_user):
     html = client.get("/").get_data(as_text=True)
     assert "Hi there" in html and "What are we training today?" in html
     assert "Coach&#39;s Plans" in html
-    assert "Full body" not in html.split("Or mix muscles")[0]  # no Full body session card
+    assert "Full body" not in html.split("nfg-poster")[0]  # no Full body session card
     make_user("nate", password="password123")
     client.post("/account/login", data={"identity": "nate", "password": "password123"})
     assert "Hi, nate" in client.get("/").get_data(as_text=True)

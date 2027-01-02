@@ -72,7 +72,7 @@ GOALS: Dict[str, dict] = {
         ],
     },
 }
-# The Programs page: a heading per goal, and the chips above them.
+# Train: a heading per goal, and the chips above them.
 PROGRAM_GOALS = {
     "lose_fat": ("Lose fat", "Keep your muscle while the fat comes off."),
     "build_muscle": ("Build muscle", "Get bigger and stronger."),
@@ -150,7 +150,7 @@ def recommended(
 
 
 def program_sections(goal: str, cards: List[dict], picked: str = "") -> List[dict]:
-    """The Programs page: the ones they're in, then a heading per goal (theirs first). With a
+    """Train: the ones they're in, then a heading per goal (theirs first). With a
     chip picked, only what it asks for."""
     if picked == "home":
         found = [c for c in cards if c.get("where") != "gym"]
@@ -161,10 +161,10 @@ def program_sections(goal: str, cards: List[dict], picked: str = "") -> List[dic
         return [{"title": title, "text": text, "cards": found}] if found else []
     going = [c for c in cards if c.get("started") and not c.get("finished")]
     rest = [c for c in cards if c not in going and not c.get("own")]
-    out = [{"title": "Keep going", "text": "", "cards": going}] if going else []
-    if any(c.get("own") for c in cards):  # built by themselves; "Build another" is under it
-        mine = [c for c in cards if c.get("own") and c not in going]
-        out.append({"title": "Your own", "text": "", "cards": mine, "own": True})
+    out = [{"title": "Keep going", "text": "", "cards": going, "going": True}] if going else []
+    mine = [c for c in cards if c.get("own") and c not in going]
+    if mine:
+        out.append({"title": "Your own", "text": "", "cards": mine})
     for key in sorted(PROGRAM_GOALS, key=lambda k: k != goal):
         found = [c for c in rest if c.get("goal_key") == key]
         if found:
