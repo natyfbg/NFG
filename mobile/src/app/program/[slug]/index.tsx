@@ -8,6 +8,7 @@ import { Heart } from '@/components/Heart';
 import { Icon } from '@/components/Icon';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Heading, Rail } from '@/components/Rail';
+import { ShareAnd } from '@/components/ShareButton';
 import { SourcesLink } from '@/components/SourcesLink';
 import { Button, Card, Page, Segmented, Sheet, T, Tag, Title, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -98,7 +99,9 @@ export default function ProgramScreen() {
                     }
                   />
                 ) : (
-                  <Heart program={data.slug} />
+                  <ShareAnd path={`/programs/${data.slug}`}>
+                    <Heart program={data.slug} />
+                  </ShareAnd>
                 )
               }
             >

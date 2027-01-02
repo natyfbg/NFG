@@ -12,6 +12,7 @@ import { Heart } from '@/components/Heart';
 import { HowSheet, HowTo, Steps } from '@/components/HowTo';
 import { Icon } from '@/components/Icon';
 import { Heading, Rail } from '@/components/Rail';
+import { ShareAnd } from '@/components/ShareButton';
 import { StartWorkout } from '@/components/StartWorkout';
 import { Button, Card, Page, T, Title, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -65,7 +66,15 @@ export default function ExerciseScreen() {
         }
         top={
           <>
-            <Title action={<Heart exercise={data} />}>{data.name}</Title>
+            <Title
+              action={
+                <ShareAnd path={`/workouts/${data.slug}`}>
+                  <Heart exercise={data} />
+                </ShareAnd>
+              }
+            >
+              {data.name}
+            </Title>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: -4 }}>
               {data.muscles.primary.map((m) => (
                 <Tag key={m.key} label={m.label} fill={m.color ?? color} muscle={m.key} />

@@ -48,6 +48,7 @@ import pwa
 import room
 import session_builder as sb
 import session_content
+import share_cards
 import social_login
 import sources
 import taxonomy as tx
@@ -130,7 +131,7 @@ if DEV_RELOAD:
 
 def _is_public_file() -> bool:
     """CSS, scripts, images and uploads: the same file for everyone."""
-    return request.path.startswith(("/static/", uploads.URL))
+    return request.path.startswith(("/static/", uploads.URL, share_cards.URL))
 
 
 class _SessionInterface(SecureCookieSessionInterface):
@@ -3305,6 +3306,7 @@ def inject_globals():
         "theme_pref": _theme_pref(),
         "mail_enabled": MAIL_ENABLED,
         "canonical_url": (f"https://{CANONICAL_HOST}{request.path}" if CANONICAL_HOST else None),
+        "site_url": _public_url("home").rstrip("/"),
         "bootstrap_css": assets.bootstrap_css(),
         "bootstrap_js": assets.bootstrap_js(),
         **_brand_assets(),
@@ -9619,6 +9621,64 @@ def healthz():
 # -----------------------------------------------------------------------------
 # Search engines: robots.txt and sitemap.xml
 # -----------------------------------------------------------------------------
+def _share_card(kind: str, slug: str, hub: Optional[dict]) -> Optional[dict]:
+    """What the picture of a shared link shows (share_cards.py), the same for everyone who
+    gets it. None for a draft, someone's own program, or what isn't there."""
+    library = {d.get("slug"): d for d in _public_library() if d.get("publish_status") != "draft"}
+    if kind == "exercise" and slug in library:
+        doc = library[slug]
+        accent, kit = _accent_for(doc), doc.get("equipment_label") or doc.get("equipment")
+        card = {"title": doc.get("name"), "color": accent["color"], "picture": slug}
+        return {**card, "pills": [accent["label"], kit or "Bodyweight"]}
+    if kind == "workout":
+        doc = coach_workouts.find(slug)
+        if not doc:
+            return None
+        w = coach_workouts.card(doc)
+        lead = next((i.get("slug") for i in doc["items"] if _drawn(library.get(i.get("slug")))), "")
+        pills = [w["day"], f"{w['minutes']} min" if w["minutes"] else "", w["place"]]
+        return {"title": w["title"], "color": w["color"], "picture": lead, "pills": pills}
+    if kind == "program" and not own_programs.is_own(slug):
+        hub = hub or _find_hub(slug)
+        if not hub or hub.get("publish_status") == "draft":
+            return None
+        poster = program_content.posters().get(slug) or {}
+        weeks = poster.get("week") or {}
+        days = [{"label": x} for x in weeks.get("intermediate") or next(iter(weeks.values()), [])]
+        _style_days(days)
+        return {
+            "title": hub.get("title") or "Program",
+            "color": hub.get("accent") or "",
+            "picture": poster.get("picture") or "",
+            "week": [{"name": d["name"], "color": d["color"]} for d in days],
+            "pills": [hub.get("duration_label") or "", hub.get("goal") or ""],
+        }
+    if kind == "recipe":
+        r = nutrition.BY_SLUG.get(slug)
+        if not r:
+            return None
+        pills = [r["meal_label"], f"{r['minutes']} min", f"{r['macros']['protein']} g protein"]
+        return {"title": r["name"], "color": r["color"], "macros": r["macros"], "pills": pills}
+    return None
+
+
+def _drawn(doc: Optional[dict]) -> bool:
+    return bool(doc and _still_picture(doc))
+
+
+def _share_find(kind: str, slug: str, hub: Optional[dict] = None) -> Optional[dict]:
+    """`hub`: the program, when the page has it already."""
+    try:
+        card = _share_card(kind, slug, hub)
+    except PyMongoError as e:
+        app.logger.warning("No picture for %s %s: %s", kind, slug, e)
+        return None
+    return {**card, "color": wash_tints(card["color"])[0]} if card else None
+
+
+share_cards.register(app, _share_find)
+
+
 ROBOTS_DISALLOW = (
     "/admin",
     "/account",

@@ -4,6 +4,7 @@
 
 {% block title %}{{ recipe.name }} – {{ app_name }}{% endblock %}
 {% block meta_description %}{{ recipe.name }}: {{ recipe.macros.protein }} g protein and {{ recipe.macros.kcal }} kcal a serving. {{ recipe.summary }}{% endblock %}
+{% block share_image %}{{ share_image('recipe', recipe.slug) }}{% endblock %}
 {% block back_url %}{{ url_for('recipes') }}{% endblock %}
 
 {% block wash %}{{ recipe.color }}{% endblock %}
@@ -17,14 +18,17 @@
     <span class="nfg-recipe-kicker">{{ recipe.meal_label }} · {{ recipe.minutes }} min{% if recipe.wait %} + {{ recipe.wait }}{% endif %}</span>
     <div class="nfg-title-row">
       <h1 class="nfg-recipe-title">{{ recipe.name }}</h1>
-      <form class="nfg-save-form" method="post" action="{{ url_for('favorite_toggle', item_type='recipe', slug=recipe.slug) }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
-        <button class="nfg-save-btn{% if is_saved %} is-saved{% endif %}" type="submit"
-                aria-pressed="{{ 'true' if is_saved else 'false' }}">
-          {{ ui.icon('heart-fill' if is_saved else 'heart') }}<span>{{ 'Saved' if is_saved else 'Save' }}</span>
-        </button>
-      </form>
+      <div class="nfg-title-acts">
+        {{ ui.share_button(site_url ~ url_for('recipe_detail', slug=recipe.slug)) }}
+        <form class="nfg-save-form" method="post" action="{{ url_for('favorite_toggle', item_type='recipe', slug=recipe.slug) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+          <button class="nfg-save-btn{% if is_saved %} is-saved{% endif %}" type="submit"
+                  aria-pressed="{{ 'true' if is_saved else 'false' }}">
+            {{ ui.icon('heart-fill' if is_saved else 'heart') }}<span>{{ 'Saved' if is_saved else 'Save' }}</span>
+          </button>
+        </form>
+      </div>
     </div>
     {% if recipe.summary %}<p class="nfg-recipe-summary">{{ recipe.summary }}</p>{% endif %}
     <span class="nfg-recipe-tags">

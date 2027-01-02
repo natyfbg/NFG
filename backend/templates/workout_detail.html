@@ -4,6 +4,7 @@
 {% block title %}{{ w.name }} – {{ app_name }}{% endblock %}
 {% block back_url %}{{ back_to_week_url or url_for('workouts') }}{% endblock %}
 {% block meta_description %}How to do the {{ w.name }}: step-by-step form, the muscles it works and a video demo.{% endblock %}
+{% block share_image %}{{ share_image('exercise', w.slug) }}{% endblock %}
 
 {% block wash %}{{ accent.color }}{% endblock %}
 
@@ -26,14 +27,17 @@
       {% endif %}
       <div class="nfg-title-row">
         <h1 class="nfg-ex-title">{{ w.name }}</h1>
-        <form method="post" action="{{ url_for('favorite_toggle', item_type='exercise', slug=w.slug) }}" class="nfg-save-form">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
-          <button type="submit" class="nfg-save-btn{% if is_saved %} is-saved{% endif %}" aria-pressed="{{ 'true' if is_saved else 'false' }}"
-                  aria-label="{{ 'Saved — tap to remove' if is_saved else 'Save exercise' }}">
-            {{ ui.icon('heart-fill' if is_saved else 'heart') }}<span>{{ 'Saved' if is_saved else 'Save' }}</span>
-          </button>
-        </form>
+        <div class="nfg-title-acts">
+          {{ ui.share_button(site_url ~ url_for('workout_detail', slug=w.slug)) }}
+          <form method="post" action="{{ url_for('favorite_toggle', item_type='exercise', slug=w.slug) }}" class="nfg-save-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+            <button type="submit" class="nfg-save-btn{% if is_saved %} is-saved{% endif %}" aria-pressed="{{ 'true' if is_saved else 'false' }}"
+                    aria-label="{{ 'Saved — tap to remove' if is_saved else 'Save exercise' }}">
+              {{ ui.icon('heart-fill' if is_saved else 'heart') }}<span>{{ 'Saved' if is_saved else 'Save' }}</span>
+            </button>
+          </form>
+        </div>
       </div>
 
       <div class="nfg-ex-chips">

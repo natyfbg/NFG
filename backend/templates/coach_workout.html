@@ -3,6 +3,7 @@
 
 {% block title %}{{ w.title }} – {{ w.day }} workout – {{ app_name }}{% endblock %}
 {% block meta_description %}{{ w.title }}: {{ w.note or (w.day ~ ", " ~ w.count ~ " exercises, about " ~ w.minutes ~ " minutes.") }}{% endblock %}
+{% block share_image %}{{ share_image('workout', w.slug) }}{% endblock %}
 {% block back_url %}{{ url_for('coach_list') }}{% endblock %}
 {% block wash %}{{ w.color }}{% endblock %}
 
@@ -20,12 +21,11 @@
     {% if w.picture_big %}<img src="{{ w.picture_big }}" alt="" decoding="async" fetchpriority="high">{% endif %}
   </header>
 
-  {% if w.note %}
-    <div class="nfg-coach-note">
-      <span aria-hidden="true">{{ coach_name[0] }}</span>
-      <div><b>Coach {{ coach_name }}</b><p>{{ w.note }}</p></div>
-    </div>
-  {% endif %}
+  <div class="nfg-coach-note">
+    <span aria-hidden="true">{{ coach_name[0] }}</span>
+    <div><b>Coach {{ coach_name }}</b>{% if w.note %}<p>{{ w.note }}</p>{% endif %}</div>
+    {{ ui.share_button(site_url ~ url_for('coach_workout', slug=w.slug)) }}
+  </div>
 
   <div class="nfg-session-start">
     {{ ui.start_workout(w.train_key, w.fields) }}

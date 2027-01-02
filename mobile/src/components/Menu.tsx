@@ -13,6 +13,7 @@ import { Colors, useStyles, useTheme } from '@/lib/theme';
 
 import { Icon } from './Icon';
 import { Modal } from './Modal';
+import { share } from './ShareButton';
 import { IconButton, T } from './ui';
 
 const THEMES: [ThemeChoice, string][] = [
@@ -89,6 +90,8 @@ export function Menu({ top }: { top: number }) {
             })}
             {page('info-circle', 'About Qiltsim', '/about')}
             {page('chat-heart', 'Send feedback', '/feedback')}
+            {/* An iPhone shows its sheet on top of the menu, so that closes afterwards. */}
+            {row('box-arrow-up', 'Share Qiltsim', () => share('/').then(() => setOpen(false)))}
             <View style={s.line} />
             <View style={s.theme}>
               <Icon name="circle-half" size={17} color={c.muted} />
