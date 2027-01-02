@@ -384,6 +384,11 @@ as committer, so GitHub shows them as Verified.
   Changing the saved workout changes nothing until it's published again. Shown on Train
   (`/programs`), on Home as Coach's Picks (the picked exercises only while there are none), at
   `/coach` and in the search. Nobody but Nate writes one: no script or content file makes them.
+- **The picture under a shared link:** `share_cards.py` draws it (Pillow, 20 to 90 ms, then kept by
+  Cloudflare); `_share_card` in `app.py` says what's on it. A page with its own names it in
+  `{% block share_image %}`; every other page has Home's. The address carries a fingerprint of the
+  card; raise `LOOK` when the drawing itself changes. Public things only: no drafts, nobody's own
+  program. `ui.share_button` and "Share Qiltsim" in the menu open the phone's sheet or copy the link.
 - **Program posters:** `program_content.posters()` reads the week and `picture:` (an exercise slug)
   from the YAML files, so a new program needs a `picture:` and no content sync for its card.
 - **Programs people build themselves:** the rules (what a day can be, sets and reps per goal,
@@ -961,6 +966,13 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2027-01-01 — **Shared links have a picture, and there's a Share button** (Nate, of three pictures:
+  "A looks best for when someone shares qiltsim the pages color"; then "will put a share app link
+  somewhere? maybe in the hamburger menu?"). A workout of his, a program, an exercise and a recipe
+  each have their own in the page's color; the rest show "What are we training today?". Share
+  Qiltsim is in the menu, and a share icon sits beside the heart (on his workouts beside his note),
+  on the website and in the app. All of them share the website's address: it opens on any phone,
+  with or without the app. On a phone Save is only the heart now, like in the app.
 - 2027-01-01 — **Programs is now Train: his own workouts, Build, and programs as posters** (Nate: "I
   want to basically publish new workouts that i tried or something and give them a random name and
   I can put them in coaches picks"; "maybe it can say something like Build and the would be prompted

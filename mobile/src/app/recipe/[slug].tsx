@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import { Heart } from '@/components/Heart';
 import { Icon } from '@/components/Icon';
 import { MACRO_NAMES, MacroName } from '@/components/Rings';
+import { ShareAnd } from '@/components/ShareButton';
 import { Button, Card, Chip, IconButton, Page, Sheet, T, Title, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { helping } from '@/lib/diary';
@@ -80,7 +81,15 @@ export default function RecipeScreen() {
             <T kind="label" muted style={{ fontSize: 15 }}>
               {[data.meal_label, `${data.minutes} min`, data.wait].filter(Boolean).join(' · ')}
             </T>
-            <Title action={<Heart recipe={data.slug} />}>{data.name}</Title>
+            <Title
+              action={
+                <ShareAnd path={`/recipes/${data.slug}`}>
+                  <Heart recipe={data.slug} />
+                </ShareAnd>
+              }
+            >
+              {data.name}
+            </Title>
             {data.summary ? <T>{data.summary}</T> : null}
             {data.tag_labels.length ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingTop: 2 }}>

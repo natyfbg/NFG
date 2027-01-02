@@ -5,6 +5,7 @@
 {% block back_url %}{{ url_for('programs_index') }}{% endblock %}
 {% set own = hub.own is defined and hub.own %}
 {% block meta_description %}{{ hub.title or 'Program' }}: a week-by-week plan with every session laid out, for home or the gym.{% endblock %}
+{% block share_image %}{{ share_image('program', hub.slug, hub) }}{% endblock %}
 
 {% set days_per_week = track.days_per_week or (focus_week.days|length if focus_week else 0) %}
 {% set next_week = progress.next_week %}
@@ -33,14 +34,17 @@
       {% if own %}
         <a class="nfg-save-btn" href="{{ url_for('own_build', of=hub.slug) }}">{{ ui.icon('pencil') }} Edit</a>
       {% else %}
-      <form class="nfg-save-form" method="post" action="{{ url_for('program_favorite_toggle', slug=hub.slug) }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <input type="hidden" name="next" value="{{ request.full_path }}">
-        <button class="nfg-save-btn{% if is_saved %} is-saved{% endif %}" type="submit"
-                aria-pressed="{{ 'true' if is_saved else 'false' }}">
-          {{ ui.icon('heart-fill' if is_saved else 'heart') }} {{ 'Saved' if is_saved else 'Save' }}
-        </button>
-      </form>
+      <div class="nfg-title-acts">
+        {{ ui.share_button(site_url ~ url_for('program_detail', slug=hub.slug)) }}
+        <form class="nfg-save-form" method="post" action="{{ url_for('program_favorite_toggle', slug=hub.slug) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ request.full_path }}">
+          <button class="nfg-save-btn{% if is_saved %} is-saved{% endif %}" type="submit"
+                  aria-pressed="{{ 'true' if is_saved else 'false' }}">
+            {{ ui.icon('heart-fill' if is_saved else 'heart') }}<span>{{ 'Saved' if is_saved else 'Save' }}</span>
+          </button>
+        </form>
+      </div>
       {% endif %}
     </div>
     <div class="nfg-prog-facts">

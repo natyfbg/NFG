@@ -3328,6 +3328,29 @@ a.nfg-mchip.is-primary:hover{ color: var(--on-color); }
   gap: .35rem;
 }
 
+/* Share, beside Save: two round buttons on a phone. */
+.nfg-title-acts{ display: flex; flex: 0 0 auto; gap: .5rem; }
+.nfg-share-btn{ display: grid; flex: 0 0 auto; place-items: center; width: 42px; height: 42px; padding: 0; border: 1.5px solid var(--app-text); border-radius: 50%; background: transparent; color: var(--app-text); }
+.nfg-share-btn .nfg-icon{ width: 1.1rem; height: 1.1rem; }
+.nfg-coach-note .nfg-share-btn{ border-color: var(--app-border-strong); }
+@media (max-width: 575.98px){
+  .nfg-title-acts .nfg-save-btn{ justify-content: center; width: 42px; min-height: 42px; padding: 0; }
+  .nfg-title-acts .nfg-save-btn > span:not(.nfg-icon){ position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (max-width: 359.98px){ /* a long word needs the room */
+  .nfg-title-row{ gap: .4rem; }
+  .nfg-title-acts{ gap: 0; margin-right: -.4rem; }
+  .nfg-title-acts .nfg-share-btn, .nfg-title-acts .nfg-save-btn:not(.is-saved){ width: 38px; border-color: transparent; }
+}
+.nfg-toast{
+  position: fixed; left: 50%; z-index: 1095; transform: translateX(-50%);
+  bottom: calc(var(--bottom-nav-h) + var(--bottom-nav-gap) + 14px + env(safe-area-inset-bottom));
+  max-width: calc(100% - 32px); padding: .7rem 1.2rem; border-radius: 999px;
+  background: var(--solid-bg); color: var(--solid-fg); font-weight: 700; overflow-wrap: anywhere;
+}
+.nfg-toast[hidden]{ display: none; }
+@media (min-width: 992px){ .nfg-toast{ bottom: 28px; } }
+
 /* How-to sheet */
 .nfg-tabs{
   display: flex;
@@ -4745,7 +4768,8 @@ body:has(.offcanvas.showing) .bottom-nav{ z-index: 1030; }
 .nfg-coach-top > div{ min-width: 0; }
 .nfg-coach-top .nfg-prog-facts{ margin-top: .55rem; }
 .nfg-coach-top img{ flex: none; width: 132px; height: 150px; margin: -2.2rem -.3rem 0 0; object-fit: contain; }
-.nfg-coach-note{ display: flex; gap: .8rem; }
+.nfg-coach-note{ display: flex; align-items: center; gap: .8rem; }
+.nfg-coach-note > div{ flex: 1; min-width: 0; }
 .nfg-coach-note > span{ flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--solid-bg); color: var(--solid-fg); font-weight: 800; }
 .nfg-coach-note p{ margin: .1rem 0 0; font-size: .95rem; line-height: 1.5; color: var(--app-text-muted); }
 .nfg-coach-admin{ display: grid; gap: .7rem; padding: 1rem; border: 1px dashed var(--app-border-strong); border-radius: 18px; }

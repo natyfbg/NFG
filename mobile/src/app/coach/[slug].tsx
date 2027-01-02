@@ -5,6 +5,7 @@ import { View, ViewStyle } from 'react-native';
 
 import { ExerciseRow, Rows } from '@/components/ExerciseRow';
 import { Drawn, Pill } from '@/components/Poster';
+import { ShareButton } from '@/components/ShareButton';
 import { StartWorkout } from '@/components/StartWorkout';
 import { Button, Page, Sheet, T, Title, Waiting } from '@/components/ui';
 import { coachQuery, useTakeBack } from '@/lib/coach';
@@ -29,7 +30,14 @@ export default function CoachWorkoutPage() {
     <>
       <Page
         color={data.color}
-        footer={<StartWorkout save from={{ from: 'coach', slug }} trainKey={data.train_key} />}
+        footer={
+          <StartWorkout
+            save
+
+            from={{ from: 'coach', slug }}
+            trainKey={data.train_key}
+          />
+        }
         top={
           <View style={s.top}>
             <View style={{ flex: 1, gap: 10 }}>
@@ -46,21 +54,22 @@ export default function CoachWorkoutPage() {
           </View>
         }
       >
-        {data.note ? (
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={s.face}>
-              <T kind="strong" style={s.letter}>
-                {data.by[0]}
-              </T>
-            </View>
-            <View style={{ flex: 1 }}>
-              <T kind="strong">Coach {data.by}</T>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={s.face}>
+            <T kind="strong" style={s.letter}>
+              {data.by[0]}
+            </T>
+          </View>
+          <View style={{ flex: 1 }}>
+            <T kind="strong">Coach {data.by}</T>
+            {data.note ? (
               <T kind="small" muted>
                 {data.note}
               </T>
-            </View>
+            ) : null}
           </View>
-        ) : null}
+          <ShareButton path={`/coach/${slug}`} />
+        </View>
         <Rows>
           {data.items.map((item, i) => (
             <ExerciseRow key={item.key} item={item} n={i + 1} first={!i} color={data.color} />
