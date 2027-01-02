@@ -29,8 +29,8 @@ from svgelements import Path as SvgPath  # noqa: E402
 
 OUT = ROOT / "mobile" / "src" / "art"
 ICONS = """arrow-counterclockwise arrow-left-right arrow-right box-arrow-right check-lg chevron-down
-chevron-left chevron-right clock-history grid grid-fill house-door house-door-fill journal-check
-person-circle play-fill question-lg plus-lg dash-lg search stopwatch trophy x-lg youtube wifi-off
+chevron-left chevron-right chevron-up clock-history grid grid-fill house-door house-door-fill
+notebook person-circle play-fill question-lg plus-lg dash-lg search stopwatch trophy x-lg youtube wifi-off
 box-arrow-up lock trash3 circle-half calendar-week-fill egg-fried pie-chart pencil clock eye
 volume-up pause-fill lightbulb calendar-week heart heart-fill sliders upc-scan
 list shuffle apple info-circle chat-heart gear box-arrow-in-right person-plus star-fill people""".split()

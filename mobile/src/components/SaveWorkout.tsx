@@ -5,9 +5,10 @@ import { type SaveFrom, useSaved, useSaveWorkout } from '@/lib/saved';
 
 import { Button } from './ui';
 
-/** "Save" on a workout: a copy goes to My workouts, theirs to change. Give it a
+/** "Save" on a workout: a copy goes to My Workouts, theirs to change. Give it a
     `key` that changes with `from`, or it goes on saying "Saved". */
-export function SaveWorkout({ from }: { from: SaveFrom }) {
+export function SaveWorkout(props: { from: SaveFrom; title?: string; small?: boolean }) {
+  const { from, title = 'Save', small } = props;
   const router = useRouter();
   const save = useSaveWorkout();
   const { data } = useSaved(); // an older server has no such list: no button then
@@ -15,10 +16,11 @@ export function SaveWorkout({ from }: { from: SaveFrom }) {
   if (!data) return null;
   return (
     <Button
-      title={made ? 'Saved' : 'Save'}
-      label={made ? 'Saved. Open it in My workouts' : 'Save to My workouts'}
-      icon={made ? 'check-lg' : 'journal-check'}
+      title={made ? (title === 'Save' ? 'Saved' : 'Open it') : title}
+      label={made ? 'Saved. Open it in My Workouts' : 'Save a copy to My Workouts'}
+      icon={made ? 'check-lg' : 'notebook'}
       kind="line"
+      small={small}
       busy={save.isPending}
       onPress={() =>
         made

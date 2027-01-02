@@ -1,11 +1,12 @@
 /* The small set of parts every screen is made of. */
-import { ReactNode, Ref, useRef, useState } from 'react';
+import { createContext, ReactNode, Ref, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
+  ScrollViewInstance,
   StyleProp,
   StyleSheet,
   Text,
@@ -159,6 +160,30 @@ export function IconButton(props: {
       ]}
     >
       <Icon name={props.icon} size={props.size ?? 18} color={props.color ?? c.text} />
+    </Pressable>
+  );
+}
+
+/** As tall as the main button it stands beside. */
+export function RoundButton(props: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  size?: number;
+  color?: string;
+}) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={props.label}
+      onPress={props.onPress}
+      style={({ pressed }) => [
+        styles.round,
+        { backgroundColor: c.surface, borderColor: c.borderStrong, opacity: pressed ? 0.6 : 1 },
+      ]}
+    >
+      <Icon name={props.icon} size={props.size ?? 20} color={props.color ?? c.text} />
     </Pressable>
   );
 }
@@ -345,6 +370,13 @@ export function KeyboardRoom({ children }: { children: ReactNode }) {
 }
 
 /** A page that scrolls, with room for the phone's lower edge. */
+/** For what's dragged inside a page (Sortable.tsx): hold the page still, or move it by so much;
+    `by` says how far it really went. */
+export const PageScroll = createContext<{
+  lock: (on: boolean) => void;
+  by: (far: number) => number;
+} | null>(null);
+
 export function Page(props: {
   children: ReactNode;
   /** Its name and what belongs to it, on the page's color (Top.tsx). */
@@ -353,7 +385,7 @@ export function Page(props: {
   color?: string;
   /** The first card lies half on it. */
   over?: boolean;
-  /** Under a head of its own that stays put (My workouts). */
+  /** Under a head of its own that stays put (My Workouts). */
   inside?: boolean;
   bottom?: number;
   footer?: ReactNode;
@@ -364,15 +396,37 @@ export function Page(props: {
   const color = topColor(props.color, theme);
   const tall = useRef(0);
   const [past, setPast] = useState(false);
+  const view = useRef<ScrollViewInstance>(null);
+  const at = useRef({ y: 0, high: 0, all: 0 });
+  const [locked, setLocked] = useState(false);
+  const scroll = useMemo(
+    () => ({
+      lock: setLocked,
+      by: (far: number) => {
+        const { y, high, all } = at.current;
+        const next = Math.max(0, Math.min(Math.max(0, all - high), y + far));
+        at.current.y = next;
+        view.current?.scrollTo({ y: next, animated: false });
+        return next - y;
+      },
+    }),
+    [],
+  );
   return (
     <KeyboardRoom>
       {inside ? null : <Strip color={top && !past ? color : undefined} />}
       <ScrollView
+        ref={view}
+        scrollEnabled={!locked}
         keyboardShouldPersistTaps="handled"
         scrollEventThrottle={32}
-        onScroll={
-          top ? (e) => setPast(e.nativeEvent.contentOffset.y > tall.current - 12) : undefined
-        }
+        onLayout={(e) => (at.current.high = e.nativeEvent.layout.height)}
+        onContentSizeChange={(_, all) => (at.current.all = all)}
+        onScroll={(e) => {
+          const { y } = e.nativeEvent.contentOffset;
+          at.current.y = y;
+          if (top) setPast(y > tall.current - 12);
+        }}
         contentContainerStyle={{
           paddingBottom: (props.footer ? 16 : edge.bottom + 24) + (props.bottom ?? 0),
         }}
@@ -383,7 +437,7 @@ export function Page(props: {
           </Colored>
         ) : null}
         <View style={{ paddingHorizontal: gutter, gap: 16, marginTop: top ? lift(over) : 14 }}>
-          {props.children}
+          <PageScroll value={scroll}>{props.children}</PageScroll>
         </View>
       </ScrollView>
       {props.footer}
@@ -556,6 +610,14 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   buttonSmall: { minHeight: 40, paddingHorizontal: 14 },
+  round: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   iconButton: {
     width: 40,
     height: 40,

@@ -3,83 +3,77 @@ import { useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
 import { BuildSheet } from '@/components/BuildSheet';
-import { LinkRow } from '@/components/LinkRow';
 import { CoachRail } from '@/components/Picks';
 import { ProgramPoster } from '@/components/Poster';
 import { usePrograms } from '@/components/ProgramCard';
-import { Heading, Row } from '@/components/Rail';
+import { Heading, Rail, Row } from '@/components/Rail';
 import { useTabBarSpace } from '@/components/TabBar';
-import { Button, Chip, Empty, Page, T, Title, Waiting } from '@/components/ui';
+import { OwnTile } from '@/components/Thing';
+import { Button, Chip, Empty, Page, Title, Waiting } from '@/components/ui';
 import { usePrefs } from '@/lib/prefs';
-import { PROGRAM_FILTERS, programSections } from '@/lib/programs';
+import { PROGRAM_FILTERS, trainPrograms } from '@/lib/programs';
 import { useSaved } from '@/lib/saved';
 import { gutter } from '@/lib/theme';
+import { ownThings } from '@/lib/things';
 
-/** Train: one workout for today (the coach's, or their own), or a program for weeks. */
+/** Train: what they built, one workout for today (the coach's), then the programs. */
 export default function Train() {
   const { data, error, refetch } = usePrograms();
   const { goal } = usePrefs();
   const router = useRouter();
-  const mine = useSaved().data?.workouts.length ?? 0;
+  const saved = useSaved().data;
   const [picked, setPicked] = useState('');
   const [building, setBuilding] = useState(false);
   const all = data?.items ?? [];
+  const own = ownThings(saved, all);
   const several = all.length > 4 && all.some((p) => p.goal_key);
-  const sections = programSections(all, goal, several ? picked : '');
+  const programs = trainPrograms(all, goal, several ? picked : '');
   const screen = useWindowDimensions().width;
-  // Two beside each other on an iPad.
+  // Two beside each other on an iPad; on a phone a little narrower than the page.
   const half = screen >= 700 ? Math.floor((screen - gutter * 2 - 12) / 2) : undefined;
-  const group = (section: (typeof sections)[number]) => (
-    <View key={section.title} style={{ gap: 12, paddingTop: section.title ? 6 : 0 }}>
-      {section.title ? <Heading title={section.title} text={section.text} /> : null}
-      <View style={half ? { flexDirection: 'row', flexWrap: 'wrap', gap: 12 } : { gap: 12 }}>
-        {section.items.map((p) => (
-          <View key={p.slug} style={{ width: half }}>
-            <ProgramPoster p={p} />
-          </View>
-        ))}
-      </View>
-    </View>
-  );
   return (
     <>
       <Page
         bottom={useTabBarSpace()}
         top={
-          <View style={{ gap: 6 }}>
-            <Title
-              action={
-                <Button
-                  title="Build"
-                  label="Build a workout or a program"
-                  icon="plus-lg"
-                  kind="ink"
-                  small
-                  onPress={() => setBuilding(true)}
-                />
-              }
-            >
-              Train
-            </Title>
-            <T muted>One workout for today, or a plan for weeks.</T>
-          </View>
+          <Title
+            action={
+              <Button
+                title="Build"
+                label="Build a workout or a program"
+                icon="plus-lg"
+                kind="ink"
+                small
+                onPress={() => setBuilding(true)}
+              />
+            }
+          >
+            Train
+          </Title>
         }
       >
-        {picked ? null : sections.filter((s) => s.going).map(group)}
-        {picked ? null : <CoachRail title="Coach’s workouts" text="One day, ready to start." />}
-        {picked || !mine ? null : (
-          <LinkRow
-            title="Your workouts"
-            text={[`${mine} saved`]}
-            onPress={() => router.push({ pathname: '/mine', params: { tab: 'workouts' } })}
-          />
-        )}
+        {own.length ? (
+          <View style={{ gap: 10 }}>
+            <Heading
+              title="Your Own"
+              text="What you built."
+              more="See all"
+              onMore={() => router.push({ pathname: '/mine', params: { tab: 'own' } })}
+            />
+            <Rail>
+              {own.slice(0, 10).map((t) => (
+                <OwnTile key={t.key} of={t} />
+              ))}
+            </Rail>
+          </View>
+        ) : null}
+        <CoachRail title="Workouts" text="One day, ready to start." />
         {!data ? <Waiting error={error} retry={refetch} /> : null}
         {data && !data.items.length ? (
           <Empty title="None yet" text="Programs are on their way. Sessions on Home work today." />
         ) : null}
         {all.length ? (
-          <View style={{ gap: 10, paddingTop: 6 }}>
+          <View style={{ gap: 12, paddingTop: 6 }}>
             <Heading title="Programs" text="Every week planned for you." />
             {several ? (
               <Row>
@@ -93,9 +87,21 @@ export default function Train() {
                 ))}
               </Row>
             ) : null}
+            <View
+              style={
+                half
+                  ? { flexDirection: 'row', flexWrap: 'wrap', gap: 12 }
+                  : { gap: 12, paddingHorizontal: 9 }
+              }
+            >
+              {programs.map((p) => (
+                <View key={p.slug} style={{ width: half }}>
+                  <ProgramPoster p={p} />
+                </View>
+              ))}
+            </View>
           </View>
         ) : null}
-        {sections.filter((s) => !s.going).map(group)}
       </Page>
       <BuildSheet open={building} onClose={() => setBuilding(false)} />
     </>

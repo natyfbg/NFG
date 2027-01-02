@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { homeShelf, programSections } from './programs.ts';
+import { homeShelf, trainPrograms } from './programs.ts';
 import type { ProgramCard } from './types.ts';
 
 const card = (slug: string, goal_key?: string, where = '', started = false) =>
@@ -18,22 +18,16 @@ const all = [
   card('d', 'recomp', 'gym', true),
   card('e', 'recomp', 'home'),
 ];
-const shape = (list: ReturnType<typeof programSections>) =>
-  list.map((s) => `${s.title}: ${s.items.map((p) => p.slug).join('')}`);
+const names = (list: ProgramCard[]) => list.map((p) => p.slug).join('');
 
-test('programs under their goal, theirs first, after the one they are in', () => {
-  assert.deepEqual(shape(programSections(all, 'build_muscle')), [
-    'Keep going: d',
-    'Build muscle: c',
-    'Lose fat: ab',
-    'Lose fat and build muscle: e',
-  ]);
-  assert.equal(programSections(all, '')[1].title, 'Lose fat');
+test('the one they are in first, then theirs by goal', () => {
+  assert.equal(names(trainPrograms(all, 'build_muscle')), 'dcabe');
+  assert.equal(names(trainPrograms(all, '')), 'dabce');
 });
 
-test('a chip shows only its own, the one they are in included', () => {
-  assert.deepEqual(shape(programSections(all, '', 'recomp')), ['Lose fat and build muscle: de']);
-  assert.deepEqual(shape(programSections(all, '', 'home')), ['At home: bce']);
+test('a chip shows only its own', () => {
+  assert.equal(names(trainPrograms(all, '', 'recomp')), 'de');
+  assert.equal(names(trainPrograms(all, '', 'home')), 'bce');
 });
 
 test('Home shows six, the one they are in first', () => {
@@ -41,26 +35,7 @@ test('Home shows six, the one they are in first', () => {
   assert.equal(list.map((p) => p.slug).join(''), 'dabcef');
 });
 
-test('an older server: one list, no headings', () => {
-  assert.deepEqual(shape(programSections([card('x'), card('y')], 'recomp')), [': xy']);
-});
-
-test('their own come after the one they are in', () => {
-  const own = (slug: string, started = false) => ({
-    ...card(slug, 'build_muscle', 'gym', started),
-    own: true,
-  });
-  assert.deepEqual(shape(programSections([own('x'), ...all], '')).slice(0, 3), [
-    'Keep going: d',
-    'Your own: x',
-    'Lose fat: ab',
-  ]);
-  assert.deepEqual(shape(programSections([own('x', true), ...all], '')).slice(0, 2), [
-    'Keep going: xd',
-    'Lose fat: ab',
-  ]);
-  assert.deepEqual(shape(programSections([own('x')], '')), ['Your own: x']);
-  assert.deepEqual(shape(programSections([own('x'), ...all], '', 'build_muscle')), [
-    'Build muscle: xc',
-  ]);
+test('one without a goal comes last, their own are not in it', () => {
+  const own = { ...card('x', 'build_muscle'), own: true };
+  assert.equal(names(trainPrograms([own, card('y'), ...all], 'recomp')), 'deabcy');
 });

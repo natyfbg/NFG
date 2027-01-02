@@ -2,6 +2,7 @@
 {% import "_components.html" as ui %}
 
 {% block title %}{{ day.name if day else 'Week ' ~ week_number }} – {{ hub.title or 'Program' }} – {{ app_name }}{% endblock %}
+{% block share_image %}{{ share_image('day', heart, brief) if heart else share_image() }}{% endblock %}
 {% block back_url %}{{ url_for('program_detail', slug=hub.slug, level=level, env=env) }}{% endblock %}
 
 {% macro day_url(d, wn=week_number) -%}
@@ -46,7 +47,8 @@
     {% if week.notes and day_n == 1 %}<p class="nfg-prog-note">{{ week.notes }}</p>{% endif %}
 
     {% if day['items'] %}
-      <div class="nfg-pday-start">{{ ui.start_workout(train_key, train_fields, "Start workout") }}</div>
+      <div class="nfg-pday-start">{{ ui.start_workout(train_key, train_fields, "Start workout") }}
+        {%- if heart %}{{ ui.heart('day', heart, day.name) }}{{ ui.share_button(site_url ~ url_for('program_day', hub_slug=hub.slug, level=level, env=env, day_key=day.key)) }}{% endif %}</div>
     {% endif %}
 
     <ol class="nfg-pday-list">
@@ -117,6 +119,8 @@
         </form>
       {% endif %}
     </section>
+
+    {% if day['items'] %}{{ ui.make_own(train_fields) }}{% endif %}
 
   {% else %}
     <header class="nfg-page-head nfg-top">

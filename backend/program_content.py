@@ -21,9 +21,10 @@ import datetime
 import hashlib
 import json
 import re
+from collections import Counter
 from functools import lru_cache
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 import taxonomy as tx
 import yaml
@@ -398,8 +399,47 @@ def _item_rows(day: dict, env: str, phase: dict, exercises: Dict[str, dict]) -> 
     return rows
 
 
+GOAL_TAGS = {
+    "lose_fat": "Lose Fat",
+    "build_muscle": "Build Muscle",
+    "recomp": "Lose Fat + Build Muscle",
+}
+# Which days of a week (0: Monday) a program of so many days trains, for the strip on its card.
+USUAL_DAYS = {1: (0,), 2: (0, 3), 3: (0, 2, 4), 4: (0, 1, 3, 4), 5: (0, 1, 2, 4, 5)}
+
+
+def usual_days(count: int) -> Sequence[int]:
+    return USUAL_DAYS.get(count) or range(min(count, 7))
+
+
+def split_name(days: Sequence[str]) -> str:
+    """What kind of week it is, from its days' names: "Full Body + Cardio", "Upper Lower"."""
+    count = Counter(days)
+    kinds = set(count)
+    if kinds <= {"Full Body", "Cardio"} and "Full Body" in kinds:
+        return "Full Body + Cardio" if "Cardio" in kinds else "Full Body"
+    lower = count["Lower"] + count["Legs"]
+    if "Upper" in kinds and lower > count["Upper"] and "Push" not in kinds:
+        return "Legs and Glutes"
+    if kinds == {"Upper", "Lower"}:
+        return "Upper Lower"
+    if len(kinds) == 3 and {"Push", "Pull"} <= kinds and lower:
+        return "Push Pull Legs"
+    return f"{len(days)}-Day Split" if len(days) > 1 else ""
+
+
+def card_tags(hub: dict, days: Sequence[str]) -> List[str]:
+    """The tags on a program's card: what kind of week, what for, where. The last two are what
+    the filters on Train go by; a program made in Admin has neither."""
+    tags = [split_name(days)] if days else []
+    if hub.get("goal_key"):
+        tags.append(GOAL_TAGS.get(hub["goal_key"], ""))
+        tags.append({"home": "Home", "gym": "Gym"}.get(hub.get("where") or "", "Gym or Home"))
+    return [t for t in tags if t]
+
+
 def card_facts(hub: dict) -> List[str]:
-    """What a program's card says under its name: days, minutes, place, level."""
+    """What a program's card says under its tags: days, minutes, level."""
     days = hub.get("days_per_week") or []
     days = sorted(days) if isinstance(days, (list, tuple)) else [days]
     facts = []
@@ -408,8 +448,6 @@ def card_facts(hub: dict) -> List[str]:
         facts.append(f"{several} days a week")
     if hub.get("session_minutes"):
         facts.append(f"~{hub['session_minutes']} min")
-    if hub.get("goal_key"):
-        facts.append({"home": "Home", "gym": "Gym"}.get(hub.get("where") or "", "Gym or home"))
     levels = [lv for lv in tx.LEVELS if lv in (hub.get("levels") or [])]
     if len(levels) == len(tx.LEVELS):
         facts.append("All levels")

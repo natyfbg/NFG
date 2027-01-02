@@ -12,19 +12,22 @@ import re
 import secrets
 import threading
 import uuid
+from collections import Counter
 from logging.handlers import RotatingFileHandler
 from time import monotonic, perf_counter
-from typing import Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, urlparse, urlsplit
 from xml.sax.saxutils import escape as xml_escape
 
 import api
+import app_links
 import apple_login
 import assets
 import bodyglyphs
 import bodymap
 import coach
 import content_admin
+import crashes
 import curation
 import feedback
 import foods
@@ -40,6 +43,7 @@ import one_search
 import own_programs
 import own_routes
 import passwords
+import people
 import perf
 import pictures
 import popularity
@@ -61,6 +65,7 @@ import uploads
 from bson.objectid import ObjectId
 from bson.regex import Regex
 from dotenv import load_dotenv
+from favorites import Favorites
 from flask import (
     Flask,
     abort,
@@ -89,7 +94,7 @@ from flask_login import (
 from flask_wtf.csrf import CSRFProtect, generate_csrf
 from jinja2 import TemplateNotFound
 from pymongo import ASCENDING, MongoClient, ReturnDocument
-from pymongo.errors import ConnectionFailure, DuplicateKeyError, PyMongoError
+from pymongo.errors import ConnectionFailure, PyMongoError
 from werkzeug.security import check_password_hash, generate_password_hash
 
 # -----------------------------------------------------------------------------
@@ -866,7 +871,7 @@ def _migrate_guest_state_to_member(guest_viewer_id: str, member_key: str) -> Non
                 "item_type": row["item_type"],
                 "item_slug": row["item_slug"],
             },
-            {"$setOnInsert": {"created_at": row.get("created_at") or datetime.datetime.utcnow()}},
+            {"$setOnInsert": {k: row[k] for k in ("created_at", "info") if row.get(k)}},
             upsert=True,
         )
     db.favorites.delete_many({"viewer_id": guest})
@@ -875,7 +880,7 @@ def _migrate_guest_state_to_member(guest_viewer_id: str, member_key: str) -> Non
     for row in list(db.session_swaps.find({"viewer_id": guest})):
         db.session_swaps.update_one(
             {"viewer_id": member_key, "list": row.get("list")},
-            {"$setOnInsert": {"swaps": row.get("swaps"), "updated_at": row.get("updated_at")}},
+            {"$setOnInsert": {k: row.get(k) for k in ("swaps", "order", "updated_at")}},
             upsert=True,
         )
     db.session_swaps.delete_many({"viewer_id": guest})
@@ -2819,40 +2824,6 @@ def _viewer_id() -> str:
     return (getattr(g, "viewer_id", "") or "").strip()
 
 
-def _program_favorite_slugs_for_viewer(viewer_id: str) -> List[str]:
-    if not viewer_id:
-        return []
-
-    rows = list(
-        db.program_favorites.find({"viewer_id": viewer_id}, {"program_slug": 1}).sort(
-            [("created_at", -1)]
-        )
-    )
-    return [r.get("program_slug") for r in rows if r.get("program_slug")]
-
-
-def _favorite_slug_set_for_request() -> set:
-    if hasattr(g, "_program_favorite_slugs"):
-        return g._program_favorite_slugs
-
-    favs = set(_program_favorite_slugs_for_viewer(_progress_owner_key()))
-    g._program_favorite_slugs = favs
-    return favs
-
-
-def _favorite_programs_for_viewer(viewer_id: str, limit: int = 6) -> List[dict]:
-    slugs = _program_favorite_slugs_for_viewer(viewer_id)
-    if not slugs:
-        return []
-
-    # Keep the user's favorite order (latest favorite first).
-    want = slugs[: max(1, limit * 3)]
-    found = list(db.programs.find(_public_program_query({"slug": {"$in": want}, "kind": "hub"})))
-    by_slug = {p.get("slug"): p for p in found if p.get("slug")}
-    ordered = [by_slug[s] for s in want if s in by_slug]
-    return ordered[:limit]
-
-
 def _track_level_for_url(track: dict) -> str:
     return _norm_choice(track.get("track_level")) or "beginner"
 
@@ -3311,7 +3282,7 @@ def inject_globals():
     return {
         "quick_options": QUICK_OPTIONS,
         "csrf_token": generate_csrf,
-        "program_favorite_slugs": _LazySet(_favorite_slug_set_for_request),
+        "program_favorite_slugs": _LazySet(lambda: set(favorites.slugs("program"))),
         "asset_v": _asset_version() if DEV_RELOAD else ASSET_VERSION,
         "app_name": APP_NAME,
         "together_text": tr.together_text,
@@ -3430,7 +3401,6 @@ def set_theme():
 
 DEFAULT_ENV = "gym"  # the setting that shows everything, until someone picks Home or Hybrid
 MIX_MAX_GROUPS = 6
-FAVORITE_ITEM_TYPES = {"exercise", "recipe"}
 LEVEL_ORDER = {"Beginner": 0, "Intermediate": 1, "Advanced": 2}
 
 try:
@@ -3608,17 +3578,6 @@ def _selected_groups() -> List[str]:
     return _clean_groups(request.args.getlist("g"))
 
 
-def _favorite_slugs(owner_key: str, item_type: str, limit: int = 0) -> List[str]:
-    if not owner_key:
-        return []
-    cursor = db.favorites.find(
-        {"viewer_id": owner_key, "item_type": item_type}, {"item_slug": 1}
-    ).sort([("created_at", -1)])
-    if limit:
-        cursor = cursor.limit(limit)
-    return [row["item_slug"] for row in cursor if row.get("item_slug")]
-
-
 def _exercises_by_slugs(slugs: List[str], limit: int = 12) -> List[dict]:
     """Published exercises for the given slugs, keeping the given order."""
     if not slugs:
@@ -3636,46 +3595,183 @@ def _api_coach_picks() -> dict:
     return dict(picks, items=_picked_exercises(picks))
 
 
-def _saved_exercises(owner_key: str, limit: int = 12) -> List[dict]:
-    return _exercises_by_slugs(_favorite_slugs(owner_key, "exercise", limit * 2), limit)
+# -----------------------------------------------------------------------------
+# Favorites (favorites.py): what a list shows of each kind of thing with a heart
+# -----------------------------------------------------------------------------
+def _dots(*facts) -> str:
+    return " · ".join(str(f) for f in facts if f)
 
 
-def _set_heart(kind: str, slug: str, on: Optional[bool] = None) -> bool:
-    """Save an exercise, a recipe or a program for the caller, or stop (None: the other way round
-    from now). False if there's nothing by that name."""
-    owner = _progress_owner_key()
-    if kind == "program":
-        table, key = db.program_favorites, {"viewer_id": owner, "program_slug": slug}
-        found = db.programs.find_one(_public_program_query({"slug": slug}), {"_id": 1})
-    else:
-        table, key = db.favorites, {"viewer_id": owner, "item_type": kind, "item_slug": slug}
-        found = slug in nutrition.BY_SLUG
-        if kind == "exercise":
-            found = db.workouts.find_one(_public_workout_query({"slug": slug}), {"_id": 1})
-    if not found or not owner:
-        return False
-    if on is None:
-        on = not table.find_one(key, {"_id": 1})
-    if on:
-        now = datetime.datetime.utcnow()
-        try:
-            table.update_one(key, {"$setOnInsert": {"created_at": now}}, upsert=True)
-        except DuplicateKeyError:
-            pass  # sent twice at once: it's saved
-    else:
-        table.delete_one(key)
-    return True
+def _count(n: int) -> str:
+    return f"{n} exercise{'' if n == 1 else 's'}"
+
+
+def _minutes(n) -> str:
+    return f"{n} min" if n else ""
+
+
+def _favorite_session(key: str, _info: dict) -> Optional[dict]:
+    preset = tx.SESSION_PRESETS.get(key)
+    if not preset:
+        return None
+    level, env = g.get("trains") or (_current_level(), _current_env())
+    pool = _library_for_env(env)
+    plan = session_content.build(preset, level, env, _public_library(), pool, with_options=False)
+    return {
+        "title": preset["label"],
+        "text": _dots(_count(len(plan["main"])), _minutes(plan["minutes"])),
+        "color": preset["split_color"],
+        "drawing": preset["split"],
+        "href": url_for("workouts_mix", p=key),
+        "fields": [("from", "session"), ("p", key), ("level", level), ("env", env)],
+        "train_key": _train_key("session", key, level, env, ""),
+    }
+
+
+def _favorite_coach(slug: str, _info: dict) -> Optional[dict]:
+    doc = coach_workouts.find(slug)
+    if not doc:
+        return None
+    w = coach_workouts.card(doc)
+    return {
+        "title": w["title"],
+        "text": _dots(f"Coach {coach.COACH}", _minutes(w["minutes"])),
+        "color": w["color"],
+        "picture": w["picture"],
+        "href": url_for("coach_workout", slug=slug),
+        "fields": w["fields"],
+        "train_key": w["train_key"],
+    }
+
+
+def _favorite_hubs() -> Dict[str, dict]:
+    """The programs with a heart, and those with a day that has one: one query for a list."""
+    if "favorite_hubs" not in g:
+        slugs = favorites.slugs("program") + [s.split("~")[0] for s in favorites.slugs("day")]
+        found = []
+        if slugs:
+            found = db.programs.find(_public_program_query({"kind": "hub", "slug": {"$in": slugs}}))
+        g.favorite_hubs = {h["slug"]: h for h in found}
+    return g.favorite_hubs
+
+
+def _favorite_program(slug: str, _info: dict) -> Optional[dict]:
+    hub = _favorite_hubs().get(slug) or (None if own_programs.is_own(slug) else _find_hub(slug))
+    if not hub:
+        return None
+    library = {d["slug"]: d for d in _public_library() if d.get("slug")}
+    return {
+        "title": hub.get("title") or "Program",
+        "text": _dots(hub.get("duration_label") or "Program", hub.get("goal")),
+        "color": hub.get("accent") or "",
+        "picture": _program_poster(hub, library)["picture"],
+        "drawing": "full-body",
+        "href": url_for("program_detail", slug=slug),
+    }
+
+
+def _day_slug(hub_slug: str, level: str, env: str, day_key: str) -> str:
+    return "~".join((hub_slug, level, env, day_key))
+
+
+def _day_brief(hub: dict, day: dict) -> dict:
+    """What a favorite day of a program, and the picture of a shared one, show."""
+    return {
+        "title": day.get("name") or "Day",
+        "program": hub.get("title") or "Program",
+        "count": len(day["items"]),
+        "minutes": day.get("minutes") or 0,
+        "color": day.get("color") or "",
+        "drawing": next_up.drawing_of(day),
+        "picture": next((i["exercise"]["slug"] for i in day["items"] if _drawn(i["exercise"])), ""),
+    }
+
+
+def _look_up_day(slug: str) -> Optional[dict]:
+    """ "<program>~<level>~<setting>~<day>": the first week that has it."""
+    hub_slug, level, env, day_key = (slug.split("~") + [""] * 4)[:4]
+    hub = None if own_programs.is_own(hub_slug) else _find_hub(hub_slug)
+    lv, en, track = _program_choice(hub_slug, level, env) if hub else ("", "", None)
+    if not track or _day_slug(hub_slug, lv, en, day_key) != slug:
+        return None
+    label = track.get("duration_label") or hub.get("duration_label")
+    plan = _track_plan(track, _week_count_from_duration_label(label))
+    day = next((d for w in plan for d in w["days"] if d["key"] == day_key), None)
+    return _day_brief(hub, day) if day else None
+
+
+def _favorite_day(slug: str, info: dict) -> Optional[dict]:
+    hub_slug, level, env, day_key = (slug.split("~") + [""] * 4)[:4]
+    if not info or hub_slug not in _favorite_hubs():
+        return None
+    return {
+        "title": info["title"],
+        "text": _dots(info["program"], _minutes(info["minutes"])),
+        "color": info["color"],
+        "drawing": info["drawing"],
+        "href": url_for("program_day", hub_slug=hub_slug, level=level, env=env, day_key=day_key),
+        "fields": [
+            *(("from", "program"), ("hub", hub_slug), ("day", day_key)),
+            *(("level", level), ("env", env)),
+        ],
+        "train_key": "",  # which week it is shows when it starts
+    }
+
+
+def _favorite_exercise(slug: str, _info: dict) -> Optional[dict]:
+    doc = next(iter(_exercises_by_slugs([slug], 1)), None)
+    if not doc:
+        return None
+    thumb = exercise_thumb(doc, move=True)
+    return {
+        "title": doc.get("name") or "Exercise",
+        "text": _dots(doc.get("equipment_label") or doc.get("equipment"), doc.get("level")),
+        "color": thumb["color"],
+        "picture": thumb["src"],
+        "href": url_for("workout_detail", slug=slug),
+        "doc": doc,
+    }
+
+
+def _favorite_recipe(slug: str, _info: dict) -> Optional[dict]:
+    r = nutrition.BY_SLUG.get(slug)
+    return r and {
+        "title": r["name"],
+        "text": _dots(f"{r['macros']['kcal']} kcal", f"{r['macros']['protein']} g protein"),
+        "color": r["color"],
+        "number": r["macros"]["protein"],
+        "href": url_for("recipe_detail", slug=slug),
+    }
+
+
+favorites = Favorites(
+    db,
+    owner_key=_progress_owner_key,
+    makers={
+        "session": _favorite_session,
+        "coach": _favorite_coach,
+        "day": _favorite_day,
+        "program": _favorite_program,
+        "exercise": _favorite_exercise,
+        "recipe": _favorite_recipe,
+    },
+    look_up={"day": _look_up_day},
+)
+app.jinja_env.globals["is_favorite"] = favorites.has
 
 
 @app.route("/favorites/<item_type>/<slug>/toggle", methods=["POST"])
 def favorite_toggle(item_type, slug):
-    if item_type not in FAVORITE_ITEM_TYPES or not _set_heart(item_type, slug):
+    """The heart. site.js says which way it should be (`on`) and stays on the page."""
+    on = {"1": True, "0": False}.get(request.form.get("on") or "")
+    if not favorites.put(item_type, slug, on):
         abort(404)
+    if request.form.get("on"):
+        return "", 204
     next_url = (request.form.get("next") or "").strip()
-    if not _is_safe_local_path(next_url):
-        page = "recipe_detail" if item_type == "recipe" else "workout_detail"
-        next_url = url_for(page, slug=slug)
-    return redirect(next_url)
+    return redirect(
+        next_url if _is_safe_local_path(next_url) else url_for("train_index", tab="favorites")
+    )
 
 
 @app.route("/workouts/mix")
@@ -3756,7 +3852,7 @@ def _render_mix(groups: List[str], env: str, level: str, link, adding: Optional[
         workout_count=built["count"],
         workout_minutes=_mix_minutes(built),
         max_groups=MIX_MAX_GROUPS,
-        saved_slugs=set(_favorite_slugs(_progress_owner_key(), "exercise")),
+        saved_slugs=set(favorites.slugs("exercise")),
     )
 
 
@@ -3814,20 +3910,44 @@ def _session_title(preset: dict, split: dict) -> str:
     return f"{split['label']} · {preset['label']}"
 
 
-def _saved_swaps(owner: str, list_key: str) -> Dict[str, str]:
-    """The viewer's own exercises in a session: {the list's exercise: their pick}."""
-    if not owner:
-        return {}
-    doc = db.session_swaps.find_one({"viewer_id": owner, "list": list_key}, {"swaps": 1})
-    swaps = (doc or {}).get("swaps")
-    return swaps if isinstance(swaps, dict) else {}
+def _session_own(owner: str, list_key: str) -> dict:
+    """What the viewer changed in a session: {"swaps": {the list's exercise: their pick},
+    "order": [the list's exercises, the way they dragged them]}."""
+    found = {}
+    if owner:
+        key = {"viewer_id": owner, "list": list_key}
+        found = db.session_swaps.find_one(key, {"swaps": 1, "order": 1}) or {}
+    swaps, order = found.get("swaps"), found.get("order")
+    return {
+        "swaps": swaps if isinstance(swaps, dict) else {},
+        "order": order if isinstance(order, list) else [],
+    }
+
+
+def _keep_session_own(key: dict, own: dict) -> None:
+    """Save that, or forget it when nothing is left."""
+    if own["swaps"] or own["order"]:
+        db.session_swaps.update_one(
+            key, {"$set": dict(own, updated_at=datetime.datetime.utcnow())}, upsert=True
+        )
+    else:
+        db.session_swaps.delete_one(key)
 
 
 def _build_session(
-    preset: dict, env: str, level: str, adds: List[str], *, with_options: bool = False
+    preset: dict,
+    env: str,
+    level: str,
+    adds: List[str],
+    *,
+    with_options: bool = False,
+    own: Optional[dict] = None,
 ) -> dict:
-    """A session as this viewer has it: Nate's list, their saved swaps, their add-ons. The
-    page, Start, Save and the app all come through here."""
+    """A session as this viewer has it: Nate's list, their saved swaps and order, their
+    add-ons. The page, Start, Save and the app all come through here."""
+    if own is None:
+        list_key = session_content.list_key(preset["key"], level, env)
+        own = _session_own(_progress_owner_key(), list_key)
     return session_content.build(
         preset,
         level,
@@ -3835,9 +3955,8 @@ def _build_session(
         _public_library(),
         _library_for_env(env),
         adds=adds,
-        swaps=_saved_swaps(
-            _progress_owner_key(), session_content.list_key(preset["key"], level, env)
-        ),
+        swaps=own["swaps"],
+        order=own["order"],
         with_options=with_options,
     )
 
@@ -3895,7 +4014,7 @@ def _render_session(preset: dict, env: str, level: str):
         environments=tx.ENVIRONMENTS,
         show_env=not session_content.same_everywhere(preset["key"]),
         env_extra={"p": preset["key"], "add": adds},
-        saved_slugs=set(_favorite_slugs(_progress_owner_key(), "exercise")),
+        saved_slugs=set(favorites.slugs("exercise")),
     )
 
 
@@ -3917,25 +4036,53 @@ def _swap_in_session(
     if pick is None:
         return False
     key = _swap_key(preset, env, level)
-    swaps = _saved_swaps(key["viewer_id"], key["list"])
-    swaps.pop(slot, None)
+    own = _session_own(key["viewer_id"], key["list"])
+    own["swaps"].pop(slot, None)
     if pick:
-        swaps[slot] = pick
-    if swaps:
-        db.session_swaps.update_one(
-            key,
-            {"$set": {"swaps": swaps, "updated_at": datetime.datetime.utcnow()}},
-            upsert=True,
-        )
-    else:
-        db.session_swaps.delete_one(key)
+        own["swaps"][slot] = pick
+    _keep_session_own(key, own)
     return True
+
+
+def _order_session(preset: dict, env: str, level: str, adds: List[str], wanted: List[str]) -> None:
+    """Save the way somebody dragged a session (the list's exercises, in their new order)."""
+    key = _swap_key(preset, env, level)
+    own = _session_own(key["viewer_id"], key["list"])
+    plan = _build_session(preset, env, level, adds, own=dict(own, order=[]))
+    own["order"] = session_content.clean_order(plan, wanted, own["order"])
+    _keep_session_own(key, own)
+
+
+def _step_in_session(
+    preset: dict, env: str, level: str, adds: List[str], slot: str, step: int
+) -> None:
+    """One place up (-1) or down (1), for who can't drag."""
+    built = _build_session(preset, env, level, adds)
+    for role in ("main", "secondary"):
+        slots = [i["slot"] for i in built[role]]
+        if slot in slots:
+            n = slots.index(slot)
+            to = max(0, min(len(slots) - 1, n + step))
+            slots.insert(to, slots.pop(n))
+            other = [i["slot"] for i in built["secondary" if role == "main" else "main"]]
+            _order_session(preset, env, level, adds, slots + other)
+
+
+@app.route("/session/<key>/<level>/<env>")
+def session_page(key, level, env):
+    """A session by the address people share: what it was for whoever sent it, and the level and
+    setting of whoever opens it stay as they are."""
+    preset = tx.SESSION_PRESETS.get(key)
+    if not preset or level not in sb.LEVELS or env not in tx.ENVIRONMENTS:
+        abort(404)
+    return _render_session(preset, env, level)
 
 
 @app.route("/workouts/session/swap", methods=["POST"])
 def session_swap():
     """Swap an exercise in a session for good (`pick` = "<the list's exercise>|<new one>"),
-    or put the original ones back (`reset`). Saved per person, session, level and setting."""
+    move one (`move` = "<exercise>|up" or "|down", or `order`, all of them, after a drag), or
+    put the session back as it was (`reset`). Saved per person, session, level and setting."""
     preset = tx.SESSION_PRESETS.get(_norm_choice(request.form.get("p")))
     if not preset or not _progress_owner_key():
         abort(404)
@@ -3946,6 +4093,12 @@ def session_swap():
     anchor = None
     if request.form.get("reset"):
         db.session_swaps.delete_one(_swap_key(preset, env, level))
+    elif request.form.get("order"):
+        _order_session(preset, env, level, adds, request.form["order"].split(","))
+    elif request.form.get("move"):
+        slot, _, way = request.form["move"].partition("|")
+        _step_in_session(preset, env, level, adds, slot, -1 if way == "up" else 1)
+        anchor = f"x-{slugify(slot)}"
     else:
         slot, _, wanted = (request.form.get("pick") or "").partition("|")
         if _swap_in_session(preset, env, level, adds, slot, wanted):
@@ -4069,7 +4222,6 @@ def home():
 
     featured_programs = shelf([p for p in home_candidates if p.get("show_on_home") is True])
     hub_programs = shelf([p for p in home_candidates if p.get("kind") == "hub"])
-    favorite_programs = _favorite_programs_for_viewer(owner_key, limit=6)
     mine = sorted(own_builder.hubs(), key=lambda p: p["slug"] != current)
     program_cards = _program_cards((mine + (featured_programs or hub_programs))[:6])
     picks = _coach_picks()
@@ -4111,12 +4263,11 @@ def home():
         coach_cards=coach_workouts.cards(limit=8),
         coach_picks=[] if coach_workouts.docs() else _picked_exercises(picks),
         coach_picks_meta=picks,
-        saved_exercises=_saved_exercises(owner_key),
+        favorite_rows=favorites.rows(limit=12),
         featured_programs=featured_programs,
         home_programs=onboarding.with_recommendation(
             onboarding.goal_of(), program_cards, level, env
         ),
-        favorite_programs=favorite_programs,
         active_workout=training_routes.active_card(db, owner_key),
         show_setup=onboarding.needs_setup(),
     )
@@ -4143,22 +4294,15 @@ def programs_index():
         .sort([("order", 1), ("created_at", -1)])
         .limit(50)
     )
-    mine = own_builder.hubs()
-    cards = _program_cards(mine + programs)
+    cards = onboarding.train_order(onboarding.goal_of(), _program_cards(programs))
     picked = (request.args.get("for") or "").strip()
-    picked = picked if picked in onboarding.PROGRAM_FILTERS else ""
-    sections = onboarding.program_sections(onboarding.goal_of(), cards, picked)
-    going = [s for s in sections if s.get("going")]
-    owner = _progress_owner_key()
     return render_template(
         "programs.html",
         programs=cards,
-        going=going,
-        coach_cards=[] if picked else coach_workouts.cards(limit=8),
-        saved_count=0 if picked else training_routes.saved_count(db, owner),
+        own_tiles=_own_tiles(),
+        coach_cards=coach_workouts.cards(limit=8),
         filters=onboarding.PROGRAM_FILTERS,
-        picked=picked,
-        sections=[s for s in sections if not s.get("going")],
+        picked=picked if picked in onboarding.PROGRAM_FILTERS else "",
         own_example=own_programs.example_week(),
         build_picture=_picture_url({"slug": "dumbbell-shoulder-press"}),
     )
@@ -4166,7 +4310,7 @@ def programs_index():
 
 @app.route("/programs/<slug>/favorite", methods=["POST"])
 def program_favorite_toggle(slug):
-    if not _set_heart("program", slug):
+    if not favorites.put("program", slug):
         abort(404)
     next_url = (request.form.get("next") or "").strip()
     if not _is_safe_local_path(next_url):
@@ -4243,7 +4387,7 @@ DAY_TYPES = (
     ("legs", "Legs", "#2E8A5F"),
     ("lower", "Lower", "#2E8A5F"),
     ("upper", "Upper", "#6A44A8"),
-    ("full body", "Full body", ""),
+    ("full body", "Full Body", ""),
     ("core", "Core", "#C79A1E"),
     ("cardio", "Cardio", "#C0392B"),
 )
@@ -4252,7 +4396,7 @@ DAY_DEFAULT_COLOR = "#c47c0a"
 
 
 def _day_style(label: str, full_body_index: int = 0) -> Tuple[str, str]:
-    """("Full body", colour) for "Full Body A"; ("Push", red) for "Push"."""
+    """("Full Body", colour) for "Full Body A"; ("Push", red) for "Push"."""
     base = re.sub(r"\s+(?:[a-d]|[1-9])$", "", (label or "").strip(), flags=re.I).strip()
     low = base.lower()
     for key, name, color in DAY_TYPES:
@@ -4267,7 +4411,7 @@ _DAY_WORD = re.compile(r"\b(push|pull|legs?|lower|upper|core)\b", re.I)
 
 
 def _day_color(title: str) -> str:
-    """The day's color from a workout's name: red for "Full push" ("" if it names no day)."""
+    """The day's color from a workout's name: red for "Full Push" ("" if it names no day)."""
     found = _DAY_WORD.search(title or "")
     return _day_style("legs" if found[0].lower() == "leg" else found[0])[1] if found else ""
 
@@ -4358,9 +4502,11 @@ def _program_poster(hub: dict, by_slug: Dict[str, dict]) -> dict:
     days = weeks.get(_current_level()) or next(iter(weeks.values()), [])
     styled = [{"label": label} for label in days]
     _style_days(styled)
+    at = hub.get("weekdays") or program_content.usual_days(len(days))
     doc = by_slug.get(poster.get("picture"))
     return {
-        "week": [{"name": d["name"], "color": d["color"]} for d in styled],
+        "week": [{"name": d["name"], "color": d["color"], "day": n} for d, n in zip(styled, at)],
+        "tags": program_content.card_tags(hub, [d["name"] for d in styled]),
         "picture": _picture_url(doc) if doc else "",
         "picture_big": _picture_url(doc, big=True) if doc else "",
     }
@@ -4384,12 +4530,59 @@ def _program_cards(hubs: List[dict]) -> List[dict]:
     for hub in hubs:
         card = dict(hub, href=url_for("program_detail", slug=hub.get("slug")), started=False)
         card["facts"] = program_content.card_facts(hub)
+        card["filters"] = onboarding.filters_of(hub)
         card.update(_program_poster(hub, by_slug))
         last = last_by_hub.get(hub.get("slug"))
         if last:
             _program_card_progress(card, last)
         cards.append(card)
     return cards
+
+
+def _own_tiles() -> List[dict]:
+    """What they built, workouts and programs: the first row of Train and My workouts → Your
+    Own. The programs they're in come first, then the last one changed."""
+    library, out = {d["slug"]: d for d in _public_library() if d.get("slug")}, []
+    for card in _program_cards(own_builder.hubs()):
+        going = card["started"] and not card.get("finished")
+        out.append(
+            {
+                "group": "programs",
+                "title": card["title"],
+                "text": card["status"] if card["started"] else card["facts"][0],
+                "color": card["accent"],
+                "week": card["week"],
+                "href": card["href"],
+                "going": going,
+                "at": card.get("updated_at"),
+            }
+        )
+    for doc in training_routes.saved_docs(db, _progress_owner_key()):
+        items, wid = doc.get("items") or [], str(doc["_id"])
+        known = [library[it["slug"]] for it in items if it.get("slug") in library]
+        lead = next((d for d in known if _drawn(d)), known[0] if known else None)
+        last = doc.get("last_done_at")
+        last = training_routes.short_date(last.date().isoformat()) if last else ""
+        groups = Counter(it.get("group") for it in items if it.get("group") in tx.MUSCLE_GROUPS)
+        color = tx.MUSCLE_GROUPS[groups.most_common(1)[0][0]]["color"] if groups else ""
+        out.append(
+            {
+                "group": "workouts",
+                "title": doc.get("title") or "My workout",
+                "text": _dots(_count(len(items)), _minutes(tr.estimate_minutes(items))),
+                "last": f"last done {last.replace('Today', 'today')}" if last else "",
+                "color": _day_color(doc.get("title") or "") or color,
+                "picture": exercise_thumb(lead, move=True)["src"] if lead else "",
+                "drawing": "full-body",
+                "href": url_for("train_workout", workout_id=wid),
+                "fields": [("from", "saved"), ("id", wid)] if items else [],
+                "train_key": f"saved:{wid}",
+                "going": False,
+                "at": doc.get("updated_at"),
+            }
+        )
+    newest = sorted(out, key=lambda t: t["at"] or datetime.datetime.min, reverse=True)
+    return sorted(newest, key=lambda t: not t["going"])
 
 
 def _tick_date(row: dict) -> str:
@@ -4419,7 +4612,7 @@ def _program_card_progress(card: dict, last: dict) -> None:
     week, day = progress["next_week"], progress["next_day"]
     card["status"] = f"Week {week['number']} · {day['name']}"
     card["day_color"] = day["color"]
-    drawing = (next_up.day_trains(day.get("kind") or day["name"]) or ("full-body",))[0]
+    drawing = next_up.drawing_of(day)
     card["next"] = {
         "week": week["number"],
         "day": day["key"],
@@ -4536,7 +4729,7 @@ def _track_plan(track: dict, duration_weeks: int) -> List[dict]:
             {
                 "key": key,
                 "label": _normalize_week_day_label(raw_label) or key.replace("-", " ").title(),
-                "focus": it.get("day_focus") or "",
+                "focus": tx.titled(it.get("day_focus") or ""),
                 "items": [],
             },
         )
@@ -4647,7 +4840,6 @@ def _render_program_page(hub: dict):
         focus_week=focus_week,
         environments=tx.ENVIRONMENTS,
         level_meta=tx.LEVELS,
-        is_saved=hub_slug in _favorite_slug_set_for_request(),
     )
 
 
@@ -4703,14 +4895,35 @@ def program_hub_reset_progress(hub_slug):
     return redirect(url_for("program_detail", slug=hub_slug, level=level, env=env))
 
 
+def _week_for_day(plan: List[dict], day_key: str) -> int:
+    """Which week a day of a program is for someone who comes for the day alone: the first open
+    week they haven't done it in, else the last open one. 0: no such day."""
+    found = [
+        (w["number"], d["done"])
+        for w in plan
+        for d in w["days"]
+        if d["key"] == day_key and w.get("unlocked")
+    ]
+    return next((n for n, done in found if not done), found[-1][0] if found else 0)
+
+
 @app.route("/programs/<hub_slug>/week/<int:week_number>")
 def program_hub_week_detail(hub_slug, week_number: int):
+    level, env = request.args.get("level"), request.args.get("env")
+    return _render_program_day(hub_slug, level, env, request.args.get("day"), week_number)
+
+
+@app.route("/programs/<hub_slug>/<level>/<env>/<day_key>")
+def program_day(hub_slug, level, env, day_key):
+    """A day by the address people share, in the week that's theirs."""
+    return _render_program_day(hub_slug, level, env, day_key)
+
+
+def _render_program_day(hub_slug: str, level, env, asked: Optional[str], week_number: int = 0):
     """One training day: the week's day switcher, the exercises with sets, reps and
     rest, and "Mark day done"."""
     hub = _get_hub_or_404(hub_slug)
-    level, env, track = _program_choice(
-        hub_slug, request.args.get("level"), request.args.get("env")
-    )
+    level, env, track = _program_choice(hub_slug, level, env)
     if not track:
         abort(404)
     duration = _week_count_from_duration_label(
@@ -4718,6 +4931,7 @@ def program_hub_week_detail(hub_slug, week_number: int):
     )
     plan = _track_plan(track, duration)
     progress = _plan_progress(_progress_owner_key(), track, plan)
+    week_number = week_number or _week_for_day(plan, slugify(asked or ""))
     week = next((w for w in plan if w["number"] == week_number), None)
     if week is None:
         abort(404)
@@ -4726,8 +4940,7 @@ def program_hub_week_detail(hub_slug, week_number: int):
         return redirect(url_for("program_detail", slug=hub_slug, level=level, env=env))
 
     days = week["days"]
-    asked = slugify(request.args.get("day") or "")
-    day = next((d for d in days if d["key"] == asked), None)
+    day = next((d for d in days if d["key"] == slugify(asked or "")), None)
     if day is None and days:
         day = next((d for d in days if not d["done"]), days[0])
     position = days.index(day) if day else -1
@@ -4759,6 +4972,9 @@ def program_hub_week_detail(hub_slug, week_number: int):
             if day
             else []
         ),
+        # their own program is theirs alone: no heart, no link to send
+        heart=_day_slug(hub_slug, level, env, day["key"]) if day and not hub.get("own") else "",
+        brief=_day_brief(hub, day) if day else None,
         next_day=next_day,
         next_week=next_week,
         progress=progress,
@@ -5616,12 +5832,6 @@ def workout_detail(slug):
                         args["day"] = ref_day
                     back_to_week_url = url_for("program_hub_week_detail", **args)
 
-    is_saved = bool(
-        db.favorites.find_one(
-            {"viewer_id": _progress_owner_key(), "item_type": "exercise", "item_slug": w["slug"]},
-            {"_id": 1},
-        )
-    )
     how = w.get("instructions") or {}
     has_howto = bool(
         how.get("setup")
@@ -5647,7 +5857,6 @@ def workout_detail(slug):
         harder=harder,
         related=related,
         back_to_week_url=back_to_week_url,
-        is_saved=is_saved,
         train_key=_train_key("exercise", w.get("slug")),
         train_fields=[("from", "exercise"), ("slug", w.get("slug"))],
         history=training_routes.exercise_history(db, _progress_owner_key(), w.get("slug")),
@@ -5669,7 +5878,7 @@ nutrition.register(
     owner_key=_progress_owner_key,
     is_safe_path=_is_safe_local_path,
     food_lists=food_lists,
-    saved_recipes=lambda: _favorite_slugs(_progress_owner_key(), "recipe"),
+    saved_recipes=lambda: favorites.slugs("recipe"),
 )
 onboarding.register(
     app,
@@ -5879,7 +6088,7 @@ def _training_source(form) -> Optional[Tuple[str, dict, List[dict]]]:
         hub_slug = slugify(form.get("hub") or "")
         day_key = slugify(form.get("day") or "")
         week_number = _safe_int(str(form.get("week") or ""), default=0)
-        if not hub_slug or not day_key or week_number < 1:
+        if not hub_slug or not day_key:
             return None
         hub = _find_hub(hub_slug)
         level_, env_, track = _program_choice(hub_slug, form.get("level"), form.get("env"))
@@ -5890,6 +6099,7 @@ def _training_source(form) -> Optional[Tuple[str, dict, List[dict]]]:
         )
         plan = _track_plan(track, duration)
         _plan_progress(_progress_owner_key(), track, plan)  # sets each week's "unlocked"
+        week_number = week_number or _week_for_day(plan, day_key)  # a favorite has no week
         week = next((w for w in plan if w["number"] == week_number), None)
         if not week or not week.get("unlocked"):
             return None
@@ -5976,20 +6186,17 @@ def _train_active_key() -> str:
 app.jinja_env.globals["train_active_key"] = _train_active_key
 
 
-def _training_saved_items(owner: str, limit: int = 60) -> dict:
-    """My workouts → Saved: the exercises and programs the viewer saved."""
-    saved_program_slugs = set(_favorite_slug_set_for_request())
-    programs = []
-    if saved_program_slugs:
-        programs = list(
-            db.programs.find(
-                _public_program_query({"kind": "hub", "slug": {"$in": list(saved_program_slugs)}})
-            ).sort([("order", 1), ("created_at", -1)])
-        )
+def _api_favorites(level: str, env: str) -> dict:
+    """What the app keeps of them: everything a list shows of a workout, the exercises, and the
+    names of programs and recipes (it has those already). `order`: the newest first."""
+    g.trains = (level, env)
+    hearts = favorites.hearts()
     return {
-        "exercises": _saved_exercises(owner, limit),
-        "programs": programs,
-        "recipes": _favorite_slugs(owner, "recipe"),
+        "workouts": favorites.rows("workouts"),
+        "exercises": _exercises_by_slugs(favorites.slugs("exercise"), limit=500),
+        "programs": favorites.slugs("program"),
+        "recipes": favorites.slugs("recipe"),
+        "order": [f"{h.kind}:{h.slug}" for h in hearts],
     }
 
 
@@ -6064,9 +6271,10 @@ training_routes.register(
     library_for_env=_library_for_env,
     current_env=_current_env,
     current_level=_current_level,
-    saved_items=_training_saved_items,
+    favorites=favorites,
     exercise_usage=_popular_usage,
     day_color=_day_color,
+    own_tiles=_own_tiles,
 )
 
 
@@ -6178,6 +6386,7 @@ api.register(
     coach_picks=lambda: _api_coach_picks(),
     reset_program=lambda owner, track: _reset_program(owner, track),
     swap_exercise=_swap_in_session,
+    order_session=_order_session,
     reset_swaps=lambda preset, env, level: db.session_swaps.delete_one(
         _swap_key(preset, env, level)
     ),
@@ -6186,17 +6395,19 @@ api.register(
     group_cards=_group_cards,
     picture_url=lambda doc, big: _picture_url(doc, big),
     send_feedback=send_feedback,
+    report_crash=crashes.register(app, db, lambda subject, text: _email_crash(subject, text)),
     days_trained=lambda owner: _days_trained(owner),
     related_exercises=lambda doc, but: _related_exercises(doc, but),
     exercise_usage=_popular_usage,
-    saved_items=_training_saved_items,
-    set_heart=_set_heart,
+    favorites=_api_favorites,
+    set_heart=favorites.put,
     food_lists=food_lists,
     save_profile=_api_save_profile,
     program_view=_api_program,
     own_builder=own_builder,
     coach_workouts=coach_workouts,
     program_day_done=_api_program_day_done,
+    week_for_day=_week_for_day,
     program_day_key=lambda view, week, day: _train_key(
         "program", view["track"].get("slug"), week, day
     ),
@@ -6214,7 +6425,7 @@ def search():
         )
         programs = []
         for hub in own_builder.hubs() + list(hubs):
-            facts = program_content.card_facts(hub)
+            facts = program_content.card_facts(hub) + program_content.card_tags(hub, [])
             programs.append(dict(hub, facts=facts, find=one_search.program_find(hub, facts)))
         coached = [one_search.coach_session(c) for c in coach_workouts.cards()]
         found = one_search.look(
@@ -6597,7 +6808,7 @@ VIEWER_COLLECTIONS = (
     "feedback",
 )
 CONTACT_EMAIL = (os.getenv("CONTACT_EMAIL") or "").strip()
-PRIVACY_UPDATED = "December 30, 2026"
+PRIVACY_UPDATED = "January 2, 2027"
 TERMS_UPDATED = "18 November 2026"
 # Daily database backups (kept off Render, by the person running Qiltsim) are deleted after
 # this many days, so deleted accounts and data are fully gone by then. privacy.html and
@@ -6856,14 +7067,6 @@ def account_profile():
         r["day_name"], r["day_color"] = _day_style((r.get("day_key") or "").replace("-", " "))
         r["hub_title"] = hub_titles.get(r.get("hub_slug")) or "Program"
 
-    saved_program_slugs = set(_favorite_slug_set_for_request())
-    saved_programs = [h for h in hubs if h.get("slug") in saved_program_slugs]
-    saved_slugs = _favorite_slugs(owner_key, "exercise")
-    by_slug = {d.get("slug"): d for d in _public_library()}
-    saved_exercises = [
-        _with_metadata_fallbacks(dict(by_slug[s])) for s in saved_slugs if s in by_slug
-    ]
-
     joined = (user_doc or {}).get("created_at")
     return render_template(
         "account_profile.html",
@@ -6872,13 +7075,7 @@ def account_profile():
         plans=plans,
         completed_days=completed_days,
         recent_days=recent_days,
-        saved_programs=saved_programs,
-        saved_exercises=saved_exercises,
-        saved_recipes=[
-            nutrition.BY_SLUG[s]
-            for s in _favorite_slugs(owner_key, "recipe")
-            if s in nutrition.BY_SLUG
-        ],
+        favorite_count=len(favorites.hearts()),
         macros=nutrition.today_summary(db, owner_key),
         macro_goals=nutrition.mx.GOALS,
         level=level,
@@ -9595,6 +9792,11 @@ def _send_error_alert(exc: BaseException, signature: str = "") -> None:
         except Exception as send_error:  # an alert must never cause another failure
             app.logger.warning("Error alert not sent: %s", type(send_error).__name__)
 
+    _soon(deliver)
+
+
+def _soon(deliver: Callable[[], None]) -> None:
+    """Send it in the background: nobody waits for an email to us."""
     if app.config.get("ALERTS_INLINE"):
         deliver()
     else:
@@ -9610,6 +9812,31 @@ def _email_admin(subject: str, text: str) -> bool:
 
 
 room.register(app, db, _email_admin)
+
+
+def _program_titles() -> Dict[str, str]:
+    hubs = db.programs.find(
+        _public_program_query({"kind": {"$ne": "track"}}), {"slug": 1, "title": 1}
+    )
+    return {h["slug"]: h.get("title") or h["slug"] for h in hubs if h.get("slug")}
+
+
+people.register(app, db, lambda: ADMIN_EMAILS, _program_titles)
+
+
+def _email_crash(subject: str, text: str) -> bool:
+    """For crashes.py, in the background. False when there's nowhere to send it."""
+    if not ALERT_EMAIL or not mailer.configured():
+        return False
+
+    def deliver():
+        try:
+            _email_admin(subject, text)
+        except Exception as send_error:
+            app.logger.warning("Crash email not sent: %s", type(send_error).__name__)
+
+    _soon(deliver)
+    return True
 
 
 @app.errorhandler(500)
@@ -9661,25 +9888,45 @@ def healthz():
 # -----------------------------------------------------------------------------
 # Search engines: robots.txt and sitemap.xml
 # -----------------------------------------------------------------------------
-def _share_card(kind: str, slug: str, hub: Optional[dict]) -> Optional[dict]:
+def _share_card(kind: str, slug: str, doc: Optional[dict]) -> Optional[dict]:
     """What the picture of a shared link shows (share_cards.py), the same for everyone who
     gets it. None for a draft, someone's own program, or what isn't there."""
     library = {d.get("slug"): d for d in _public_library() if d.get("publish_status") != "draft"}
+    if kind == "session":
+        key, level, env = (slug.split("~") + [""] * 3)[:3]
+        preset = tx.SESSION_PRESETS.get(key)
+        if not preset or level not in sb.LEVELS or env not in tx.ENVIRONMENTS:
+            return None
+        plan = session_content.build(
+            preset, level, env, _public_library(), _library_for_env(env), with_options=False
+        )
+        lead = next((i["slug"] for i in plan["main"] if _drawn(library.get(i["slug"]))), "")
+        pills = [_count(len(plan["main"])), _minutes(plan["minutes"])]
+        if not session_content.same_everywhere(key):
+            pills.append(tx.ENVIRONMENTS[env]["label"])
+        card = {"title": preset["label"], "color": preset["split_color"], "picture": lead}
+        return {**card, "pills": pills}
+    if kind == "day":
+        day = doc or _look_up_day(slug)
+        if not day:
+            return None
+        card = {k: day[k] for k in ("title", "color", "picture")}
+        return {**card, "pills": [day["program"], _count(day["count"]), _minutes(day["minutes"])]}
     if kind == "exercise" and slug in library:
-        doc = library[slug]
-        accent, kit = _accent_for(doc), doc.get("equipment_label") or doc.get("equipment")
-        card = {"title": doc.get("name"), "color": accent["color"], "picture": slug}
+        found = library[slug]
+        accent, kit = _accent_for(found), found.get("equipment_label") or found.get("equipment")
+        card = {"title": found.get("name"), "color": accent["color"], "picture": slug}
         return {**card, "pills": [accent["label"], kit or "Bodyweight"]}
     if kind == "workout":
-        doc = coach_workouts.find(slug)
-        if not doc:
+        found = coach_workouts.find(slug)
+        if not found:
             return None
-        w = coach_workouts.card(doc)
-        lead = next((i.get("slug") for i in doc["items"] if _drawn(library.get(i.get("slug")))), "")
+        w, slugs = coach_workouts.card(found), [i.get("slug") for i in found["items"]]
+        lead = next((s for s in slugs if _drawn(library.get(s))), "")
         pills = [w["day"], f"{w['minutes']} min" if w["minutes"] else "", w["place"]]
         return {"title": w["title"], "color": w["color"], "picture": lead, "pills": pills}
     if kind == "program" and not own_programs.is_own(slug):
-        hub = hub or _find_hub(slug)
+        hub = doc or _find_hub(slug)
         if not hub or hub.get("publish_status") == "draft":
             return None
         poster = program_content.posters().get(slug) or {}
@@ -9706,10 +9953,10 @@ def _drawn(doc: Optional[dict]) -> bool:
     return bool(doc and _still_picture(doc))
 
 
-def _share_find(kind: str, slug: str, hub: Optional[dict] = None) -> Optional[dict]:
-    """`hub`: the program, when the page has it already."""
+def _share_find(kind: str, slug: str, doc: Optional[dict] = None) -> Optional[dict]:
+    """`doc`: the program, or the day of one (_day_brief), when the page has it already."""
     try:
-        card = _share_card(kind, slug, hub)
+        card = _share_card(kind, slug, doc)
     except PyMongoError as e:
         app.logger.warning("No picture for %s %s: %s", kind, slug, e)
         return None
@@ -9717,6 +9964,7 @@ def _share_find(kind: str, slug: str, hub: Optional[dict] = None) -> Optional[di
 
 
 share_cards.register(app, _share_find)
+app_links.register(app)
 
 
 @app.route("/robots.txt")

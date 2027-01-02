@@ -30,7 +30,13 @@ export const whenSignedOut = (fn: () => void) => {
   onSignedOut = fn;
 };
 
-type Options = { method?: 'GET' | 'POST' | 'DELETE'; body?: object; query?: Query };
+type Options = {
+  method?: 'GET' | 'POST' | 'DELETE';
+  body?: object;
+  query?: Query;
+  /** Don't say who's asking, also when someone is signed in. */
+  anonymous?: boolean;
+};
 type Query = Record<string, string | number | string[] | undefined | null>;
 
 export function queryString(query: Query = {}): string {
@@ -45,8 +51,11 @@ export function queryString(query: Query = {}): string {
   return parts.length ? `?${parts.join('&')}` : '';
 }
 
-export async function api<T>(path: string, { method, body, query }: Options = {}): Promise<T> {
-  const used = token;
+export async function api<T>(
+  path: string,
+  { method, body, query, anonymous }: Options = {},
+): Promise<T> {
+  const used = anonymous ? null : token;
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), TIMEOUT);
   let res: Response;

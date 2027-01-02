@@ -2,12 +2,13 @@ import { useMutation } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Platform, Pressable, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { Button, Card, Chip, Empty, Field, Page, T } from '@/components/ui';
 import { api, SITE } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { SYSTEM } from '@/lib/system';
 import { useTheme } from '@/lib/theme';
 
 /** The same as on the website (backend/feedback.py). */
@@ -20,8 +21,6 @@ const TOPICS = [
   ['idea', 'An idea'],
 ];
 const WORDS = ['Poor', 'Not great', 'OK', 'Good', 'Love it'];
-const android = Platform.OS === 'android' ? Platform.constants.Release : '';
-const SYSTEM = android ? `Android ${android}` : `iOS ${String(Platform.Version)}`;
 
 export default function Feedback() {
   const { c } = useTheme();

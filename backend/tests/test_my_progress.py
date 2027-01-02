@@ -138,7 +138,7 @@ def _finish(client, weight):
 
 def test_the_page(library, client):
     # Nothing finished: it opens on what they can start, and Progress says what it's for.
-    assert "Start an empty workout" in client.get("/train").get_data(as_text=True)
+    assert "Empty workout" in client.get("/train").get_data(as_text=True)
     assert "Finish a workout and this page" in client.get("/train?tab=progress").get_data(
         as_text=True
     )

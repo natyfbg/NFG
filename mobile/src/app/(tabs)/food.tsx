@@ -410,7 +410,7 @@ function Recipes({ onTracker }: { onTracker: () => void }) {
         <Row>
           {hearts.length ? (
             <Chip
-              label="Saved"
+              label="Favorites"
               icon="heart-fill"
               on={filter.saved}
               onPress={() => change({ saved: !filter.saved })}

@@ -27,7 +27,7 @@
 
   <div class="nfg-list nfg-add-list">
     {% if active %}{{ add_button('session', active.title, 'Workout in progress', 'play-fill') }}{% endif %}
-    {% for w in saved %}{{ add_button(w.id, w.title, w.count ~ ' exercise' ~ ('s' if w.count != 1 else ''), 'journal-check') }}{% endfor %}
+    {% for w in saved %}{{ add_button(w.id, w.title, w.count ~ ' exercise' ~ ('s' if w.count != 1 else ''), 'notebook') }}{% endfor %}
     {% if can_add %}{{ add_button('new', 'New workout', 'Start a saved workout with this exercise') }}{% endif %}
   </div>
 </div>

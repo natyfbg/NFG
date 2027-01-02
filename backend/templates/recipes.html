@@ -60,7 +60,7 @@
     {% endcall %}
     {% call ui.rail() %}
       {% if hearts %}
-        <a class="nfg-rchip{% if saved %} is-on{% endif %}" href="{{ saved_url }}" data-set="saved" data-value="1"{% if saved %} aria-current="true"{% endif %}>{{ ui.icon('heart-fill') }} Saved</a>
+        <a class="nfg-rchip{% if saved %} is-on{% endif %}" href="{{ saved_url }}" data-set="saved" data-value="1"{% if saved %} aria-current="true"{% endif %}>{{ ui.icon('heart-fill') }} Favorites</a>
       {% endif %}
       {% for key, label, href in tag_links %}
         <a class="nfg-rchip{% if key == tag %} is-on{% endif %}" href="{{ href }}" data-set="tag" data-value="{{ key }}"{% if key == tag %} aria-current="true"{% endif %}>{{ label }}</a>

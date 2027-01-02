@@ -1,6 +1,8 @@
 """Hand-picked sessions (content/sessions, session_content.py): the files, what a viewer
 gets, saved swaps, and what reaches the logger."""
 
+import re
+
 import content_sync as cs
 import pytest
 import session_builder as sb
@@ -343,3 +345,67 @@ def test_carries_in_history():
     # A carry logged in reps before it was timed still reads right.
     old = [{"done": True, "weight_kg": 24.0, "reps": 10}]
     assert tr.last_time_text({"kind": kind}, old, "metric") == "24 kg × 10"
+
+
+# -----------------------------------------------------------------------------
+# Hold and drag: a session in someone's own order
+# -----------------------------------------------------------------------------
+def _slots(client):
+    return re.findall(r'data-id="([^"]+)"', _page(client))
+
+
+def _post(client, **data):
+    form = {"p": "push", "level": "beginner", "env": "gym", **data}
+    return client.post("/workouts/session/swap", data=form)
+
+
+def test_a_dragged_order_is_kept_and_started(client, site):
+    own = _slots(client)
+    wanted = [own[2], own[0], own[1]] + own[3:]
+    assert _post(client, order=",".join(wanted)).status_code == 302
+    assert _slots(client) == wanted
+    html = _page(client)
+    assert "Your own order is saved for this session" in html
+    assert re.findall(r"data-n>(\d+)<", html) == [str(n + 1) for n in range(len(own))]
+    client.post(
+        "/train/start", data={"from": "session", "p": "push", "level": "beginner", "env": "gym"}
+    )
+    workout = site.db.training_sessions.find_one({"status": "active"})
+    assert [i["slug"] for i in workout["items"]][:3] == wanted[:3]
+    # Dragged back to how it was: nothing left to keep.
+    _post(client, order=",".join(own))
+    assert _slots(client) == own and site.db.session_swaps.count_documents({}) == 0
+
+
+def test_up_and_down_without_dragging(client, site):
+    own = _slots(client)
+    _post(client, move=f"{own[1]}|up")
+    assert _slots(client)[:2] == [own[1], own[0]]
+    _post(client, move=f"{own[1]}|up")  # already first
+    _post(client, move="nope|down")
+    assert _slots(client)[:2] == [own[1], own[0]]
+    _post(client, move=f"{own[1]}|down")
+    assert _slots(client) == own and site.db.session_swaps.count_documents({}) == 0
+
+
+def test_swaps_and_order_live_together(library):
+    plan = _build(library, "push", "beginner", "gym")
+    slots = [i["slot"] for i in plan["main"]]
+    wanted = [slots[1], slots[0]] + slots[2:]
+    pick = next(o["slug"] for o in plan["main"][0]["options"] if not o["used"])
+    built = _build(library, "push", "beginner", "gym", swaps={slots[0]: pick}, order=wanted)
+    assert [i["slot"] for i in built["main"]] == wanted and built["moved"]
+    assert built["main"][1]["slug"] == pick and built["swapped"] == 1
+    # One the order doesn't know keeps its place, and a lift never leaves its own list.
+    some = _build(library, "push", "beginner", "gym", order=[slots[3], slots[1]])
+    assert [i["slot"] for i in some["main"]][:4] == [slots[0], slots[3], slots[2], slots[1]]
+    other = [i["slot"] for i in plan["secondary"]]
+    mixed = sc.clean_order(plan, other + slots + ["junk"])
+    assert mixed == [] and not plan["moved"]
+
+
+def test_the_order_remembers_an_add_on_that_is_away(library):
+    plan = _build(library, "push", "beginner", "gym")
+    slots = [i["slot"] for i in plan["main"]]
+    kept = sc.clean_order(plan, slots, ["some-add-on"])
+    assert kept[-1] == "some-add-on"

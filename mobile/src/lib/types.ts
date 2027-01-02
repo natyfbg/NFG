@@ -119,6 +119,8 @@ export type Session = {
   minutes: number;
   secondary_minutes: number;
   swapped: number;
+  /** Dragged into an order of their own. */
+  moved?: boolean;
   adds: { key: string; label: string; on: boolean }[];
   train_key: string;
 };
@@ -287,17 +289,37 @@ export type SavedWorkout = {
   title: string;
   minutes: number;
   last_done: string | null;
+  /** Missing from an older server. */
+  changed?: string | null;
   train_key: string;
   items: SavedItem[];
   /** Only the admin has it. */
   publish?: Publishing | null;
 };
+/** A workout with a heart: a session, one of the coach's or a program's day, with what its row
+    shows and what Start sends (backend/favorites.py). */
+export type HeartedWorkout = {
+  kind: 'session' | 'coach' | 'day';
+  slug: string;
+  title: string;
+  text: string;
+  color: string;
+  /** Its muscles ("push"), where there's no picture. */
+  drawing: string;
+  picture: string;
+  train_key: string;
+  start: StartFrom;
+};
 export type Saved = {
   workouts: SavedWorkout[];
+  /** With a heart; missing from an older server, like `order`. */
+  hearts?: HeartedWorkout[];
   exercises: Exercise[];
   /** Slugs. */
   programs: string[];
   recipes?: string[];
+  /** Everything with a heart, the newest first: "session:push", "exercise:plank". */
+  order?: string[];
   /** What they logged lately (slugs). */
   recent: string[];
   rest_options: string[];
@@ -328,13 +350,14 @@ export type Workout = {
 
 /** The website's Start fields: where a workout comes from. */
 export type StartFrom =
-  | { from: 'session'; p: string; level: string; env: string; add: string[] }
+  | { from: 'session'; p: string; level: string; env: string; add?: string[] }
   | { from: 'exercise'; slug: string }
   | { from: 'saved'; id: string }
   | { from: 'coach'; slug: string }
   | { from: 'empty' }
   | { from: 'mix'; g: string[]; level: string; env: string }
-  | { from: 'program'; hub: string; week: number; day: string; level: string; env: string };
+  /** Without a week: the one that's theirs now (a favorite). */
+  | { from: 'program'; hub: string; week?: number; day: string; level: string; env: string };
 
 export type HistoryEntry = {
   id: string;
@@ -430,14 +453,19 @@ export type ProgramCard = {
   goal_key?: string;
   where?: string;
   facts?: string[];
+  /** What kind of week, what for and where, in the words of the filters; missing from an
+      older server. */
+  tags?: string[];
   /** What the search over everything finds it by, beside its title and summary. */
   find?: string;
   /** The one that suits their goal. */
   for_you?: boolean;
   /** One they built themselves; missing from an older server. */
   own?: boolean;
-  /** Its poster: the days of a week, and someone doing one of its exercises. */
-  week?: { name: string; color: string }[];
+  changed?: string | null;
+  /** Its poster: the days of a week (`day` 0: Monday), and someone doing one of its
+      exercises. */
+  week?: { name: string; color: string; day?: number }[];
   picture?: string;
   progress: {
     status: string;
@@ -561,6 +589,8 @@ export type ProgramDay = {
   week_notes: string;
   open: boolean;
   day: DayCard;
+  /** Its muscles ("push"); missing from an older server. */
+  drawing?: string;
   /** Every day of the week. */
   days?: DayCard[];
   items: {

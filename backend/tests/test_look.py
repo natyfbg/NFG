@@ -71,7 +71,7 @@ def test_text_reads_well_on_every_top(nfg_app):
     "title, color",
     [
         ("Push", "#D63A2F"),
-        ("Full push", "#D63A2F"),
+        ("Full Push", "#D63A2F"),
         ("Leg day", "#2E8A5F"),
         ("Upper B", "#6A44A8"),
         ("Tuesday", ""),

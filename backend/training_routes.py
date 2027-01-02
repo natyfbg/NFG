@@ -242,7 +242,7 @@ def own_source(db, form, owner: str, lookup: Callable) -> Optional[tuple]:
     """Start fields that need no session, mix or program: a saved workout, or an empty one."""
     kind = (form.get("from") or "").strip()
     if kind == "empty":
-        return "Workout", {"kind": "empty", "key": "", "label": "My workouts"}, []
+        return "Workout", {"kind": "empty", "key": "", "label": "My Workouts"}, []
     saved = find_saved(db, form.get("id") or "", owner) if kind == "saved" else None
     if not saved:
         return None
@@ -251,7 +251,7 @@ def own_source(db, form, owner: str, lookup: Callable) -> Optional[tuple]:
     source = {
         "kind": "saved",
         "key": f"saved:{wid}",
-        "label": "My workouts",
+        "label": "My Workouts",
         "url": f"/train/workouts/{wid}",
         "id": wid,
     }
@@ -693,7 +693,8 @@ def register(
     library_for_env: Optional[Callable[[str], List[dict]]] = None,
     current_env: Optional[Callable[[], str]] = None,
     current_level: Optional[Callable[[], str]] = None,
-    saved_items: Optional[Callable[[str], dict]] = None,
+    favorites=None,  # favorites.Favorites
+    own_tiles: Callable[[], List[dict]] = lambda: [],  # what they built, app.py
     exercise_usage: Optional[Callable[[], Dict[str, int]]] = None,
     day_color: Callable[[str], str] = lambda title: "",
     coach_workouts=None,  # coach.CoachWorkouts: names, and Publish for the admin
@@ -705,7 +706,6 @@ def register(
     library_for_env = library_for_env or (lambda env: [])
     current_env = current_env or (lambda: "gym")
     current_level = current_level or (lambda: tr.sb.DEFAULT_LEVEL)
-    saved_items = saved_items or (lambda owner: {"exercises": [], "programs": []})
 
     def units() -> str:
         return viewer_units(db, owner_key())
@@ -997,12 +997,13 @@ def register(
         owner = owner_key()
         u = units()
         tab = request.args.get("tab") or ""
+        tab = {"saved": "favorites", "workouts": "own"}.get(tab, tab)  # until January 2027
         progress_page = {}
-        if tab not in ("workouts", "history", "saved"):
+        if tab not in ("own", "history", "favorites"):
             progress_page = progress_context(owner, u)
             # Nothing finished yet: the page opens on what they can start.
             if tab != "progress" and not progress_page["progress"]["total"]:
-                tab = "workouts"
+                tab = "own"
             else:
                 tab = "progress"
         active = get_active(db, owner)
@@ -1010,22 +1011,21 @@ def register(
             "tab": tab,
             "tabs": [
                 ("progress", "Progress", url_for("train_index", tab="progress")),
-                ("workouts", "Workouts", url_for("train_index", tab="workouts")),
-                ("saved", "Saved", url_for("train_index", tab="saved")),
+                ("own", "Your Own", url_for("train_index", tab="own")),
+                ("favorites", "Favorites", url_for("train_index", tab="favorites")),
             ],
             "active": active,
             "active_sets": sets_progress((active or {}).get("items") or []),
         }
         if tab == "progress":
             context.update(progress_page)
-        elif tab == "workouts":
-            saved = saved_docs(db, owner)
-            context.update(saved=[saved_card(d) for d in saved], can_add=len(saved) < tr.MAX_SAVED)
+        elif tab == "own":
+            context.update(own_tiles=own_tiles())
         elif tab == "history":
             months, older, _ = history_months(owner, u, request.args.get("before") or "")
             context.update(months=months, older=older)
         else:
-            context.update(saved_items(owner))
+            context.update(shelves=favorites.shelves(), show=request.args.get("show") or "")
         return render_template("train_index.html", **context)
 
     def done_or_404(session_id: str) -> dict:
@@ -1078,7 +1078,7 @@ def register(
         now = utcnow()
         if saved_is_full(db, owner):
             flash(FULL, "warning")
-            return redirect(back_to(url_for("train_index", tab="workouts")))
+            return redirect(back_to(url_for("train_index", tab="own")))
         title, items = "", []
         if what == "current":
             doc = get_active(db, owner)
@@ -1094,16 +1094,16 @@ def register(
                 title, items = doc.get("title") or "", tr.saved_items_from_session(doc)
         if not items or not owner:
             flash("There was nothing to save.", "warning")
-            return redirect(back_to(url_for("train_index", tab="workouts")))
+            return redirect(back_to(url_for("train_index", tab="own")))
         res = db.saved_workouts.insert_one(tr.new_saved(owner, title, items, now))
-        flash("Saved to My workouts. Rename it or change the sets here.", "success")
+        flash("Saved to My Workouts. Rename it or change the sets here.", "success")
         return redirect(url_for("train_workout", workout_id=str(res.inserted_id)))
 
     def train_workout_new():
         owner = owner_key()
         if not owner or saved_is_full(db, owner):
             flash(FULL, "warning")
-            return redirect(url_for("train_index", tab="workouts"))
+            return redirect(url_for("train_index", tab="own"))
         return redirect(url_for("train_workout", workout_id=str(new_workout(db, owner, utcnow()))))
 
     def train_workout(workout_id: str):
@@ -1147,6 +1147,8 @@ def register(
             title = coach_workouts.new_name(mine) if coach_workouts else title
         elif action in ("up", "down"):
             items = tr.move(items, key, -1 if action == "up" else 1)
+        elif action == "order":
+            items = tr.ordered(items, (request.form.get("order") or "").split(","))
         elif action == "remove":
             items = [it for it in items if it.get("key") != key]
         elif action == "item":
@@ -1166,7 +1168,7 @@ def register(
             abort(404)
         db.saved_workouts.delete_one({"_id": saved["_id"]})
         flash("Workout deleted.", "info")
-        return redirect(url_for("train_index", tab="workouts"))
+        return redirect(url_for("train_index", tab="own"))
 
     # ---- finding an exercise to add or swap in -----------------------------------
     def search(pool: List[dict], q: str) -> List[dict]:
@@ -1183,7 +1185,7 @@ def register(
         active = get_active(db, owner) if to == "session" else None
         saved = None if to == "session" else saved_by_id(to, owner)
         if to == "session" and not active:
-            return redirect(url_for("train_index", tab="workouts"))
+            return redirect(url_for("train_index", tab="own"))
         if to != "session" and not saved:
             abort(404)
         swap_item = None

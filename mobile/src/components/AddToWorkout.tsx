@@ -82,7 +82,7 @@ export function AddToWorkout({ slug, name }: { slug: string; name: string }) {
               w.id,
               w.title,
               `${w.items.length} ${w.items.length === 1 ? 'exercise' : 'exercises'}`,
-              'journal-check',
+              'notebook',
               () =>
                 save.mutate(
                   { id: w.id, add: [slug] },

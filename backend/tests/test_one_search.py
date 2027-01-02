@@ -76,7 +76,7 @@ def test_the_page(synced, client):
 
     html = page("chest workout")
     assert heads(html)[:2] == ["Sessions", "Exercises"]
-    assert "/workouts/mix?p=push-chest" in html and "Chest focus" in html
+    assert "/workouts/mix?p=push-chest" in html and "Chest Focus" in html
     assert 'href="/workouts/browse?q=chest"' in html  # "All 44", without the word "workout"
     assert "nfg-card-grid is-few" in html
     assert heads(page("chicken recipe")) == ["Recipes"]

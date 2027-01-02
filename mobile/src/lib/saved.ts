@@ -1,5 +1,5 @@
-/* What someone keeps: exercises, programs and recipes with a heart, and their own workouts. One list
-   from the server, read by every screen, so a heart or a saved workout shows at once. */
+/* What someone keeps: whatever has a heart, and the workouts they built. One list from the
+   server, read by every screen, so a heart or a saved workout shows at once. */
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { Alert } from 'react-native';
@@ -10,6 +10,7 @@ import type {
   Catalog,
   Exercise,
   ExerciseDetail,
+  HeartedWorkout,
   RecipeList,
   Saved,
   SavedWorkout,
@@ -19,13 +20,15 @@ import { buzz } from './workout';
 
 const KEY = ['saved'];
 
-export const useSaved = () =>
-  useQuery({
+export function useSaved() {
+  const { level, env } = usePrefs();
+  return useQuery({
     queryKey: KEY,
-    queryFn: () => api<Saved>('/saved'),
+    queryFn: () => api<Saved>('/saved', { query: { level, env } }),
     retry: 1,
     staleTime: 10 * 1000, // it's small, and the website changes it too
   });
+}
 
 /** One exercise's page: the page itself, and the workout, which fetches it ahead. */
 export const exerciseQuery = (slug: string) =>
@@ -46,9 +49,10 @@ export function useCatalog(enabled = true) {
 }
 
 /** Every recipe, for the same reason. */
-export const useRecipes = () =>
+export const useRecipes = (enabled = true) =>
   useQuery({
     queryKey: ['recipes'],
+    enabled,
     staleTime: 60 * 60 * 1000,
     queryFn: () => api<RecipeList>('/recipes'),
   });
@@ -65,16 +69,37 @@ function useChange() {
   );
 }
 
-type Hearted =
-  { kind: 'exercises'; exercise: Exercise } | { kind: 'programs' | 'recipes'; slug: string };
+export type Hearted =
+  | { kind: 'exercises'; exercise: Exercise }
+  | { kind: 'workouts'; workout: HeartedWorkout }
+  | { kind: 'programs' | 'recipes'; slug: string };
+
+/** Its name on the server, and in `order`. */
+const nameOf = (what: Hearted): { kind: string; path: string; slug: string } => {
+  if (what.kind === 'exercises')
+    return { kind: 'exercise', path: what.kind, slug: what.exercise.slug };
+  if (what.kind !== 'workouts')
+    return { kind: what.kind.slice(0, -1), path: what.kind, slug: what.slug };
+  const { kind, slug } = what.workout;
+  return { kind, path: { session: 'sessions', coach: 'coach', day: 'days' }[kind], slug };
+};
+
+const sameAs = (a: HeartedWorkout) => (b: HeartedWorkout) => a.kind === b.kind && a.slug === b.slug;
 
 /** Whether it has a heart, and the tap that changes it. Undefined until we know. */
 export function useHeart(what: Hearted): { on: boolean; flip: () => void } | undefined {
   const { data } = useSaved();
   const change = useChange();
-  const slug = what.kind === 'exercises' ? what.exercise.slug : what.slug;
+  const { kind, path, slug } = nameOf(what);
+  const name = `${kind}:${slug}`;
   const put = (on: boolean) =>
-    change((s) => {
+    change((old) => {
+      const others = (old.order ?? []).filter((x) => x !== name);
+      const s = { ...old, order: on ? [name, ...others] : others };
+      if (what.kind === 'workouts') {
+        const rest = (s.hearts ?? []).filter((w) => !sameAs(what.workout)(w));
+        return { ...s, hearts: on ? [what.workout, ...rest] : rest };
+      }
       if (what.kind !== 'exercises') {
         const rest = (s[what.kind] ?? []).filter((x) => x !== slug);
         return { ...s, [what.kind]: on ? [slug, ...rest] : rest };
@@ -83,19 +108,21 @@ export function useHeart(what: Hearted): { on: boolean; flip: () => void } | und
       return { ...s, exercises: on ? [brief(what.exercise), ...rest] : rest };
     });
   const { mutate } = useMutation({
-    scope: { id: `heart-${slug}` }, // two quick taps are sent in order
-    mutationFn: (on: boolean) => api(`/saved/${what.kind}/${slug}`, { body: { on } }),
+    scope: { id: `heart-${name}` }, // two quick taps are sent in order
+    mutationFn: (on: boolean) => api(`/saved/${path}/${slug}`, { body: { on } }),
     onMutate: put,
     onError: (error, on) => {
       void put(!on);
       Alert.alert('That didn’t save', error.message);
     },
   });
-  if (!data) return undefined;
+  if (!data || (what.kind === 'workouts' && !data.hearts)) return undefined;
   const on =
     what.kind === 'exercises'
       ? data.exercises.some((x) => x.slug === slug)
-      : !!data[what.kind]?.includes(slug);
+      : what.kind === 'workouts'
+        ? !!data.hearts?.some(sameAs(what.workout))
+        : !!data[what.kind]?.includes(slug);
   return {
     on,
     flip: () => {

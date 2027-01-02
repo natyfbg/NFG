@@ -13,34 +13,29 @@
       {# A sheet with two choices; without JavaScript the page opens with it. #}
       <a class="nfg-build-btn" href="{{ url_for('programs_index', build=1) }}" data-build-open data-no-prefetch>{{ ui.icon('plus-lg') }} Build</a>
     </div>
-    <p class="nfg-prog-summary">One workout for today, or a plan for weeks.</p>
   </header>
 
-  {% macro group(section) %}
-    <section class="nfg-section nfg-prog-group">
-      {% if section.title %}{{ ui.section_head(None, section.title, copy=section.text) }}{% endif %}
-      <div class="nfg-prog-cards">
-        {% for p in section.cards %}{{ ui.program_poster(p, saved=(p.slug in program_favorite_slugs)) }}{% endfor %}
-      </div>
-    </section>
-  {% endmacro %}
-
-  {% if not picked %}{% for section in going %}{{ group(section) }}{% endfor %}{% endif %}
-
-  {% if coach_cards %}
+  {# What they built comes first, then one workout for today, then the programs. #}
+  {% if own_tiles %}
     <section class="nfg-section">
-      {{ ui.section_head(None, "Coach's workouts", url_for('coach_list'), "See all", copy="One day, ready to start.") }}
-      {% call ui.rail() %}{% for w in coach_cards %}{{ ui.coach_card(w) }}{% endfor %}{% endcall %}
+      {{ ui.section_head(None, "Your Own", url_for('train_index', tab='own'), "See all", copy="What you built.") }}
+      {% call ui.rail() %}
+        {% for t in own_tiles[:10] %}
+          <a class="nfg-own-tile" href="{{ t.href }}"{% if t.color %} style="--accent: {{ t.color }};"{% endif %}>
+            {{ ui.own_pic(t) }}
+            <b>{{ t.title }}</b>
+            <small>{% if t.week is defined and not t.going %}Program · {% endif %}{{ t.text }}</small>
+          </a>
+        {% endfor %}
+      {% endcall %}
     </section>
   {% endif %}
 
-  {% if saved_count %}
-    <div class="nfg-list">
-      <a class="nfg-list-row" href="{{ url_for('train_index', tab='workouts') }}">
-        <span class="nfg-list-main"><span class="nfg-list-title">Your workouts</span><span class="nfg-list-meta">{{ saved_count }} saved</span></span>
-        {{ ui.icon('chevron-right') }}
-      </a>
-    </div>
+  {% if coach_cards %}
+    <section class="nfg-section">
+      {{ ui.section_head(None, "Workouts", url_for('coach_list'), "See all", copy="One day, ready to start.") }}
+      {% call ui.rail() %}{% for w in coach_cards %}{{ ui.coach_card(w) }}{% endfor %}{% endcall %}
+    </section>
   {% endif %}
 
   {% if programs %}
@@ -49,17 +44,17 @@
       {% if programs|length > 4 %}
         <nav class="nfg-rfilters" aria-label="What the program is for">
           {% call ui.rail() %}
-            <a class="nfg-rchip{% if not picked %} is-on{% endif %}" href="{{ url_for('programs_index') }}"{% if not picked %} aria-current="true"{% endif %}>All</a>
+            <a class="nfg-rchip{% if not picked %} is-on{% endif %}" href="{{ url_for('programs_index', _anchor='programs') }}" data-pick=""{% if not picked %} aria-current="true"{% endif %}>All</a>
             {% for key, label in filters.items() %}
-              <a class="nfg-rchip{% if key == picked %} is-on{% endif %}" href="{{ url_for('programs_index', **{'for': key}) }}"{% if key == picked %} aria-current="true"{% endif %}>{{ label }}</a>
+              <a class="nfg-rchip{% if key == picked %} is-on{% endif %}" href="{{ url_for('programs_index', _anchor='programs', **{'for': key}) }}" data-pick="{{ key }}"{% if key == picked %} aria-current="true"{% endif %}>{{ label }}</a>
             {% endfor %}
           {% endcall %}
         </nav>
       {% endif %}
+      <div class="nfg-prog-cards">
+        {% for p in programs %}{{ ui.program_poster(p, saved=(p.slug in program_favorite_slugs), hidden=(picked and picked not in p.filters)) }}{% endfor %}
+      </div>
     </section>
-    {% for section in sections %}{{ group(section) }}{% else %}
-      {% if not going or picked %}<p class="nfg-empty">Nothing here yet. Try another one above.</p>{% endif %}
-    {% endfor %}
   {% else %}
     <section class="nfg-prog-empty">
       <h2>Programs are on the way</h2>
@@ -75,6 +70,26 @@
 {% endblock %}
 
 {% block overlays %}
+<script>
+  /* Lose Fat, At Home: every program is here already, so a chip only shows and hides. */
+  (function () {
+    var chips = document.querySelectorAll('[data-pick]');
+    document.addEventListener('click', function (e) {
+      var chip = e.target.closest('[data-pick]');
+      if (!chip || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      var want = chip.dataset.pick;
+      chips.forEach(function (c) {
+        c.classList.toggle('is-on', c === chip);
+        if (c === chip) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current');
+      });
+      document.querySelectorAll('.nfg-prog-cards [data-for]').forEach(function (card) {
+        card.hidden = !!want && card.dataset.for.split(' ').indexOf(want) === -1;
+      });
+      history.replaceState(history.state, '', chip.href.split('#')[0]);
+    });
+  })();
+</script>
 <dialog class="nfg-own-sheet nfg-build" id="buildSheet" aria-labelledby="buildTitle" data-no-page-swipe{% if request.args.get('build') %} open{% endif %}>
   <div class="nfg-own-sheet-head"><h2 id="buildTitle">What do you want to build?</h2><button type="button" data-close aria-label="Close">{{ ui.icon('x-lg') }}</button></div>
   <form method="post" action="{{ url_for('train_workout_new') }}">

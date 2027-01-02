@@ -7,7 +7,7 @@ const of = (...colors: (string | null)[]) =>
   colors.map((color) => ({ group: color ? { key: 'x', color } : null }));
 
 test('a workout’s page has its day’s color', () => {
-  assert.equal(workoutColor('Full push', of('#1', '#2')), '#D63A2F');
+  assert.equal(workoutColor('Full Push', of('#1', '#2')), '#D63A2F');
   assert.equal(workoutColor('Leg day', of('#1', '#2')), '#2E8A5F');
 });
 

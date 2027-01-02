@@ -29,14 +29,7 @@
         <h1 class="nfg-ex-title">{{ w.name }}</h1>
         <div class="nfg-title-acts">
           {{ ui.share_button(site_url ~ url_for('workout_detail', slug=w.slug)) }}
-          <form method="post" action="{{ url_for('favorite_toggle', item_type='exercise', slug=w.slug) }}" class="nfg-save-form">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
-            <button type="submit" class="nfg-save-btn{% if is_saved %} is-saved{% endif %}" aria-pressed="{{ 'true' if is_saved else 'false' }}"
-                    aria-label="{{ 'Saved — tap to remove' if is_saved else 'Save exercise' }}">
-              {{ ui.icon('heart-fill' if is_saved else 'heart') }}<span>{{ 'Saved' if is_saved else 'Save' }}</span>
-            </button>
-          </form>
+          {{ ui.heart('exercise', w.slug, w.name) }}
         </div>
       </div>
 

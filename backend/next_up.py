@@ -44,6 +44,11 @@ def day_trains(name: str) -> Sequence[str]:
     return DAYS.get(word, ())
 
 
+def drawing_of(day: dict) -> str:
+    """The body drawing of a program's day: "push", or the whole body."""
+    return (day_trains(day.get("kind") or day.get("name") or "") or ("full-body",))[0]
+
+
 def _date(value) -> Optional[dt.date]:
     try:
         return dt.date.fromisoformat(value or "")

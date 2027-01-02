@@ -93,9 +93,20 @@ export function SetupCard() {
 }
 
 /** "Intermediate · Gym": opens the choice where a screen has no room for it. */
-export function SetupButton({ levelOnly }: { levelOnly?: boolean }) {
-  const { level, env } = usePrefs();
+export function SetupButton(props: {
+  levelOnly?: boolean;
+  /** What the page shows instead of theirs (a shared link), until they've been in here. */
+  sent?: { level: string; env: string };
+  onDone?: () => void;
+}) {
+  const { levelOnly, sent, onDone } = props;
+  const prefs = usePrefs();
+  const { level, env } = sent ?? prefs;
   const [open, setOpen] = useState(false);
+  const close = () => {
+    setOpen(false);
+    onDone?.();
+  };
   const name = LEVELS.find(([k]) => k === level)?.[1] ?? '';
   const place = ENVS.find(([k]) => k === env)?.[1];
   return (
@@ -108,13 +119,9 @@ export function SetupButton({ levelOnly }: { levelOnly?: boolean }) {
         opens
         onPress={() => setOpen(true)}
       />
-      <Sheet
-        open={open}
-        onClose={() => setOpen(false)}
-        title={levelOnly ? 'Your level' : 'Level and place'}
-      >
+      <Sheet open={open} onClose={close} title={levelOnly ? 'Your level' : 'Level and place'}>
         <Setup labels />
-        <Button title="Done" onPress={() => setOpen(false)} style={{ marginTop: 4 }} />
+        <Button title="Done" onPress={close} style={{ marginTop: 4 }} />
       </Sheet>
     </>
   );

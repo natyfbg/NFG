@@ -72,17 +72,13 @@ GOALS: Dict[str, dict] = {
         ],
     },
 }
-# Train: a heading per goal, and the chips above them.
-PROGRAM_GOALS = {
-    "lose_fat": ("Lose fat", "Keep your muscle while the fat comes off."),
-    "build_muscle": ("Build muscle", "Get bigger and stronger."),
-    "recomp": ("Lose fat and build muscle", "Both at once, eating near maintenance."),
-}
+# Train: the chips, and the order of the programs under them.
+PROGRAM_GOALS = ("lose_fat", "build_muscle", "recomp")
 PROGRAM_FILTERS = {
-    "lose_fat": "Lose fat",
-    "build_muscle": "Build muscle",
+    "lose_fat": "Lose Fat",
+    "build_muscle": "Build Muscle",
     "recomp": "Both",
-    "home": "At home",
+    "home": "At Home",
 }
 
 LEVEL_HINTS = {
@@ -149,31 +145,22 @@ def recommended(
     return first if first in GOALS[goal]["programs"] else None
 
 
-def program_sections(goal: str, cards: List[dict], picked: str = "") -> List[dict]:
-    """Train: the ones they're in, then a heading per goal (theirs first). With a
-    chip picked, only what it asks for."""
-    if picked == "home":
-        found = [c for c in cards if c.get("where") != "gym"]
-        return [{"title": "At home", "text": "", "cards": found}] if found else []
-    if picked:
-        title, text = PROGRAM_GOALS[picked]
-        found = [c for c in cards if c.get("goal_key") == picked]
-        return [{"title": title, "text": text, "cards": found}] if found else []
-    going = [c for c in cards if c.get("started") and not c.get("finished")]
-    rest = [c for c in cards if c not in going and not c.get("own")]
-    out = [{"title": "Keep going", "text": "", "cards": going, "going": True}] if going else []
-    mine = [c for c in cards if c.get("own") and c not in going]
-    if mine:
-        out.append({"title": "Your own", "text": "", "cards": mine})
-    for key in sorted(PROGRAM_GOALS, key=lambda k: k != goal):
-        found = [c for c in rest if c.get("goal_key") == key]
-        if found:
-            title, text = PROGRAM_GOALS[key]
-            out.append({"title": title, "text": text, "cards": found})
-    other = [c for c in rest if c.get("goal_key") not in PROGRAM_GOALS]
-    if other:  # made in Admin, or from before programs had a goal
-        out.append({"title": "More programs" if out else "", "text": "", "cards": other})
-    return out
+def filters_of(p: dict) -> List[str]:
+    """The filters on Train (PROGRAM_FILTERS) a program stays for."""
+    goal = [p["goal_key"]] if p.get("goal_key") in PROGRAM_FILTERS else []
+    return goal + (["home"] if p.get("where") != "gym" else [])
+
+
+def train_order(goal: str, cards: List[dict]) -> List[dict]:
+    """The programs on Train: the ones they're in, then the ones for their goal."""
+    goals = sorted(PROGRAM_GOALS, key=lambda k: k != goal)
+
+    def rank(p: dict) -> tuple:
+        going = p.get("started") and not p.get("finished")
+        key = p.get("goal_key")
+        return (not going, goals.index(key) if key in goals else len(goals))
+
+    return sorted(cards, key=rank)
 
 
 def with_recommendation(

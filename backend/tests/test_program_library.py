@@ -2,6 +2,7 @@
 supersets and circuits from the file to the logger, and the Programs page."""
 
 import copy
+import re
 from collections import defaultdict
 
 import onboarding
@@ -193,13 +194,38 @@ def test_validation_of_the_newer_keys(content, change, message):  # noqa: F811
 def test_card_facts():
     hub = {"days_per_week": [3, 4], "session_minutes": 30, "goal_key": "recomp", "where": "gym"}
     facts = pc.card_facts(dict(hub, levels=["beginner", "intermediate"]))
-    assert facts == ["3–4 days a week", "~30 min", "Gym", "Beginner to Intermediate"]
+    assert facts == ["3–4 days a week", "~30 min", "Beginner to Intermediate"]
     assert pc.card_facts(dict(hub, levels=list(tx.LEVELS)))[-1] == "All levels"
-    assert pc.card_facts(dict(hub, where="", levels=["advanced"]))[2:] == [
-        "Gym or home",
-        "Advanced",
-    ]
+    assert pc.card_facts(dict(hub, where="", levels=["advanced"]))[2:] == ["Advanced"]
     assert pc.card_facts({"days_per_week": 3}) == ["3 days a week"]  # built in Admin
+
+
+@pytest.mark.parametrize(
+    "days, name",
+    [
+        (["Full Body"] * 3, "Full Body"),
+        (["Full Body", "Cardio", "Full Body"], "Full Body + Cardio"),
+        (["Upper", "Lower", "Upper", "Lower"], "Upper Lower"),
+        (["Push", "Pull", "Legs"], "Push Pull Legs"),
+        (["Push", "Pull", "Lower", "Push", "Pull", "Lower"], "Push Pull Legs"),
+        (["Push", "Pull", "Legs", "Upper", "Lower"], "5-Day Split"),
+        (["Lower", "Upper", "Lower"], "Legs and Glutes"),
+        (["Arms"], ""),
+    ],
+)
+def test_a_card_says_what_kind_of_week_it_is(days, name):
+    assert pc.split_name(days) == name
+    assert len(list(pc.usual_days(len(days)))) == len(days)
+
+
+def test_card_tags_are_the_words_of_the_filters():
+    days = ["Full Body", "Full Body"]
+    hub = {"goal_key": "lose_fat", "where": ""}
+    assert pc.card_tags(hub, days) == ["Full Body", "Lose Fat", "Gym or Home"]
+    assert pc.card_tags({"goal_key": "recomp", "where": "home"}, [])[-1] == "Home"
+    assert pc.card_tags({}, days) == ["Full Body"]  # made in Admin
+    assert onboarding.filters_of(hub) == ["lose_fat", "home"]
+    assert onboarding.filters_of({"goal_key": "recomp", "where": "gym"}) == ["recomp"]
 
 
 # --------------------------------------------------------------------------
@@ -246,7 +272,9 @@ def test_the_app_gets_the_same(synced, client):  # noqa: F811
     assert len(items) == 13 and items[0]["slug"] == "home-recomp" and items[0]["for_you"]
     card = next(i for i in items if i["slug"] == CIRCUIT)
     assert card["goal_key"] == "lose_fat" and card["where"] == "home"
-    assert card["facts"] == ["4 days a week", "~30 min", "Home", "All levels"]
+    assert card["facts"] == ["4 days a week", "~30 min", "All levels"]
+    assert card["tags"] == ["Full Body + Cardio", "Lose Fat", "Home"]
+    assert [d["day"] for d in card["week"]] == [0, 1, 3, 4]
 
     page = client.get("/api/v1/programs/lift-and-walk?level=beginner", headers=h).get_json()
     assert page["where"] == "gym" and ["cardio", "15 min"] in page["phases"][0]["extra"]
@@ -262,30 +290,37 @@ def test_the_app_gets_the_same(synced, client):  # noqa: F811
 # --------------------------------------------------------------------------
 # The page
 # --------------------------------------------------------------------------
-def test_programs_page_sections_and_chips(synced, client):  # noqa: F811
+def test_programs_page_order_and_chips(synced, client):  # noqa: F811
     client.set_cookie("nfg_goal", "build_muscle")
     html = client.get("/programs").get_data(as_text=True)
     assert html.index("Muscle for Beginners") < html.index("Lift and Walk")  # theirs first
-    home = client.get("/programs?for=home").get_data(as_text=True)
+    everything = _shown(html)
+    assert len(everything) == html.count('class="nfg-poster ') > 10
+    home = _shown(client.get("/programs?for=home").get_data(as_text=True))
     assert "Home Muscle" in home and "8 Week Challenge" in home
     assert "Lift and Walk" not in home and "Power and Size" not in home
-    lose = client.get("/programs?for=lose_fat").get_data(as_text=True)
+    lose = _shown(client.get("/programs?for=lose_fat").get_data(as_text=True))
     assert "The Strong Cut" in lose and "Home Muscle" not in lose
-    assert client.get("/programs?for=%3Cscript%3E").status_code == 200
+    assert _shown(client.get("/programs?for=%3Cscript%3E").get_data(as_text=True)) == everything
 
 
-def test_sections_keep_the_one_you_are_in_on_top():
+def _shown(html):
+    """The programs on the page that aren't hidden: a chip only shows and hides."""
+    cards = re.findall(r'<a class="nfg-poster ([^>]*)>(.*?)</a>', html, re.S)
+    name = r'nfg-poster-title">([^<]+)'
+    return [re.search(name, inside).group(1) for tag, inside in cards if "hidden" not in tag]
+
+
+def test_the_one_you_are_in_is_on_top():
     cards = [
         {"slug": "a", "goal_key": "lose_fat"},
-        {"slug": "b", "goal_key": "recomp", "started": True},
+        {"slug": "b", "goal_key": "build_muscle", "started": True},
         {"slug": "c"},
+        {"slug": "d", "goal_key": "recomp"},
+        {"slug": "e", "goal_key": "recomp", "started": True, "finished": True},
     ]
-    titles = [
-        (s["title"], [c["slug"] for c in s["cards"]])
-        for s in onboarding.program_sections("recomp", cards)
-    ]
-    assert [slugs for _, slugs in titles] == [["b"], ["a"], ["c"]]
-    assert titles[0][0] == "Keep going" and titles[-1][0] == "More programs"
+    order = [c["slug"] for c in onboarding.train_order("recomp", cards)]
+    assert order == ["b", "d", "e", "a", "c"]
 
 
 def test_a_level_a_program_does_not_have(synced):  # noqa: F811

@@ -1,23 +1,33 @@
-import { useHeart } from '@/lib/saved';
-import type { Exercise } from '@/lib/types';
+import { type Hearted, useHeart } from '@/lib/saved';
+import { useTheme } from '@/lib/theme';
+import type { Exercise, HeartedWorkout } from '@/lib/types';
 
-import { IconButton } from './ui';
+import { IconButton, RoundButton } from './ui';
 
-/** The heart at the top of an exercise, a program or a recipe. */
-export function Heart(props: { exercise: Exercise } | { program: string } | { recipe: string }) {
-  const heart = useHeart(
-    'exercise' in props
-      ? { kind: 'exercises', exercise: props.exercise }
-      : 'program' in props
-        ? { kind: 'programs', slug: props.program }
-        : { kind: 'recipes', slug: props.recipe },
-  );
+type What =
+  { exercise: Exercise } | { program: string } | { recipe: string } | { workout: HeartedWorkout };
+
+const hearted = (what: What): Hearted => {
+  if ('exercise' in what) return { kind: 'exercises', exercise: what.exercise };
+  if ('workout' in what) return { kind: 'workouts', workout: what.workout };
+  return 'program' in what
+    ? { kind: 'programs', slug: what.program }
+    : { kind: 'recipes', slug: what.recipe };
+};
+
+/** The heart: at the top of an exercise, a program or a recipe, in a row of Favorites, and
+    (`round`) beside Start. */
+export function Heart(props: What & { round?: boolean }) {
+  const { c } = useTheme();
+  const heart = useHeart(hearted(props));
   if (!heart) return null;
+  const Shown = props.round ? RoundButton : IconButton;
   return (
-    <IconButton
+    <Shown
       icon={heart.on ? 'heart-fill' : 'heart'}
-      label={heart.on ? 'Saved. Remove from saved' : 'Save'}
+      label={heart.on ? 'In your favorites. Remove it' : 'Add to favorites'}
       size={21}
+      color={heart.on ? c.heart : undefined}
       onPress={heart.flip}
     />
   );

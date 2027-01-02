@@ -23,6 +23,7 @@ export type Colors = {
   success: string;
   successSoft: string;
   danger: string;
+  heart: string;
   body: string;
   scrim: string;
 };
@@ -44,6 +45,7 @@ const light: Colors = {
   success: '#3f7339',
   successSoft: '#e4efe1',
   danger: '#a83232',
+  heart: '#d63a2f',
   body: '#d2d2ce',
   scrim: 'rgba(16,17,18,.45)',
 };
@@ -65,6 +67,7 @@ const dark: Colors = {
   success: '#7cc072',
   successSoft: '#22331f',
   danger: '#f08a8a',
+  heart: '#ff8378',
   body: '#46484b',
   scrim: 'rgba(0,0,0,.6)',
 };
@@ -94,7 +97,7 @@ export const MACRO = {
   dark: { protein: '#d85a48', carbs: '#3f86c8', fat: '#c08a1e' },
 };
 
-/** How much a muscle was trained lately: a little, well, a lot (My workouts → Progress). */
+/** How much a muscle was trained lately: a little, well, a lot (My Workouts → Progress). */
 export const SETS = {
   light: ['#fadfae', '#f6a92f', '#b66a08'],
   dark: ['#7d5629', '#cf8524', '#ffc15a'],

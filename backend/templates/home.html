@@ -140,21 +140,22 @@
     </section>
   {% endif %}
 
-  {% if saved_exercises %}
+  {% if favorite_rows %}
     <section class="nfg-section">
-      {{ ui.section_head(None, "Saved exercises") }}
+      {{ ui.section_head(None, "Favorites", url_for('train_index', tab='favorites'), "See all") }}
       {% call ui.rail() %}
-        {% for w in saved_exercises %}{{ ui.exercise_rail_card(w) }}{% endfor %}
+        {% for f in favorite_rows %}
+          <a class="nfg-fav-card" href="{{ f.href }}">{{ ui.favorite_pic(f, 'nfg-fav-tile') }}<b>{{ f.title }}</b><small>{{ f.text }}</small></a>
+        {% endfor %}
       {% endcall %}
     </section>
   {% endif %}
 
   <section class="nfg-section">
     {{ ui.section_head(None, "Coach's Plans", url_for("programs_index"), "All programs") }}
-    {% set saved_slugs = favorite_programs | map(attribute='slug') | list %}
     {% if home_programs %}
       {% call ui.rail() %}
-        {% for p in home_programs %}{{ ui.program_poster(p, saved=(p.slug in saved_slugs), row=True) }}{% endfor %}
+        {% for p in home_programs %}{{ ui.program_poster(p, saved=(p.slug in program_favorite_slugs), row=True) }}{% endfor %}
       {% endcall %}
     {% else %}
       <p class="nfg-empty">No programs are featured yet.</p>
