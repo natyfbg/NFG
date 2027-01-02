@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "mobile" / "assets"
 WEB = ROOT / "backend" / "static" / "img" / "brand"
-GOLD, INK, CLEAR = "#ffc233", "#171714", "transparent"
+GOLD, INK, CLEAR = "#ffb42e", "#171714", "transparent"
 
 svg = (APP / "mark.svg").read_text()
 BOX = re.search(r'viewBox="([^"]+)"', svg)[1]

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import type { IconName } from '@/art/icons';
-import { BAR as LOOK, Colors, radius, useStyles } from '@/lib/theme';
+import { BAR as LOOK, BAR_GOLD, Colors, radius, useStyles, useTheme } from '@/lib/theme';
 import { useWorkout } from '@/lib/workout';
 
 import { Icon } from './Icon';
@@ -42,6 +42,7 @@ export function TabBar({ tabs, index, at, press }: TabBarProps) {
   const edge = useSafeAreaInsets();
   const router = useRouter();
   const { workout } = useWorkout();
+  const gold = BAR_GOLD[useTheme().dark ? 'dark' : 'light'];
   const count = tabs.length;
   const wide = (screen - 2 * (SIDE + 1 + PAD) - (count - 1) * PAD) / count;
   const tile = useAnimatedStyle(() => ({
@@ -66,15 +67,18 @@ export function TabBar({ tabs, index, at, press }: TabBarProps) {
           <Icon name="chevron-right" size={14} color={LOOK.onTile} />
         </Pressable>
       ) : null}
-      <View style={[s.float, s.bar]} accessibilityRole="tablist">
+      <View
+        style={[s.float, s.bar, { borderColor: gold.edge, backgroundColor: gold.gold }]}
+        accessibilityRole="tablist"
+      >
         {/* The gold has a box of its own: on a phone (not in a browser) "100%" leaves out the
             bar's padding, and the gold stopped short of the edge. */}
         <View style={s.back} pointerEvents="none">
           <Svg width="100%" height="100%">
             <Defs>
               <LinearGradient id="bar" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={LOOK.top} />
-                <Stop offset="1" stopColor={LOOK.gold} />
+                <Stop offset="0" stopColor={gold.top} />
+                <Stop offset="1" stopColor={gold.gold} />
               </LinearGradient>
             </Defs>
             <Rect width="100%" height="100%" rx={radius.lg + 1} fill="url(#bar)" />
@@ -149,8 +153,6 @@ const make = (_: Colors) => ({
     height: BAR,
     padding: PAD,
     borderWidth: 1,
-    borderColor: LOOK.edge,
-    backgroundColor: LOOK.gold,
   } as ViewStyle,
   back: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 } as ViewStyle,
   tile: {

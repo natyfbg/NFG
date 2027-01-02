@@ -952,6 +952,17 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2027-01-01 — **Honey instead of lemon yellow** (Nate: "i feel like that might be improvable",
+  then of the pictures: "I like the more honey a little more"). Light: tops `#ffcf76`, buttons
+  `#ffb427`, the bottom bar `#ffd17a` to `#ffbc42`. Dark: tops `#4a2c0b`, buttons `#ffb53a`, its
+  own slightly deeper bar. The icons are `#ffb42e`. Charts, the body picture on Progress, badges
+  and small gold text moved with it, each checked for contrast (a chart's line on white went from
+  2.95 to 3.37). Where it's set: `--gold-*`, `--wash-*`, `--app-accent*`, `--bottom-nav-*`,
+  `--sets-*` and `--chart*` in app.css; `WASH_GOLD` (app.py), `THEME_COLOR` (pwa.py); the app's
+  `theme.ts` (`BAR_GOLD`, `topColor`) and `app.json`; `make_icons.py`. The App Store pictures and
+  the Play banner were made again in the new look. The app's icon and opening screen only change
+  with the next build (1.0.0). Also: the way back sits right above the name on every page (it
+  slid under the small line on program days, whose blocks stand closer together).
 - 2027-01-01 — **A new look: "Color of the day"** (Nate: "mostly around the navbar and headers ...
   the font ... the background color for light mode"; of three ideas he took C: "it looks amazing").
   Headings in Gabarito, text in Figtree, the light page is white. A page's top (the bar, its name

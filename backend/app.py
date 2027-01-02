@@ -494,7 +494,7 @@ def _still_picture(w: dict, big: bool = False) -> str:
 
 
 _HEX = re.compile(r"#[0-9a-fA-F]{6}")
-WASH_GOLD = ("#ffcf4a", "#3a2d0c")
+WASH_GOLD = ("#ffcf76", "#4a2c0b")
 
 
 @app.template_global()
@@ -4220,7 +4220,7 @@ DAY_TYPES = (
     ("cardio", "Cardio", "#C0392B"),
 )
 FULL_BODY_DAY_COLORS = ("#6A44A8", "#B5631F", "#1F8A8A", "#9C3F8C", "#2F64A0")
-DAY_DEFAULT_COLOR = "#c98a00"
+DAY_DEFAULT_COLOR = "#c47c0a"
 
 
 def _day_style(label: str, full_body_index: int = 0) -> Tuple[str, str]:

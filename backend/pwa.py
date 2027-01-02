@@ -26,7 +26,7 @@ from flask import Response, jsonify, render_template, url_for
 
 ENABLED = os.getenv("PWA_ENABLED", "1").strip() != "0"
 
-THEME_COLOR = "#ffcf4a"  # the gold top (app.py wash_tints); pages set their own
+THEME_COLOR = "#ffcf76"  # the honey top (app.py wash_tints); pages set their own
 BACKGROUND_COLOR = "#ffffff"  # the light page, used for the splash screen
 
 # Paths whose pages are never kept on the phone (personal or sign-in screens).

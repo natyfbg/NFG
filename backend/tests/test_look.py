@@ -10,7 +10,7 @@ import taxonomy as tx
 from test_redesign import library  # noqa: F401  (a fixture)
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GOLD = "#ffcf4a #3a2d0c"
+GOLD = "#ffcf76 #4a2c0b"
 
 
 def _wash(html):

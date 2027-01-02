@@ -35,9 +35,9 @@ const light: Colors = {
   muted: '#555552',
   border: '#e4e4e1',
   borderStrong: '#cbcbc7',
-  gold: '#ffc21f',
-  goldSoft: '#fff2cc',
-  goldText: '#7d5700',
+  gold: '#ffb427',
+  goldSoft: '#fff0d6',
+  goldText: '#825303',
   onGold: '#171714',
   ink: '#141413',
   onInk: '#ffffff',
@@ -56,9 +56,9 @@ const dark: Colors = {
   muted: '#b9b7b0',
   border: '#303236',
   borderStrong: '#4b4e53',
-  gold: '#ffc233',
-  goldSoft: '#3a2f14',
-  goldText: '#ffcf5c',
+  gold: '#ffb53a',
+  goldSoft: '#3d2b14',
+  goldText: '#ffc566',
   onGold: '#171714',
   ink: '#f4f3ee',
   onInk: '#171714',
@@ -69,15 +69,17 @@ const dark: Colors = {
   scrim: 'rgba(0,0,0,.6)',
 };
 
-/** The floating bar: gold with a dark tile where you are, in both themes, like the site's. */
+/** The floating bar: gold with a dark tile where you are, in both themes, like the site's. A
+    little softer in light, where more of the page is honey already. */
+export const BAR_GOLD = {
+  light: { top: '#ffd17a', gold: '#ffbc42', edge: '#ffe9c0' },
+  dark: { top: '#ffcc70', gold: '#ffb532', edge: '#ffe2b3' },
+};
 export const BAR = {
-  top: '#ffd466',
-  gold: '#ffc22d',
-  edge: '#ffe9ac',
   ink: '#3f3920',
   tile: '#262521',
   onTile: '#ffffff',
-  mark: '#ffc21f',
+  mark: '#ffb427',
 };
 
 /** Muscles on an exercise's page: the ones it works, and the ones that help. */
@@ -94,14 +96,14 @@ export const MACRO = {
 
 /** How much a muscle was trained lately: a little, well, a lot (My workouts → Progress). */
 export const SETS = {
-  light: ['#f3dc9d', '#f0b429', '#b77800'],
-  dark: ['#7c6126', '#c98f1b', '#ffc93d'],
+  light: ['#fadfae', '#f6a92f', '#b66a08'],
+  dark: ['#7d5629', '#cf8524', '#ffc15a'],
 };
 
 /** Lines and bars in charts: a gold that reads on the card, like the site's. */
 export const CHART = {
-  light: { line: '#c98a00', wash: 'rgba(255,194,31,.2)' },
-  dark: { line: '#ffc233', wash: 'rgba(255,194,51,.12)' },
+  light: { line: '#c47c0a', wash: 'rgba(255,180,39,.2)' },
+  dark: { line: '#ffb53a', wash: 'rgba(255,181,58,.12)' },
 };
 
 export { font } from './fonts';
@@ -180,7 +182,7 @@ export function wash(hex: string, { c, dark }: Theme, share = dark ? 0.16 : 0.31
 /** The top of a page (Top.tsx): a tint of its colour, or the gold. The same mix as the
     website's (wash_tints in backend/app.py). */
 export function topColor(hex: string | undefined, { dark }: Theme): string {
-  if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) return dark ? '#3a2d0c' : '#ffcf4a';
+  if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) return dark ? '#4a2c0b' : '#ffcf76';
   const page = [16, 17, 18];
   const mixed = rgb(hex).map((v, i) =>
     Math.round(dark ? 0.24 * v + 0.03 * 255 + 0.73 * page[i] : 0.32 * v + 0.68 * 255),
