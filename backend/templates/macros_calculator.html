@@ -19,8 +19,7 @@
 
   {% if profile %}<a class="nfg-back" href="{{ url_for('macros') }}">{{ ui.icon('chevron-left') }} Macros</a>{% endif %}
 
-  <header class="nfg-page-head">
-    <div class="app-page-kicker">Macros</div>
+  <header class="nfg-page-head nfg-top">
     <h1 class="nfg-page-title">{{ 'Recalculate' if profile else 'Your daily numbers' }}</h1>
     <p class="nfg-prog-summary">Calories, protein, carbs and fat for your goal. Saved {{ 'to your account' if current_user.is_authenticated else 'on this device (and moved to your account if you sign up)' }}.</p>
   </header>

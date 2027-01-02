@@ -6,12 +6,14 @@
 {% block meta_description %}{{ recipe.name }}: {{ recipe.macros.protein }} g protein and {{ recipe.macros.kcal }} kcal a serving. {{ recipe.summary }}{% endblock %}
 {% block back_url %}{{ url_for('recipes') }}{% endblock %}
 
+{% block wash %}{{ recipe.color }}{% endblock %}
+
 {% block page %}
 <div class="nfg-discover nfg-recipe" style="--meal: {{ recipe.color }};">
 
   <a class="nfg-back" href="{{ url_for('recipes') }}">{{ ui.icon('chevron-left') }} Recipes</a>
 
-  <header class="nfg-recipe-hero">
+  <header class="nfg-recipe-hero nfg-top">
     <span class="nfg-recipe-kicker">{{ recipe.meal_label }} · {{ recipe.minutes }} min{% if recipe.wait %} + {{ recipe.wait }}{% endif %}</span>
     <div class="nfg-title-row">
       <h1 class="nfg-recipe-title">{{ recipe.name }}</h1>

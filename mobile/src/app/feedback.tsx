@@ -66,13 +66,16 @@ export default function Feedback() {
     );
   }
   return (
-    <Page>
-      <View style={{ gap: 6 }}>
-        <T kind="title" accessibilityRole="header">
-          How’s Qiltsim working for you?
-        </T>
-        <T muted>What you like, what’s confusing, what’s missing. Every note gets read.</T>
-      </View>
+    <Page
+      top={
+        <View style={{ gap: 6 }}>
+          <T kind="title" accessibilityRole="header">
+            How’s Qiltsim working for you?
+          </T>
+          <T muted>What you like, what’s confusing, what’s missing. Every note gets read.</T>
+        </View>
+      }
+    >
       <Card style={{ gap: 16 }}>
         <View style={{ gap: 6 }}>
           <T kind="label">Your rating (optional)</T>

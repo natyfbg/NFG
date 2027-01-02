@@ -37,15 +37,19 @@ const WHAT: [string, string, string][] = [
 export default function About() {
   const router = useRouter();
   return (
-    <Page>
-      <View style={{ gap: 6 }}>
-        <T kind="title" accessibilityRole="header">
-          Train with a plan, not a guess
-        </T>
-        <T muted>
-          Qiltsim helps you decide what to train and how to do it well, at home, at the gym or both.
-        </T>
-      </View>
+    <Page
+      top={
+        <View style={{ gap: 6 }}>
+          <T kind="title" accessibilityRole="header">
+            Train with a plan, not a guess
+          </T>
+          <T muted>
+            Qiltsim helps you decide what to train and how to do it well, at home, at the gym or
+            both.
+          </T>
+        </View>
+      }
+    >
       <T kind="heading">What you can do here</T>
       <View style={{ gap: 14 }}>
         {WHAT.map(([color, title, text]) => (

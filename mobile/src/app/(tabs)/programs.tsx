@@ -8,7 +8,7 @@ import { usePrograms } from '@/components/ProgramCard';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Heading, Rail } from '@/components/Rail';
 import { useTabBarSpace } from '@/components/TabBar';
-import { Button, Card, Chip, Empty, Page, T, Waiting } from '@/components/ui';
+import { Button, Card, Chip, Empty, Page, T, Title, Waiting } from '@/components/ui';
 import { usePrefs } from '@/lib/prefs';
 import { PROGRAM_FILTERS, programSections } from '@/lib/programs';
 import { legible, tint, useTheme } from '@/lib/theme';
@@ -29,23 +29,25 @@ export default function Programs() {
   const router = useRouter();
   const [picked, setPicked] = useState('');
   const all = data?.items ?? [];
+  const build = !picked && all.length > 0 && all.every((p) => p.own === false);
   const several = all.length > 4 && all.some((p) => p.goal_key);
   return (
-    <Page bottom={useTabBarSpace()}>
-      <T kind="title" accessibilityRole="header">
-        Programs
-      </T>
-      {data?.items.length ? (
-        <T muted style={{ marginTop: -10 }}>
-          A plan for every week, so you don’t have to decide what to train each day.
-        </T>
-      ) : null}
+    <Page
+      bottom={useTabBarSpace()}
+      over={build}
+      top={
+        <View style={{ gap: 6 }}>
+          <Title>Programs</Title>
+          <T muted>A plan for every week, so you don’t have to decide what to train each day.</T>
+        </View>
+      }
+    >
       {!data ? <Waiting error={error} retry={refetch} /> : null}
       {data && !data.items.length ? (
         <Empty title="None yet" text="Programs are on their way. Sessions on Home work today." />
       ) : null}
       {/* An older server doesn't know about own programs. */}
-      {!picked && all.length && all.every((p) => p.own === false) ? <OwnCard /> : null}
+      {build ? <OwnCard /> : null}
       {several ? (
         <Rail>
           {PROGRAM_FILTERS.map(([key, label]) => (
@@ -102,7 +104,7 @@ function ProgramRow({ p }: { p: ProgramCard }) {
           </View>
           {p.weeks ? (
             <View style={{ alignItems: 'center' }}>
-              <T kind="title" color={legible(p.accent, theme)}>
+              <T kind="big" color={legible(p.accent, theme)}>
                 {p.weeks}
               </T>
               <T kind="label" muted style={{ marginTop: -4 }}>

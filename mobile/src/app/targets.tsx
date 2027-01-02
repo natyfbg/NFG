@@ -70,8 +70,7 @@ export default function Targets() {
   }
   const goal = options.goals.find((g) => g.key === targets.goal);
   return (
-    <Page>
-      <Title>Your targets</Title>
+    <Page top={<Title>Your targets</Title>}>
       <Segmented
         label="Goal"
         options={pairs(options.goals)}
@@ -83,7 +82,7 @@ export default function Targets() {
           <T kind="label" muted>
             {goal?.hint}
           </T>
-          <T kind="title">
+          <T kind="big">
             {thousands(targets.kcal)} <T muted>kcal a day</T>
           </T>
         </View>
@@ -250,11 +249,14 @@ function Questions({ data, onSaved }: { data: Calculator; onSaved: (next: Calcul
   );
   const imperial = units === 'imperial';
   return (
-    <Page>
-      <View style={{ gap: 4 }}>
-        <Title>Your targets</Title>
-        <T muted>Six questions, then calories, protein, carbs and fat for your goal.</T>
-      </View>
+    <Page
+      top={
+        <View style={{ gap: 4 }}>
+          <Title>Your targets</Title>
+          <T muted>Six questions, then calories, protein, carbs and fat for your goal.</T>
+        </View>
+      }
+    >
       {group(
         'Your goal',
         <Segmented

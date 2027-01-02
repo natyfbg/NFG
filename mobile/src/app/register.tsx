@@ -17,8 +17,7 @@ export default function Register() {
     onSuccess: () => router.dismissTo('/'),
   });
   return (
-    <Page>
-      <Title>Create account</Title>
+    <Page top={<Title>Create account</Title>}>
       <T muted>
         {me?.kind === 'guest'
           ? 'Keeps the workouts you’ve logged on this phone, and shows them on qiltsim.com too.'

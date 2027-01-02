@@ -420,8 +420,8 @@ as committer, so GitHub shows them as Verified.
   380 px the top bar drops its Sign in link (it's in the menu) and under 360 px the wordmark
   tightens; segmented switches (`.nfg-seg`) may wrap and fill their rows. Tap targets ≥ 32 px
   (main controls 36–44; small text links grow their hit area with padding + negative
-  margin so nothing moves); text ≥ 11 px (uppercase labels .68rem minimum);
-  `--app-text-muted` / `--app-text-soft` pass 4.5:1 on white and cream (`--success-text`
+  margin so nothing moves); text ≥ 11 px, no labels in capitals;
+  `--app-text-muted` / `--app-text-soft` pass 4.5:1 on white (`--success-text`
   for green words). The first cards of an exercise grid load eagerly (`exercise_card(w,
   eager=, priority=)`), the first three session rows too.
 - **Two ways to be admin:** the backup `/login` identity (`ADMIN_USERNAME` +
@@ -503,6 +503,18 @@ as committer, so GitHub shows them as Verified.
   Both themes share every rule (a test checks it): a colour that differs is a token, e.g.
   `--tint-*` (card washes), `--card-quiet`, `--fig-filter` and `--body-*` (body drawings).
   Card drawings: `python bodyglyphs.py`. Icons: `mobile/scripts/make_icons.py`.
+- **The colored top** (2027-01-01). A template puts `nfg-top` on the last block that belongs to its
+  head (`is-under`: the next card lies half on it) and, when the page is about one thing, names a
+  color: `{% block wash %}{{ accent.color }}{% endblock %}`; empty is gold. `wash_tints` (app.py)
+  mixes the light and the dark tint, base.html hands both to the CSS (`--wash`) and to the phone's
+  own bar (theme-color). The block is a `::before` with `z-index: -1`, so nothing between it and
+  `<html>` may have a background (the page's color is on `<html>`, not `<body>`) and a sticky or
+  transformed parent would trap it: the Exercises filter bar draws its own piece. On a top the
+  lightest text is `--app-text-muted` (tests/test_look.py checks every color), and a gold button
+  turns black. The app does the same: `mobile/src/components/Top.tsx`, `Page top= color= over`.
+- **Fonts** are ours (`static/fonts`, OFL), never from Google's address. Another pair: new files
+  (a new name, they're cached for a year), the `@font-face` blocks, `--font-head`/`--font-body`
+  and the "room" faces in app.css, the two preloads in base.html; the app: `mobile/src/lib/fonts.ts`.
 - **Exercise pictures** (2026-12-26): `ui.thumb(w, cls)` in templates, never `w.images[0]`.
   Rows show the muscles (`static/img/body/x/`), bigger cards (`move=true`) and the exercise
   page show someone doing it: a **coloured pencil sketch** (`static/img/body/s/<slug>.webp`, and
@@ -568,8 +580,8 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   The server takes them up to 30 days late, and a `client_id` keeps a resend from counting
   twice.
 - "Today" on a screen comes from `useToday()`: tabs stay open past midnight.
-- The top bar belongs to the app, not to a page (`TopBar.tsx`, above the Stack): a new page
-  starts with `Title` and never gets a header of its own.
+- The top bar belongs to the app, not to a page (`TopBar.tsx`, over the Stack, see-through): a new
+  page gives `Page` its `Title` as `top` and never gets a header of its own.
 - The server is the source of truth for workouts; the app only lays unsent ticks on top.
 - A browser build can't show how a finger feels on a phone: Android's own scrolling and
   gestures only exist there. Say so, and put it on Nate's list to try.
@@ -940,6 +952,16 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2027-01-01 — **A new look: "Color of the day"** (Nate: "mostly around the navbar and headers ...
+  the font ... the background color for light mode"; of three ideas he took C: "it looks amazing").
+  Headings in Gabarito, text in Figtree, the light page is white. A page's top (the bar, its name
+  and what belongs to it) is one block of color, round at the bottom: blue on Home when Pull is
+  next, red on a chest exercise, gold where the page isn't about one thing. Past it the bar goes
+  plain, so a gold top and the gold bottom bar are never both in the way while reading. "Next for
+  you", the recipe's card and the account's card lost their boxes: they are the top. Small gray
+  capitals above titles are gone everywhere. The bottom bar didn't change. The Exercises search
+  says "Search exercises", without the count. Site and app in one round. He may still pick another
+  font: three places (see "The colored top").
 - 2026-12-30 — **The free database: space runs out first, not traffic** (our own list, "before a
   public launch"). Measured on a made-up member with four months of training and food: about
   1.5 MB a week travels for someone who trains three times and logs five foods a day (of 10 GB:

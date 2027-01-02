@@ -52,6 +52,7 @@ export default function ExerciseScreen() {
   return (
     <>
       <Page
+        color={color}
         footer={
           workout && !mine ? undefined : (
             <StartWorkout
@@ -62,39 +63,48 @@ export default function ExerciseScreen() {
             />
           )
         }
-      >
-        <Title action={<Heart exercise={data} />}>{data.name}</Title>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: -4 }}>
-          {data.muscles.primary.map((m) => (
-            <Tag key={m.key} label={m.label} fill={m.color ?? color} muscle={m.key} />
-          ))}
-          {data.muscles.secondary.map((m) => (
-            <Tag key={m.key} label={m.label} edge={tint(m.color ?? color, dark)} muscle={m.key} />
-          ))}
-          {[data.equipment, data.level].filter(Boolean).map((x) => (
-            <Tag key={x} label={x} />
-          ))}
-        </View>
-
-        <AddToWorkout slug={data.slug} name={data.name} />
-        {history ? (
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <View style={{ paddingTop: 2 }}>
-              <Icon name="clock-history" size={15} color={c.muted} />
+        top={
+          <>
+            <Title action={<Heart exercise={data} />}>{data.name}</Title>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: -4 }}>
+              {data.muscles.primary.map((m) => (
+                <Tag key={m.key} label={m.label} fill={m.color ?? color} muscle={m.key} />
+              ))}
+              {data.muscles.secondary.map((m) => (
+                <Tag
+                  key={m.key}
+                  label={m.label}
+                  edge={tint(m.color ?? color, dark)}
+                  muscle={m.key}
+                />
+              ))}
+              {[data.equipment, data.level].filter(Boolean).map((x) => (
+                <Tag key={x} label={x} />
+              ))}
             </View>
-            <T kind="small" muted style={{ flex: 1 }}>
-              Last time ({history.last_date}): <T kind="label">{history.last_text}</T>
-              {history.recent.length > 1 ? (
-                <>
-                  {' '}
-                  · best <T kind="label">{history.best_text}</T>
-                </>
-              ) : null}
-            </T>
-          </View>
-        ) : null}
 
-        <ExerciseViewer data={data} color={color} help={() => setHelp(true)} />
+            <AddToWorkout slug={data.slug} name={data.name} />
+            {history ? (
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <View style={{ paddingTop: 2 }}>
+                  <Icon name="clock-history" size={15} color={c.muted} />
+                </View>
+                <T kind="small" muted style={{ flex: 1 }}>
+                  Last time ({history.last_date}): <T kind="label">{history.last_text}</T>
+                  {history.recent.length > 1 ? (
+                    <>
+                      {' '}
+                      · best <T kind="label">{history.best_text}</T>
+                    </>
+                  ) : null}
+                </T>
+              </View>
+            ) : null}
+
+            <ExerciseViewer data={data} color={color} help={() => setHelp(true)} />
+          </>
+        }
+      >
         <HowSheet data={data} open={help} onClose={() => setHelp(false)} />
 
         {data.videos.map((v) => (

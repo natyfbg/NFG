@@ -4,10 +4,13 @@
 {% block title %}Browse exercises – {{ app_name }}{% endblock %}
 {% block back_url %}{{ url_for('workouts') }}{% endblock %}
 
+{# One muscle picked: its color. #}
+{% block wash %}{% set tinted = active_filters|selectattr('color')|list %}{% if tinted|length == 1 %}{{ tinted[0].color }}{% endif %}{% endblock %}
+
 {% block page %}
 <div class="nfg-discover nfg-browse">
 
-  <header class="nfg-page-head">
+  <header class="nfg-page-head nfg-top is-open">
     <h1 class="nfg-page-title">Browse exercises</h1>
   </header>
   {% include "_filterbar.html" %}

@@ -75,45 +75,51 @@ export default function Account() {
     go(title, path, () => void Linking.openURL(SITE + path));
 
   return (
-    <Page>
-      {member ? (
-        <Card style={{ gap: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <View style={[avatar, { backgroundColor: c.gold }]}>
-              <T kind="title" color={c.onGold}>
-                {me?.username?.[0]?.toUpperCase()}
-              </T>
-            </View>
-            <View style={{ flex: 1 }}>
-              <T kind="title" accessibilityRole="header" numberOfLines={1} style={{ fontSize: 23 }}>
-                {me?.username}
-              </T>
-              <T kind="small" muted numberOfLines={1}>
-                {me?.email}
-              </T>
-              {me?.member_since ? (
-                <T kind="note" muted>
-                  Member since {month(me.member_since)}
+    <Page
+      top={
+        member ? (
+          <View style={{ gap: 12 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+              <View style={[avatar, { backgroundColor: c.ink }]}>
+                <T kind="big" color={c.onInk}>
+                  {me?.username?.[0]?.toUpperCase()}
                 </T>
-              ) : null}
+              </View>
+              <View style={{ flex: 1 }}>
+                <T
+                  kind="title"
+                  accessibilityRole="header"
+                  numberOfLines={1}
+                  style={{ fontSize: 30, lineHeight: 34 }}
+                >
+                  {me?.username}
+                </T>
+                <T kind="small" muted numberOfLines={1}>
+                  {me?.email}
+                </T>
+                {me?.member_since ? (
+                  <T kind="note" muted>
+                    Member since {month(me.member_since)}
+                  </T>
+                ) : null}
+              </View>
             </View>
+            {days ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                <Tag label={`${days} ${days === 1 ? 'day' : 'days'} trained`} />
+                <Tag
+                  label={`${plans.length} ${plans.length === 1 ? 'plan' : 'plans'} in progress`}
+                />
+              </View>
+            ) : null}
           </View>
-          {days ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-              <Tag inCard label={`${days} ${days === 1 ? 'day' : 'days'} trained`} />
-              <Tag
-                inCard
-                label={`${plans.length} ${plans.length === 1 ? 'plan' : 'plans'} in progress`}
-              />
-            </View>
-          ) : null}
-        </Card>
-      ) : (
-        <T kind="title" accessibilityRole="header">
-          You’re a guest
-        </T>
-      )}
-
+        ) : (
+          <T kind="title" accessibilityRole="header">
+            You’re a guest
+          </T>
+        )
+      }
+    >
       {me && !member ? (
         <Card style={{ gap: 12 }}>
           <T kind="heading">Keep your workouts</T>

@@ -8,7 +8,7 @@
 {% block page %}
 <div class="nfg-discover nfg-find">
   <a class="nfg-back" href="{{ url_for('macros') }}">{{ ui.icon('chevron-left') }} Macros</a>
-  <header class="nfg-page-head">
+  <header class="nfg-page-head nfg-top">
     <h1 class="nfg-page-title">Look up a food</h1>
   </header>
   <form class="nfg-food-search" method="get" action="{{ url_for('macros_find') }}" role="search">

@@ -2,16 +2,16 @@ import { useRouter } from 'expo-router';
 import { Pressable, useWindowDimensions, View, ViewStyle } from 'react-native';
 
 import { UpNext as Next, weekOf } from '@/lib/next';
-import { blend, Colors, radius, useStyles, useTheme, wash } from '@/lib/theme';
+import { blend, topColor, useTheme } from '@/lib/theme';
 
 import { SplitFigure } from './BodyFigure';
 import { Icon } from './Icon';
 import { useStart } from './StartWorkout';
 import { Button, T } from './ui';
 
-/** First on Home for someone who trains here: what's next, Start, and the week. */
+/** First on Home for someone who trains here: what's next, Start, and the week. It has no card:
+    Home's colored top is about it. */
 export function UpNext({ next, days, today }: { next: Next; days: string[]; today: string }) {
-  const s = useStyles(make);
   const theme = useTheme();
   const { c } = theme;
   const router = useRouter();
@@ -34,17 +34,12 @@ export function UpNext({ next, days, today }: { next: Next; days: string[]; toda
       router.push({ pathname: '/session/[key]', params: { key: from.p } });
   };
   const week = weekOf(days, today);
-  // The strip under it: the card's colour a step lighter, as on the website.
-  const back = wash(next.color, theme);
-  const line = blend(c.text, back, theme.dark ? 0.2 : 0.16);
-  const strip = blend('#ffffff', back, theme.dark ? 0.035 : 0.42);
+  const line = blend(c.text, topColor(next.color, theme), theme.dark ? 0.2 : 0.16);
   const trained = week.filter((d) => d.done).map((d) => d.name);
   return (
-    <View
-      style={[s.card, { backgroundColor: back }, !theme.dark && { borderColor: 'transparent' }]}
-    >
-      <View style={[s.figure, narrow && { right: -16 }]} pointerEvents="none">
-        <SplitFigure split={next.split} color={next.color} size={narrow ? 104 : 128} />
+    <View>
+      <View style={s.figure} pointerEvents="none">
+        <SplitFigure split={next.split} color={next.color} size={narrow ? 104 : 132} />
       </View>
       <Pressable
         accessibilityRole="button"
@@ -58,9 +53,7 @@ export function UpNext({ next, days, today }: { next: Next; days: string[]; toda
         <T kind="label" muted style={{ fontSize: 14 }}>
           {next.above}
         </T>
-        <T kind="title" style={{ fontSize: 29, lineHeight: 35 }}>
-          {next.title}
-        </T>
+        <T kind="title">{next.title}</T>
         <T kind="small" muted style={{ marginTop: 2 }}>
           {next.meta}
           {next.why ? `\n${next.why}` : ''}
@@ -82,7 +75,7 @@ export function UpNext({ next, days, today }: { next: Next; days: string[]; toda
         />
       </View>
       {error ? (
-        <T kind="small" color={c.danger} style={{ paddingHorizontal: 16, paddingBottom: 12 }}>
+        <T kind="small" color={c.danger} style={{ paddingBottom: 12 }}>
           {error.message}
         </T>
       ) : null}
@@ -90,11 +83,7 @@ export function UpNext({ next, days, today }: { next: Next; days: string[]; toda
         accessibilityRole="button"
         accessibilityLabel={`Your progress. This week: ${trained.join(', ') || 'no workout yet'}`}
         onPress={() => router.push({ pathname: '/mine', params: { tab: 'progress' } })}
-        style={({ pressed }) => [
-          s.week,
-          { borderColor: line, backgroundColor: strip },
-          pressed && { opacity: 0.7 },
-        ]}
+        style={({ pressed }) => [s.week, { borderColor: line }, pressed && { opacity: 0.7 }]}
       >
         {week.map((d) => (
           <View key={d.name} style={s.day}>
@@ -120,22 +109,11 @@ export function UpNext({ next, days, today }: { next: Next; days: string[]; toda
   );
 }
 
-const make = (c: Colors) => ({
-  card: {
-    overflow: 'hidden',
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: c.border,
-  } as ViewStyle,
-  figure: { position: 'absolute', right: -8, top: 14 } as ViewStyle,
-  main: { paddingTop: 16, paddingLeft: 16, alignItems: 'flex-start' } as ViewStyle,
-  go: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, padding: 16, paddingTop: 14 } as ViewStyle,
-  week: {
-    flexDirection: 'row',
-    paddingVertical: 11,
-    paddingHorizontal: 9,
-    borderTopWidth: 1,
-  } as ViewStyle,
+const s = {
+  figure: { position: 'absolute', right: -6, top: 0 } as ViewStyle,
+  main: { alignItems: 'flex-start' } as ViewStyle,
+  go: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingVertical: 14 } as ViewStyle,
+  week: { flexDirection: 'row', paddingTop: 11, borderTopWidth: 1 } as ViewStyle,
   day: { flex: 1, alignItems: 'center', gap: 3 } as ViewStyle,
   // Room for the ring around a day that's both done and today.
   mark: {
@@ -154,4 +132,4 @@ const make = (c: Colors) => ({
     justifyContent: 'center',
     borderRadius: 13,
   } as ViewStyle,
-});
+};

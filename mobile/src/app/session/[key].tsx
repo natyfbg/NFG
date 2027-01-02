@@ -67,7 +67,7 @@ export default function SessionScreen() {
   const stretch = data.split.key === 'stretch';
   const several = data.focuses.length > 1;
   // About the title's own width, so the button only moves to a second line for long names.
-  const room = data.label.length * 13 + 26;
+  const room = data.label.length * 15 + 26;
   const from: StartFrom = { from: 'session', p: focus, level, env, add: adds };
   /** The same for as long as the workout is: "Saved" is about this one. */
   const which = [focus, level, env, ...[...data.main, ...data.secondary].map((i) => i.slug)].join();
@@ -103,30 +103,32 @@ export default function SessionScreen() {
             disabled={!count || isPlaceholderData}
           />
         }
-      >
-        {/* What it is and for whom, each a button: the exercises are what the page is for. */}
-        <View style={s.top}>
-          <View style={[s.mark, { backgroundColor: data.split.color }]} />
-          <Pressable
-            accessibilityRole={several ? 'button' : 'header'}
-            accessibilityLabel={several ? `Change the focus: ${data.label}` : data.label}
-            disabled={!several}
-            hitSlop={8}
-            onPress={() => setPicking(true)}
-            style={({ pressed }) => [s.name, { flexBasis: room }, pressed && { opacity: 0.7 }]}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <T kind="title" style={{ fontSize: 25, lineHeight: 30, flexShrink: 1 }}>
-                {data.label}
+        color={data.split.color}
+        top={
+          // What it is and for whom, each a button: the exercises are what the page is for.
+          <View style={s.top}>
+            <Pressable
+              accessibilityRole={several ? 'button' : 'header'}
+              accessibilityLabel={several ? `Change the focus: ${data.label}` : data.label}
+              disabled={!several}
+              hitSlop={8}
+              onPress={() => setPicking(true)}
+              style={({ pressed }) => [s.name, { flexBasis: room }, pressed && { opacity: 0.7 }]}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <T kind="title" style={{ fontSize: 30, lineHeight: 33, flexShrink: 1 }}>
+                  {data.label}
+                </T>
+                {several ? <Icon name="chevron-down" size={15} color={c.muted} /> : null}
+              </View>
+              <T kind="small" muted>
+                {data.covers}
               </T>
-              {several ? <Icon name="chevron-down" size={15} color={c.muted} /> : null}
-            </View>
-            <T kind="small" muted>
-              {data.covers}
-            </T>
-          </Pressable>
-          <SetupButton levelOnly={data.any_setting} />
-        </View>
+            </Pressable>
+            <SetupButton levelOnly={data.any_setting} />
+          </View>
+        }
+      >
         {data.swapped ? (
           <Button
             title={`Undo ${data.swapped} ${data.swapped === 1 ? 'swap' : 'swaps'}`}
@@ -303,7 +305,6 @@ export default function SessionScreen() {
 const make = (c: Colors) => ({
   top: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 } as ViewStyle,
   name: { flexGrow: 1, flexShrink: 1 } as ViewStyle,
-  mark: { width: 5, alignSelf: 'stretch', borderRadius: 3 } as ViewStyle,
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 } as ViewStyle,
   fold: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 } as ViewStyle,
   warm: {

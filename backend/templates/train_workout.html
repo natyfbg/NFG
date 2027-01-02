@@ -13,11 +13,13 @@
   </form>
 {% endmacro %}
 
+{% block wash %}{{ color }}{% endblock %}
+
 {% block page %}
 <div class="nfg-discover nfg-saved">
   <a class="nfg-back" href="{{ url_for('train_index', tab='workouts') }}">{{ ui.icon('chevron-left') }} My workouts</a>
 
-  <header class="nfg-page-head">
+  <header class="nfg-page-head nfg-top">
     <div class="app-page-kicker">Saved workout</div>
     <h1 class="nfg-page-title">{{ saved.title }}</h1>
     <div class="nfg-prog-facts">

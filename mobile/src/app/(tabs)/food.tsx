@@ -22,6 +22,7 @@ import {
   Segmented,
   Sheet,
   T,
+  Title,
   Waiting,
 } from '@/components/ui';
 import { WeeklyCheck } from '@/components/WeeklyCheck';
@@ -52,21 +53,27 @@ export default function Food() {
   const router = useRouter();
   const params = useLocalSearchParams<{ tab?: string }>();
   const tab = params.tab === 'today' ? 'today' : 'recipes';
+  const { day } = useFoodDay();
   const setTab = (next: 'today' | 'recipes') => router.setParams({ tab: next });
   return (
-    <Page bottom={useTabBarSpace()}>
-      <T kind="title" accessibilityRole="header">
-        {tab === 'today' ? 'Macros' : 'Recipes'}
-      </T>
-      <Segmented
-        label="Recipes or macros"
-        options={[
-          ['recipes', 'Recipes'],
-          ['today', 'Macros'],
-        ]}
-        value={tab}
-        onChange={setTab}
-      />
+    <Page
+      bottom={useTabBarSpace()}
+      over={!!day}
+      top={
+        <>
+          <Title>{tab === 'today' ? 'Macros' : 'Recipes'}</Title>
+          <Segmented
+            label="Recipes or macros"
+            options={[
+              ['recipes', 'Recipes'],
+              ['today', 'Macros'],
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
+        </>
+      }
+    >
       {tab === 'today' ? <Today /> : <Recipes onTracker={() => setTab('today')} />}
     </Page>
   );
@@ -156,7 +163,7 @@ function Today() {
               <Rings totals={totals} targets={targets} onPick={pick} />
             ) : (
               <>
-                <T kind="title">
+                <T kind="big">
                   {thousands(totals.kcal)} <T muted>kcal today</T>
                 </T>
                 <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -505,7 +512,7 @@ function RecipeCard({ r, lead }: { r: Recipe; lead: RecipeSort }) {
             <T kind="note">{thousands(r.kcal)} kcal</T>
           </View>
         </View>
-        <T kind="title" style={{ fontSize: 32, lineHeight: 38 }}>
+        <T kind="big" style={{ fontSize: 32, lineHeight: 38 }}>
           {r[lead.by]}
           <T kind="label">{lead.by === 'lean' ? ' g / 100 kcal' : ` ${lead.unit}`}</T>
         </T>

@@ -45,17 +45,27 @@ export default function Home() {
   const when = (date?: string) => ago(date, today);
 
   return (
-    <Page bottom={useTabBarSpace()}>
-      <View>
-        <T kind="strong" muted numberOfLines={1}>
-          {me?.username ? `Hi, ${me.username}` : 'Hi there'}
-        </T>
-        <T kind="title" accessibilityRole="header" style={{ fontSize: 25 }}>
-          What are we training today?
-        </T>
-      </View>
-      {shown ? null : <SetupCard />}
-      {shown ? <UpNext key={shown.trainKey} next={shown} days={days} today={today} /> : null}
+    <Page
+      bottom={useTabBarSpace()}
+      color={shown?.color}
+      top={
+        <>
+          <View>
+            <T kind="strong" muted numberOfLines={1}>
+              {me?.username ? `Hi, ${me.username}` : 'Hi there'}
+            </T>
+            <T kind="title" accessibilityRole="header" style={{ fontSize: 39, lineHeight: 40 }}>
+              What are we training today?
+            </T>
+          </View>
+          {shown ? (
+            <UpNext key={shown.trainKey} next={shown} days={days} today={today} />
+          ) : (
+            <SetupCard />
+          )}
+        </>
+      }
+    >
       <View style={s.pick}>
         <T kind="heading" style={{ flexGrow: 1 }}>
           {shown ? 'Or pick a session' : 'Pick a session'}

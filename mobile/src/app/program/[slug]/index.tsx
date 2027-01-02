@@ -82,35 +82,37 @@ export default function ProgramScreen() {
 
   return (
     <>
-      <Page>
-        <View style={{ gap: 8 }}>
-          <Title
-            action={
-              data.own ? (
-                <Button
-                  title="Edit"
-                  icon="pencil"
-                  kind="line"
-                  small
-                  onPress={() =>
-                    router.push({ pathname: '/program/build', params: { of: data.slug } })
-                  }
-                />
-              ) : (
-                <Heart program={data.slug} />
-              )
-            }
-          >
-            {data.title}
-          </Title>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            {facts.map((fact) => (
-              <Tag key={fact} label={fact} />
-            ))}
+      <Page
+        top={
+          <View style={{ gap: 8 }}>
+            <Title
+              action={
+                data.own ? (
+                  <Button
+                    title="Edit"
+                    icon="pencil"
+                    kind="line"
+                    small
+                    onPress={() =>
+                      router.push({ pathname: '/program/build', params: { of: data.slug } })
+                    }
+                  />
+                ) : (
+                  <Heart program={data.slug} />
+                )
+              }
+            >
+              {data.title}
+            </Title>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {facts.map((fact) => (
+                <Tag key={fact} label={fact} />
+              ))}
+            </View>
+            {about ? <T muted>{about}</T> : null}
           </View>
-          {about ? <T muted>{about}</T> : null}
-        </View>
-
+        }
+      >
         {data.levels.length > 1 || data.envs.length > 1 ? (
           <Card style={{ gap: 8, padding: 12 }}>
             {data.levels.length > 1 ? (
@@ -156,7 +158,7 @@ export default function ProgramScreen() {
                   Day {nextDay}
                 </T>
               </View>
-              <T kind="title" style={{ flex: 1, fontSize: 24, lineHeight: 30 }}>
+              <T kind="big" style={{ flex: 1 }}>
                 {next.name}
               </T>
             </View>

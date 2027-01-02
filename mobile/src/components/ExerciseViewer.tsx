@@ -7,7 +7,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { SITE } from '@/lib/api';
 import { drawn, pickView } from '@/lib/figure';
 import { pictureOf } from '@/lib/picture';
-import { MAP, radius, useTheme, vivid, wash } from '@/lib/theme';
+import { gutter, MAP, topColor, useTheme, vivid } from '@/lib/theme';
 import type { ExerciseDetail } from '@/lib/types';
 
 import { BodyFigure } from './BodyFigure';
@@ -36,8 +36,9 @@ export function ExerciseViewer(props: {
   const [missing, setMissing] = useState(false);
   const focused = useIsFocused();
   const slider = useRef<ScrollViewInstance>(null);
-  const background = wash(color, theme);
-  const frame = { borderRadius: radius.lg, backgroundColor: background };
+  // It lies on the page's color, edge to edge, with nothing around it.
+  const background = topColor(color, theme);
+  const frame = { marginHorizontal: -gutter, marginBottom: -18 };
   const size = { width: Math.min(width, (TALL - 26) * 0.8), height: TALL - 26 };
   const ask = (top: number) => (
     <View style={{ position: 'absolute', top, right: 8, borderRadius: 20, overflow: 'hidden' }}>

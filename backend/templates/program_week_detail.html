@@ -8,6 +8,8 @@
   {{ url_for('program_hub_week_detail', hub_slug=hub.slug, week_number=wn, level=level, env=env, day=d.key) }}
 {%- endmacro %}
 
+{% block wash %}{% if day %}{{ day.color }}{% endif %}{% endblock %}
+
 {% block page %}
 <div class="nfg-discover nfg-prog nfg-prog-day"{% if day %} style="--day: {{ day.color }};"{% endif %}>
 
@@ -15,6 +17,7 @@
 
   {% if day %}
     {% set day_n = week.days.index(day) + 1 %}
+    <div class="nfg-top nfg-pday-top">
     <header class="nfg-pday-head">
       <div class="nfg-pday-id">
         <div class="app-page-kicker">Week {{ week_number }}{% if week.title %} · {{ week.title }}{% endif %} · Day {{ day_n }}</div>
@@ -37,6 +40,7 @@
       <span>{{ day['items']|length }} exercises</span>
       {% if day.minutes %}<span>~{{ day.minutes }} min</span>{% endif %}
       <span>{{ level_meta[level].label if level in level_meta else level|capitalize }} · {{ environments[env].label if env in environments else env|capitalize }}</span>
+    </div>
     </div>
 
     {% if week.notes and day_n == 1 %}<p class="nfg-prog-note">{{ week.notes }}</p>{% endif %}
@@ -115,7 +119,7 @@
     </section>
 
   {% else %}
-    <header class="nfg-page-head">
+    <header class="nfg-page-head nfg-top">
       <div class="app-page-kicker">Week {{ week_number }}</div>
       <h1 class="nfg-page-title">Week {{ week_number }} is on its way</h1>
     </header>

@@ -17,6 +17,7 @@ import { Icon } from '@/components/Icon';
 import { usePrograms } from '@/components/ProgramCard';
 import { Heading } from '@/components/Rail';
 import { SearchBox } from '@/components/SearchBox';
+import { Head } from '@/components/Top';
 import { KeyboardRoom, T, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useCatalog, useRecipes } from '@/lib/saved';
@@ -42,6 +43,7 @@ export default function Search() {
   const [typed, setTyped] = useState(start);
   const [all, setAll] = useState<Kind[]>([]);
   const page = useRef<ScrollViewInstance>(null);
+  const [past, setPast] = useState(false);
   const catalog = useCatalog();
   const programs = usePrograms().data?.items;
   const recipes = useRecipes().data?.items;
@@ -61,19 +63,22 @@ export default function Search() {
     router.push({ pathname: '/browse', params });
   return (
     <KeyboardRoom>
-      <View style={{ paddingHorizontal: gutter, paddingVertical: 12 }}>
+      <Head past={past}>
         <SearchBox
           label="Exercises, programs, recipes"
           value={typed}
           onChange={type}
           focus={start ? undefined : '1'}
         />
-      </View>
+      </Head>
       <ScrollView
         ref={page}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        scrollEventThrottle={32}
+        onScroll={(e) => setPast(e.nativeEvent.contentOffset.y > 6)}
         contentContainerStyle={{
+          paddingTop: 18,
           paddingHorizontal: gutter,
           paddingBottom: edge.bottom + 24,
           gap: 24,

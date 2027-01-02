@@ -111,8 +111,7 @@ export default function AddFood() {
 
   return (
     <>
-      <Page>
-        <Title>Add food</Title>
+      <Page top={<Title>Add food</Title>}>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <View style={{ flex: 1 }}>
             <SearchBox
@@ -222,7 +221,7 @@ function Amount(props: { food: Food; onClose: () => void; onDone: (e: FoodEntry)
       footer={
         <View style={{ gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 14 }}>
-            <T kind="title">
+            <T kind="big">
               {now ? thousands(now.kcal) : '0'} <T muted>kcal</T>
             </T>
             {macros.map(([n, label]) => (

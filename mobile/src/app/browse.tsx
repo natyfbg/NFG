@@ -1,8 +1,10 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
   FlatListInstance,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   Pressable,
   ScrollView,
   SectionList,
@@ -13,12 +15,14 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { GROUPS } from '@/art/mixer';
 import { Thumb } from '@/components/BodyFigure';
 import { ExerciseCard } from '@/components/ExerciseCard';
 import { FilterChips, useFinder } from '@/components/Finder';
 import { Icon } from '@/components/Icon';
 import { SearchBox } from '@/components/SearchBox';
 import { OwnSwipe } from '@/components/SwipeBack';
+import { Head } from '@/components/Top';
 import { Button, Empty, KeyboardRoom, T, Waiting } from '@/components/ui';
 import { ANY, type Filter } from '@/lib/catalog';
 import { Colors, gutter, radius, useStyles, useTheme } from '@/lib/theme';
@@ -26,6 +30,7 @@ import type { CatalogEntry } from '@/lib/types';
 
 const GAP = 12;
 const ROW_GAP = 8;
+const colorOf = (key: string) => GROUPS.find((g) => g.key === key)?.color;
 
 /** Every list of exercises: a search, one muscle, what's new, or all of them. What's asked
     for comes in the address; the filters on the page change it from there. */
@@ -39,6 +44,9 @@ export default function Browse() {
     q,
   );
   const { catalog, items, filter, typed } = finder;
+  const [past, setPast] = useState(false);
+  // One muscle picked: its color, as on the website.
+  const color = filter.groups.length === 1 ? colorOf(filter.groups[0]) : undefined;
   const wide = (useWindowDimensions().width - 2 * gutter - GAP) / 2;
   // A–Z by itself is a list to run through, under its letters; everything else is pictures.
   const letters = useMemo(() => {
@@ -81,7 +89,14 @@ export default function Browse() {
   const shared = {
     keyboardShouldPersistTaps: 'handled',
     keyboardDismissMode: 'on-drag',
-    contentContainerStyle: { paddingHorizontal: gutter, paddingBottom: edge.bottom + 24 },
+    scrollEventThrottle: 32,
+    onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) =>
+      setPast(e.nativeEvent.contentOffset.y > 6),
+    contentContainerStyle: {
+      paddingTop: letters ? 0 : 14,
+      paddingHorizontal: gutter,
+      paddingBottom: edge.bottom + 24,
+    },
     ListHeaderComponent: items.length ? (
       <T kind="strong" accessibilityLiveRegion="polite" style={{ height: tall.count }}>
         {items.length === 1 ? '1 exercise' : `${items.length} exercises`}
@@ -105,10 +120,12 @@ export default function Browse() {
   } as const;
   return (
     <KeyboardRoom>
-      <View style={{ paddingHorizontal: gutter, paddingTop: 12, backgroundColor: c.bg }}>
-        <SearchBox value={typed} onChange={finder.setTyped} focus={focus} />
-      </View>
-      <FilterChips finder={finder} />
+      <Head past={past} color={color} style={{ paddingHorizontal: 0, paddingBottom: 6, gap: 0 }}>
+        <View style={{ paddingHorizontal: gutter }}>
+          <SearchBox value={typed} onChange={finder.setTyped} focus={focus} />
+        </View>
+        <FilterChips finder={finder} />
+      </Head>
       {letters && letters.length > 1 ? (
         <Letters
           all={letters.map((x) => x.title)}
@@ -159,7 +176,7 @@ function Letters({ all, onPress }: { all: string[]; onPress: (i: number) => void
         showsHorizontalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         style={{ flexGrow: 0, flexShrink: 0 }}
-        contentContainerStyle={{ gap: 6, paddingHorizontal: gutter, paddingBottom: 10 }}
+        contentContainerStyle={{ gap: 6, paddingHorizontal: gutter, paddingVertical: 10 }}
       >
         {all.map((letter, i) => (
           <Pressable

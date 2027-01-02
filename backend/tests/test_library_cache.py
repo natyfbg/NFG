@@ -221,4 +221,4 @@ def test_the_site_stays_up_when_the_library_cannot_be_checked(client, cached, mo
     monkeypatch.setattr(library_cache, "stamp", broken)
     cached._library.expire()
     html = client.get("/workouts").get_data(as_text=True)
-    assert f"Search {len(LIBRARY)} exercises" in html
+    assert "Muscle groups" in html and "Chest" in html

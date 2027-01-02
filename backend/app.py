@@ -493,6 +493,23 @@ def _still_picture(w: dict, big: bool = False) -> str:
     return pictures.still(w.get("slug") or "", lambda n: _drawing_version(f"img/body/{n}"), big)
 
 
+_HEX = re.compile(r"#[0-9a-fA-F]{6}")
+WASH_GOLD = ("#ffcf4a", "#3a2d0c")
+
+
+@app.template_global()
+def wash_tints(color: str = "") -> Tuple[str, str]:
+    """The colored top of a page in light and dark (base.html): a tint of a color from our
+    own lists (a muscle, a day, a meal), or the gold. Plain hex, not color-mix: the phone's
+    own bar (theme-color) is painted with it too."""
+    if not _HEX.fullmatch(color or ""):
+        return WASH_GOLD
+    rgb = [int(color[i : i + 2], 16) for i in (1, 3, 5)]
+    light = [round(0.32 * c + 0.68 * 255) for c in rgb]
+    dark = [round(0.24 * c + 0.03 * 255 + 0.73 * page) for c, page in zip(rgb, (16, 17, 18))]
+    return "#%02x%02x%02x" % tuple(light), "#%02x%02x%02x" % tuple(dark)
+
+
 @app.template_global()
 def drawing_url(rel: str) -> str:
     """The address of a drawing in static/img/body."""
@@ -520,6 +537,9 @@ def _security_headers(resp):
             resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         else:
             resp.headers["Cache-Control"] = "no-cache"
+    elif request.path.startswith("/static/fonts/") and resp.status_code in (200, 304):
+        # A new font is a new file name (app.css): never asked for again.
+        resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
     elif request.path.startswith("/static/img/") and resp.status_code == 200 and not DEV_RELOAD:
         # Placeholders, icons and brand files change rarely: a day in the browser,
         # then revalidate (ETags are on), with stale-while-revalidate for snappiness.
@@ -4215,6 +4235,15 @@ def _day_style(label: str, full_body_index: int = 0) -> Tuple[str, str]:
     return (base or label or "Day"), DAY_DEFAULT_COLOR
 
 
+_DAY_WORD = re.compile(r"\b(push|pull|legs?|lower|upper|core)\b", re.I)
+
+
+def _day_color(title: str) -> str:
+    """The day's color from a workout's name: red for "Full push" ("" if it names no day)."""
+    found = _DAY_WORD.search(title or "")
+    return _day_style("legs" if found[0].lower() == "leg" else found[0])[1] if found else ""
+
+
 def _style_days(days: List[dict]) -> None:
     n_full = 0
     for day in days:
@@ -5963,6 +5992,7 @@ training_routes.register(
     current_level=_current_level,
     saved_items=_training_saved_items,
     exercise_usage=_popular_usage,
+    day_color=_day_color,
 )
 
 

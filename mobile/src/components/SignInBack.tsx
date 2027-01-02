@@ -54,8 +54,7 @@ export function SignInBack({ name }: { name: Name }) {
 
   if (email) {
     return (
-      <Page>
-        <Title>One more step</Title>
+      <Page top={<Title>One more step</Title>}>
         <T muted>
           You already have a Qiltsim account with {email}. Enter its password once, and from then on
           {label} signs you in.
@@ -91,8 +90,7 @@ export function SignInBack({ name }: { name: Name }) {
       ? `That took too long. Try ${label} again.`
       : `${label} didn’t answer. Try again, or use your password.`;
   return (
-    <Page>
-      <Title>{problem ? 'That didn’t work' : 'Signing you in'}</Title>
+    <Page top={<Title>{problem ? 'That didn’t work' : 'Signing you in'}</Title>}>
       {problem ? (
         <>
           <T muted>{problem}</T>

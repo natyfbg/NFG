@@ -26,8 +26,8 @@
 {% block page %}
 <div class="nfg-discover nfg-prog">
 
-  <header class="nfg-page-head nfg-prog-head">
-    <div class="app-page-kicker">{{ 'Your own program' if own else "Coach's Plan" }}</div>
+  <header class="nfg-page-head nfg-prog-head nfg-top">
+    {% if own %}<div class="app-page-kicker">Your own program</div>{% endif %}
     <div class="nfg-title-row">
       <h1 class="nfg-page-title">{{ hub.title or 'Program' }}</h1>
       {% if own %}

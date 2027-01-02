@@ -8,7 +8,7 @@
 <div class="nfg-discover nfg-pick-page">
   <a class="nfg-back" href="{{ back }}">{{ ui.icon('chevron-left') }} {{ target_title or 'Back' }}</a>
 
-  <header class="nfg-page-head">
+  <header class="nfg-page-head nfg-top">
     <div class="app-page-kicker">{% if swap_item %}Swap an exercise{% else %}Add to {{ target_title or 'your workout' }}{% endif %}</div>
     <h1 class="nfg-page-title">{% if swap_item %}Instead of {{ swap_item.name }}{% else %}Add an exercise{% endif %}</h1>
   </header>
