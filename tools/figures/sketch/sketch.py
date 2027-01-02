@@ -13,7 +13,7 @@ ROOT = HERE.parents[2]
 sys.path[:0] = [str(HERE), str(HERE.parent), str(ROOT / "backend")]
 
 import cv2  # noqa: E402
-import fixes  # noqa: E402,F401  (changes POSES)
+import second_look  # noqa: E402,F401  (and fixes: they change POSES)
 import numpy as np  # noqa: E402
 from draw import exercises  # noqa: E402
 from pencil import draw  # noqa: E402
@@ -22,7 +22,7 @@ from poses import POSES  # noqa: E402
 from world import build, lit  # noqa: E402
 
 OUT = ROOT / "backend/static/img/body/s"
-SIZES = {OUT: (480, 600), OUT / "big": (640, 800)}
+SIZES = {OUT: (480, 600), OUT / "big": (800, 1000)}  # three dots a point on a phone
 
 
 def picture(slug, library, size):
@@ -37,7 +37,7 @@ def save(image, slug):
     for folder, size in SIZES.items():
         folder.mkdir(parents=True, exist_ok=True)
         small = image.resize(size, Image.LANCZOS)
-        small.save(folder / f"{slug}.webp", quality=62, alpha_quality=50, method=6)
+        small.save(folder / f"{slug}.webp", quality=62, alpha_quality=90, method=6)
 
 
 def main():
@@ -49,7 +49,7 @@ def main():
     part, parts = map(int, a.part.split("/"))
     library = exercises()
     for slug in (a.slugs or sorted(POSES))[part::parts]:
-        image = picture(slug, library, (720, 900))
+        image = picture(slug, library, (800, 1000))
         if a.look:
             Path(a.look).mkdir(parents=True, exist_ok=True)
             image.save(Path(a.look) / f"{slug}.png")

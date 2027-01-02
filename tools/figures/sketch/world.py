@@ -19,6 +19,7 @@ from poses import POSES
 from scipy.ndimage import distance_transform_edt
 from scipy.sparse import coo_matrix
 from scipy.spatial import cKDTree
+from rig import X, unit
 from skin import Skin, build_full
 
 SKIN, LOW, TOP, SHOE, SOLE, SOCK, HAIR, EYE, FLOOR = 1, 2, 3, 4, 5, 6, 7, 8, 9
@@ -219,9 +220,17 @@ def _dumbbell(center, along=(1, 0, 0), radius=0.6, half=0.68):
         )
 
 
+# Where the hands are on an EZ bar and which way it bends: set by `build` for every picture.
+EZ = dict(wide=1.0, up=np.array([0, 1.0, 0]))
+
+
 def _ez(center, plate=0.9, half=3.4):
     c, x = np.asarray(center, float), np.array([1.0, 0, 0])
-    gear._keep(lathe(c, x, [(-half, 0.13), (half, 0.13)], 32), "steel")
+    w, up = EZ["wide"], EZ["up"]
+    bends = [(-w + 0.52, 0.24), (-w - 0.46, -0.24), (-w - 0.92, 0), (-half, 0)]
+    half_bar = [(0, 0.24), *((-a, b) for a, b in bends)]
+    path = [(-a, b) for a, b in half_bar[:0:-1]] + half_bar
+    gear.tube([c + x * a + up * b for a, b in path], 0.13, "steel")
     for s in (1, -1):
         _plate(c, x, s, half - 0.75, half - 0.4, plate)
         gear._keep(
@@ -387,7 +396,8 @@ class Cut:
 def low_male(r):
     """Shorts. Every such shape is above 0 where the cloth is, in the resting body's own axes."""
     x, y = np.abs(r[:, 0]), r[:, 1]
-    return np.minimum(np.minimum(1.95 - y, y - (-1.75)), 2.9 - x)
+    top = 1.95 + 0.42 * smoothstep(0.1, -0.7, r[:, 2])  # higher behind, for who bends over
+    return np.minimum(np.minimum(top - y, y - (-1.75)), 2.9 - x)
 
 
 def low_female(r):
@@ -503,14 +513,22 @@ def person(sex):
             Cut(
                 body,
                 lambda r: hair_cut(r, 8.74 if sex == "male" else 8.70),
-                lambda r: 0.03 + 0.17 * smoothstep(0, 0.55, hair_cut(r)),
+                lambda r: 0.03
+                + (0.17 if sex == "female" else 0.05 + 0.13 * smoothstep(8.5, 9.0, r[:, 1]))
+                * smoothstep(0, 0.55, hair_cut(r)),
                 3,
             ),
         )
     )
     c = np.maximum.reduce([cover(b.rest_skin), shoe(b.rest_skin) - 0.1, sock(b.rest_skin)])
-    b.hidden = (c[b.quads] > 0.34).all(1)
+    if sex == "male":  # the legs of the shorts are wide: one can look into them
+        c = np.where(b.rest_skin[:, 1] < -0.65, np.minimum(c, b.rest_skin[:, 1] + 1.14), c)
+    # Bent back, one can look down behind the waistband too: the skin goes on a while there.
+    waist = smoothstep(0.2, 0.7, b.rest_skin[:, 1]) * (b.rest_skin[:, 1] < 3)
+    b.hidden = ((c - 0.6 * waist)[b.quads] > 0.34).all(1)
     b.hidden |= (shoe(b.rest_skin)[b.quads] > 0.05).all(1)
+    # What's left of the skin near the edge of the cloth steps back, or it comes through.
+    b.under = 0.13 * smoothstep(0.0, 0.14, cover(b.rest_skin))[:, None]
     # fibres: the way each muscle runs, on the body in the map's pose
     mp = b.matrix @ parts.map_pose(b)
     arm = parts._share(b, ("shoulder01", "upperarm", "lowerarm", "wrist", "finger", "metacarpal"))
@@ -560,7 +578,7 @@ def gaps(pid, more, px, pos):
         ~((pid == SKIN) | (pid == LOW) | (pid == TOP) | (pid == HAIR) | (pid == SHOE)),
         return_indices=True,
     )
-    far = near[0] > px * 3.2
+    far = near[0] > px * 5
     hole &= ~far
     y, x = near[1][0][hole], near[1][1][hole]
     pos[hole] = pos[y, x]
@@ -569,15 +587,25 @@ def gaps(pid, more, px, pos):
         a[hole] = a[y, x]
 
 
+def frame_of(b, pose, size):
+    """The camera, close to whoever it is: a mat may run off the paper (pencil.py fades it)."""
+    points, hair, solids, _, view = scene.posed(b, pose)
+    seen = [points[::20], hair, *(p for p, _, m in solids if m != "mat")]
+    return scene.camera_of(view, np.vstack(seen), size)
+
+
 def build(name, D, size=(400, 500), px=4, persp=70.0):
     main, helping, color = bodyglyphs.exercise_args(D[name])
     b = person(who(main, helping))
     pose = POSES[name]
     b.t = 1.0
-    look, tall, toward = scene.frame_of(b, pose, size)
+    look, tall, toward = frame_of(b, pose, size)
     gear.THINGS.clear()
     want, things, view = pose(b)
     b.place(want)
+    if "fistL" in want and "fistR" in want:
+        EZ["wide"] = float(np.clip(abs(want["fistL"][0] - want["fistR"][0]) / 2, 0.75, 1.9))
+        EZ["up"] = unit(np.cross(toward, X))
     things()
     solids = list(gear.THINGS)
     mats = [(p, m) for p, f, m in solids if m in ("mat", "frame", "pad") and p[:, 1].max() < 3]
@@ -643,6 +671,7 @@ def build(name, D, size=(400, 500), px=4, persp=70.0):
     keep = ~b.hidden
     Fb = b.quads[keep][:, [0, 1, 2, 0, 2, 3]].reshape(-1, 3)
     nb = geo.normals(pts, mesh.triangles(b.quads))
+    pts = pts - nb * b.under
     add(pts, Fb, nb, SKIN, b.rest_skin, np.repeat(np.flatnonzero(keep), 2))
     tp = b.tights.posed()
     for q, c in b.wear:
@@ -690,10 +719,12 @@ def build(name, D, size=(400, 500), px=4, persp=70.0):
         return np.c_[((q[:, :2] - c) * s[:, None] + c) * k, q[:, 2]]
 
     # What's near the eye is drawn bigger, and could run off the paper: then all of it smaller.
-    seen = cam(P[P[:, 1] > view.get("above", -99)])[:, :2] / [W, H]
+    flat_ = np.zeros(len(P), bool)
+    flat_[F[np.isin(part, MAT["mat"])]] = True
+    seen = cam(P[(P[:, 1] > view.get("above", -99)) & ~flat_])[:, :2] / [W, H]
     over = max(-seen.min(), seen[:, 0].max() - 1, 0 if "above" in view else seen[:, 1].max() - 1)
-    if over > -0.012:
-        grown, flat = 1 + 2 * (over + 0.012), look
+    if over > -0.03:
+        grown, flat = 1 + 2 * (over + 0.03), look
         shift = np.array([size[0] / size[1], 1, 0]) * (grown - 1) * tall / 2
         tall, k = tall * grown, k / grown
 
@@ -770,6 +801,12 @@ def build(name, D, size=(400, 500), px=4, persp=70.0):
     )
     L = np.where((keys[mus] > 0) & ((pid == TOP) | (L == 1)), 0, L)
     L = np.where((pid == TOP) & (L == 1), 0, L)
+    L = np.where((keys[mus] > 0) & (pid == LOW), 0, L)
+    back = np.array([k in ("erector", "erector2", "sacrum") for k in parts.KEYS] * 2 + [0] * 300)
+    L = np.where((back[mus] > 0) & (pid == LOW), 0, L)
+    if b.hair is None:  # loose shorts: these would be a stain on them
+        small = np.array([k in ("tfl", "sart") for k in parts.KEYS] * 2 + [0] * 300)
+        L = np.where((small[mus] > 0) & ((pid == LOW) | (L == 1)), 0, L)
     q = pts[b.quads]
     e1 = q[:, 2] - q[:, 0]
     e2 = q[:, 3] - q[:, 1]
