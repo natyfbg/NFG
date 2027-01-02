@@ -3,9 +3,13 @@
 
 {% block title %}{{ app_name }} – Train today{% endblock %}
 
+{# The color of what's next, the same as its card's; gold without one. #}
+{% block wash %}{% if up_next and not active_workout %}{{ up_next.color }}{% endif %}{% endblock %}
+
 {% block page %}
 <div class="nfg-discover nfg-home">
 
+  <div class="nfg-top nfg-home-top{% if not (up_next and not active_workout) %} is-under{% endif %}">
   <header class="nfg-hero">
     <div class="app-page-kicker is-greeting">Hi{% if current_user.is_authenticated and current_user.username %}, {{ current_user.username }}{% else %} there{% endif %}</div>
     <h1 class="nfg-hero-title">What are we training today?</h1>
@@ -72,6 +76,7 @@
       </section>
     {% endif %}
   </div>
+  </div>
 
   {# Build today's session: where you train, then a session type or your own muscle mix. #}
   {% set level_options = [] %}
@@ -123,7 +128,7 @@
 
   {% if coach_picks %}
     <section class="nfg-section">
-      {{ ui.section_head("Coach's Picks", coach_picks_meta.title or "Coach's Picks", copy=coach_picks_meta.subtitle) }}
+      {{ ui.section_head(None, coach_picks_meta.title or "Coach's Picks", copy=coach_picks_meta.subtitle) }}
       {% call ui.rail() %}
         {% for w in coach_picks %}{{ ui.exercise_rail_card(w) }}{% endfor %}
       {% endcall %}
@@ -132,7 +137,7 @@
 
   {% if saved_exercises %}
     <section class="nfg-section">
-      {{ ui.section_head("My exercises", "Saved") }}
+      {{ ui.section_head(None, "Saved exercises") }}
       {% call ui.rail() %}
         {% for w in saved_exercises %}{{ ui.exercise_rail_card(w) }}{% endfor %}
       {% endcall %}
@@ -140,7 +145,7 @@
   {% endif %}
 
   <section class="nfg-section">
-    {{ ui.section_head("Programs", "Coach's Plans", url_for("programs_index"), "All programs") }}
+    {{ ui.section_head(None, "Coach's Plans", url_for("programs_index"), "All programs") }}
     {% set saved_slugs = favorite_programs | map(attribute='slug') | list %}
     {% if home_programs %}
       {% call ui.rail() %}
@@ -223,6 +228,11 @@
         /* What's next depends on the level and the place too. */
         var next = document.querySelector('[data-up-next]'), then = page.querySelector('[data-up-next]');
         if (next && then) next.replaceChildren.apply(next, Array.prototype.slice.call(then.childNodes));
+        /* The page's color goes with what's next. */
+        var root = document.documentElement;
+        ['--wash-light', '--wash-dark'].forEach(function (name) { root.style.setProperty(name, page.documentElement.style.getPropertyValue(name)); });
+        root.dataset.wash = page.documentElement.dataset.wash;
+        if (window.nfgBar) window.nfgBar();
         var form = card.querySelector('.nfg-session-form');
         var keys = form ? picked(form) : [];
         var rail = card.querySelector('.nfg-rail'), left = rail ? rail.scrollLeft : 0;

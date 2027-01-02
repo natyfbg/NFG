@@ -70,7 +70,7 @@ def test_landing_shows_tiles_without_bloat(client, library):
     assert "Muscle groups" in html and "Equipment" in html and "Level" in html
     assert "Bodyweight" in html and "Barbell" in html and "Cables" in html
     assert "Use the library to learn movements" not in html  # old intro copy removed
-    assert 'placeholder="Search 5 exercises"' in html
+    assert 'placeholder="Search exercises"' in html  # no count: it distracted (Nate, 2027-01-01)
 
 
 def test_landing_ignores_remembered_environment(client, library):
@@ -560,4 +560,4 @@ def test_dark_is_only_a_block_of_colours(client):
     assert set(dark) <= set(light)  # nothing exists in dark only
     client.set_cookie("nfg_theme", "dark")
     page = client.get("/").get_data(as_text=True)
-    assert '<meta name="theme-color" content="#101112">' in page
+    assert '<meta name="theme-color" content="#3a2d0c">' in page

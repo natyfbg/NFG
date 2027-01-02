@@ -18,8 +18,7 @@ export default function SignIn() {
     onSuccess: () => router.dismissTo('/'),
   });
   return (
-    <Page>
-      <Title>Sign in</Title>
+    <Page top={<Title>Sign in</Title>}>
       {me?.kind === 'guest' ? (
         <T muted>The workouts you logged on this phone move to your account.</T>
       ) : null}

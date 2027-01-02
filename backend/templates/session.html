@@ -55,9 +55,11 @@
   </li>
 {% endmacro %}
 
+{% block wash %}{{ preset.split_color }}{% endblock %}
+
 {% block page %}
 <div class="nfg-discover nfg-session" style="--split-color: {{ preset.split_color }};" data-session>
-  <header class="nfg-session-top">
+  <header class="nfg-session-top nfg-top">
     <div class="nfg-session-id">
       {% if focus_options %}
         {% call(face) ui.pick("is-title") %}

@@ -85,8 +85,8 @@ export function WorkoutEditor(props: { workout?: SavedWorkout; onDone: (id: stri
             />
           </Footer>
         }
+        top={<Title>{workout ? 'Edit workout' : 'New workout'}</Title>}
       >
-        <Title>{workout ? 'Edit workout' : 'New workout'}</Title>
         <Field
           label="Name"
           value={title}

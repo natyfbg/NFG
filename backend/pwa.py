@@ -26,8 +26,8 @@ from flask import Response, jsonify, render_template, url_for
 
 ENABLED = os.getenv("PWA_ENABLED", "1").strip() != "0"
 
-THEME_COLOR = "#ffffff"  # the light top bar; pages set their own for dark
-BACKGROUND_COLOR = "#f1f1ef"  # the light page, used for the splash screen
+THEME_COLOR = "#ffcf4a"  # the gold top (app.py wash_tints); pages set their own
+BACKGROUND_COLOR = "#ffffff"  # the light page, used for the splash screen
 
 # Paths whose pages are never kept on the phone (personal or sign-in screens).
 NO_KEEP_PREFIXES = (
@@ -96,6 +96,8 @@ def register(app, *, app_name: str, asset_version: Callable[[], str]) -> None:
                 url_for("static", filename="css/app.css", v=version),
                 assets.bootstrap_css(),
                 assets.bootstrap_js(),
+                url_for("static", filename="fonts/figtree-latin.woff2"),
+                url_for("static", filename="fonts/gabarito-latin.woff2"),
                 brand("icon-192.png"),
                 brand("logo-128.png"),
             ],

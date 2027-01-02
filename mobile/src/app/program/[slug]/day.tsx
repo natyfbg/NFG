@@ -73,47 +73,55 @@ export default function ProgramDayScreen() {
             </StartWorkout>
           ) : undefined
         }
+        color={data.day.color}
+        top={
+          <View style={{ gap: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ flex: 1 }}>
+                <T kind="label" muted>
+                  {[data.program.title, `Week ${data.week}`, at >= 0 ? `Day ${at + 1}` : '']
+                    .filter(Boolean)
+                    .join(' · ')}
+                </T>
+                <T kind="title" accessibilityRole="header">
+                  {data.day.name}
+                </T>
+              </View>
+              {/* The week's days: a tap goes to that one. */}
+              <View style={{ flexDirection: 'row', gap: 6 }}>
+                {days.length > 1
+                  ? days.map((d, i) => (
+                      <Pressable
+                        key={d.key}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: i === at }}
+                        accessibilityLabel={`Day ${i + 1}, ${d.name}${d.done ? ', done' : ''}`}
+                        disabled={i === at}
+                        hitSlop={{ top: 6, bottom: 6, left: 3, right: 3 }}
+                        onPress={() => router.setParams({ day: d.key })}
+                      >
+                        <DayMark
+                          n={i + 1}
+                          color={d.color || '#6D4C9F'}
+                          on={i === at}
+                          done={d.done}
+                        />
+                      </Pressable>
+                    ))
+                  : null}
+              </View>
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {[
+                data.day.focus,
+                `${data.day.exercises} exercises`,
+                `~${data.day.minutes} min`,
+                data.day.done ? 'Done' : '',
+              ].map((fact) => (fact ? <Tag key={fact} label={fact} /> : null))}
+            </View>
+          </View>
+        }
       >
-        <View style={{ gap: 10 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ flex: 1 }}>
-              <T kind="label" muted>
-                {[data.program.title, `Week ${data.week}`, at >= 0 ? `Day ${at + 1}` : '']
-                  .filter(Boolean)
-                  .join(' · ')}
-              </T>
-              <T kind="title" accessibilityRole="header">
-                {data.day.name}
-              </T>
-            </View>
-            {/* The week's days: a tap goes to that one. */}
-            <View style={{ flexDirection: 'row', gap: 6 }}>
-              {days.length > 1
-                ? days.map((d, i) => (
-                    <Pressable
-                      key={d.key}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: i === at }}
-                      accessibilityLabel={`Day ${i + 1}, ${d.name}${d.done ? ', done' : ''}`}
-                      disabled={i === at}
-                      hitSlop={{ top: 6, bottom: 6, left: 3, right: 3 }}
-                      onPress={() => router.setParams({ day: d.key })}
-                    >
-                      <DayMark n={i + 1} color={d.color || '#6D4C9F'} on={i === at} done={d.done} />
-                    </Pressable>
-                  ))
-                : null}
-            </View>
-          </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            {[
-              data.day.focus,
-              `${data.day.exercises} exercises`,
-              `~${data.day.minutes} min`,
-              data.day.done ? 'Done' : '',
-            ].map((fact) => (fact ? <Tag key={fact} label={fact} /> : null))}
-          </View>
-        </View>
         {data.week_notes ? (
           <T kind="small" muted>
             {data.week_notes}

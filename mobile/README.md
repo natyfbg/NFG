@@ -63,7 +63,8 @@ own screens means neither.
 | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/app/`                                                                          | The screens. The file name is the address (Expo Router).                                                                                                                                                                              |
 | `src/components/ui.tsx`                                                             | Text, buttons, cards, chips, sheets: every screen is made of these.                                                                                                                                                                   |
-| `src/lib/theme.ts`                                                                  | Every colour, light and dark.                                                                                                                                                                                                         |
+| `src/lib/theme.ts`, `fonts.ts`                                                      | Every colour, light and dark; the letters (headings Gabarito, text Figtree).                                                                                                                                                          |
+| `src/components/Top.tsx`                                                            | The color at the top of every page, and what's behind the bar. The website's is "The colored top" in `app.css`.                                                                                                                       |
 | `src/lib/api.ts`, `types.ts`                                                        | The one place that calls the server, and what it answers.                                                                                                                                                                             |
 | `src/lib/auth.tsx`                                                                  | Guest, member, sign in, sign out. The token lives in the phone's keychain.                                                                                                                                                            |
 | `src/app/apple.tsx`, `google.tsx`, `lib/signin.ts`                                  | Continue with Apple or Google, through the phone's browser and back (`backend/social_login.py`); an iPhone build asks Apple in the system's own window. On Android it needs a real build: Expo Go can't be opened by our own address. |
@@ -98,8 +99,12 @@ own screens means neither.
   padding (the bar's gold stopped short of its edge): give it a box without padding. The
   keyboard lies over the page: a screen with boxes to type in is a `Page` or `KeyboardRoom`.
   A thick border on one side bends around round corners: use a strip.
-- The top bar (`components/TopBar.tsx`) stands above every page but Welcome and holds Back. A
-  page starts with `<Title>`; its own buttons go beside that, never in a header.
+- The top bar (`components/TopBar.tsx`) lies over every page but Welcome and holds Back. It's
+  see-through: the color behind it is the page's. A page is `<Page top={<Title>…</Title>}>`, with
+  `color` when it's about one thing (a muscle, a day, a meal; gold without) and `over` when its
+  first card lies half on the color. A page that scrolls by itself uses `Head` or `Strip` and
+  `Colored` from `components/Top.tsx`. Its own buttons go beside the title, never in a header;
+  a gold one on a gold top is `kind="ink"`.
 - Swiping: the tabs are our own (`components/SwipeTabs.tsx`: the usual pager took slanted
   scrolls and sideways rows for itself), and every other page goes back on a right-swipe
   (`components/SwipeBack.tsx`). How far counts as a swipe is one number for both (`SIDEWAYS`).

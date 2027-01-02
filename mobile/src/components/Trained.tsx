@@ -45,7 +45,7 @@ export function TrainedTab() {
   const nothing = data ? !data.total && !unsent.length : false;
   if (nothing) {
     return (
-      <Page>
+      <Page inside>
         <Empty
           title="Your progress shows up here"
           text="Finish a workout and this page fills up: the days you trained, the muscles you worked and your personal bests."
@@ -61,7 +61,7 @@ export function TrainedTab() {
   // A server from before this page knows the workouts, not the rest.
   const older = isOlder(error);
   return (
-    <Page>
+    <Page inside>
       {data ? (
         <>
           <Calendar days={days} weeks={data.weeks_in_a_row} />

@@ -1,6 +1,6 @@
-/* The app's look: one gold for the main action and where you are, everything else ink on
-   paper. Muscle colours only appear on the body drawings and small marks. Every colour in
-   the app comes from here, so a new gold or background is a change to this file. */
+/* The app's look: one gold for the main action and where you are, a page's own colour at its
+   top (Top.tsx), everything else ink on white. Every colour in the app comes from here, so a
+   new gold or background is a change to this file. The letters are in fonts.ts. */
 import { useMemo } from 'react';
 import { useColorScheme } from 'react-native';
 
@@ -28,9 +28,9 @@ export type Colors = {
 };
 
 const light: Colors = {
-  bg: '#f1f1ef',
+  bg: '#ffffff',
   surface: '#ffffff',
-  inset: '#ecece9',
+  inset: '#f0f0ee',
   text: '#141413',
   muted: '#555552',
   border: '#e4e4e1',
@@ -104,12 +104,7 @@ export const CHART = {
   dark: { line: '#ffc233', wash: 'rgba(255,194,51,.12)' },
 };
 
-export const font = {
-  medium: 'Inter_500Medium',
-  semi: 'Inter_600SemiBold',
-  bold: 'Inter_700Bold',
-  heavy: 'Inter_800ExtraBold',
-};
+export { font } from './fonts';
 
 export const radius = { sm: 12, md: 16, lg: 20, pill: 999 };
 export const gutter = 16;
@@ -180,6 +175,17 @@ export function blend(color: string, under: string, share: number): string {
 /** A card's background in its own colour, as strong as the website's (`--tint-split`). */
 export function wash(hex: string, { c, dark }: Theme, share = dark ? 0.16 : 0.31): string {
   return blend(hex, c.surface, share);
+}
+
+/** The top of a page (Top.tsx): a tint of its colour, or the gold. The same mix as the
+    website's (wash_tints in backend/app.py). */
+export function topColor(hex: string | undefined, { dark }: Theme): string {
+  if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) return dark ? '#3a2d0c' : '#ffcf4a';
+  const page = [16, 17, 18];
+  const mixed = rgb(hex).map((v, i) =>
+    Math.round(dark ? 0.24 * v + 0.03 * 255 + 0.73 * page[i] : 0.32 * v + 0.68 * 255),
+  );
+  return `rgb(${mixed.join(',')})`;
 }
 
 /** A muscle colour that stays readable on the dark theme (mixed a third toward white). */

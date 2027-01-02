@@ -19,7 +19,9 @@ import { ExercisePicker } from '@/components/ExercisePicker';
 import { Icon } from '@/components/Icon';
 import { RestAlertOffer } from '@/components/RestAlerts';
 import { TogetherHead } from '@/components/Together';
+import { Head } from '@/components/Top';
 import { Button, Card, Footer, KeyboardRoom, Page, Sheet, T, Waiting } from '@/components/ui';
+import { workoutColor } from '@/lib/daycolor';
 import { restText } from '@/lib/format';
 import { clock, MAX_EXERCISES, nextItem, swapFor } from '@/lib/outbox';
 import { joined, matesOf, turn } from '@/lib/together';
@@ -35,7 +37,7 @@ import {
   toLog,
   Typed,
 } from '@/lib/sets';
-import { Colors, font, gutter, radius, useStyles, useTheme } from '@/lib/theme';
+import { blend, Colors, font, gutter, radius, useStyles, useTheme } from '@/lib/theme';
 import type { Field, SwapChoice, WorkoutItem } from '@/lib/types';
 import { buzz, Rest, useWorkout } from '@/lib/workout';
 
@@ -179,7 +181,7 @@ export default function Train() {
 
   return (
     <KeyboardRoom>
-      <View>
+      <Head color={workoutColor(workout.title, workout.items)} style={{ gap: 8 }}>
         <View style={s.head}>
           <Pressable
             style={{ flex: 1 }}
@@ -189,14 +191,14 @@ export default function Train() {
             onPress={() => from && router.dismissTo(from as Href)}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <T kind="strong" numberOfLines={1} style={{ flexShrink: 1 }}>
+              <T kind="big" numberOfLines={1} style={{ flexShrink: 1 }}>
                 {workout.title}
               </T>
               {from ? <Icon name="chevron-right" size={11} color={c.muted} /> : null}
             </View>
             <Elapsed since={workout.started_at} done={done} total={total} />
           </Pressable>
-          <Button title="Finish" kind="line" small onPress={() => setEnding(true)} />
+          <Button title="Finish" kind="ink" small onPress={() => setEnding(true)} />
         </View>
         <View style={s.track}>
           <View style={[s.bar, { width: `${total ? (done / total) * 100 : 0}%` }]} />
@@ -211,12 +213,12 @@ export default function Train() {
             </T>
           </View>
         ) : null}
-      </View>
+      </Head>
 
       <ScrollView
         ref={scroller}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ padding: gutter, paddingTop: 12, gap: GAP, paddingBottom: 32 }}
+        contentContainerStyle={{ padding: gutter, paddingTop: 16, gap: GAP, paddingBottom: 32 }}
       >
         {workout.source.warmup?.length ? (
           <Card style={{ paddingVertical: 2 }}>
@@ -659,7 +661,7 @@ function RestBar({ rest, onChange }: { rest: Rest; onChange: (rest: Rest | null)
             {over ? 'Rest done' : 'Rest'}
           </T>
           <T
-            kind="title"
+            kind="big"
             color={over ? c.goldText : c.text}
             style={{ fontVariant: ['tabular-nums'] }}
           >
@@ -689,18 +691,19 @@ const make = (c: Colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: gutter,
-    paddingVertical: 8,
   } as ViewStyle,
-  track: { height: 4, backgroundColor: c.border } as ViewStyle,
-  bar: { height: 4, backgroundColor: c.gold } as ViewStyle,
+  track: {
+    height: 6,
+    borderRadius: 3,
+    overflow: 'hidden',
+    backgroundColor: blend(c.text, c.bg, 0.16),
+  } as ViewStyle,
+  bar: { height: 6, borderRadius: 3, backgroundColor: c.gold } as ViewStyle,
   offline: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    paddingHorizontal: gutter,
-    paddingVertical: 8,
-    backgroundColor: c.inset,
+    paddingTop: 2,
   } as ViewStyle,
   fold: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46 } as ViewStyle,
   warm: { borderTopWidth: 1, borderTopColor: c.border } as ViewStyle,

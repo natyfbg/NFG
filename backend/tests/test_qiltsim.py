@@ -340,7 +340,7 @@ def test_reset_signs_out_other_sessions(nfg_app, make_user, outbox):
 
 def test_theme_follows_the_cookie(client):
     html = client.get("/").get_data(as_text=True)
-    assert '<html lang="en">' in html  # no cookie: the inline script decides
+    assert '<html lang="en" data-wash=' in html  # no cookie: the inline script decides
     client.set_cookie("nfg_theme", "dark")
     html = client.get("/").get_data(as_text=True)
     assert 'data-theme="dark" data-bs-theme="dark"' in html

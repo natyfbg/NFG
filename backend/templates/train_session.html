@@ -12,10 +12,12 @@
   </label>
 {% endmacro %}
 
+{% block wash %}{{ color }}{% endblock %}
+
 {% block page %}
 <div class="nfg-discover nfg-train" data-train data-workout="{{ workout._id }}" data-unit="{{ units }}">
 
-  <div class="nfg-train-top">
+  <div class="nfg-train-top nfg-top">
   <header class="nfg-train-head">
     <div class="nfg-train-id">
       <div class="app-page-kicker">

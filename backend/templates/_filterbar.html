@@ -5,7 +5,7 @@
 <div class="nfg-filterbar" data-filterbar>
   <form class="nfg-searchbar" action="{{ url_for('workouts_browse') }}" method="get" role="search">
     {{ ui.icon('search') }}
-    <input type="search" name="q" value="{{ f_q }}" placeholder="Search {% if total_library %}{{ total_library }} {% endif %}exercises" aria-label="Search exercises">
+    <input type="search" name="q" value="{{ f_q }}" placeholder="Search exercises" aria-label="Search exercises">
     {% for k, v in (page_args or {}).items() if k not in ('q', 'page') %}
       {% if v is string %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% else %}{% for x in v %}<input type="hidden" name="{{ k }}" value="{{ x }}">{% endfor %}{% endif %}
     {% endfor %}

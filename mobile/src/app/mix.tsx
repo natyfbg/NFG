@@ -84,22 +84,23 @@ export default function Mixer() {
             note={count ? `${count} exercises · ${mix?.minutes} min` : undefined}
           />
         }
+        top={
+          <View style={{ gap: 4 }}>
+            <Title action={<SetupButton />}>{mix?.title || 'Muscle Mixer'}</Title>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Pick muscles from a list"
+              hitSlop={8}
+              onPress={() => setListOpen(true)}
+            >
+              <T muted>
+                Tap the muscles you want or{' '}
+                <T style={{ textDecorationLine: 'underline' }}>use a list</T>
+              </T>
+            </Pressable>
+          </View>
+        }
       >
-        <View style={{ gap: 4 }}>
-          <Title action={<SetupButton />}>{mix?.title || 'Muscle Mixer'}</Title>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Pick muscles from a list"
-            hitSlop={8}
-            onPress={() => setListOpen(true)}
-          >
-            <T muted>
-              Tap the muscles you want or{' '}
-              <T style={{ textDecorationLine: 'underline' }}>use a list</T>
-            </T>
-          </Pressable>
-        </View>
-
         <BodyPicker picked={picked} onTap={toggle} />
 
         <View style={row}>

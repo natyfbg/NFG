@@ -4,11 +4,13 @@
 {% block title %}{{ workout.title }} – My workouts – {{ app_name }}{% endblock %}
 {% block back_url %}{{ url_for('train_index') }}{% endblock %}
 
+{% block wash %}{{ color }}{% endblock %}
+
 {% block page %}
 <div class="nfg-discover nfg-train-done">
   <a class="nfg-back" href="{{ url_for('train_index') }}">{{ ui.icon('chevron-left') }} My workouts</a>
 
-  <header class="nfg-page-head">
+  <header class="nfg-page-head nfg-top">
     <div class="app-page-kicker">{% if just_done %}Workout complete{% else %}{{ info.date }}{% endif %}</div>
     <h1 class="nfg-page-title">{{ workout.title }}</h1>
     {% if source.kind == 'program' and source.label %}<p class="nfg-prog-summary">{{ source.label }}{% if just_done %} · day marked complete{% endif %}</p>{% endif %}

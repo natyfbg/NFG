@@ -26,6 +26,7 @@
 
 {% block page %}
 <div class="nfg-discover nfg-auth">
+  <div class="nfg-top is-under" aria-hidden="true"></div>
   <div class="nfg-auth-card">
     <a class="nfg-auth-mark" href="{{ url_for('home') }}" aria-label="{{ app_name }} home">
       {% if brand_logo %}<img src="{{ brand_logo }}" alt="" width="44" height="44" decoding="async">{% endif %}

@@ -23,15 +23,27 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { IconName } from '@/art/icons';
 import { ApiError } from '@/lib/api';
-import { Colors, font, gutter, on as textOn, radius, useStyles, useTheme } from '@/lib/theme';
+import {
+  Colors,
+  font,
+  gutter,
+  on as textOn,
+  radius,
+  topColor,
+  useStyles,
+  useTheme,
+} from '@/lib/theme';
 
 import { Icon } from './Icon';
 import { Modal } from './Modal';
 import { NoSwipe } from './SwipeBack';
+import { Colored, lift, Strip } from './Top';
 
 const sizes = {
-  title: { fontFamily: font.heavy, fontSize: 28, lineHeight: 34, letterSpacing: -0.6 },
-  heading: { fontFamily: font.bold, fontSize: 19, lineHeight: 25, letterSpacing: -0.3 },
+  title: { fontFamily: font.head, fontSize: 34, lineHeight: 37, letterSpacing: -0.5 },
+  /** A number or a name that stands out on a card. */
+  big: { fontFamily: font.head, fontSize: 28, lineHeight: 33, letterSpacing: -0.4 },
+  heading: { fontFamily: font.head, fontSize: 21, lineHeight: 26, letterSpacing: -0.2 },
   strong: { fontFamily: font.bold, fontSize: 16, lineHeight: 22, letterSpacing: -0.1 },
   body: { fontFamily: font.medium, fontSize: 16, lineHeight: 24 },
   small: { fontFamily: font.medium, fontSize: 14, lineHeight: 20 },
@@ -55,7 +67,8 @@ export function T({ kind = 'body', muted, color, style, ...rest }: TProps) {
 type ButtonProps = {
   title: string;
   onPress: () => void;
-  kind?: 'gold' | 'line' | 'quiet' | 'danger' | 'apple';
+  /** `ink` on a gold top, where gold wouldn't show. */
+  kind?: 'gold' | 'ink' | 'line' | 'quiet' | 'danger' | 'apple';
   icon?: IconName;
   /** A picture of its own instead of an icon (Google's mark). */
   mark?: ReactNode;
@@ -86,6 +99,7 @@ export function Button(props: ButtonProps) {
   const { c } = useTheme();
   const look = {
     gold: { bg: c.gold, fg: c.onGold, line: c.gold },
+    ink: { bg: c.ink, fg: c.onInk, line: c.ink },
     line: { bg: c.surface, fg: c.text, line: c.borderStrong },
     quiet: { bg: 'transparent', fg: c.text, line: 'transparent' },
     danger: { bg: 'transparent', fg: c.danger, line: c.danger },
@@ -331,20 +345,46 @@ export function KeyboardRoom({ children }: { children: ReactNode }) {
 }
 
 /** A page that scrolls, with room for the phone's lower edge. */
-export function Page(props: { children: ReactNode; bottom?: number; footer?: ReactNode }) {
+export function Page(props: {
+  children: ReactNode;
+  /** Its name and what belongs to it, on the page's color (Top.tsx). */
+  top?: ReactNode;
+  /** That color: a muscle's, a day's, a meal's. Gold without one. */
+  color?: string;
+  /** The first card lies half on it. */
+  over?: boolean;
+  /** Under a head of its own that stays put (My workouts). */
+  inside?: boolean;
+  bottom?: number;
+  footer?: ReactNode;
+}) {
   const edge = useSafeAreaInsets();
+  const theme = useTheme();
+  const { top, over, inside } = props;
+  const color = topColor(props.color, theme);
+  const tall = useRef(0);
+  const [past, setPast] = useState(false);
   return (
     <KeyboardRoom>
+      {inside ? null : <Strip color={top && !past ? color : undefined} />}
       <ScrollView
         keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={32}
+        onScroll={
+          top ? (e) => setPast(e.nativeEvent.contentOffset.y > tall.current - 12) : undefined
+        }
         contentContainerStyle={{
-          paddingHorizontal: gutter,
-          paddingTop: 14,
           paddingBottom: (props.footer ? 16 : edge.bottom + 24) + (props.bottom ?? 0),
-          gap: 16,
         }}
       >
-        {props.children}
+        {top ? (
+          <Colored color={color} over={over} onTall={(height) => (tall.current = height)}>
+            {top}
+          </Colored>
+        ) : null}
+        <View style={{ paddingHorizontal: gutter, gap: 16, marginTop: top ? lift(over) : 14 }}>
+          {props.children}
+        </View>
       </ScrollView>
       {props.footer}
     </KeyboardRoom>

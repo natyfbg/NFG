@@ -7,13 +7,14 @@ import { Thumb } from '@/components/BodyFigure';
 import { Icon } from '@/components/Icon';
 import { usePrograms } from '@/components/ProgramCard';
 import { isOlder, TrainedTab, useTrained } from '@/components/Trained';
+import { Head } from '@/components/Top';
 import { Button, Page, Segmented, T, Title, Waiting } from '@/components/ui';
 import { api } from '@/lib/api';
 import { shortDate } from '@/lib/dates';
 import { emptyWorkout, localDay } from '@/lib/outbox';
 import { usePrefs } from '@/lib/prefs';
 import { useSaved } from '@/lib/saved';
-import { Colors, gutter, radius, useStyles, useTheme } from '@/lib/theme';
+import { Colors, radius, useStyles, useTheme } from '@/lib/theme';
 import type { SavedWorkout, Works } from '@/lib/types';
 import { useWorkout } from '@/lib/workout';
 
@@ -40,10 +41,10 @@ export default function Mine() {
   const tab = picked ?? 'progress';
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <View style={{ paddingHorizontal: gutter, paddingTop: 14, gap: 12 }}>
+      <Head>
         <Title>My workouts</Title>
         <Segmented label="My workouts" options={TABS} value={tab} onChange={setTab} />
-      </View>
+      </Head>
       {tab === 'progress' ? <TrainedTab /> : null}
       {tab === 'workouts' ? <Workouts /> : null}
       {tab === 'saved' ? <Hearts /> : null}
@@ -69,13 +70,13 @@ function Workouts() {
   });
   if (!data) {
     return (
-      <Page>
+      <Page inside>
         <Waiting error={error} retry={refetch} />
       </Page>
     );
   }
   return (
-    <Page>
+    <Page inside>
       {data.workouts.length ? (
         <View style={{ gap: 8 }}>
           {data.workouts.map((w) => (
@@ -136,14 +137,14 @@ function Hearts() {
   const all = usePrograms().data?.items;
   if (!data) {
     return (
-      <Page>
+      <Page inside>
         <Waiting error={error} retry={refetch} />
       </Page>
     );
   }
   const programs = data.programs.flatMap((slug) => all?.find((p) => p.slug === slug) ?? []);
   return (
-    <Page>
+    <Page inside>
       {data.programs.length + data.exercises.length ? null : (
         <View style={{ gap: 4, paddingVertical: 8 }}>
           <T kind="heading">Nothing saved yet</T>

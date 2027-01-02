@@ -10,7 +10,7 @@ import { Button, Card, Chip, IconButton, Page, Sheet, T, Title, Waiting } from '
 import { api } from '@/lib/api';
 import { helping } from '@/lib/diary';
 import { newEntryId, useDiary, useFoodDay } from '@/lib/food';
-import { blend, legible, meal as mealWash, radius, useTheme } from '@/lib/theme';
+import { legible, radius, useTheme } from '@/lib/theme';
 import type { RecipeDetail } from '@/lib/types';
 
 /** As the website says it. */
@@ -73,31 +73,27 @@ export default function RecipeScreen() {
   const part = (of: number, whole: number) => Math.round((100 * of) / (whole || 1));
   return (
     <>
-      <Page>
-        <View
-          style={{
-            gap: 6,
-            padding: 16,
-            borderRadius: radius.lg,
-            backgroundColor: mealWash(data.color, theme),
-          }}
-        >
-          <T kind="label" color={blend(data.color, c.text, 0.45)}>
-            {[data.meal_label, `${data.minutes} min`, data.wait].filter(Boolean).join(' · ')}
-          </T>
-          <Title action={<Heart recipe={data.slug} />}>{data.name}</Title>
-          {data.summary ? <T>{data.summary}</T> : null}
-          {data.tag_labels.length ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingTop: 2 }}>
-              {data.tag_labels.map((tag) => (
-                <View key={tag} style={[pill, { backgroundColor: c.surface }]}>
-                  <T kind="note">{tag}</T>
-                </View>
-              ))}
-            </View>
-          ) : null}
-        </View>
-
+      <Page
+        color={data.color}
+        top={
+          <View style={{ gap: 6 }}>
+            <T kind="label" muted style={{ fontSize: 15 }}>
+              {[data.meal_label, `${data.minutes} min`, data.wait].filter(Boolean).join(' · ')}
+            </T>
+            <Title action={<Heart recipe={data.slug} />}>{data.name}</Title>
+            {data.summary ? <T>{data.summary}</T> : null}
+            {data.tag_labels.length ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingTop: 2 }}>
+                {data.tag_labels.map((tag) => (
+                  <View key={tag} style={[pill, { backgroundColor: c.surface }]}>
+                    <T kind="note">{tag}</T>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+          </View>
+        }
+      >
         <Card style={{ gap: 8 }}>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <T kind="label" muted style={{ flex: 1 }}>

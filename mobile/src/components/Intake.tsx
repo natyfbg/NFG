@@ -49,7 +49,7 @@ export function Intake(props: {
       />
       <Card style={{ gap: 12 }}>
         <View>
-          <T kind="title">
+          <T kind="big">
             {logged ? thousands(intake.average_kcal) : '0'} <T muted>kcal a day</T>
           </T>
           <T kind="small" muted>

@@ -5,6 +5,8 @@
 {% block back_url %}{{ back_to_week_url or url_for('workouts') }}{% endblock %}
 {% block meta_description %}How to do the {{ w.name }}: step-by-step form, the muscles it works and a video demo.{% endblock %}
 
+{% block wash %}{{ accent.color }}{% endblock %}
+
 {% block page %}
 <article class="nfg-exercise" style="--accent: {{ accent.color }};">
 
@@ -18,7 +20,7 @@
 
   <div class="nfg-ex-layout">
     {# Name, save and what it works come first, so the tall viewer below never hides them. #}
-    <header class="nfg-ex-head">
+    <header class="nfg-ex-head nfg-top is-wide">
       {% if w.publish_status == 'draft' %}
         <span class="badge text-bg-warning mb-2">Draft · only visible to admin</span>
       {% endif %}
@@ -62,6 +64,7 @@
       {# Form photos in order (9:16), or someone doing it: the picture, then it moves; the
          muscle map last. Swipe, tap a bar, or use the arrows. #}
       {% set moves = slides|selectattr('kind', 'equalto', 'move')|list|length > 0 %}
+      <div class="nfg-top is-narrow">
       <div class="nfg-ex-media{% if slides[0].kind in ('still', 'move') %} is-drawn{% endif %}{% if slides|length > 1 %} has-steps{% elif slides[0].kind == 'map' %} is-map{% endif %}" data-gallery>
         <div class="nfg-gallery" data-track data-no-page-swipe tabindex="0"
              aria-label="{{ w.name }} images{% if slides|length > 1 %}, {{ slides|length }} in all{% endif %}">
@@ -108,6 +111,7 @@
           <button class="nfg-help-btn" type="button" data-bs-toggle="modal" data-bs-target="#howToSheet"
                   aria-controls="howToSheet" aria-label="How to do {{ w.name }}">{{ ui.icon('question-lg') }}</button>
         {% endif %}
+      </div>
       </div>
 
       {% if video_links %}

@@ -5,7 +5,7 @@ import { GOALS } from '@/art/library';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { Env, ENVS, Level, LEVELS, usePrefs } from '@/lib/prefs';
-import { Colors, radius, useStyles } from '@/lib/theme';
+import { radius, useTheme } from '@/lib/theme';
 
 import { Button, Chip, IconButton, Segmented, Sheet, T } from './ui';
 
@@ -64,7 +64,7 @@ export function Setup({ labels, goals }: { labels?: boolean; goals?: boolean }) 
 
 /** On Home until it's been answered or waved away, like on the website. */
 export function SetupCard() {
-  const s = useStyles(make);
+  const { dark } = useTheme();
   const { asked, set } = usePrefs();
   const [open, setOpen] = useState(false);
   const done = () => {
@@ -73,14 +73,16 @@ export function SetupCard() {
   };
   if (asked) return null;
   return (
-    <View style={s.card}>
+    <View
+      style={[s.card, { backgroundColor: dark ? 'rgba(255,255,255,.1)' : 'rgba(255,255,255,.55)' }]}
+    >
       <View style={{ flex: 1, gap: 2 }}>
         <T kind="strong">Make Qiltsim yours</T>
         <T kind="note" muted>
           Your level, where you train and your goal. Three taps.
         </T>
       </View>
-      <Button title="Set up" small onPress={() => setOpen(true)} />
+      <Button title="Set up" kind="ink" small onPress={() => setOpen(true)} />
       <IconButton icon="x-lg" label="Not now" size={14} onPress={done} />
       <Sheet open={open} onClose={done} title="Make Qiltsim yours">
         <Setup labels goals />
@@ -118,7 +120,7 @@ export function SetupButton({ levelOnly }: { levelOnly?: boolean }) {
   );
 }
 
-const make = (c: Colors) => ({
+const s = {
   card: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -127,8 +129,5 @@ const make = (c: Colors) => ({
     paddingRight: 6,
     paddingVertical: 14,
     borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: c.gold,
-    backgroundColor: c.goldSoft,
   } as ViewStyle,
-});
+};

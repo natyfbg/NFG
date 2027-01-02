@@ -146,7 +146,7 @@ function Weight({ data }: { data: Progress }) {
           />
           <Card style={{ gap: 12 }}>
             <View>
-              <T kind="title">
+              <T kind="big">
                 {last.trend.toFixed(1)} <T muted>{unit}</T>
               </T>
               <T kind="small" muted>
@@ -257,7 +257,7 @@ function Projection(props: {
       />
       <Card style={{ gap: 12 }}>
         <View>
-          <T kind="title">
+          <T kind="big">
             {to.toFixed(1)} <T muted>{unit}</T>
           </T>
           <T kind="small" muted>

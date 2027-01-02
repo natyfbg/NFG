@@ -1,5 +1,8 @@
 <!doctype html>
-<html lang="en"{% if theme_pref != 'system' %} data-theme="{{ theme_pref }}" data-bs-theme="{{ theme_pref }}"{% endif %}>
+{# The colored top (app.css): gold, or a page names a color in `block wash` (a muscle, a day,
+   a meal) and gets it as a light and a dark tint. #}
+{% set wash = wash_tints(self.wash()|trim) %}
+<html lang="en"{% if theme_pref != 'system' %} data-theme="{{ theme_pref }}" data-bs-theme="{{ theme_pref }}"{% endif %} data-wash="{{ wash[0] }} {{ wash[1] }}" style="--wash-light: {{ wash[0] }}; --wash-dark: {{ wash[1] }};">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,7 +20,10 @@
     {# Bootstrap from our own domain, trimmed to what we use (assets.py). #}
     <link href="{{ bootstrap_css }}" rel="stylesheet">
 
-    <meta name="theme-color" content="{{ '#101112' if theme_pref == 'dark' else '#ffffff' }}">
+    <link rel="preload" href="{{ url_for('static', filename='fonts/figtree-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{{ url_for('static', filename='fonts/gabarito-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+
+    <meta name="theme-color" content="{{ wash[1] if theme_pref == 'dark' else wash[0] }}">
     <meta name="color-scheme" content="{{ {'light': 'only light', 'dark': 'dark'}.get(theme_pref, 'light dark') }}">
     <meta name="view-transition" content="same-origin">
     <script>
@@ -26,10 +32,16 @@
       (function () {
         var root = document.documentElement;
         var bar = document.querySelector('meta[name="theme-color"]');
+        /* The phone's own bar matches the top bar: the page's color, plain once that has
+           scrolled away. */
+        var paint = window.nfgBar = function () {
+          var dark = root.dataset.theme === 'dark';
+          bar.content = root.hasAttribute('data-plain') ? (dark ? '#101112' : '#ffffff') : root.dataset.wash.split(' ')[dark ? 1 : 0];
+        };
         var apply = window.nfgTheme = function (t, auto) {
           root.dataset.theme = t; root.dataset.bsTheme = t;
           root.toggleAttribute('data-theme-auto', !!auto);
-          bar.content = t === 'dark' ? '#101112' : '#ffffff';  /* the phone's bar matches the top bar */
+          paint();
         };
         var mq = window.matchMedia('(prefers-color-scheme: dark)');
         if (!root.dataset.theme) apply(mq.matches ? 'dark' : 'light', true);
@@ -223,7 +235,7 @@
     {% endif %}
 
     <!-- Flash alerts -->
-    <div class="container mt-3">
+    <div class="container nfg-flashes">
       {% with msgs = get_flashed_messages(with_categories=True) %}
         {% if msgs %}
           <div class="position-relative">
@@ -242,8 +254,9 @@
       {% endwith %}
     </div>
 
+    {% if false %}{% block wash %}{% endblock %}{% endif %}
     <!-- Swipe + slide animation zone -->
-    <main class="container my-4 app-main-shell{% if ep in swipe_eps %} top-level-swipe-zone{% endif %}" id="swipe-zone">
+    <main class="container mb-4 app-main-shell{% if ep in swipe_eps %} top-level-swipe-zone{% endif %}" id="swipe-zone">
       <div id="page-shell" class="app-page-shell">
         {# Pages override `page` for a full-width layout (e.g. the discovery Home). #}
         {% block page %}
@@ -372,12 +385,27 @@
     <script src="{{ bootstrap_js }}"></script>
 
     <script>
-      /* Top bar: a soft shadow once the page has scrolled under it. */
+      /* Top bar: in the page's color until that has scrolled away, then plain. A filter bar
+         that sticks under it says so itself (.is-stuck, _filterbar.html). */
       (function () {
-        var bar = document.querySelector('.nfg-topbar');
+        var bar = document.querySelector('.nfg-topbar'), root = document.documentElement;
+        /* The block that ends it: the last one that draws it (an exercise has one for narrow
+           and one for wide screens). */
+        var top = document.querySelector('[data-filterbar]');
+        if (!top) document.querySelectorAll('.nfg-top').forEach(function (el) {
+          if (getComputedStyle(el, '::before').display !== 'none') top = el;
+        });
         if (!bar) return;
-        var ticking = false;
-        var update = function () { ticking = false; bar.classList.toggle('is-scrolled', window.scrollY > 4); };
+        var ticking = false, was = null;
+        var update = function () {
+          ticking = false;
+          var past = !top || (top.matches('[data-filterbar]') ? top.classList.contains('is-stuck') : top.getBoundingClientRect().bottom < bar.offsetHeight - 6);
+          if (past === was) return;
+          was = past;
+          bar.classList.toggle('is-past', past && (!!top || window.scrollY > 4));
+          root.toggleAttribute('data-plain', past);
+          if (window.nfgBar) window.nfgBar();
+        };
         window.addEventListener('scroll', function () {
           if (!ticking) { ticking = true; requestAnimationFrame(update); }
         }, { passive: true });

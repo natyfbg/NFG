@@ -13,7 +13,7 @@
     "icon": "./assets/icon.png",
     "scheme": "qiltsim",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#f1f1ef",
+    "backgroundColor": "#ffffff",
     "ios": {
       "bundleIdentifier": "com.qiltsim.app",
       "supportsTablet": false,

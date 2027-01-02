@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import { Icon } from '@/components/Icon';
 import { SaveWorkout } from '@/components/SaveWorkout';
 import { Button, Card, Page, Sheet, T, Title, Waiting } from '@/components/ui';
+import { workoutColor } from '@/lib/daycolor';
 import { api } from '@/lib/api';
 import { longDay } from '@/lib/dates';
 import { summary } from '@/lib/outbox';
@@ -58,24 +59,27 @@ export default function WorkoutScreen() {
     ...(data.volume ? [[data.volume, 'lifted'] as [string, string]] : []),
   ];
   return (
-    <Page>
-      <View style={{ gap: 4 }}>
-        {fresh ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Icon name="check-lg" size={16} color={c.success} />
-            <T kind="label" color={c.success}>
-              {here
-                ? 'Saved on this phone. It joins your history when there’s signal.'
-                : 'Saved to your history'}
-            </T>
-          </View>
-        ) : null}
-        <Title action={here ? null : <SaveWorkout from={{ from: 'history', id }} />}>
-          {data.title}
-        </Title>
-        <T muted>{longDay(data.date)}</T>
-      </View>
-
+    <Page
+      color={workoutColor(data.title, data.items)}
+      top={
+        <View style={{ gap: 4 }}>
+          {fresh ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Icon name="check-lg" size={16} color={c.success} />
+              <T kind="label" color={c.success}>
+                {here
+                  ? 'Saved on this phone. It joins your history when there’s signal.'
+                  : 'Saved to your history'}
+              </T>
+            </View>
+          ) : null}
+          <Title action={here ? null : <SaveWorkout from={{ from: 'history', id }} />}>
+            {data.title}
+          </Title>
+          <T muted>{longDay(data.date)}</T>
+        </View>
+      }
+    >
       <Card style={{ flexDirection: 'row', gap: 12 }}>
         {stats.map(([value, label]) => (
           <View key={label} style={{ flex: 1 }}>

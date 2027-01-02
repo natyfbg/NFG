@@ -1,7 +1,3 @@
-import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
-import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
-import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
-import { Inter_800ExtraBold } from '@expo-google-fonts/inter/800ExtraBold';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import { QueryClient } from '@tanstack/react-query';
@@ -23,6 +19,7 @@ import { planWeighIn, whenReminderTapped } from '@/lib/alerts';
 import { ApiError } from '@/lib/api';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { FoodProvider } from '@/lib/food';
+import { FONTS } from '@/lib/fonts';
 import { useVersion } from '@/lib/signin';
 import { isOlder } from '@/lib/outbox';
 import { PrefsProvider, usePrefs } from '@/lib/prefs';
@@ -163,12 +160,7 @@ function Screens() {
   const { c, dark } = useTheme();
   const auth = useAuth();
   const prefs = usePrefs();
-  const [fonts, fontError] = useFonts({
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
-    Inter_800ExtraBold,
-  });
+  const [fonts, fontError] = useFonts(FONTS);
   const ready = auth.ready && prefs.ready && (fonts || !!fontError);
 
   useEffect(() => {

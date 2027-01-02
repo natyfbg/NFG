@@ -5,6 +5,7 @@ import { ExerciseRow, Rows } from '@/components/ExerciseRow';
 import { StartWorkout } from '@/components/StartWorkout';
 import { Button, Empty, Page, T, Title, Waiting } from '@/components/ui';
 import { WorkoutEditor } from '@/components/WorkoutEditor';
+import { workoutColor } from '@/lib/daycolor';
 import { shortDate } from '@/lib/dates';
 import { localDay } from '@/lib/outbox';
 import { useSaved } from '@/lib/saved';
@@ -51,31 +52,34 @@ export default function MyWorkout() {
             <StartWorkout from={{ from: 'saved', id }} trainKey={workout.train_key} />
           ) : undefined
         }
+        color={workoutColor(workout.title, workout.items)}
+        top={
+          <View style={{ gap: 4 }}>
+            <Title
+              action={
+                <Button
+                  title="Edit"
+                  icon="pencil"
+                  kind="line"
+                  small
+                  onPress={() => setEditing(true)}
+                />
+              }
+            >
+              {workout.title}
+            </Title>
+            <T kind="label" muted>
+              {[
+                `${count} ${count === 1 ? 'exercise' : 'exercises'}`,
+                workout.minutes ? `${workout.minutes} min` : '',
+                last ? `last done ${last}` : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </T>
+          </View>
+        }
       >
-        <View style={{ gap: 4 }}>
-          <Title
-            action={
-              <Button
-                title="Edit"
-                icon="pencil"
-                kind="line"
-                small
-                onPress={() => setEditing(true)}
-              />
-            }
-          >
-            {workout.title}
-          </Title>
-          <T kind="label" muted>
-            {[
-              `${count} ${count === 1 ? 'exercise' : 'exercises'}`,
-              workout.minutes ? `${workout.minutes} min` : '',
-              last ? `last done ${last}` : '',
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </T>
-        </View>
         {count ? (
           <Rows>
             {workout.items.map((item, i) => (

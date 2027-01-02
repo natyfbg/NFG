@@ -83,7 +83,7 @@ def test_exercises_page_uses_the_snapshot(client, library, cached, query_log):
     query_log.clear()
     html = client.get("/workouts").get_data(as_text=True)
     assert [c for c in query_log if c[0] == "workouts"] == []
-    assert "Search 3 exercises" in html and "Barbell" in html and "Cables" in html
+    assert "Barbell" in html and "Cables" in html
 
 
 def test_cached_docs_are_not_changed_by_pages(client, library, cached):
@@ -99,9 +99,9 @@ def test_snapshot_refreshes_after_an_admin_write(client, library, cached):
         library,
         cs.plan_sync(library, LIBRARY + [ex("new-press", "New Press", ["chest"])]),
     )
-    assert "Search 3 exercises" in client.get("/workouts").get_data(as_text=True)
+    assert "New Press" not in client.get("/workouts").get_data(as_text=True)
     client.post("/admin/workouts/backfill-metadata")  # any admin POST clears it
-    assert "Search 4 exercises" in client.get("/workouts").get_data(as_text=True)
+    assert "New Press" in client.get("/workouts").get_data(as_text=True)
 
 
 def test_admin_reads_fresh_and_sees_drafts(client, library, cached, nfg_app, monkeypatch):
@@ -112,7 +112,7 @@ def test_admin_reads_fresh_and_sees_drafts(client, library, cached, nfg_app, mon
     cs.apply_sync(library, cs.plan_sync(library, LIBRARY + [draft]))
     monkeypatch.setattr(nfg_app, "ADMIN_PASSWORD_HASH", generate_password_hash("pw"))
     client.post("/login", data={"username": "admin", "password": "pw"})
-    assert "Search 4 exercises" in client.get("/workouts").get_data(as_text=True)
+    assert "Draft Press" in client.get("/workouts").get_data(as_text=True)
 
 
 # --------------------------------------------------------------------------

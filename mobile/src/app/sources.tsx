@@ -10,11 +10,14 @@ import { useTheme } from '@/lib/theme';
 export default function Sources() {
   const { c } = useTheme();
   return (
-    <Page>
-      <View style={{ gap: 6 }}>
-        <Title>{TITLE}</Title>
-        <T muted>{LEAD}</T>
-      </View>
+    <Page
+      top={
+        <View style={{ gap: 6 }}>
+          <Title>{TITLE}</Title>
+          <T muted>{LEAD}</T>
+        </View>
+      }
+    >
       <Card style={{ gap: 6 }}>
         <T kind="heading">{CARE_TITLE}</T>
         <T kind="small" muted>

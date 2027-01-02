@@ -7,6 +7,7 @@
 
 {% block page %}
 <div class="nfg-discover nfg-feedback">
+  <div class="nfg-top is-under" aria-hidden="true"></div>
   {% if sent %}
     <div class="nfg-auth-card nfg-feedback-card is-thanks" role="status">
       <span class="nfg-feedback-badge">{{ ui.icon('chat-heart') }}</span>
@@ -25,7 +26,6 @@
       {# Only bots fill this in (it's off-screen and skipped by the keyboard). #}
       <div class="nfg-hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
 
-      <div class="app-page-kicker">Feedback</div>
       <h1 class="nfg-auth-title">How's {{ app_name }} working for you?</h1>
       <p class="nfg-auth-sub">What you like, what's confusing, what's missing. Every note gets read.</p>
 

@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import datetime as dt
 import logging
+from collections import Counter
 from typing import Callable, Dict, Iterable, List, Optional
 
 import musclecard
@@ -685,6 +686,7 @@ def register(
     current_level: Optional[Callable[[], str]] = None,
     saved_items: Optional[Callable[[str], dict]] = None,
     exercise_usage: Optional[Callable[[], Dict[str, int]]] = None,
+    day_color: Callable[[str], str] = lambda title: "",
 ) -> None:
     ensure_indexes(db)
     app.add_template_filter(short_date)
@@ -711,6 +713,15 @@ def register(
 
     def color_for(group: str) -> str:
         return (muscle_groups.get(group) or {}).get("color") or "var(--ink-3, #8a8a80)"
+
+    def workout_color(title: str, items: List[dict]) -> str:
+        """The color of a workout's page: its day's ("Push", "Leg day"), else the muscle most
+        of its exercises train ("" if there's nothing to go by)."""
+        color = day_color(title) if len(items) > 1 else ""
+        if color:
+            return color
+        groups = Counter(it["group"] for it in items if it.get("group") in muscle_groups)
+        return color_for(groups.most_common(1)[0][0]) if groups else ""
 
     def fail(message: str, status: int = 400):
         if wants_json():
@@ -805,6 +816,7 @@ def register(
             workout=doc,
             source_href=source_url(doc, ""),
             items=view,
+            color=workout_color(doc.get("title"), items),
             current=tr.current_index(items),
             progress=sets_progress(items),
             units=u,
@@ -1036,6 +1048,7 @@ def register(
             prs=[tr.pr_text(p, u) for p in prs],
             info=entry(doc, u),
             items=done_items,
+            color=workout_color(doc.get("title"), doc.get("items") or []),
             skipped=skipped,
             just_done=request.args.get("done") == "1",
             source=doc.get("source") or {},
@@ -1100,6 +1113,7 @@ def register(
             saved=saved,
             wid=wid,
             items=view,
+            color=workout_color(saved.get("title"), items),
             minutes=tr.estimate_minutes(items),
             rest_options=tr.REST_OPTIONS,
             max_items=tr.MAX_ITEMS,

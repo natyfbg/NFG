@@ -75,24 +75,27 @@ export default function BuildProgram() {
 
   return (
     <>
-      <Page>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <T kind="title" accessibilityRole="header" style={{ flex: 1 }}>
-            {data.title}
-          </T>
-          <Pressable
-            accessibilityRole="button"
-            hitSlop={12}
-            onPress={() => {
-              setName(data.title);
-              setAsking('name');
-            }}
-          >
-            <T kind="label" style={{ textDecorationLine: 'underline' }}>
-              Rename
+      <Page
+        top={
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <T kind="title" accessibilityRole="header" style={{ flex: 1 }}>
+              {data.title}
             </T>
-          </Pressable>
-        </View>
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={12}
+              onPress={() => {
+                setName(data.title);
+                setAsking('name');
+              }}
+            >
+              <T kind="label" style={{ textDecorationLine: 'underline' }}>
+                Rename
+              </T>
+            </Pressable>
+          </View>
+        }
+      >
         {data.from_week ? (
           <T kind="small" muted style={{ marginTop: -8 }}>
             You’re in week {data.from_week}. What you change here starts this week; the weeks behind
