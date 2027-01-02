@@ -1,7 +1,7 @@
 /* The coach's workouts: one day each, published from a workout he built (backend/coach.py). */
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { api } from './api';
+import { api, ApiError } from './api';
 import type { CoachCard, CoachWorkout } from './types';
 
 const KEY = ['coach'];
@@ -24,14 +24,24 @@ export const coachQuery = (slug: string) =>
 export const useNewName = () =>
   useMutation({ mutationFn: () => api<{ name: string }>('/saved/name') });
 
-export type Publish = { id: string; note: string; level: string; place: string };
+/** The server wants the code of the second lock first (backend/second_lock.py), or again. */
+export const asksForCode = (error: Error | null) =>
+  error instanceof ApiError && ['lock_code', 'wrong_code', 'too_many'].includes(error.code);
+
+/** With a code: that first, then what was asked for. */
+async function unlocked<T>(code: string, go: () => Promise<T>): Promise<T> {
+  if (code) await api('/admin/code', { body: { code } });
+  return go();
+}
+
+export type Publish = { id: string; note: string; level: string; place: string; code: string };
 
 /** For the admin: put a saved workout up for everyone, or what changed since. */
 export function usePublish() {
   const queries = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...body }: Publish) =>
-      api<{ workout: CoachCard }>(`/saved/workouts/${id}/publish`, { body }),
+    mutationFn: ({ id, code, ...body }: Publish) =>
+      unlocked(code, () => api<{ workout: CoachCard }>(`/saved/workouts/${id}/publish`, { body })),
     onSuccess: () => {
       void queries.invalidateQueries({ queryKey: KEY });
       void queries.invalidateQueries({ queryKey: ['saved'] });
@@ -42,7 +52,8 @@ export function usePublish() {
 export function useTakeBack() {
   const queries = useQueryClient();
   return useMutation({
-    mutationFn: (slug: string) => api(`/coach/${slug}/off`, { method: 'POST' }),
+    mutationFn: ({ slug, code }: { slug: string; code: string }) =>
+      unlocked(code, () => api(`/coach/${slug}/off`, { method: 'POST' })),
     onSuccess: () => {
       void queries.invalidateQueries({ queryKey: KEY });
       void queries.invalidateQueries({ queryKey: ['saved'] });

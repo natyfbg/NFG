@@ -1,0 +1,41 @@
+{% extends "auth_base.html" %}
+{% block title %}Second lock – {{ app_name }}{% endblock %}
+{% block back_url %}{{ url_for('home') }}{% endblock %}
+
+{% block auth %}
+  {% if codes %}
+    <h1 class="nfg-auth-title">Save these now</h1>
+    <p class="nfg-auth-sub">The second lock is on. If you lose your phone, each of these opens Admin once. You only see them this one time.</p>
+    <ol class="nfg-codes" id="lock-codes">{% for c in codes %}<li>{{ c }}</li>{% endfor %}</ol>
+    <button type="button" class="nfg-act is-ghost nfg-auth-submit" id="lock-copy"><span>Copy all {{ codes|length }}</span></button>
+    <a class="nfg-act is-primary nfg-auth-submit" href="{{ go_on }}">I saved them</a>
+    <p class="nfg-auth-note">A good place: your password manager, next to this site's password.</p>
+    <script>
+      document.getElementById('lock-copy').addEventListener('click', function () {
+        var rows = Array.prototype.map.call(document.querySelectorAll('#lock-codes li'), function (li) { return li.textContent; });
+        var word = this.querySelector('span');
+        navigator.clipboard.writeText(rows.join('\n')).then(function () { word.textContent = 'Copied'; });
+      });
+    </script>
+  {% else %}
+    <h1 class="nfg-auth-title">{{ 'A new phone for your second lock' if again else 'A second lock for Admin' }}</h1>
+    <p class="nfg-auth-sub">{% if again %}The old phone and the old recovery codes stop working.{% else %}Someone who has your password still can't get in here without your phone.{% endif %}</p>
+    <ol class="nfg-lock-steps">
+      <li>On your phone, get an authenticator app, like Google Authenticator. An iPhone's own Passwords app can do it too.</li>
+      <li>In that app, tap + and scan this.
+        <span class="nfg-qr">{{ drawn|safe }}</span>
+        <span class="nfg-lock-alt">On the phone already? <a href="{{ link }}" data-no-prefetch>Open it there</a>, or type this key: <b class="nfg-lock-key">{{ secret }}</b></span>
+      </li>
+      <li>Type the six digits it shows.</li>
+    </ol>
+    <form class="nfg-auth-form" method="post" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if request.values.get('next') %}<input type="hidden" name="next" value="{{ request.values.get('next') }}">{% endif %}
+      <label class="nfg-field" for="lock-code">
+        <span>Code</span>
+        <input id="lock-code" class="nfg-code" name="code" autocomplete="one-time-code" inputmode="numeric" spellcheck="false" maxlength="8" required>
+      </label>
+      <button type="submit" class="nfg-act is-primary nfg-auth-submit">Turn it on</button>
+    </form>
+  {% endif %}
+{% endblock %}

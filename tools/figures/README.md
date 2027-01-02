@@ -76,7 +76,7 @@ like to know if it can have less errors"). They are drawn by code, line by line,
 everything here; no picture model is involved.
 
 - `backend/static/img/body/s/<slug>.webp`: for cards, 480 x 600.
-- `backend/static/img/body/s/big/<slug>.webp`: for the exercise's page, 640 x 800.
+- `backend/static/img/body/s/big/<slug>.webp`: for the exercise's page, 800 x 1000.
 
 How, in `sketch/`:
 
@@ -92,8 +92,13 @@ How, in `sketch/`:
    thing that looks like itself (a backpack, a towel, a pulldown tower). The moving pictures
    don't see these changes. A cable in a bare hand gets a handle: add the exercise to
    `HANDLES` there.
+   `second_look.py` goes on top: what was changed after all 377 were looked at one by one
+   (2027-01-01). `VIEWS` there are the cameras that come closer to who lies down.
 4. `ink.py` finds the lines and turns them into strokes by hand; `pencil.py` colours: a light
-   rub, strokes along the muscles, darker strokes in the shade, then the lines on top.
+   rub, strokes along the muscles, darker strokes in the shade, then the lines on top. His
+   hair is short and fades out at the sides (`short_hair`), and his bare muscles have soft
+   lines between them (`DRAWN` says which). A mat may run off the paper and thins out there:
+   the frame is drawn around the person, not around the mat.
 
 Run it (about 10 seconds each; two at once with `--part 0/2` and `--part 1/2`):
 
@@ -103,7 +108,8 @@ Run it (about 10 seconds each; two at once with `--part 0/2` and `--part 1/2`):
 
 What to look at, at full size, because these are what went wrong most: every finger (closed on
 the bar, not through it), feet flat on the floor, clothes without stains of a muscle's colour,
-the working muscle in sight, equipment that stands on something, a face that isn't cut by a bar.
+the working muscle in sight, equipment that stands on something, a face that isn't cut by a bar,
+straight legs where the exercise wants them, and nobody small in a tall card.
 
 ## Licences
 

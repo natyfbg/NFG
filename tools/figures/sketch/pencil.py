@@ -6,8 +6,9 @@ import math
 import cv2
 import numpy as np
 from ink import Layer, by_hand, cloud, edges, field, folds, groups, noise1, paper, taper, trace
+from parts import KEYS
 from scipy.ndimage import distance_transform_edt
-from world import EYE, FLOOR, HAIR, LOW, MAT, SHOE, SKIN, SOCK, TOP, smoothstep
+from world import EYE, FLOOR, HAIR, LOW, MAT, SHOE, SKIN, SOCK, TOP, hair_cut, smoothstep
 
 SOLE_Y = -8.10
 
@@ -156,9 +157,10 @@ def face(B):
     sk = (B["pid"] == SKIN) & (z > 0.75) & (y > 7.8)
     band = lambda d, w: 1 - smoothstep(w * 0.75, w * 1.25, np.abs(d))
     t = np.clip((x - 0.12) / 0.40, 0, 1)
+    thick = 0.013 if B["sex"] == "female" else 0.022
     arch = 8.262 + 0.050 * np.sin(np.pi * np.clip(t * 1.05, 0, 1) ** 1.2) - 0.02 * t
     brow = (
-        band(y - arch, 0.013 + 0.020 * np.sin(np.pi * np.clip(t * 0.9 + 0.12, 0, 1)))
+        band(y - arch, thick + 0.020 * np.sin(np.pi * np.clip(t * 0.9 + 0.12, 0, 1)))
         * (x > 0.12)
         * (x < 0.52)
     )
@@ -183,6 +185,27 @@ def face(B):
             0,
         ).astype(np.float32),
     )
+
+
+def lips(B):
+    r = B["rest"]
+    x, y = X(r), r[..., 1] - 7.30
+    tall = np.where(y > 0, 0.075 + 0.02 * np.minimum(x / 0.08, 1) - 0.01, 0.125)
+    q = np.hypot(x / 0.25, y / tall)
+    on = (B["pid"] == SKIN) & (r[..., 2] > 0.85)
+    return np.where(on, 1 - smoothstep(0.75, 1.1, q), 0).astype(np.float32)
+
+
+def short_hair(B):
+    """(where he has hair, how far from its edge 0..1, how far to the side in degrees)"""
+    m = (B["pid"] == HAIR) & (B["sex"] == "male")
+    far, side = np.zeros(m.shape, np.float32), np.zeros(m.shape, np.float32)
+    if m.any():
+        r = B["rest"][m]
+        side[m] = np.degrees(np.arctan2(np.abs(r[:, 0]), r[:, 2] - 0.25))
+        long = np.interp(side[m], [0, 35, 60, 180], [0.10, 0.14, 0.62, 0.55])
+        far[m] = smoothstep(0, 1, hair_cut(r) / long)
+    return m, far, side
 
 
 def soft(m, s):
@@ -333,6 +356,9 @@ def lines(B):
         & (B["pid"] == SKIN)
         & ~((np.abs(X(r0) - 0.31) < 0.24) & (np.abs(r0[..., 1] - 8.10) < 0.24) & (r0[..., 2] > 0.6))
     )
+    # From the side, the line along the nose would run down from the eye like a tear.
+    nose = (np.abs(np.abs(X(r0)) - 0.33) < 0.16) & (r0[..., 1] > 7.64) & (r0[..., 2] > 1.1)
+    hf &= ~nose
     f &= ~((B["pid"] == LOW) & (B["sex"] == "male"))
     near = (
         cv2.dilate(
@@ -362,6 +388,11 @@ def lines(B):
             if k in ("occ", "edge", "hem") and np.hypot(*np.diff(q, axis=0).T).sum() < 58:
                 i = np.clip(q.astype(int), 0, [m.shape[1] - 1, m.shape[0] - 1])
                 if (B["pid"][i[:, 1], i[:, 0]] >= 20).mean() > 0.6:
+                    continue
+                # A dark speck in an armpit or a groin is no line.
+                skin = (B["pid"][i[:, 1], i[:, 0]] == SKIN) & ~hd[i[:, 1], i[:, 0]]
+                tall = np.abs(r0[i[:, 1], i[:, 0], 1])
+                if k == "occ" and (skin & (tall < 6.4)).mean() > 0.6:
                     continue
             out.append((q, k))
     for m, w in details(B):
@@ -494,6 +525,11 @@ def paint_of(B):
             u = m & (B["rest"][..., 1] > SOLE_Y + 0.03 * smoothstep(1.2, 2.0, B["rest"][..., 2]))
             for i in range(3):
                 out[i][u] = hexc(PAL["upper"][i])
+    m, far, _ = short_hair(B)
+    if m.any():  # cut short at the sides: the skin comes through
+        k = (0.40 + 0.60 * far[m])[:, None]
+        for i in range(3):
+            out[i][m] = hexc(PAL["skin"][i]) * (1 - k) + out[i][m] * k
     return out
 
 
@@ -627,9 +663,12 @@ def finish_lines(
             * (1 + 0.10 * noise1(n, 14, rng))
         )
         L.stroke(by_hand(q, rng, amp), ww)
+    tufts(B, L, rng)
     a = L.get() * al * smoothstep(0, 0.5, 1.12 - g * grain)
     d, iris, pup, spark = face(B)
     mix = lambda c, h, k: c * (1 - k[..., None]) + hexc(h) * k[..., None]
+    female = B["sex"] == "female"
+    rgb = mix(rgb, "#a9543f" if female else "#9c5a44", lips(B) * (0.42 if female else 0.24))
     rgb = mix(rgb, "#5a3c2b", iris * 0.95)
     rgb = mix(rgb, "#17100e", pup)
     a0 = a[..., None]
@@ -649,6 +688,8 @@ def hairline(B, rgb, t, rng):
         & (cv2.dilate(sk.astype(np.uint8), np.ones((3, 3))) > 0)
         & (np.abs(B["depth"] - cv2.blur(B["depth"].astype(np.float32), (5, 5))) < 0.12)
     )
+    if B["sex"] == "male":
+        e &= short_hair(B)[2] < 50
     ys, xs = np.nonzero(e)
     if not len(xs):
         return rgb
@@ -685,6 +726,33 @@ def soft_hair(hr):
     return _sh[k]
 
 
+def tufts(B, L, rng):
+    """His hair isn't a cap: short ends stand out of its outline."""
+    m, far, _ = short_hair(B)
+    if not m.any():
+        return
+    o, c, _, _ = edges(B)
+    ys, xs = np.nonzero((o | c) & m & (far > 0.9))
+    if not len(xs):
+        return
+    th = field(B, 5)
+    g = soft_hair(m)
+    for i in rng.choice(len(xs), max(1, len(xs) // 7), replace=False):
+        x, y = xs[i], ys[i]
+        out = -g[y, x]
+        size = np.linalg.norm(out)
+        if size < 1e-4:
+            continue
+        out = out / size
+        d = np.array([math.cos(th[y, x]), math.sin(th[y, x])])
+        d = d if d[1] > 0 or abs(d[1]) < 0.2 else -d  # down and away from the crown
+        way = out * 0.55 + d * 0.85
+        n = rng.uniform(9, 19)
+        s = np.linspace(-0.7, 0.55, 7)[:, None] * n
+        bend = np.linspace(0, 1, 7)[:, None] ** 2 * rng.normal() * 2
+        L.stroke(np.array([x, y]) + way * s + out[::-1] * bend, 3.4 * np.linspace(1, 0.12, 7), 0.95)
+
+
 def ground(B, rgb, t, rng, g, color="#4d434b", gap=11, al=0.40, ang=-12):
     """The shadow on the floor, in quick slanted strokes."""
     f = B["pid"] == FLOOR
@@ -703,6 +771,60 @@ def ground(B, rgb, t, rng, g, color="#4d434b", gap=11, al=0.40, ang=-12):
     return rgb * (1 - a) + hexc(color) * a, a[..., 0]
 
 
+# Borders between muscles that are drawn on a bare body, as someone who knows anatomy would:
+# softly, and only these. "|" stands for the line down the middle.
+DRAWN = """chest|chest chest_up|chest_up chest-abs1 chest-serr1 chest-serr2 chest-delt_f
+chest_up-delt_f abs1-abs2 abs2-abs3 abs3-abs4 abs1|abs1 abs2|abs2 abs3|abs3 abs4|abs4 abs1-serr2
+abs1-serr3 abs2-serr3 abs2-obl1 abs3-obl1 abs3-obl2 abs4-obl2 serr1-serr2 serr2-serr3 delt_f-biceps
+delt_f-delt_s delt_s-tri_lat delt_s-biceps delt_s-brachialis biceps-brachialis brachialis-tri_lat
+rf-vm rf-vl gast_m-gast_l"""
+
+
+def definition(B, near):
+    """Those borders as paths."""
+    at = {k: i for i, k in enumerate(KEYS)}
+    n = len(KEYS)
+    m = B["mus"]
+    sk = (B["pid"] == SKIN) & (m < 2 * n)
+    kind, right = np.where(sk, m % n, -1), m >= n
+    d = B["depth"]
+    out = []
+    for pair in DRAWN.split():
+        middle = "|" in pair
+        p, q = (at[k] for k in pair.split("|" if middle else "-"))
+        e = np.zeros(m.shape, bool)
+        for a, b in ((np.s_[:-1, :], np.s_[1:, :]), (np.s_[:, :-1], np.s_[:, 1:])):
+            if middle:
+                hit = (kind[a] == p) & (kind[b] == p) & (right[a] != right[b])
+            else:
+                hit = (kind[a] == p) & (kind[b] == q) | (kind[a] == q) & (kind[b] == p)
+            e[a] |= hit & sk[a] & sk[b] & (np.abs(d[a] - d[b]) < 0.06)
+        if e.sum() > 24:
+            grown = cv2.dilate((e & ~near).astype(np.uint8), np.ones((3, 3))) > 0
+            out += trace(grown, 26, 8)
+    return out
+
+
+def defined(B, rgb, t, rng, M, E):
+    """A man's bare muscles get a soft line where one ends and the next begins."""
+    if B["sex"] != "male":
+        return rgb
+    H, W = t.shape
+    o, c, h, _ = edges(B)
+    near = o | c | h
+    for m in (M, E):  # the border of a working muscle has a line of its own
+        b = (m > 0.5).astype(np.uint8)
+        near |= (cv2.dilate(b, np.ones((3, 3))) - b) > 0
+    near = cv2.dilate(near.astype(np.uint8), np.ones((15, 15))) > 0
+    L = Layer(W, H)
+    for q in definition(B, near):
+        n = len(q)
+        L.stroke(by_hand(q, rng, 1.2), 7.0 * taper(n, 0.45, 0.45, 0.1), 0.35)
+        L.stroke(by_hand(q, rng, 1.2), 2.6 * taper(n, 0.4, 0.4, 0.15), 0.8)
+    a = (L.get() * 0.42)[..., None]
+    return rgb * (1 - a) + rgb * np.array([0.56, 0.40, 0.34], np.float32) * a
+
+
 def base_alpha(B):
     return (B["pid"] > 0) & (B["pid"] != FLOOR)
 
@@ -719,14 +841,29 @@ def muscle_lines(B, M, E):
     return out
 
 
-def fade(B, a):
-    """Where the frame cuts the figure the drawing thins out, as a sketch would."""
+def fade(B, a, ink):
+    """Where the frame cuts the figure the drawing thins out, as a sketch would. A mat thins
+    out towards every side it runs off, right up to the ink around a hand on it."""
     H, W = a.shape
-    fig = base_alpha(B)
+    mat = B["pid"] == MAT["mat"]
+    fig = base_alpha(B) & ~mat
     k = np.ones((H, W), np.float32)
     n = int(H * 0.085)
     if fig[-3:].sum() > 60:
         k[-n:] *= (1 - np.linspace(0, 1, n) ** 1.6)[:, None]
+    if mat.any():
+        m = int(W * 0.13)
+        sides = ((mat[:, :3], 1, 0), (mat[:, -3:], 1, 1), (mat[:3], 0, 0), (mat[-3:], 0, 1))
+        out = np.ones((H, W), np.float32)
+        for strip, axis, end in sides:
+            if strip.sum() < 30:
+                continue
+            x = np.arange((H, W)[axis]) if not end else np.arange((H, W)[axis])[::-1]
+            f = smoothstep(0, m, x.astype(np.float32))
+            out *= f[None, :] if axis else f[:, None]
+        body = fig | ((cv2.dilate(fig.astype(np.uint8), np.ones((7, 7))) > 0) & (ink > 0.35))
+        near = cv2.dilate(mat.astype(np.uint8), np.ones((9, 9))) > 0
+        k = np.where(near & ~body, k * out, k)
     return k
 
 
@@ -734,10 +871,11 @@ def draw(B):
     """(colour times alpha, alpha) at the size of the buffers, to lay on any card."""
     rng = np.random.default_rng(5)
     rgb, fig, t, g, M, E = pencil(B)
+    rgb = defined(B, rgb, t, rng, M, E)
     rgb, ground_a = ground(B, rgb, t, rng, g)
     every = lines(B) + muscle_lines(B, M, E)
     rgb, line_a = finish_lines(B, rgb, t, g, rng, "#33272a", Q=every)
-    k = fade(B, fig)
+    k = fade(B, fig, line_a)
     a = 1 - (1 - fig) * (1 - ground_a) * (1 - line_a)
     rgb = np.clip(rgb - (1 - a)[..., None], 0, 1)
     return (rgb * k[..., None]).astype(np.float32), (a * k).astype(np.float32)

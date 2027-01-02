@@ -285,6 +285,7 @@ def register(
     db,
     owner_key: Callable[[], str],
     exercise_lookup: Callable[[List[str]], Dict[str, dict]],
+    locked: Callable[[str], Optional[object]] = lambda back: None,  # second_lock.py
 ) -> None:
     startup.run("coach indexes", lambda: ensure_indexes(db))
     app.jinja_env.globals["coach_name"] = COACH
@@ -323,6 +324,10 @@ def register(
         saved = training_routes.find_saved(db, workout_id, owner_key())
         if not workouts.is_admin() or not saved:
             abort(404)
+        stop = locked(url_for("train_workout", workout_id=workout_id))
+        if stop:
+            flash("Type the code first, then publish it again.", "info")
+            return stop
         was_up = workouts.of_saved(workout_id)
         try:
             doc = workouts.publish(saved, request.form, dt.datetime.utcnow())
@@ -337,6 +342,10 @@ def register(
     def coach_take_back(slug: str):
         if not workouts.is_admin():
             abort(404)
+        stop = locked(url_for("coach_workout", slug=slug))
+        if stop:
+            flash("Type the code first, then take it back again.", "info")
+            return stop
         doc = workouts.find(slug)
         if doc and workouts.take_back(slug, dt.datetime.utcnow()):
             flash("Taken back. Nobody else sees it any more.", "info")

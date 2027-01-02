@@ -752,13 +752,17 @@ def greatest_stretch(body):
 
 
 def thread_needle(body):
+    """The right arm slides along the mat to the left, its shoulder and ear come down."""
     want, mat, _ = on_all_fours(body)
-    want["chest"] = turn(Z, body.go(0, -34)) @ turn(X, body.go(84, 98))
-    want["head"] = turn(X, body.go(60, 100))
-    upper = body.aim([0, -1, 0.05], [1, -0.5, 0.25])
-    arm(body, want, "R", upper, body.aim([0.05, -1, 0.05], [1, -0.15, 0.2]))
-    want["handL"] = body.go([1.5, 0.45, 4.6], [1.6, 0.45, 6.4])
-    return want, mat, dict(turn=48, height=14)
+    want["pelvis"], want["hip"] = turn(X, body.go(88, 97)), [0, 4.75, body.go(0, 0.6)]
+    want["chest"] = turn(Z, body.go(0, 52)) @ turn(X, body.go(84, 126))
+    want["head"] = turn(Z, body.go(0, 92)) @ turn(X, body.go(60, 108))
+    want["handR"] = body.go([-1.5, 0.45, 4.6], [4.9, 0.36, 3.5], via=[0.2, 0.6, 3.6])
+    want["palmR"] = hand("R", body.aim([0, 0, 1], [1, 0, 0.1]), body.aim([0, -1, 0], [0, 1, 0.3]))
+    want["elbowR"] = body.aim([-0.3, 0.2, -1], [0, 0.3, -1])
+    want["handL"] = body.go([1.5, 0.45, 4.6], [1.7, 0.45, 6.6])
+    want["elbowL"] = [1, 0.3, 0]
+    return want, mat, dict(turn=64, height=20)
 
 
 def inchworm(body):

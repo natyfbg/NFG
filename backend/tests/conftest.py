@@ -43,6 +43,7 @@ _USER_STATE_COLLECTIONS = (
     "program_day_progress",
     "program_week_progress",
     "login_failures",
+    "admin_lock",
     "favorites",
     "password_resets",
     "google_visits",

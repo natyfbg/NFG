@@ -80,6 +80,10 @@
        href="{{ url_for('admin_database') }}">
       Database
     </a>
+
+    {% if second_lock_on %}<a class="list-group-item list-group-item-action" href="{{ url_for('second_lock_setup') }}">
+      New phone for the second lock
+    </a>{% endif %}
   </div>
 </div>
 {% endblock %}

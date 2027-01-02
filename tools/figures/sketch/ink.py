@@ -61,6 +61,8 @@ def edges(B):
             occ |= m
         m = np.zeros((H, W), bool)
         m[a] = both & ~back & ~jump
+        if B["sex"] == "male":  # short hair fades into the skin, without a line
+            m[a] &= B["pid"][a] + B["pid"][b] != HAIR + SKIN
         hem |= m
         c = (nv[a] * nv[b]).sum(-1) < 0.93
         m = np.zeros((H, W), bool)
