@@ -1,0 +1,21 @@
+{% extends "auth_base.html" %}
+{% block title %}Second lock – {{ app_name }}{% endblock %}
+{% block back_url %}{{ url_for('home') }}{% endblock %}
+
+{% block auth %}
+  <h1 class="nfg-auth-title">Your code</h1>
+  <p class="nfg-auth-sub">Six digits from your authenticator app, under <b>{{ app_name }}</b>. This device won't ask again for {{ days }} days.</p>
+  <form class="nfg-auth-form" method="post" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if request.values.get('next') %}<input type="hidden" name="next" value="{{ request.values.get('next') }}">{% endif %}
+    <label class="nfg-field" for="lock-code">
+      <span>Code</span>
+      <input id="lock-code" class="nfg-code" name="code" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" maxlength="14" required autofocus>
+    </label>
+    <button type="submit" class="nfg-act is-primary nfg-auth-submit">Open Admin</button>
+  </form>
+{% endblock %}
+
+{% block auth_foot %}
+  <p class="nfg-auth-foot is-quiet">No phone with you? Type one of your recovery codes instead.</p>
+{% endblock %}

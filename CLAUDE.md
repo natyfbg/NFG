@@ -999,6 +999,14 @@ where things are: `mobile/README.md`. Rules that aren't obvious from the code:
   raises, Cossack squat, landmine row) and Nordic curls are 4–6 everywhere. 9 new home
   exercises (drafts); Bench Dip is a home move (chair or step). Also fixed: a "2–3 min"
   rest counted as 60 s, timed carries asked for reps.
+- 2027-01-02 — **A second lock on Admin** (Nate: "A second lock on your admin account before the
+  launch. yes"). `second_lock.py`: after the password, a code from an authenticator app, for
+  everything under /admin and for publishing and taking back, on the site and in the app (403
+  `lock_code`, then `POST /admin/code`). A browser or a phone is trusted for 30 days; signing in to
+  train never asks. One lock for the whole site, so the backup login can't get around it; the
+  first time Admin opens after the deploy it asks to set it up. An email says so, and when a
+  recovery code is used. Codes by text message cost money and can be stolen with the number; the
+  app is free. Lost phone and codes: `ADMIN_LOCK_RESET` in Render.
 - 2027-01-01 — **Hold the swap button and drag** (Nate: "people can hold the swap button and
   reorder ... by draging it up or down"). On a session (saved with its swaps in `session_swaps`
   as `order`, so Start, Save and the app have it too) and in the editor of a workout of their

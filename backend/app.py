@@ -52,6 +52,7 @@ import progression
 import pwa
 import robots
 import room
+import second_lock
 import session_builder as sb
 import session_content
 import share_cards
@@ -373,6 +374,9 @@ def _guard_admin_pages():
 
     if not getattr(current_user, "is_admin", False):
         abort(403)
+    locked = admin_lock.guard()
+    if locked:
+        return locked
     # A mistyped address is a page that isn't there, not an error.
     for name, value in (request.view_args or {}).items():
         if (name == "id" or name.endswith("_id")) and not ObjectId.is_valid(str(value)):
@@ -6240,6 +6244,25 @@ own_routes.register(
 )
 
 
+# After the password, a code from an authenticator app (second_lock.py). Off on this computer
+# unless ADMIN_LOCK=on, and off on the live site only with ADMIN_LOCK=off.
+ADMIN_LOCK = (os.getenv("ADMIN_LOCK") or "").strip().lower()
+admin_lock = second_lock.register(
+    app,
+    db,
+    secret_key=SECRET_KEY,
+    on=ADMIN_LOCK == "on" or (IS_HOSTED and ADMIN_LOCK != "off"),
+    reset=os.getenv("ADMIN_LOCK_RESET") or "",
+    secure=IS_HOSTED,
+    tell=lambda subject, text: _email_admin_soon(subject, text),
+    allowed=_allowed_login_attempt,
+    failed=_record_failed_login,
+    clear=_clear_failed_logins,
+    next_url=_safe_next_url,
+    app_name=APP_NAME,
+)
+
+
 coach_workouts = coach.CoachWorkouts(
     db,
     library=_public_library,
@@ -6251,6 +6274,7 @@ coach_workouts = coach.CoachWorkouts(
 coach.register(
     app,
     workouts=coach_workouts,
+    locked=admin_lock.guard,
     db=db,
     owner_key=_progress_owner_key,
     exercise_lookup=_training_exercise_lookup,
@@ -6341,6 +6365,7 @@ def _create_social_member(provider: social_login.Provider, who: dict) -> dict:
 # The app's JSON API (/api/v1): after the workout helpers it shares with the logger.
 api.register(
     app,
+    admin_lock=admin_lock,
     db=db,
     csrf=csrf,
     app_name=APP_NAME,
@@ -6395,7 +6420,7 @@ api.register(
     group_cards=_group_cards,
     picture_url=lambda doc, big: _picture_url(doc, big),
     send_feedback=send_feedback,
-    report_crash=crashes.register(app, db, lambda subject, text: _email_crash(subject, text)),
+    report_crash=crashes.register(app, db, lambda subject, text: _email_admin_soon(subject, text)),
     days_trained=lambda owner: _days_trained(owner),
     related_exercises=lambda doc, but: _related_exercises(doc, but),
     exercise_usage=_popular_usage,
@@ -6477,7 +6502,7 @@ def logout():
         abort(403)
     logout_user()
     flash("Logged out.", "success")
-    return redirect(url_for("home"))
+    return admin_lock.forget(redirect(url_for("home")))
 
 
 @app.route("/account/register", methods=["GET", "POST"])
@@ -6606,7 +6631,7 @@ def account_logout():
         return redirect(url_for("admin_index"))
     logout_user()
     flash("Signed out.", "success")
-    return redirect(url_for("home"))
+    return admin_lock.forget(redirect(url_for("home")))
 
 
 # -----------------------------------------------------------------------------
@@ -9824,8 +9849,8 @@ def _program_titles() -> Dict[str, str]:
 people.register(app, db, lambda: ADMIN_EMAILS, _program_titles)
 
 
-def _email_crash(subject: str, text: str) -> bool:
-    """For crashes.py, in the background. False when there's nowhere to send it."""
+def _email_admin_soon(subject: str, text: str) -> bool:
+    """In the background. False when there's nowhere to send it."""
     if not ALERT_EMAIL or not mailer.configured():
         return False
 
@@ -9833,7 +9858,7 @@ def _email_crash(subject: str, text: str) -> bool:
         try:
             _email_admin(subject, text)
         except Exception as send_error:
-            app.logger.warning("Crash email not sent: %s", type(send_error).__name__)
+            app.logger.warning("Email to the admin not sent: %s", type(send_error).__name__)
 
     _soon(deliver)
     return True

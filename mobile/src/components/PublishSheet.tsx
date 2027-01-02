@@ -2,10 +2,10 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { usePublish } from '@/lib/coach';
-import { useTheme } from '@/lib/theme';
+import { asksForCode, usePublish } from '@/lib/coach';
 import type { Publishing } from '@/lib/types';
 
+import { LockCode } from './LockCode';
 import { Button, Field, Segmented, Sheet, T } from './ui';
 
 /** Only the admin gets here: one of his workouts, for everyone (backend/coach.py). */
@@ -17,12 +17,12 @@ export function PublishSheet(props: {
   start: Publishing;
 }) {
   const { open, onClose, id, title, start } = props;
-  const { c } = useTheme();
   const router = useRouter();
   const publish = usePublish();
   const [note, setNote] = useState(start.note);
   const [level, setLevel] = useState(start.level);
   const [place, setPlace] = useState(start.place);
+  const [code, setCode] = useState('');
   const visit = (slug: string) => router.push({ pathname: '/coach/[slug]', params: { slug } });
   return (
     <Sheet
@@ -35,7 +35,7 @@ export function PublishSheet(props: {
           busy={publish.isPending}
           onPress={() =>
             publish.mutate(
-              { id, note, level, place },
+              { id, note, level, place, code: asksForCode(publish.error) ? code : '' },
               {
                 onSuccess: ({ workout }) => {
                   onClose();
@@ -70,11 +70,7 @@ export function PublishSheet(props: {
         <T kind="label">Where</T>
         <Segmented options={start.places} value={place} onChange={setPlace} label="Where" />
       </View>
-      {publish.error ? (
-        <T kind="small" color={c.danger}>
-          {publish.error.message}
-        </T>
-      ) : null}
+      <LockCode error={publish.error} code={code} onChange={setCode} />
       {start.slug ? (
         <Button
           title="See what everyone sees"

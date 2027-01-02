@@ -251,3 +251,45 @@ def test_programs_have_their_poster_in_the_app(phone):
     first = next(p for p in items if p["slug"] == "16-week-muscle-building")
     assert [d["name"] for d in first["week"]][:3] == ["Push", "Pull", "Legs"]
     assert first["picture"] and first["picture_big"]
+
+
+def test_publishing_asks_for_the_second_lock(nate, nfg_app, monkeypatch):
+    """On the website and in the app, before it's up and before it's taken back."""
+    import second_lock
+
+    lock = nfg_app.admin_lock
+    at = [1_800_000_000.0]
+    monkeypatch.setattr(lock, "on", True)
+    monkeypatch.setattr(lock, "clock", lambda: at[0])
+
+    def code(kept="secret"):
+        return second_lock.code_at(lock.open_secret(lock.doc()[kept]), int(at[0] // 30))
+
+    wid = _build(nate, "Iron Garden")
+    page = f"/train/workouts/{wid}"
+    stop = nate.post(f"{page}/publish")
+    assert stop.headers["Location"] == f"/admin/lock/setup?next={page}"
+
+    body = {"identity": "nate", "password": "password123"}
+    phone = nfg_app.app.test_client()
+    token = phone.post("/api/v1/auth/login", json=body).get_json()["token"]
+
+    def post(path, **data):
+        head = {"Authorization": f"Bearer {token}"}
+        return phone.post(f"/api/v1{path}", json=data, headers=head)
+
+    def why(resp):
+        return resp.status_code, resp.get_json()["error"]["code"]
+
+    up = f"/saved/workouts/{wid}/publish"
+    assert why(post(up)) == (403, "lock_setup")
+    nate.get("/admin/lock/setup")
+    nate.post("/admin/lock/setup", data={"code": code("pending")})
+    assert why(post(up)) == (403, "lock_code")
+    assert why(post("/admin/code", code="123123")) == (400, "wrong_code")
+    at[0] += 31
+    assert post("/admin/code", code=code()).get_json() == {"ok": True}
+    assert post(up).status_code == 200
+    assert nate.post(f"{page}/publish").headers["Location"].endswith("/coach/iron-garden")
+    at[0] += 31 * 86400  # a month later
+    assert why(post("/coach/iron-garden/off")) == (403, "lock_code")

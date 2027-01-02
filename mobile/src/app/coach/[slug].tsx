@@ -5,12 +5,13 @@ import { View, ViewStyle } from 'react-native';
 
 import { ExerciseRow, Rows } from '@/components/ExerciseRow';
 import { Heart } from '@/components/Heart';
+import { LockCode } from '@/components/LockCode';
 import { MakeOwn } from '@/components/MakeOwn';
 import { Drawn, Pill } from '@/components/Poster';
 import { ShareButton } from '@/components/ShareButton';
 import { StartWorkout } from '@/components/StartWorkout';
 import { Button, Page, Sheet, T, Title, Waiting } from '@/components/ui';
-import { coachQuery, useTakeBack } from '@/lib/coach';
+import { asksForCode, coachQuery, useTakeBack } from '@/lib/coach';
 import { Colors, useStyles } from '@/lib/theme';
 
 /** One of the coach's workouts: what it's for, what's in it, Start. */
@@ -21,6 +22,7 @@ export default function CoachWorkoutPage() {
   const { data, error, refetch } = useQuery(coachQuery(slug));
   const off = useTakeBack();
   const [asking, setAsking] = useState(false);
+  const [code, setCode] = useState('');
   if (!data) {
     return (
       <Page>
@@ -114,20 +116,24 @@ export default function CoachWorkoutPage() {
       </Page>
       <Sheet open={asking} onClose={() => setAsking(false)} title="Take it back?">
         <T muted>
-          {off.error?.message ??
-            'It leaves the app and the website for everyone. Your own copy stays, so you can publish it again.'}
+          It leaves the app and the website for everyone. Your own copy stays, so you can publish it
+          again.
         </T>
+        <LockCode error={off.error} code={code} onChange={setCode} />
         <Button
           title="Take it back"
           kind="danger"
           busy={off.isPending}
           onPress={() =>
-            off.mutate(slug, {
-              onSuccess: () => {
-                setAsking(false);
-                router.dismissTo('/programs');
+            off.mutate(
+              { slug, code: asksForCode(off.error) ? code : '' },
+              {
+                onSuccess: () => {
+                  setAsking(false);
+                  router.dismissTo('/programs');
+                },
               },
-            })
+            )
           }
         />
         <Button title="Leave it up" kind="line" onPress={() => setAsking(false)} />

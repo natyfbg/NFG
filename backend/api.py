@@ -93,6 +93,9 @@ body, else the account's, else beginner / gym)
                               (and /picks, the exercises, while there are none)
     GET  /coach/<slug>        one of them with its exercises; start it with {from: "coach",
                               slug}. Admins: POST /coach/<slug>/off takes it back
+    POST /admin/code          {code}, admins only: the code from the authenticator app
+                              (second_lock.py). Publishing and taking back answer 403
+                              lock_code until this phone gave it, lock_setup until there is one
     GET  /sessions/<key>      one session as this caller has it (their swaps, ?add=calves):
                               warm-up, main and secondary exercises with sets, reps, rest,
                               note and what each can be swapped for (`options`), minutes
@@ -244,6 +247,7 @@ import one_search
 import own_routes
 import popularity
 import recipes_content as rc
+import second_lock
 import session_builder as sb
 import session_content
 import social_login
@@ -421,6 +425,7 @@ def register(
     report_crash: Callable[[Dict[str, str]], Optional[bool]] = lambda data: None,
     own_builder: Optional[own_routes.OwnPrograms] = None,
     coach_workouts: Optional[coach.CoachWorkouts] = None,
+    admin_lock: Optional[second_lock.SecondLock] = None,
 ) -> None:
     def indexes() -> None:
         db.api_tokens.create_index("token_hash", unique=True)
@@ -1083,9 +1088,31 @@ def register(
     @bp.post("/coach/<slug>/off")
     @need_token
     def coach_off(slug):
+        stop = coach_workouts.is_admin() and admin_locked()
+        if stop:
+            return err(403, *stop)
         if not coach_workouts.is_admin() or not coach_workouts.take_back(slug, now()):
             return err(404, "not_found", coach.GONE)
         return jsonify({"off": True})
+
+    def admin_locked() -> Optional[tuple]:
+        return second_lock.phone_says(admin_lock, g.api_token)
+
+    @bp.post("/admin/code")
+    @need_token
+    def admin_code():
+        """The code from the authenticator app: this phone is trusted for a month."""
+        if not coach_workouts.is_admin() or not admin_lock:
+            return err(404, "not_found", "There's nothing here.")
+        if not throttle_allowed(second_lock.THROTTLE):
+            return err(429, "too_many", second_lock.TOO_MANY)
+        if not admin_lock.version() or not admin_lock.check(form_data().get("code")):
+            throttle_fail(second_lock.THROTTLE)
+            return err(400, "wrong_code", second_lock.WRONG)
+        throttle_clear(second_lock.THROTTLE)
+        stamp = admin_lock.stamp()
+        db.api_tokens.update_one({"_id": g.api_token["_id"]}, {"$set": {"lock": stamp}})
+        return jsonify({"ok": True})
 
     @bp.get("/sessions/<key>")
     @need_token
@@ -2023,6 +2050,9 @@ def register(
         doc = trr.find_saved(db, workout_id, owner_key())
         if not doc or not coach_workouts.is_admin():
             return err(404, "not_found", "That workout isn't in My Workouts any more.")
+        stop = admin_locked()
+        if stop:
+            return err(403, *stop)
         try:
             up = coach_workouts.publish(doc, form_data(), now())
         except coach.CoachError as e:
